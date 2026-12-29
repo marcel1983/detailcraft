@@ -29,7 +29,10 @@ function putBack(S, A, ids, wide) {
   if (wide) for (const c of A.connections || []) if (was.has(c.id)) membersOf(c).forEach((id) => own.members.add(id));
   S.connections = S.connections.filter((c) => own.connections.has(c.id) || !membersOf(c).some((id) => first.has(id)));   // a joint made since to one of them
   for (const [k, set] of Object.entries(own)) for (const id of set) { const x = (A[k] || []).find((q) => q.id === id), i = (S[k] || []).findIndex((q) => q.id === id); if (x && i >= 0) S[k][i] = clone(x); else if (x) (S[k] ||= []).push(clone(x)); }
-  for (const [k, of] of [['welds', (w) => w.on.map(ownerOf)], ['spotWelds', (w) => [ownerOf(w.on)]]]) { const mine = (w) => of(w).some((id) => own.members.has(id) || own.connections.has(id)), l = [...(S[k] || []).filter((w) => !mine(w)), ...(A[k] || []).filter(mine).map(clone)]; if (l.length) S[k] = l; else delete S[k]; }
+  for (const k of ['welds', 'spotWelds', 'edgeWelds', 'bolts']) {   // a bolt only when it is tied to one of them
+    const mine = (w) => [w.on || []].flat().map(ownerOf).some((id) => own.members.has(id) || own.connections.has(id)), back = (A[k] || []).filter(mine), ids = new Set(back.map((w) => w.id)), l = [...(S[k] || []).filter((w) => !mine(w) && !ids.has(w.id)), ...back.map(clone)];
+    if (l.length || k === 'bolts') S[k] = l; else delete S[k];
+  }
   const has = new Set(S.members.map((m) => m.id)); for (const m of S.members) if (m.attach && !has.has(ownerOf(m.attach))) { delete m.attach; delete m.weld; delete m.role; }
 }
 

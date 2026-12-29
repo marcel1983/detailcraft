@@ -28,7 +28,7 @@
  * new place. A dimension is known by what it measures, so when the model changes what it measured, its edit no longer
  * applies: the dimension is drawn as made and the edit is listed as lost, never put on another dimension.
  */
-import { dimStyle, spread as far, dimRec, lenText } from './dim-style.js';
+import { dimStyle, spread as far, dimRec, lenText, lenValue } from './dim-style.js';
 import { textWidth } from './pdf.js';
 import { recId } from './sheet-state.js';
 
@@ -112,18 +112,19 @@ function drawAdded(e, pa, pb, value) {
   return { items, label };
 }
 
-/** The figures a dimension shows (model mm), each once; "3 @ 75 = 225" shows 75 and 225. */
+/** The figures a dimension shows (model mm), each once; "3 @ 75 = 225" shows 75 and 225. In feet and inches they are read back (lenValue). */
 function figures(texts) {
   const out = [];
   for (const s of texts) {
-    const m = /^\s*\d+\s*@\s*([\d.]+)\s*=\s*([\d.]+)\s*$/.exec(s);
-    for (const v of m ? [m[1], m[2]] : [String(s).replace(/\s/g, '')]) { const n = Number(v); if (Number.isFinite(n) && n > 0 && !out.includes(n)) out.push(n); }
+    const m = /^\s*\d+\s*@\s*([^@=±]+?)\s*±?\s*=\s*([^@=]+?)\s*$/.exec(s);
+    for (const v of m ? [m[1], m[2]] : [s]) { const n = lenValue(v); if (Number.isFinite(n) && n > 0 && !out.includes(n)) out.push(n); }
   }
   return out;
 }
 
 /** A chain's or row's spaces between its stations (its sig 'c…' or 'r…'; what follows '@' tells it from another alike, one-flange.js), so a running dimension still shows its spacings. */
 function gaps(sig) {
+  if (sig[0] === 'd') return [sig.slice(1).replace(/@.*$/, '')];   // one dimension: its value in mm, whatever unit the figure is written in
   if (!/^[cr]/.test(sig)) return [];
   const v = sig.slice(1).replace(/@.*$/, '').split(',').map(Number).filter(Number.isFinite), out = [];
   for (let i = 1; i < v.length; i++) out.push(String(Math.round((v[i] - v[i - 1]) * 10) / 10));
@@ -162,7 +163,8 @@ export function spaceAt(g, c) {
  * a millimetre), in the order the connection lists them. params = the connection's params; skip = keys that are not lengths.
  */
 export function paramsFor(params, figs, skip = new Set()) {
-  return Object.entries(params || {}).filter(([k, v]) => typeof v === 'number' && v > 0 && !skip.has(k) && figs.some((f) => Math.abs(f - v) <= 0.5)).map(([k]) => k);
+  const tol = dimStyle().units === 'ftin' ? 0.8 : 0.5;   // a figure in feet and inches is rounded to 1/16 in. (0.79 mm either way)
+  return Object.entries(params || {}).filter(([k, v]) => typeof v === 'number' && v > 0 && !skip.has(k) && figs.some((f) => Math.abs(f - v) <= tol)).map(([k]) => k);
 }
 
 export const dimKey = (g, n) => g.view + '|' + g.dir + '|' + g.sig + (n ? '#' + n : '');

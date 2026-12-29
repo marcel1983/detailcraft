@@ -142,7 +142,7 @@ export function buildBentPlates(conn, ctx) {
     }
     const toe = flat(add(add(K, mul(side, LB)), mul(n, -T / 2)), L / 2);
     if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * lap, ...whereAt('sj.weld.bp-web') });
-    if (weldOn) { welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L + 2 * p.weld, ...whereAt('sj.weld.bp-toe'), tip: toe }); reachOut.push(dot(sub(toe, N), w)); }
+    if (weldOn) { welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L + 2 * p.weld, ...whereAt('sj.weld.bp-toe'), tip: toe, edge: T, face: S.wall, ...(shopCol ? {} : { field: true }) }); reachOut.push(dot(sub(toe, N), w)); }
   });
   if (!plates.length) return { problems };
   if (!p.webWeld) for (const z of vs) for (const a of webAt) {

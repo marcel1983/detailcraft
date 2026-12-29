@@ -22,7 +22,7 @@ import { t } from './i18n.js';
 import { outlineOf } from './plate.js';
 import { cell } from './csv.js';
 import { faceThickness } from './profiles.js';
-import { dimStyle, lenText } from './dim-style.js';
+import { dimStyle, lenText, unitText } from './dim-style.js';
 
 export const PREP_TYPES = ['v', 'double-v', 'bevel', 'double-bevel'];
 export const SIDES = ['near', 'far'];
@@ -99,8 +99,8 @@ const f = (v) => String(r3(v)), fl = (v) => (dimStyle().units === 'ftin' ? lenTe
 export const sideText = (s) => t('prep.side.' + (s === 'far' ? 'far' : 'near'));
 export const typeText = (ty) => t('prep.type.' + ty);
 /** One preparation in words, as the panel, the drawing notes and the lists say it. */
-export const prepText = (g) => t(isDouble(g.type) ? 'prep.text.double' : 'prep.text', { type: typeText(g.type), angle: f(g.angle), land: fl(g.land), gap: fl(g.gap), side: sideText(g.side) });
-export const coneText = (d, c) => t('cone.text', { d: fl(d), D: fl(c.D), angle: f(c.angle), depth: fl(coneDepth(d, c)), side: sideText(c.side) });
+export const prepText = (g) => unitText(t(isDouble(g.type) ? 'prep.text.double' : 'prep.text', { type: typeText(g.type), angle: f(g.angle), land: fl(g.land), gap: fl(g.gap), side: sideText(g.side) }));
+export const coneText = (d, c) => unitText(t('cone.text', { d: fl(d), D: fl(c.D), angle: f(c.angle), depth: fl(coneDepth(d, c)), side: sideText(c.side) }));
 
 /**
  * The same edge preparations on the same edges after a plate is mirrored across its middle line (y becomes -y). A plate with an outline has its

@@ -2,7 +2,7 @@
 title: Pernos y soldaduras sueltos, colocados libremente
 summary: Coloque un perno, un ancla o una soldadura de punto exactamente donde quiera, con un clic o escribiendo sus coordenadas, sin una conexión.
 keywords: perno, ancla, soldadura, soldadura de punto, perno suelto, soldadura suelta, libre, colocar, coordenadas, perno suelto, placa, ifc
-from: 9b300884
+from: 776cc10d
 ---
 
 La mayoría de los pernos y soldaduras vienen de una conexión. Cuando necesita un perno más, un ancla o una soldadura de punto que ninguna conexión crea, colóquela usted mismo.
@@ -32,6 +32,10 @@ La lista al final del panel muestra cada perno suelto o soldadura de punto; la x
 
 ## Qué conviene saber
 
-- Un perno colocado va con el acero cuyos agujeros atraviesa: cuando mueve, copia o elimina todo ese acero, el perno va también. Cuando mueve solo una de las piezas que une, el perno se queda. Un punto de soldadura se queda donde está.
+- Un perno colocado va con el acero que atraviesa: cuando mueve, copia o elimina todo ese acero, el perno va también. Cuando mueve solo una de las piezas que une, el perno se queda.
+- Un perno colocado a través de una placa, y un punto de soldadura sobre una placa, se mueven y giran con ella. Un punto de soldadura colocado fuera de una placa se queda donde está.
 - Los pernos cuentan en la lista de pernos, se ven en 3D y van al archivo IFC.
-- Colocar una soldadura de filete a lo largo de un borde, con una longitud, todavía no forma parte de esta herramienta.
+
+## Una soldadura de filete a lo largo de un borde {#a-fillet-weld-along-a-plate-edge}
+
+Seleccione una placa, abra la sección de soldaduras de borde de {{ui:Propiedades}}, elija el borde, escriba dónde empieza la soldadura, su longitud y su tamaño, y agréguela. Se dibuja en 3D, aparece en la pestaña {{ui:Soldaduras}}, se dibuja con su símbolo de soldadura y una nota en el plano de ensamble, y se escribe en el archivo IFC como fijación soldada. Donde piezas con una misma marca llevan soldaduras de borde distintas, el plano lo dice: revise la lista de soldaduras.

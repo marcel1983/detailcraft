@@ -16,10 +16,12 @@ import { shopRefusal } from './shop.js';
 import { shellBlock } from './shell-ui.js';   // a plate rolled, conical or twisted
 import { holeSize } from './slot.js';
 import { COPE_R_MAX, COPE_KINDS } from './cope.js';
+export { COPE_KINDS };
 import { isEndCut, isPartCut } from './part-cuts.js';
 import { slotNotes } from './end-cut.js';
 import { tubeAt, boreUnder, sameBore } from './saddle-fit.js';
 import { frame, voffFor, dot, sub } from './geom.js';
+import { radiusOf, riseOfRadius, arcThrough } from './curve.js';
 import { curveNote, openCurve } from './curve-ui.js';   // rolled members
 import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
 import { readNum } from './numtext.js';
@@ -74,8 +76,27 @@ export function mountMemberProps(ctx) {
     if (m.type !== 'plate') {   // curve.js: rolled to an arc over its line; 0 = straight
       const cv = m.curve || null, axis = cv ? cv.axis : 'strong';
       if (!cv?.kind) p.append(...field(tr('app.f.curve-rise'), numIn(cv ? cv.rise : 0, (v) => upd(tr('app.undo.curve'), { curve: v ? { rise: v, axis } : null }), { id: 'dc-curve-rise' })));
-      if (cv && !cv.kind) p.append(...field(tr('app.f.curve-axis'), selectIn([['strong', tr('app.curve.strong')], ['weak', tr('app.curve.weak')]], axis, (v) => upd(tr('app.undo.curve'), { curve: { rise: cv.rise, axis: v } }))));
+      if (cv && !cv.kind) p.append(...field(tr('app.f.curve-axis'), selectIn([['strong', tr('app.curve.strong')], ['weak', tr('app.curve.weak')]], axis, (v) => upd(tr('app.undo.curve'), { curve: { rise: cv.rise, axis: v } }), { id: 'dc-member-curve-axis' })));
       if (cv) p.append(el('div', { className: 'span dc-curve-data', id: 'dc-curve-data' }, ...curveNote(m, part).map((s) => el('p', { className: 'dc-note' }, s))));
+      if (!cv?.kind) {   // the same arc by its radius, or through a third point
+        const chord = Math.hypot(...[0, 1, 2].map((k) => m.end[k] - m.start[k])), side = cv && cv.rise < 0 ? -1 : 1;
+        p.append(...field(tr('app.f.curve-radius'), numIn(cv ? ctx.r1(radiusOf(chord, cv.rise)) : 0, (v) => {
+          if (!v) { upd(tr('app.undo.curve'), { curve: null }); return; }
+          const rise = riseOfRadius(chord, v);
+          if (rise === null) { print(tr('app.curve.err.radius', { min: ctx.r1(chord / 2) })); return; }
+          upd(tr('app.undo.curve'), { curve: { rise: side * rise, axis } });
+        }, { id: 'dc-curve-radius', min: 0 })));
+        const pt = el('input', { type: 'text', id: 'dc-curve-point', className: 'dc-input', placeholder: 'x, y, z' });   // i18n-ignore (axis names)
+        pt.title = tr('app.f.curve-point-help');
+        const through = () => {
+          const q = pt.value.trim().split(/[\s,;]+/).map(Number);
+          if (q.length !== 3 || !q.every(Number.isFinite)) { print(tr('app.curve.err.point')); return; }
+          const a = arcThrough(m.start, m.end, m.rotation, axis, q);
+          if (a.error) { print(tr('app.curve.err.' + a.error)); return; }
+          upd(tr('app.undo.curve'), { curve: { rise: a.rise, axis: a.axis }, rotation: a.rotation });
+        };
+        p.append(...field(tr('app.f.curve-point'), pt), el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-through', onclick: through }, tr('app.curve.through'))));
+      }
       if (!m.outline) p.append(el('div', { className: 'span dc-row start' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-open', onclick: () => openCurve({ ST, print, edit, field, numIn, selectIn, root: document.querySelector('[data-detailcraft]') }, [m.id]) }, tr('curve.open'))));
     }
     if (m.type === 'beam' && !m.curve) {   // studs.js: a shop note, the model stays straight; a rolled beam has none

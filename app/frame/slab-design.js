@@ -10,7 +10,7 @@
  *       turned over. Positive Mx / My = tension on the bottom face (the plate sign: a slab sagging under gravity is positive).
  *   slabDesign(model, sol, slab, { sets }) → { ok, plates, max, rows, checks }   every plate's centre resultants in every strength combination, the required steel
  *       per metre in each layer (flexure: requiredAs from rc-aci318.js, minimum steel ACI 318-19 24.4.3.2 / 7.6.1.1, depth to each layer from the cover and the bar size),
- *       one-way shear against φVc (22.5.5.1 through beamShear), against the bars given.
+ *       a layer whose bars are too many to be tension-controlled (row.over) by Mu / φMn of those bars, one-way shear against φVc (22.5.5.1 through beamShear), against the bars given.
  *   slab = { h (mm; default: the plate thickness), cover, fc, fy, fyt?, lambda, bottomX: { d, s }, bottomY: { d, s }, topX: { d, s }, topY: { d, s } }  bars in mm and spacing mm
  *   cleanSlab(x) → slab | null
  *

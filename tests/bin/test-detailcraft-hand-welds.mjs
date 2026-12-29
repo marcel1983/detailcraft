@@ -145,7 +145,7 @@ g.m.undo(); g.m.undo();
 // ---- the file ----
 {
   const text = g.m.toJSON(), back = Md.Model.load ? Md.readModel(text) : Md.readModel(text);
-  ok(JSON.parse(text).version === 8 && JSON.stringify(back.state.welds) === JSON.stringify(g.m.state.welds), 'version 8, and the same after reading');
+  ok(JSON.parse(text).version === 10 && JSON.stringify(back.state.welds) === JSON.stringify(g.m.state.welds), 'version 10, and the same after reading');
   ok(JSON.parse(tee().m.toJSON()).version < 8 && !('welds' in JSON.parse(tee().m.toJSON())), 'a model without them is written as before');
   const bad = JSON.parse(text); bad.welds.push({ id: 'y9', on: ['m1'], type: 'fillet' }, { ...bad.welds[0], id: 'y9', on: ['j77.plate', g.beam], at: { ...bad.welds[0].at, part: 'j77.plate' } });
   const r = Md.readModel(JSON.stringify(bad)); ok(r.state.welds.length === 2 && r.warnings.length === 1, 'a row that is not a weld is left out and said: ' + r.warnings);

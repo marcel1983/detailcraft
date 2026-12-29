@@ -10,7 +10,8 @@
  *               column, the beam web bolted to it with one vertical row; the beam is cut back clear of the column by
  *               `gap` at its nearest corner, so a skewed or sloped beam is cut further back (the shop cuts its end to suit)
  *   clipangle — beam to column flange or web, square and level: one or two angles on the beam web, bolted or welded to it in the
- *               shop, bolted on site to the column through their other legs. They ship with the beam
+ *               shop, bolted on site to the column through their other legs, or welded to it on site or in the shop (colJoin 1, 2). They ship with the beam, or
+ *               with the column when they are welded to it in the shop
  * A shear tab or clip angles can also hold a beam at another beam's web (a girder): `column` then names the girder. Where the beam's
  * flanges would run into the girder's, the beam is coped, or (shear tab) it stops clear of the flange and the plate reaches out to it.
  *   moment    — beam to column flange or web, square in plan, level or sloped: a plate on each beam flange, shop-welded to the column and bolted to
@@ -33,8 +34,8 @@
  *               stiffeners belong to their own member's assembly; the bolts are site bolts of the connection.
  *
  * The defaults are starting values to edit, not design values: DetailCraft does not design
- * connections (no strength checks). Spacing and edge checks use EN 1993-1-8:2005 Table 3.3 minimums
- * (e1, e2 ≥ 1.2·d0; p1 ≥ 2.2·d0; p2 ≥ 2.4·d0, d0 = hole diameter) and are warnings.
+ * connections (no strength checks). Spacing and edge checks are warnings: EN 1993-1-8:2005 Table 3.3 minimums
+ * (e1, e2 ≥ 1.2·d0; p1 ≥ 2.2·d0; p2 ≥ 2.4·d0, d0 = hole diameter), or, where AISC applies, ANSI/AISC 360-22 (bolt-limits.js).
  */
 import { frame, add, sub, mul, dot, norm, len, cross } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
@@ -48,6 +49,8 @@ import { whereAt } from './sheet-lang.js';
 import { materialOf } from './aisc/materials.js';
 import { enMin, edgeMin, spaceMin } from './bolt-code.js';   // the EN distances, for the bolts held to EN; AISC's are looked at on the finished parts (bolt-limits.js)
 
+/** The weld of a beam's or a column's flanges to its plate: fillets all round (0), or a groove. */
+export const FLANGE_JOINT = Object.freeze({ fJoint: 0, fBevel: 0, fRoot: 0, fBack: 0, fDepth: 0, fThroat: 0, fDouble: 0 });
 export const ENDPLATE_DEFAULTS = Object.freeze({
   tp: 20, width: 180, extTop: 0, extBottom: 0,
   boltD: 20, hole: 22, grade: 'A325', rows: 4, pitch: 75, gauge: 100, allowance: 30,
@@ -56,7 +59,7 @@ export const ENDPLATE_DEFAULTS = Object.freeze({
   mid: 0, boltL: 0,   // mid: the space between the upper and the lower half of the rows (a joint bolted round both flanges), 0 = all rows evenly; boltL: the bolts' length, 0 = from the grip
   cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6,   // sides 0 none, 1 one side of the web, 2 both; width 0 = out to the flange tip
   // the beam's flanges to the plate (GROOVE below): 0 fillets all round (weld), 1 CJP, 2 PJP; the web stays filleted (weld)
-  fJoint: 0, fBevel: 0, fRoot: 0, fBack: 0, fDepth: 0, fThroat: 0, fDouble: 0,
+  ...FLANGE_JOINT,
   // a haunch under the beam at the plate (0 = none): haunchD deep at the plate, haunchL long along the beam's bottom flange, a
   // triangular web haunchTw thick and a sloped flange haunchTf × haunchBf (0 = the beam's flange width); the plate reaches down to it
   haunchD: 0, haunchL: 600, haunchTw: 10, haunchTf: 12, haunchBf: 0,
@@ -111,7 +114,7 @@ export const BASEPLATE_DEFAULTS = Object.freeze({
   lugD: 0, lugT: 25, lugW: 150,               // shear lug below the plate; depth 0 = none
   washers: 0, washerSize: 0, washerT: 0,      // plate washers on the rods (1 = on); 0 size / thickness = DG1 Table 2.3
   // an I column's flanges to the plate, as an end plate's (fJoint 0 fillets all round)
-  fJoint: 0, fBevel: 0, fRoot: 0, fBack: 0, fDepth: 0, fThroat: 0, fDouble: 0,
+  ...FLANGE_JOINT,
 });
 /** A splice of two sizes: their depths may differ by this much at most (mm); fillers thinner than FILLER_MIN are left out (the bolts take
  * up the difference), and a filler thicker than FILLER_THICK (6 mm, AISC 360 J5.2's 1/4 in.) is warned of. */
@@ -174,6 +177,14 @@ const MUST_SIZES = {
   stiffT: (p) => p.stiffeners > 0 || p.stiffs > 0, stiffH: (p) => p.stiffeners > 0, lugT: (p) => p.lugD > 0, lugW: (p) => p.lugD > 0,
   flangeT: always, webT: always, tubeT: (p) => p.tube === 1, lap: always,
 };
+/** Settings as this program names them: version 0.17 called the site weld of clip angles to the column colWeld (1), which is colJoin 1. For what comes from a file, a template or a caller.
+ * file: it is a file's or a template's. There 0.17 left out a bolted tube's settings that were at its own defaults, and its weld of the plate in the tube was 6. */
+export function renamedParams(type, params, file = false) {
+  if (type === 'gusset' && file && Number(params?.tube) === 1 && params.tubeWeld === undefined) return { ...params, tubeWeld: 6 };
+  if (type !== 'clipangle' || !params || !Object.hasOwn(params, 'colWeld')) return params;
+  const { colWeld, ...rest } = params;
+  return Number(colWeld) === 1 && !Number(rest.colJoin) ? { ...rest, colJoin: 1 } : rest;
+}
 /** The sizes a connection of this type needs and has at 0. */
 export const zeroSizes = (type, p) => Object.keys(MUST_SIZES).filter((k) => typeof p[k] === 'number' && !(p[k] > 0) && MUST_SIZES[k](p, type));
 /** Numbers that may be under 0. */
@@ -281,7 +292,7 @@ export const PARAM_HELP = byKey({
   tube: 'conn.help.tube', tubeW: 'conn.help.tube-w', tubeEnd: 'conn.help.tube-end', tubeWeld: 'conn.help.weld',
   weld: 'conn.help.weld', fpWeld: 'conn.help.weld', fpJoint: 'conn.help.fp-joint', fpBevel: 'conn.help.fp-bevel', fpRoot: 'conn.help.fp-root', fpBack: 'conn.help.fp-back', fpDepth: 'conn.help.fp-depth', fpThroat: 'conn.help.fp-throat',
   fpFirst: 'conn.help.fp-first', fpEdge: 'conn.help.fp-edge', fpClip: 'conn.help.fp-clip', fpL: 'conn.help.bolt-l', plumb: 'conn.help.plumb', out: 'conn.help.out', baseH: 'conn.help.base-h', baseW: 'conn.help.base-w',
-  boltL: 'conn.help.bolt-l', mid: 'conn.help.mid', clipA: 'conn.help.clip-a', clipB: 'conn.help.clip-a', neckR: 'conn.help.neck-r',
+  boltL: 'conn.help.bolt-l', lift: 'conn.help.lift', mid: 'conn.help.mid', clipA: 'conn.help.clip-a', clipB: 'conn.help.clip-a', neckR: 'conn.help.neck-r',
   walls: 'conn.help.walls', side: 'conn.help.side',
   girder: 'conn.help.girder', full: 'conn.help.full',
   angle: 'conn.help.angle', gWeb: 'conn.help.g-web', gCol: 'conn.help.g-col',
@@ -363,6 +374,16 @@ export function findBraceEnds(state, ids = null) {
 export function freeBraceEnds(state, ids = null) {
   const taken = new Set(state.connections.flatMap((c) => kindAsk(c, 'takes', c) || []));   // a gusset's, or one it shares with other braces
   return findBraceEnds(state, ids).filter((j) => !taken.has('brace:' + j.brace + ':' + j.end));
+}
+/**
+ * The gussets to add for the given members, [{ brace, end, support, params? }]: one plate and only tube braces with it = each brace's nearer end bolted
+ * to that plate through a plate in the tube (`tube`), but the ends that have a gusset; else one at every free brace end.
+ */
+export function gussetsFor(state, ids) {
+  const list = state.members.filter((m) => ids.includes(m.id)), pl = list.find((m) => m.type === 'plate'), braces = list.filter((m) => m !== pl);
+  if (!pl || !braces.length || !braces.every((m) => m.type === 'brace' && ['RHS', 'CHS'].includes(getProfile(m.profile, state.profiles)?.kind))) return freeBraceEnds(state, ids).map(({ brace, end, support }) => ({ type: 'gusset', brace, end, support }));
+  const taken = new Set(state.connections.flatMap((c) => kindAsk(c, 'takes', c) || [])), way = (p) => segDist(p, pl.start, pl.end);
+  return braces.map((b) => ({ type: 'gusset', brace: b.id, end: way(b.start) <= way(b.end) ? 'start' : 'end', support: pl.id, params: { tube: 1 } })).filter((c) => !taken.has('brace:' + c.brace + ':' + c.end));
 }
 /** Free brace ends like the given gusset's (same brace profile, same support profile). */
 export function similarBraceEnds(state, conn) {
@@ -565,7 +586,7 @@ function offWeb(cp, lat, wide, beam, problems) {
  */
 export function buildEndPlate(conn, ctx) {
   const B = ctx.parts.get(conn.beam), C = ctx.parts.get(conn.column);
-  const p = conn.params;
+  const p = { ...ENDPLATE_DEFAULTS, ...conn.params };
   if (!B || !C) return { problems: [t('conn.err.part-missing')] };
   if (B.profile.kind !== 'I') return { problems: [t('conn.err.ep-beam-i')] };
   if (C.profile.kind !== 'I') return { problems: [t('conn.err.ep-column-i')] };
@@ -972,7 +993,7 @@ export function buildShearTab(conn, ctx) {
     const on = (u) => (plumb ? up(pOff + ext + q.tabExt + p.eh + k * step, u, v) : at(sBolt + k * step, u, v));
     nearest = Math.min(nearest, plumbEnd ? setback + (dot(sub(on(0), N), n) - stopOff - gap) / cosA : dot(sub(on(0), N), dir) - B.voff * dot(V, dir));
     holes.push({ target: conn.beam, world: on(uWeb - sd * bp.tw / 2), face: 'web', d: p.hole });
-    holes.push({ target, world: on(uMid), face: 'plate', d: p.hole, ...(run ? { slot: { run, dir } } : {}) });
+    holes.push({ target, world: on(uMid), face: 'plate', d: p.hole, ...(run ? { slot: { run, dir: p.slotUp === 1 ? (plumb ? [0, 0, 1] : V) : dir } } : {}) });
     bolts.push({ conn: conn.id, d: p.boltD, length: boltLen, grip, grade: p.grade, head: on(uWeb + sd * tp), axis: mul(U, -sd), kind: 'BOLT', ...(mate?.guest ? { on: mate.guest } : {}) });
   }
   // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for end plates)
@@ -981,8 +1002,9 @@ export function buildShearTab(conn, ctx) {
   if (eMin < enMin(1.2, d0)) problems.push(t('conn.warn.e1', { e: num(eMin), min: num(1.2 * d0) }));
   if (p.width - p.eh < enMin(1.2, d0)) problems.push(t('conn.warn.st-e2', { e: num(p.width - p.eh), min: num(1.2 * d0) }));
   if (run) {   // slotted: 1.5 d0 from the slot's axis and from the middle of its round ends (e3, e4)
-    const e4 = p.width - p.eh - run / 2;
-    if (Math.min(e4, eMin) < enMin(1.5, d0)) problems.push(t('conn.warn.slot-edge', { e: num(Math.min(e4, eMin)), min: num(1.5 * d0) }));
+    const e4 = p.width - p.eh - (p.slotUp === 1 ? 0 : run / 2), e3 = eMin - (p.slotUp === 1 ? run / 2 : 0);
+    if (p.slotUp === 1 && rows > 1 && p.pitch <= p.slot) problems.push(t('conn.warn.slot-meet', { l: num(p.slot), pitch: num(p.pitch) }));
+    if (Math.min(e4, e3) < enMin(1.5, d0)) problems.push(t('conn.warn.slot-edge', { e: num(Math.min(e4, e3)), min: num(1.5 * d0) }));
     if (p.slot > 2.5 * p.boltD + 1e-6) problems.push(t('conn.warn.slot-long', { l: num(p.slot), max: num(2.5 * p.boltD) }));
   } else if (p.slot) problems.push(t('conn.warn.slot-short', { l: num(p.slot), d: num(p.hole) }));
   if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
@@ -1113,8 +1135,11 @@ export function buildClipAngles(conn, ctx) {
   // the leg along the section's v is the long one: on the beam web, or on the column when legs is 1
   const long = a.h ?? a.b, onBeam = p.legs ? a.b : long, onCol = p.legs ? long : a.b, w2 = bp.tw / 2, sides = p.sides === 1 ? [1] : [1, -1];
   const rows = Math.max(1, Math.round(p.rows)), L = (rows - 1) * p.pitch + 2 * p.edge, vs = Array.from({ length: rows }, (_, i) => ev + ((rows - 1) / 2 - i) * p.pitch);
+  const short = () => t('conn.warn.ca-weld-short', { l: num(L), w: num(p.weld), min: num(4 * p.weld) });   // the shortest fillet, AISC 360-16 J2.2b(c), as in frame/frame-weld.js
+  if (weldOn && !(L > 0)) return { problems: [short()] };   // one row and no edge distance: no angle
   const plates = [], holes = [], bolts = [], welds = [], problems = [];
-  const sl = slotCheck(p.slotCol, p.hole, p.boltD, onCol - p.gCol, p.edge, num);
+  const slotUp = p.slotUp === 1, sl = slotCheck(weldOn ? 0 : p.slotCol, p.hole, p.boltD, slotUp ? p.edge : onCol - p.gCol, slotUp ? onCol - p.gCol : p.edge, num);
+  if (sl.run && slotUp && rows > 1 && p.pitch <= p.slotCol) problems.push(t('conn.warn.slot-meet', { l: num(p.slotCol), pitch: num(p.pitch) }));
   for (const w of sl.warn) problems.push(t(...w));
   // cut-back: every corner of the beam's end clear of the face by the gap (a plumb cut end: all of it as far out as the farthest corner)
   const plumbEnd = !level && !!B.m.cuts?.some((c) => c.kind === 'plumb' && c.end === conn.end), by = level ? [face + p.gap] : [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => (face + p.gap - dot(add(mul(B.frame.u, i * bp.width / 2), mul(V, j * bp.depth / 2 + B.voff)), n)) / cosA);
@@ -1127,21 +1152,22 @@ export function buildClipAngles(conn, ctx) {
       if (!p.webWeld) for (const g of webAt) holes.push({ target: key, world: at(face + g, sg * (w2 + a.t / 2), z), face: p.legs ? 'bottom' : 'web', d: p.hole });
       if (weldOn) continue;
       const s0 = sg * (w2 + p.gCol);
-      holes.push({ target: key, world: at(face + a.t / 2, s0, z), face: p.legs ? 'web' : 'bottom', d: p.hole, ...(sl.run ? { slot: { run: sl.run, dir: B.frame.u } } : {}) }, { target: conn.column, world: at(face, s0, z), face: faceName, d: p.hole });
+      holes.push({ target: key, world: at(face + a.t / 2, s0, z), face: p.legs ? 'web' : 'bottom', d: p.hole, ...(sl.run ? { slot: { run: sl.run, dir: slotUp ? [0, 0, 1] : B.frame.u } } : {}) }, { target: conn.column, world: at(face, s0, z), face: faceName, d: p.hole });
       const grip = a.t + tCol;
       bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(face + a.t, s0, z), axis: mul(n, -1), kind: 'BOLT' });
     }
     if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * webLap(level, setback, plumbEnd, dir, cosA, zc - N[2] + ev, face, onBeam, p.gap), ...whereAt('conn.weld.clipangle') });
-    if (weldOn) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L + 2 * p.weld, ...whereAt('sj.weld.ca-toe'), tip: at(face, sg * (w2 + onCol), ev + L / 2) });   // along the leg's toe, returned a little at the top
+    // edge, face: the thickness of the leg whose edge it runs along and of what is under it, for the size limits (constructability.js)
+    if (weldOn) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L + 2 * p.weld, ...whereAt('sj.weld.ca-toe'), tip: at(face, sg * (w2 + onCol), ev + L / 2), edge: a.t, face: tCol, ...(shopCol ? {} : { field: true }) });   // along the leg's toe, returned a little at the top
   });
   if (!p.webWeld) for (const z of vs) for (const g of webAt) {
     const grip = bp.tw + a.t * sides.length;
     holes.push({ target: conn.beam, world: at(face + g, 0, z), face: 'web', d: p.hole });
     bolts.push({ conn: conn.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(face + g, w2 + a.t, z), axis: mul(B.frame.u, -1), kind: 'BOLT', ...(shopCol ? {} : { shop: true }) });   // shop: put in before the beam leaves
   }
-  // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for the other connections)
-  const d0 = p.hole, low = (e, code) => { if (e < enMin(1.2, d0)) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
-  low(p.edge, 'conn.warn.e1');
+  // checks (warnings; EN 1993-1-8 Table 3.3 minimums as for the other connections). Sizes of the fillets: constructability.js
+  const d0 = p.hole, bolted = !p.webWeld || !weldOn, low = (e, code) => { if (e < enMin(1.2, d0)) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
+  if (bolted) low(p.edge, 'conn.warn.e1');
   if (!weldOn) low(onCol - p.gCol, 'conn.warn.ca-col-edge');
   if (q.webCols > 2) problems.push(t('sj.warn.cols'));
   if (cols > 1 && !p.webWeld && q.webPitchX < enMin(2.4, d0)) problems.push(t('conn.warn.pitch', { pitch: num(q.webPitchX), min: num(2.4 * d0) }));
@@ -1149,19 +1175,20 @@ export function buildClipAngles(conn, ctx) {
   if (shopCol && p.webWeld) problems.push(t('sj.warn.ca-no-bolts'));
   if (shopCol && sides.length > 1) problems.push(t('sj.warn.ca-knife'));
   if (!p.webWeld) { low(onBeam - webAt[cols - 1], 'conn.warn.ca-web-edge'); low(p.gWeb - p.gap, 'conn.warn.st-beam-edge'); }
-  if (rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
+  if (bolted && rows > 1 && p.pitch < enMin(2.2, d0)) problems.push(t('conn.warn.pitch', { pitch: num(p.pitch), min: num(2.2 * d0) }));
   // on a slope the web's flat part is taller measured plumb, and the angle's far corners ride up and down it
   const cosS = V[2], ride = Math.abs(rise) * Math.max(onBeam - p.gWeb, p.gWeb);
   const clear = (wHi - wLo) / cosS, half = w2 + p.gCol;
   if (gd && (ev + L / 2 > gd.hi + 1e-6 || ev - L / 2 < gd.lo - 1e-6)) problems.push(t('conn.warn.gd-tab-fit', { l: num(L), clear: num(gd.hi - gd.lo) }));
   if (ev + L / 2 + ride > wHi / cosS + 1e-6 || ev - L / 2 - ride < wLo / cosS - 1e-6) problems.push(t('conn.warn.ca-deep', { l: num(L), clear: num(clear) }));
   // a nut or head 1.7 d across flats, and the angle's fillet about as big as its thickness
-  for (const [g, on] of [[p.gCol - sl.run / 2, !weldOn], [p.gWeb, !p.webWeld]]) if (on && g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
+  for (const [g, on] of [[p.gCol - (slotUp ? 0 : sl.run / 2), !weldOn], [p.gWeb, !p.webWeld]]) if (on && g - 0.85 * p.boltD < 2 * a.t) problems.push(t('conn.warn.ca-heel', { g: num(g), min: num(2 * a.t + 0.85 * p.boltD) }));
   if (gd) { /* the girder's web is as wide as it is long: room to the sides is its own business */ } else if (onWeb) {
     const room = cp.d - 2 * cp.tf - 2 * (cp.r || 0), need = 2 * (w2 + onCol);
     if (need > room + 1e-6) problems.push(t('conn.warn.ca-wide', { w: num(need), clear: num(room) }));
+    else if (weldOn && 2 * (w2 + onCol + p.weld) > room + 1e-6) problems.push(t('conn.warn.ca-weld-wide', { w: num(2 * (w2 + onCol + p.weld)), clear: num(room) }));
     if (bp.bf > cp.d - 2 * cp.tf + 1e-6) problems.push(t('conn.warn.web-beam-wide', { bf: num(bp.bf), clear: num(cp.d - 2 * cp.tf) }));
-    offWeb(cp, S.mid, need, bp.bf, problems);
+    offWeb(cp, S.mid, need + (weldOn ? 2 * p.weld : 0), bp.bf, problems);
   } else if (weldOn) {   // the toe's weld lands on the flat of the wall, or on the flange
     const e = w2 + onCol + Math.abs(S.mid) + p.weld - cp.bf / 2;
     if (tube && e - p.weld > 1e-6) return { problems: [t('sj.err.ca-flat', { w: num(2 * (w2 + onCol)), flat: num(S.flat) })] };
@@ -1169,6 +1196,11 @@ export function buildClipAngles(conn, ctx) {
   } else {
     if (half - d0 / 2 < cp.tw / 2 + (cp.r || 0)) problems.push(t('conn.warn.holes-web'));
     if (cp.bf / 2 - half < enMin(1.2, d0)) problems.push(t('conn.warn.ca-flange-edge', { e: num(cp.bf / 2 - half), min: num(1.2 * d0) }));
+  }
+  if (weldOn) {
+    const mid = zc + ev, m = C.m;   // the angles' middle; at a girder gd-tab-fit has said it
+    if (!gd && (mid + L / 2 > Math.max(m.start[2], m.end[2]) + TOL || mid - L / 2 < Math.min(m.start[2], m.end[2]) - TOL)) problems.push(t('conn.warn.ca-weld-off'));
+    if (L < 4 * p.weld - 1e-6) problems.push(short());
   }
   // cut square to its slope, the end leans away from the plumb bolt row: the nearest hole says how much is left
   if (!level && !plumbEnd && !p.webWeld && Math.min(...vs.map((z) => dot(sub(at(face + p.gWeb, 0, z), N), dir))) - setback < edgeMin(p.boltD, d0)) problems.push(t('conn.warn.ca-slope-edge'));
@@ -1927,7 +1959,7 @@ beamEnd('endplate', {
 });
 beamEnd('sheartab', { defaults: SHEARTAB_DEFAULTS, build: buildShearTab, analysis: 'pinned', breaks: 1, en: true, extraEn: EN_EXTRA.sheartab });
 beamEnd('clipangle', {
-  defaults: CLIPANGLE_DEFAULTS, build: buildClipAngles, analysis: 'pinned', weldsEnd: (c) => !!c.params?.webWeld, hides: (p, k) => seatHides(p, k), nick: (c) => (c.params?.seat === 1 ? 'seat' : null),
+  defaults: CLIPANGLE_DEFAULTS, build: buildClipAngles, analysis: 'pinned', weldsEnd: (c) => !!c.params?.webWeld, hides: (p, k) => seatHides(p, k), weldLines: (c) => (c.params?.webWeld === 1 && c.params.colJoin > 0 ? 2 : 1), nick: (c) => (c.params?.seat === 1 ? 'seat' : null),
 });
 beamEnd('moment', { defaults: MOMENT_DEFAULTS, columnsOnly: true, build: buildMoment, hides: (p, k) => weldHides(p, k), weldLines: () => 3 });
 defineKind('baseplate', {
@@ -1963,7 +1995,7 @@ defineKind('gusset', {
   defaults: GUSSET_DEFAULTS, ids: ['brace', 'support'], main: 'support', members: (c) => [c.support, c.brace], endKeys: { brace: 'end' }, build: buildGusset, scans: true,   // it is cut back clear of every member at its joint
   fits: (c, member) => member(c.brace)?.type === 'brace' && !!member(c.support) && c.brace !== c.support, takes: (c) => ['brace:' + c.brace + ':' + c.end],
   carried: (state, c) => [[c.brace, c.support]], en: true, extraEn: EN_EXTRA.gusset, turns: true, weldLines: () => 3,
-  free: (state, ids) => freeBraceEnds(state, ids).map((j) => rowOf('gusset', j)), similar: (state, c) => similarBraceEnds(state, c).map((j) => rowOf('gusset', j)),
+  free: (state, ids) => (ids ? gussetsFor(state, ids) : freeBraceEnds(state)).map((j) => ({ ...rowOf('gusset', j), ...(j.params ? { params: j.params } : {}) })), similar: (state, c) => similarBraceEnds(state, c).map((j) => rowOf('gusset', j)),
   texts: { undo: 'app.undo.gusset', none: 'app.gusset.none', added: 'app.gusset.added' },
   hides: (p, k, x) => gussetHides(p, k, x.profile(x.c.brace)?.kind, x.profile(x.c.support)?.kind === 'PL'),
   // a mirror puts a bolted tube's gusset on the mirrored side: the side is counted from the brace and the support's direction, so a support turned end for end has changed it already
@@ -1977,6 +2009,12 @@ defineParams({
   slotGap: { label: 'conn.param.slot-gap', help: 'conn.help.slot-gap' },
   slotEnd: { label: 'conn.param.slot-end', help: 'conn.help.slot-end', choices: [0, 1] },
 });
+// the way the slots of a tab's or of the angles' holes at the column run (version 0.17): 0 along the beam or across the leg, 1 up and down
+/** Has it slots that run up and down? A build that does not know them would make them level. */
+export const slotsUp = (c) => c?.params?.slotUp === 1 && (c.params.slot > 0 || c.params.slotCol > 0);
+defineParams({ slotUp: { label: 'conn.param.slot-up', help: 'conn.help.slot-up', choices: [0, 1] } });
+extendKind('sheartab', { params: { slotUp: 0 }, hides: (p, k) => k === 'slotUp' && !(p.slot > 0) });
+extendKind('clipangle', { params: { slotUp: 0 }, hides: (p, k) => (k === 'slotUp' && (!(p.slotCol > 0) || p.seat === 1 || p.caSkew === 1)) || ((k === 'slotUp' || k === 'slotCol') && p.colJoin > 0) });
 extendKind('gusset', { params: { slotCut: 0, slotGap: 3, slotEnd: 0 }, hides: (p, k, x) => k.startsWith('slot') && (!['RHS', 'CHS'].includes(x.profile(x.c.brace)?.kind) || (k !== 'slotCut' && p.slotCut !== 1)) });
 function tubeBrace(state, c) { const m = state.members.find((x) => x.id === c.brace), p = m && getProfile(m.profile, state.profiles); return p?.kind === 'RHS' || p?.kind === 'CHS' ? p : null; }
 /** The connections whose tube is not cut for its plate yet (its slot is a note): among `refs` (ids of connections or members), or all. */

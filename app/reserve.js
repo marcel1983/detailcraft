@@ -5,7 +5,7 @@
  *
  *   r = { id: 'rs-<n>', u, by, from, until, note, ids: [key ..], with: [{ u, by } ..], asked: [{ u, by, at, note } ..] }      times in ms; a key is 'members/#m5'
  *     with: people who may change them too, but not lengthen or end it.   asked: who waits for them, in the order of asking
- *   LISTS                      what can be reserved. A joint goes with the pieces it is on: whoever has reserved one of them has the joint, so nobody holds a joint while somebody else holds its beam. A base plate goes with its footing too. Loose bolts and loose bars do not say what they are in: they are nobody's
+ *   LISTS                      what can be reserved. A joint goes with the pieces it is on: whoever has reserved one of them has the joint, so nobody holds a joint while somebody else holds its beam. A base plate goes with its footing too. A loose bolt tied to a plate goes with it; any other, and loose bars, do not say what they are in: they are nobody's
  *   HOURS, LONGEST             how long; whatever is lengthened or given back and taken again, LONGEST from the first moment is the end
  *   mostOf(n)                  how many of n pieces one person may have reserved. A rack, a platform, a truss or a tank with all it is made of counts as one (thingsOf), so one that is most of the project can still be reserved
  *   isKey(k) · keyOf(list, id)
@@ -54,11 +54,11 @@ export class Held {
 }
 
 /** The lists whose things are a piece, or are on one. */
-const ON = new Set([...LISTS, 'connections', 'welds', 'spotWelds']);
+const ON = new Set([...LISTS, 'connections', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'bolts']);
 /** A whole list sent at once, as the things of it that are other. */
 const steps = (list, now, after) => { const text = (s) => new Map((listAt(s, list) || []).map((x) => [String(x?.id), JSON.stringify(x)])), a = text(now), b = text(after); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => [list, id]); };
-/** The keys of what a thing is, or is on: a base plate is on its footing too, a member of a rack or of a truss belongs to it, a guard is on its platform. → [[key, { list, x }] ..] */
-export const onWhat = (state, list, x) => placedBy(state, list, x).filter(Boolean).flatMap((o) => [keyOf(o.list, o.id), o.list === 'members' ? formOf(o.x) : o.list === 'plant' ? hostOf(o.x) : ''].filter(Boolean).map((k) => [k, o]));
+/** The keys of what a thing is, or is on: a base plate is on its footing too, a member of a rack or of a truss belongs to it, a guard is on its platform, a bolt is on the plate it is tied to. → [[key, { list, x }] ..] */
+export const onWhat = (state, list, x) => (list === 'bolts' ? (x.on ? placedBy(state, 'spotWelds', x) : []) : placedBy(state, list, x)).filter(Boolean).flatMap((o) => [keyOf(o.list, o.id), o.list === 'members' ? formOf(o.x) : o.list === 'plant' ? hostOf(o.x) : ''].filter(Boolean).map((k) => [k, o]));
 /** The same question for many edits of the same two states: ask(ops) → as heldWhy. What is looked up for one stays for the next; to be used inside askMany, and only while the states stay as they are. */
 export function heldAsker(held, u, now, after, t, each = null) {
   const maps = new Map(), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };

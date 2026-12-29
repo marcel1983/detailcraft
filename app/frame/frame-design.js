@@ -17,14 +17,16 @@
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
  *
  *   design = { code: 'none' | 'asce-aisc' | 'en', grade, ky, kz, lbRatio, deflLimit, eq, torsionFree, na: { combos, steel },
- *              overrides: { <memberId>: { ky?, kz?, lb?, grade? } }, braced?: 'both' | 'strong' | 'weak' }       cleanDesign(untrusted) → design
+ *              overrides: { <memberId>: { ky?, kz?, lb?, grade?, deflLimit? } }, braced?: 'both' | 'strong' | 'weak' }       cleanDesign(untrusted) → design
+ *   A member's own values (MW.1289) apply to it and, when it was split for the analysis, to its pieces `<memberId>.1`, `.2` …;
+ *   ownValues(design, memberId) → that entry or null.
  *   GRADES[code] → { name: { fy, fu, fy40? } }            gradeProps(code, name, tmax, round) → { fy, fu } (EN: thickness > 40 mm lowers fy; A500: a round section has its own)
  *   memberSteel(model, member, design) → { grade, fy, fu } | { error }     jointsOf(model) → what else holds each node
  *   partDeflection(sol, key, list, joints?, { n }) → { value, L, x } the worst deflection / length of one drawn member
  *   checkFrame(model, sol, design, { n, bolted }) → { ok, code, edition, members: [...], drawn: [...], counts, notes, clauses, max }
  *     bolted: Set of the drawn members with holes (the app says it): in tension, their net section is said to be not checked
  *     drawn, counts: by drawn member (frame-status.js drawnRows); members: by analysed piece
- *     member: { id, part, ref, section, status 'ok' | 'partial' | 'fail' | 'not-checked', util, set, check { id, clause, ratio }, why?, partial: [what else is missing],
+ *     member: { id, part, ref, section, own? (its own values), status 'ok' | 'partial' | 'fail' | 'not-checked', util, set, check { id, clause, ratio }, why?, partial: [what else is missing],
  *               held: [weak, strong] what holds the two ends of its length each way, lean: [weak, strong] K = 1 there needs somebody's word (both: frame-held.js),
  *               sets: [{ set, name, util, checks: [{ id, clause, demand, capacity, ratio, unit, x }] }], info }
  *   utilRamp(u) → [r, g, b] (0–1): the colour a member gets in the view for its utilisation
@@ -70,6 +72,7 @@ export function cleanDesign(x) {
       if (n(v.kz, null, 0.1, 10) !== null) r.kz = v.kz;
       if (n(v.lb, null, 1, 1e7) !== null) r.lb = v.lb;
       if (code !== 'none' && GRADES[code][v.grade]) r.grade = v.grade;
+      if (n(v.deflLimit, null, 10, 5000) !== null) r.deflLimit = v.deflLimit;
       if (Object.keys(r).length) overrides[String(id).slice(0, 80)] = r;
     }
   }
@@ -78,6 +81,14 @@ export function cleanDesign(x) {
     eq: o.eq === '6.10ab' ? '6.10ab' : '6.10', torsionFree: o.torsionFree !== false,
     na: { combos: cleanNA(o.na?.combos), steel: EN.cleanSteelNA(o.na?.steel) }, overrides, ...(o.a500New === true ? { a500New: true } : {}), ...(BRACED.includes(o.braced) ? { braced: o.braced } : {}),
   };
+}
+
+/** The own design values of an analysed member: by its id, else by the id of the element it is a piece of (`X.2` → `X`). */
+export function ownValues(design, id) {
+  const o = design?.overrides;
+  if (!o) return null;
+  const has = (k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : null);
+  return has(id) || has(String(id).replace(/\.\d+$/, ''));
 }
 
 /** I-shape record of a section, or null (kind I only; a welded shape is checked to AISC only). */
@@ -117,9 +128,9 @@ function tubeSteel(sec, name, own) {
 
 /** The steel one member is checked with: its own override, else the grade its material names, else the project's grade; for a tube, see tubeSteel. */
 export function memberSteel(model, m, design) {
-  const mat = model.materials.find((q) => q.id === m.material), sec = model.sections.find((s) => s.id === m.section), shape = sec?.shape;
+  const mat = (model.materials || []).find((q) => q.id === m.material), sec = (model.sections || []).find((s) => s.id === m.section), shape = sec?.shape;
   if (mat && !(mat.E > 150000)) return { error: 'not-steel' };
-  const grade = design.overrides?.[m.id]?.grade || gradeNamed(design.code, mat);
+  const grade = ownValues(design, m.id)?.grade || gradeNamed(design.code, mat);
   if (grade === null) return (design.code === 'asce-aisc' && more?.(String(mat.name || ''), shape || null, sec?.name || '')) || { error: 'grade-other' };
   const tube = shape?.kind === 'CHS' || shape?.kind === 'RHS';
   if (tube && !grade && design.code === 'en' && isPipe(sec)) return { error: 'grade-other' };      // a Pipe is no EN steel unless its material says so
@@ -305,8 +316,8 @@ export function partDeflection(sol, key, list, joints = null, { n = 24 } = {}) {
 function memberSetup(model, prep, k, design, joints) {
   const m = model.members[k];
   const sec = model.sections.find((s) => s.id === m.section);
-  const ov = design.overrides[m.id] || {};
-  const base = { id: m.id, ref: m.from?.ref || '', section: sec?.name || m.section };
+  const own = ownValues(design, m.id), ov = own || {};
+  const base = { id: m.id, ref: m.from?.ref || '', section: sec?.name || m.section, ...(own ? { own: { ...own } } : {}) };
   if (m.bent) return { ...base, skip: 'curved', more: goesOn(model.members, k) };        // these formulas are of straight members (DetailCraft: curve-check/)
   const hollow = shapeOf(sec) ? null : HS.hollowShape(sec);
   const shape = shapeOf(sec) || hollow;
@@ -546,9 +557,10 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
   let low = false, modulus = null;                                          // the member whose analysis E is furthest from the one its capacity uses
   const joints = jointsOf(model), members = [];
   const deflOf = new Map([...joints.pieces].map(([p, list]) => {      // serviceability: the drawn member's deflection against the project's L/n limit
-    const defl = { set: '', ratio: 0, value: 0, L: list.reduce((a, k) => a + lengthOf(model.members[k], prep.mem[k].ax.L), 0), limit: D.deflLimit, part: p };
+    const limit = list.map((k) => ownValues(D, model.members[k].id)?.deflLimit).find((v) => v !== undefined) ?? D.deflLimit;   // MW.1289: a member's own limit
+    const defl = { set: '', ratio: 0, value: 0, L: list.reduce((a, k) => a + lengthOf(model.members[k], prep.mem[k].ax.L), 0), limit, part: p };
     for (const cb of service) {
-      const d = partDeflection(sol, 'combo:' + cb.id, list, joints), ratio = d.value / (d.L / D.deflLimit);
+      const d = partDeflection(sol, 'combo:' + cb.id, list, joints), ratio = d.value / (d.L / limit);
       if (ratio > defl.ratio) Object.assign(defl, { set: cb.id, ratio, value: d.value, L: d.L, free: d.free, name: cb.name });
     }
     return [p, defl];
@@ -558,7 +570,7 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
   model.members.forEach((m, k) => {
     if (partOf(m) !== kept) { diags.clear(); kept = partOf(m); }
     const S = memberSetup(model, prep, k, D, joints);
-    const row = { id: S.id, part: partOf(m), ref: S.ref, section: S.section, status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
+    const row = { id: S.id, part: partOf(m), ref: S.ref, section: S.section, ...(S.own ? { own: S.own } : {}), status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
     if (S.low) low = true;
     if (S.skip) { members.push({ ...row, status: 'not-checked', why: S.skip, util: null, ...(S.more ? { more: true } : {}) }); return; }
     const off = Math.abs(S.Emodel - S.E) / S.E;
@@ -674,6 +686,7 @@ export function designTables(res, t) {
     [t('frame.des.first-order'), t(res.secondOrder ? 'frame.des.second-order-text' : 'frame.des.first-order-text')],
     [t('frame.des.lengths'), t('frame.des.lengths-text', { ky: D.ky, kz: D.kz, lb: D.lbRatio })],
     ...(res.a500Low ? [[t('frame.des.a500'), t('frame.des.a500-low')]] : res.design.a500New ? [[t('frame.des.a500'), t('frame.des.a500-new')]] : []),
+    ...ownRows(res, t),
     ...(res.modulus ? [[t('frame.des.modulus'), t('frame.des.modulus-text', res.modulus)]] : []),
     [t('frame.des.not-built'), t('frame.des.not-built-text')],
     ...(D.code === 'en' ? [[t('frame.des.na'), 'γM0 ' + D.na.steel.gammaM0 + ', γM1 ' + D.na.steel.gammaM1 + ', γM2 ' + D.na.steel.gammaM2 + ', η ' + D.na.steel.eta + (D.na.steel.ltbMethod === 'rolled' ? ', ' + t('frame.des.ltb-rolled') + ' (λ̄LT,0 ' + D.na.steel.lamLT0 + ', β ' + D.na.steel.beta + ')' : '') + ' · γG ' + D.na.combos.gammaG + ', γQ ' + D.na.combos.gammaQ]] : []),
@@ -700,6 +713,15 @@ export function designTables(res, t) {
     /* i18n-ignore-end */
   }
   return T;
+}
+/** The report names every member checked with its own values (MW.1289), one row each, after the model's lengths. */
+function ownRows(res, t) {
+  const seen = new Map();
+  for (const m of res.members) if (m.own) seen.set(m.ref || m.id, m.own);
+  return [...seen].map(([name, o]) => [t('frame.des.own') + ' · ' + name, [
+    o.grade, o.ky !== undefined ? t('frame.des.own-ky', { v: o.ky }) : null, o.kz !== undefined ? t('frame.des.own-kz', { v: o.kz }) : null,
+    o.lb !== undefined ? t('frame.des.own-lb', { v: Math.round(o.lb) }) : null, o.deflLimit !== undefined ? t('frame.des.own-defl', { v: o.deflLimit }) : null,
+  ].filter(Boolean).join(', ')]);
 }
 function fmtF(v, unit) {
   if (!Number.isFinite(v)) return '';

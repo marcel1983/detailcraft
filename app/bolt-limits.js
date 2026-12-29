@@ -39,6 +39,8 @@ import { pastCope } from './cope.js';
 import { slotsOf, edgesOnFace, inSlot } from './part-cuts.js';   // slots in tubes
 import { slotEnds, slotDir } from './slot.js';
 import { boltCode, connCode, minEdge, inch } from './bolt-code.js';
+export { boltCode, underCode, enMin } from './bolt-code.js';   // where version 0.17 has them
+export const minEdgeAISC = (d) => minEdge(d).min;   // its name there
 
 const IN = 25.4, TOL = 0.05;   // half a millimeter for the 3 d that is only preferred
 /** AISC 360-22 Table J3.3, inches: diameter in sixteenths → standard hole, short slot's and long slot's length; from 1 1/8 in.: d + 1/8, d + 3/8, 2.5 d. */

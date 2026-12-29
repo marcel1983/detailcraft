@@ -3,7 +3,7 @@ title: DetailCraft settings
 summary: Start new members as US or European shapes, set how far Duplicate moves a copy, choose whether copies bring their connections, and show or hide bolts in the 3D view.
 section: reference
 order: 5
-keywords: settings, preferences, sheet size, paper size, drawings, options, steel, aisc, en, european, us shapes, metric shapes, default profile, grade, s355, a992, duplicate offset, paste offset, copy connections, bolts, anchor rods, hide bolts, reset, search settings, find a setting
+keywords: settings, preferences, sheet size, paper size, drawings, options, steel, aisc, en, european, us shapes, metric shapes, default profile, grade, s355, a992, duplicate offset, paste offset, copy connections, bolts, anchor rods, hide bolts, reset, search settings, find a setting, custom size, upright, title block, office name, address, drawn by
 ---
 
 Open {{ui:Settings}} with the gear in the app bar or {{key:Mod+,}}. The first tab, {{ui:DetailCraft}}, holds the settings that belong to this app; {{ui:General}} holds the ones every CadCraft app shares (theme, toolbar, panels). DetailCraft's settings exist only in the app: you change them here, they take effect at once, and this browser remembers them. They are not saved in your model file.
@@ -40,7 +40,7 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 
 ## Reset
 
-{{ui:Reset DetailCraft settings}} at the bottom of the dialog puts these back to the start (US shapes, offset 6000, 0, 0, connections copied, bolts shown), along with the {{ui:General}} ones.
+{{ui:Reset DetailCraft settings}} at the bottom of the dialog puts these back to the start (US shapes, offset 6000, 0, 0, connections copied, bolts shown, your office's boxes empty), along with the {{ui:General}} ones.
 
 ## Drawings
 
@@ -57,6 +57,10 @@ What shows in the corner of the 3D view: **View cube** (the start; top right —
 ## Project template
 
 {{ui:Project template}} sets the sheet, dimensions, CAD layers, stock bars and splices for this browser, and in the open model its [dimension rules](topic:drawings#rules-by-kind-of-part-and-sheet), the drawing setup it keeps itself and the mark numbering. When issued sheets would show as changed, it asks first. {{ui:Save these settings as a template}} writes them all to a file for colleagues. A template from before there were rules leaves the model's rules alone.
+
+## Your office
+
+**Office name**, **Address** (three lines) and **Drawn by**: printed in the title block of general-arrangement, assembly and shop drawings. Fill in the ones you want; the others are left out. See [General-arrangement and assembly drawings](topic:drawings#put-your-office-on-the-title-block).
 
 ## Rebar
 

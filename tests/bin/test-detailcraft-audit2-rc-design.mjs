@@ -189,7 +189,7 @@ part('the sheets of one element', () => {
 part('help', () => {
   const h = (f) => fs.readFileSync(path.join(APP, 'help', f + '.md'), 'utf8');
   if (!fs.existsSync(path.join(APP, 'help', 'corbels.md'))) return;
-  ok(!/Wind loads are not built/.test(h('concrete-and-seismic')) && /too much steel \(not tension-controlled\)/.test(h('concrete-and-seismic')), 'wind loads exist, and the slab rule is told');
+  ok(!/Wind loads are not built/.test(h('concrete-and-seismic')) && /not tension-controlled|tension-controlled \(ACI 318-19 7\.3\.3\.1\)/.test(h('concrete-and-seismic')), 'wind loads exist, and the slab rule is told');
   ok(!/or staggered: all bars lap at one section/.test(h('concrete-column-reinforcement')), 'staggered laps exist');
   ok(/BS 4449/.test(h('footings-and-rebar')), 'footings take metric bars');
 });

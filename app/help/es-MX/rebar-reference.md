@@ -2,7 +2,7 @@
 title: Referencia de varillas
 summary: Tamaños de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: varilla, tamaños de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: e213073f
+from: cdb0da53
 ---
 
 ## Tamaños de barra
@@ -46,13 +46,17 @@ Si el gancho de una barra de malla no cabe en el peralte de la zapata dentro del
 
 ## Formas
 
-Las barras de las parrillas y los arranques de una zapata tienen tres formas. La tabla de doblado las imprime como códigos de DetailCraft, como tipos de ACI 315 o como códigos de forma de BS 8666: elija **Códigos de forma de la tabla de doblado** en [Configuración de DetailCraft](topic:settings) ({{ui:Varilla}}).
+Las barras de las parrillas y los arranques de una zapata usan tres de las formas de abajo: S, L y U. La tabla de doblado las imprime como códigos de DetailCraft, como tipos de ACI 315 o como códigos de forma de BS 8666: elija **Códigos de forma de la tabla de doblado** en [Configuración de DetailCraft](topic:settings) ({{ui:Varilla}}).
 
 | Código | Forma | Dimensiones |
 |---|---|---|
 | S | Recta | A = longitud |
 | L | Un doblez de 90° | A = pata principal, B = pata del gancho, ambas de exterior a exterior |
 | U | Dos dobleces de 90° del mismo lado | A = tramo central, B y C = las dos patas, de exterior a exterior |
+| T | Estribo cerrado con dos ganchos de 135° | A = ancho y B = altura, por fuera; C = el extremo recto del gancho |
+| K | Cualquier otro doblez | A, B, C … = las ramas, de eje a eje, hasta donde se cortarían; una varilla colocada a mano puede dar a cada esquina su propio radio y puede salirse de un plano |
+
+Estas cinco son las formas de una [varilla colocada a mano](topic:reinforced-concrete#bars-placed-by-hand-and-sets-along-a-path). Sus dobleces son los de la misma varilla en un elemento de concreto, y su longitud de corte se calcula igual. Una varilla colocada también puede tener [un gancho o una pieza en cada extremo, y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split); los ganchos y los quiebros suman a la longitud de corte.
 
 Las barras de malla con {{ui:Ganchos en los extremos}} activado son U; si no, S. Las barras de arranque con {{ui:Gancho en la parte inferior}} activado son L; si no, S.
 
@@ -97,6 +101,10 @@ Una varilla más larga que el largo comercial se corta en piezas que se traslapa
 
 ## Columnas de la tabla de doblado
 
-La pestaña {{ui:Tabla de doblado}} y su CSV tienen estas columnas: Marca de barra, Tamaño, Forma, A (mm), B (mm), C (mm), Cantidad, Longitud de corte (mm), Longitud total (m), kg/m, Peso unitario (kg), Peso total (kg), Uso. La última fila suma la cantidad, la longitud y el peso.
+La pestaña {{ui:Tabla de doblado}} y su CSV tienen estas columnas: Marca de barra, Tamaño, Forma, A (mm), B (mm), C (mm), Cantidad, Longitud de corte (mm), Longitud total (m), Volumen (dm³), kg/m, Peso unitario (kg), Peso total (kg), Uso.
 
 En un proyecto que escribe sus listas de varillas a la manera nueva siguen tres columnas: Elemento, Acero y Nota. La nota es para una varilla cuya forma no se puede decir con las tres dimensiones.
+
+La columna de volumen y los totales por tamaño de varilla están en la versión de laboratorio. El volumen es el del acero de todas las varillas de una marca: el área de la varilla (de la tabla de varillas, o π d²/4 para un tamaño leído de un archivo que la tabla no tiene) por la longitud total. 1 dm³ es un litro, o 0.001 m³. Para las barras BS 4449, el volumen por 7850 kg/m³ da el peso; los pesos y áreas de ASTM son las cifras nominales publicadas, así que los dos difieren un poco.
+
+Después de las varillas viene una línea de total por cada tamaño, del menor al mayor, con su cantidad, longitud total, volumen y peso, y luego el total general, que es la suma de esas líneas. Cada línea se redondea como se escribe, así que el total general puede diferir en 0.1 kg del peso de armado que muestra Propiedades. La hoja impresa de doblado muestra la misma columna de volumen y los mismos totales. Las piezas de extremo se listan en sus propias filas y no entran en los totales.

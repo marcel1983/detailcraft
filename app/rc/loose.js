@@ -14,7 +14,8 @@
  *   bendKey(pts)         → [{ a, d }] each bend's angle and how far its plane is turned from the one before (to half a degree): tells apart
  *                          bars whose legs are the same and whose bends are not
  *   barFor(db, bars)     → the bar size of the table within 0.6 mm of a diameter, or null
- *   loose bar = { id, bar, db, pts: [[x,y,z]…] (leg vertices, mm), rc (centre-line bend radius, 0 = sharp), mark, host?: { guid, cls, name },
+ *   loose bar = { id, bar, db, pts: [[x,y,z]…] (leg vertices, mm), rc (centre-line bend radius, 0 = sharp), radii? (one per inner corner
+ *                 when they differ, MW.1645), mark, host?: { guid, cls, name },
  *                 fileLength? (BarLength as written in the file) }
  *
  * acc (what the IFC reader hands over, cc-ifc's call surface): { ids(TYPE) → [expressId], line(id), ref(x), val(x), clsName(line),
@@ -25,6 +26,8 @@
  * FilletRadius). An arc becomes a vertex where its end tangents meet, its radius the bend's. Bodies through IfcMappedItem are read with the
  * mapping applied. Anything else is skipped with a reason, never silently.
  */
+
+import { radiusAt } from './bars.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -81,6 +84,8 @@ export function tidy(pts) {
   return p;
 }
 
+/** Is there any bend radius in rc: one for the bar, or one per inner corner (bars.js radiusAt)? */
+const bent = (rc) => (Array.isArray(rc) ? rc.some((r) => r > 0) : rc > 0);
 /** How long a bend of `deg` degrees is on each of its legs, from the vertex to where the arc begins. */
 const onLeg = (deg, rc) => rc * Math.tan(deg * Math.PI / 360);
 
@@ -88,22 +93,22 @@ const onLeg = (deg, rc) => rc * Math.tan(deg * Math.PI / 360);
  *  Those two points are no corners, nor are they when they all but meet (0.1 mm): rounded, they would read as two small bends.
  *  They are dropped only where they are exactly the ends of the two arcs; anything else stays as it is. */
 export function unturn(pts, rc) {
-  if (!(rc > 0)) return pts;
-  const p = pts.slice(), turn = (a, b, c) => bends([a, b, c])[0];
+  if (!bent(rc)) return pts;
+  const at = (q) => radiusAt(rc, pts.indexOf(q)), p = pts.slice(), turn = (a, b, c) => bends([a, b, c])[0];
   for (let i = 2; i + 3 < p.length; i++) {
     const [from, v, e1, s2, w, to] = p.slice(i - 2, i + 4), out = sub(e1, v), d = norm(out);
     if (dot(sub(s2, e1), d) >= 0.1 || dot(sub(w, s2), d) <= 0 || dot(sub(w, v), d) <= 0) continue;
     if ([s2, w].some((q) => { const r = sub(q, v); return len(sub(r, mul(d, dot(r, d)))) > 0.1; })) continue;
-    const t1 = onLeg(turn(from, v, e1), rc), t2 = onLeg(turn(s2, w, to), rc), same = (a, b) => Math.abs(a - b) < 0.1 + 0.005 * b;
+    const t1 = onLeg(turn(from, v, e1), at(v)), t2 = onLeg(turn(s2, w, to), at(w)), same = (a, b) => Math.abs(a - b) < 0.1 + 0.005 * b;
     if (same(len(out), t1) && same(len(sub(w, s2)), t2)) p.splice(i, 2);
   }
   return p;
 }
 /** Two bends may overlap a little on a short side (an old hook of 135° beside a bend of 90°: 3.4 rc); past 5 rc it is no bar one can bend. */
 export function overbent(pts, rc) {
-  if (!(rc > 0)) return false;
-  const t = [0, ...bends(pts).map((a) => onLeg(a, rc)), 0];
-  return t.some((v, i) => i && !(v + t[i - 1] - len(sub(pts[i], pts[i - 1])) <= 5 * rc));
+  if (!bent(rc)) return false;
+  const r = pts.map((_, i) => (i && i < pts.length - 1 ? radiusAt(rc, i) : 0)), t = [0, ...bends(pts).map((a, i) => onLeg(a, r[i + 1])), 0];
+  return t.some((v, i) => i && !(v + t[i - 1] - len(sub(pts[i], pts[i - 1])) <= 5 * Math.max(r[i], r[i - 1])));
 }
 
 /** An arc (start, a point on it, end) as the vertex where the end tangents meet + its radius. */
@@ -154,7 +159,7 @@ export function readRebar(acc) {
     if (k === 'IfcIndexedPolyCurve') {
       const pts = listPts(ref(c.Points), M);
       if (!c.Segments || !c.Segments.length) return { pts, rc: 0 };
-      const verts = [];
+      const verts = [], radOf = new Map();   // MW.1645: each arc keeps its own radius
       let rc = 0;
       for (const sg of c.Segments) {
         const ii = (Array.isArray(sg?.value) ? sg.value : []).map((v) => Number(val(v)) - 1);
@@ -166,15 +171,16 @@ export function readRebar(acc) {
           if (!verts.length) verts.push(pts[ii[0]]);
           verts.push(av.v);
           rc = av.r;
+          radOf.set(av.v, av.r);
           verts.push(pts[ii[2]]);
         } else {
           for (const j of ii) if (!verts.length || len(sub(verts[verts.length - 1], pts[j])) > 1e-6) verts.push(pts[j]);
         }
       }
-      return { pts: verts, rc };
+      return { pts: verts, rc, radOf };
     }
     if (k === 'IfcCompositeCurve') {
-      const verts = [];
+      const verts = [], radOf = new Map();
       let rc = 0;
       for (const sid of c.Segments || []) {
         const s = line(ref(sid));
@@ -199,12 +205,13 @@ export function readRebar(acc) {
           if (!av) return { why: 'half-circle' };
           if (!verts.length) verts.push(p1);
           verts.push(av.v, p2);
+          radOf.set(av.v, r);
           rc = r;
           continue;
         }
         return { why: 'curve' };
       }
-      return { pts: verts, rc };
+      return { pts: verts, rc, radOf };
     }
     return { why: 'curve' };
   }
@@ -232,7 +239,7 @@ export function readRebar(acc) {
           const rad = Number(val(it.Radius)) * toMm;
           let rc = cv.rc;
           if (k === 'IfcSweptDiskSolidPolygonal' && it.FilletRadius !== undefined && it.FilletRadius !== null) rc = Number(val(it.FilletRadius)) * toMm;
-          got.push({ pts: cv.pts, rc, d: 2 * rad });
+          got.push({ pts: cv.pts, rc, d: 2 * rad, radOf: rc === cv.rc ? cv.radOf : null });
         } else other.push({ why: 'not-swept-disk' });
       }
       if (got.length) return [...got, ...other];
@@ -246,12 +253,15 @@ export function readRebar(acc) {
     if (!el) continue;
     for (const s of solidsOf(el)) {
       if (s.why) { skip(s.why); continue; }
-      const pts = unturn(tidy(s.pts), s.rc);
+      // MW.1645: corners with their own radii (none when they are all the bar's)
+      const own = s.radOf && [...s.radOf.values()].some((r) => Math.abs(r - s.rc) > 0.5), radii = (l) => (own ? l.slice(1, -1).map((p) => s.radOf.get(p) || 0) : s.rc);
+      const line = tidy(s.pts), pts = unturn(line, radii(line));
       if (pts.length < 2) { skip('curve'); continue; }
       if (pts.some((p) => p.some((v) => !Number.isFinite(v) || Math.abs(v) > 1e7))) { skip('far'); continue; }
-      if (overbent(pts, s.rc)) { skip('doubled'); continue; }
+      if (overbent(pts, radii(pts))) { skip('doubled'); continue; }
       const dNom = el.NominalDiameter !== undefined && el.NominalDiameter !== null ? Number(val(el.NominalDiameter)) * toMm : s.d;
       const bar = { pts: pts.map((p) => p.map(r3)), rc: r3(s.rc || 0), db: r3(dNom || s.d), mark: String(val(el.Tag) || '').slice(0, 20), name: String(val(el.Name) || '').slice(0, 60) };
+      if (own && pts.length > 2) bar.radii = radii(pts).map(r3);
       if (el.BarLength !== undefined && el.BarLength !== null) bar.fileLength = r3(Number(val(el.BarLength)) * toMm);
       const h = hostOf.get(id);
       if (h) { bar.host = h; if (h.guid) hosts.set(h.guid, h); }
@@ -268,10 +278,12 @@ export function cleanLoose(b, bars) {
   const pts = b.pts.map((p) => (Array.isArray(p) && p.length === 3 ? p.map(Number) : null));
   if (pts.some((p) => !p || p.some((v) => !Number.isFinite(v) || Math.abs(v) > 1e7))) return null;
   const db = Number(b.db), rc = Number(b.rc) || 0;
-  if (!(db > 3 && db < 80) || rc < 0 || rc > 2000) return null;
+  const own = Array.isArray(b.radii) && b.radii.length === pts.length - 2 && b.radii.every((v) => typeof v === 'number' && v >= 0 && v <= 1e6);   // MW.1645
+  if (!(db > 3 && db < 80) || rc < 0 || rc > (own ? 1e6 : 2000)) return null;
   const tx = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, n);
   const size = bars.has(String(b.bar)) ? String(b.bar) : barFor(db, bars)?.name || null;
   const out = { pts, db, rc, bar: size, mark: tx(b.mark, 20) };
+  if (own) out.radii = b.radii.slice();
   if (b.host && typeof b.host === 'object') out.host = { guid: tx(b.host.guid, 22), cls: tx(b.host.cls, 40), name: tx(b.host.name, 60) };
   if (Number.isFinite(Number(b.fileLength)) && b.fileLength > 0) out.fileLength = Number(b.fileLength);
   if (Number.isInteger(b.phase) && b.phase >= 1 && b.phase <= 999) out.phase = b.phase;

@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 375ce7ca
+from: 9d07261d
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -97,7 +97,7 @@ Un modelo con algo de esto se guarda para esta versión en adelante; {{ui:Guarda
 
 Las varillas idénticas (mismo tamaño, forma y dimensiones al milímetro) comparten una marca de varilla en todas las zapatas. Las marcas se escriben `<número de varilla>F<n>`: 5F1, 5F2 para varillas #5, 6F1 para la primera varilla #6, y así sucesivamente. Las zapatas con el mismo tamaño, concreto, varillas y pedestales comparten una marca de zapata: F1, F2 …
 
-1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de varilla: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, masa por metro, peso de cada una, peso total y para qué se usa la varilla.
+1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de varilla: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, volumen de acero, masa por metro, peso de cada una, peso total y para qué se usa la varilla. Debajo de las varillas hay una línea de total por cada tamaño de varilla y el total general. Vea [Columnas de la tabla de doblado](topic:rebar-reference#bending-schedule-columns).
 2. Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Doblado}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, para `<name> bending schedule.csv`.
 
 Las columnas que siguen, una tabla por elemento y el [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold) son iguales para todo el concreto del proyecto.

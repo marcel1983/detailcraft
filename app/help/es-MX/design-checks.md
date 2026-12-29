@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 99df7f91
+from: 1a066015
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -26,7 +26,7 @@ Asigne a cada caso de carga su **tipo** (muerta, viva, viva de techo, nieve, vie
 
 Cada combinación generada recuerda de qué casos salió y de qué tipo eran. Cuando agrega o quita un caso, cambia su tipo, o cambia el SDS, el factor de redundancia o un valor del Anexo Nacional, las revisiones se detienen con {{ui:Los casos de carga, o los factores con que se combinan (SDS, redundancia, Anexo Nacional), cambiaron. Haga de nuevo las combinaciones.}} Un proyecto hecho antes de esto recibe un recordatorio y no se detiene. Las combinaciones de esfuerzos permisibles dicen {{ui:ASD: sin revisar}}: las resistencias de los miembros aquí son LRFD, y solo las conexiones usan las ASD. Los casos sísmicos entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de sitio sísmico; el mensaje que sale al hacerlas dice qué SDS se usó: el bloque Sísmico empieza en 1 g mientras no escriba el suyo. Si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
 
-Para el Eurocódigo, los factores son los **valores recomendados** del Anexo A1 de EN 1990 (γG 1.35, γQ 1.5, los valores ψ de cargas impuestas, nieve y viento) y de EN 1993-1-1 (γM0 = γM1 = 1.0). El Anexo Nacional de su país cambia algunos de ellos: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Los casos de viento nunca actúan juntos: cada uno tiene sus propias combinaciones. Una carga viva, de nieve o de viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. Tres o más casos de carga viva junto a una carga principal entran todos juntos o ninguno.
+Para el Eurocódigo, los factores son los **valores recomendados** del Anexo A1 de EN 1990 (γG 1.35, γQ 1.5, los valores ψ de cargas impuestas, nieve y viento) y de EN 1993-1-1 (γM0 = γM1 = 1.0). El Anexo Nacional de su país cambia algunos de ellos: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Los casos de viento nunca actúan juntos: cada uno tiene sus propias combinaciones. Una carga viva, de nieve o de viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. De dos casos de carga viva junto a una carga principal, cada uno entra también solo; tres o más entran todos juntos o ninguno.
 
 ## Revisar los miembros
 

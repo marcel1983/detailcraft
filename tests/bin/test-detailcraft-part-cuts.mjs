@@ -78,7 +78,7 @@ const tube = (tx, y, profile = 'HSS6X4X1/4', o = {}) => tx.addMember({ type: 'br
   const p = built.parts[0], g = P.getProfile('HSS6X4X1/4');
   near(p.weight - Net.netWeight(p), 2 * 13 * 200 * g.t * P.STEEL_DENSITY * 1e-9, 0.01, 'the net weight is less by the two walls\' slots'); same(p.weight, built.parts[4].weight, 'the gross weight is not');
   ok(/slot/.test(Nc.ncRefusal(p) || ''), 'no NC file, and why', Nc.ncRefusal(p));
-  same(JSON.parse(m.toJSON()).version, M.VERSION_CONN, 'file version 8'); const re = new M.Model(); re.load(m.toJSON()); same(re.state.members.map((q) => q.cuts), m.state.members.map((q) => q.cuts), 'read again as it was');
+  same(JSON.parse(m.toJSON()).version, M.VERSION_CONN, 'file version 10'); const re = new M.Model(); re.load(m.toJSON()); same(re.state.members.map((q) => q.cuts), m.state.members.map((q) => q.cuts), 'read again as it was');
   same(JSON.parse(model((tx) => tube(tx, 0)).toJSON()).version < M.VERSION_CONN, true, 'an older version without slots');
   m.change('undo me', (tx) => tx.removeCut(m.state.members[0].id, m.state.members[0].cuts[0].id)); same(m.state.members[0].cuts.length, 0, 'taken out'); m.undo(); same(m.state.members[0].cuts.length, 1, 'and back by undo');
 }

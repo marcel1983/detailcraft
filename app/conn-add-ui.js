@@ -6,7 +6,7 @@
  */
 import { tieBasePlates } from './conn-base-ui.js';
 import { getProfile } from './profiles.js';
-import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, freeBraceEnds, freeMitres, uncutSlots } from './connections.js';
+import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, gussetsFor, freeMitres, uncutSlots } from './connections.js';
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
 import { planThrough, makeThrough } from './conn-shear.js';
 import { freeCrossings, turnedCrossings } from './purlin.js';
@@ -99,10 +99,10 @@ export function mountConnAdd(ctx) {
   function addGussets() {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
     if (!ids.length) return;
-    const free = freeBraceEnds(ST.model.state, ids);
+    const free = gussetsFor(ST.model.state, ids);
     if (!free.length) { print(tr('app.gusset.none')); return; }
-    const cids = edit(tr('app.undo.gusset'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'gusset', brace: j.brace, end: j.end, support: j.support }))));
-    if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.gusset.added', { n: free.length })); }
+    const cids = edit(tr('app.undo.gusset'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, j))));
+    if (cids) { ST.multi = []; ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.gusset.added', { n: free.length })); }
   }
   /**
    * Mitres (0.7.1 71.20) where the selected I-shaped members meet end to end at an angle: the Mitre dialog, with a preview,

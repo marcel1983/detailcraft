@@ -2,9 +2,10 @@
 /**
  * lists-xlsx.js — every list of the reports in one workbook (xlsx.js), one sheet each: the bill of materials' parts, assemblies and
  * bolts, the weight report (by phase, then its parts and its bolts with the phase in the first column), the welds, the bars to buy and
- * how they are cut, the shop splices, the plates to cut, the site bolts by place and how many of each size to send (site-bolts.js), and last the notes that go with them. No DOM.
+ * how they are cut, the shop splices, the plates to cut, the site bolts by place and how many of each size to send (site-bolts.js), the plates laid out on sheets, and last the notes that go with them. No DOM.
  *
- *   listSheets({ state, built, marks, schedule, nest, dims }) → [{ name, rows }] for writeXlsx; a list with nothing in it has no sheet
+ *   listSheets({ state, built, marks, schedule, nest, dims, plates }) → [{ name, rows }] for writeXlsx; a list with nothing in it has no sheet
+ *                plates: the cut list's settings { sheet, kerf, trim }, for the plates laid out on sheets; left out without them
  *   hasLists({ built, schedule }) → is there anything to list: steel, bolts, or the bars or welded mesh of footings and concrete
  *
  * The lists are the ones the tabs and the CSV files show, in the same units and words, so they always agree; what differs is that a number is
@@ -14,7 +15,7 @@ import { t } from './i18n.js';
 import { withUnits, dimStyle, headText } from './dim-style.js';
 import { bomTables } from './marks.js';
 import { phaseReport, reportTables } from './report.js';
-import { cutListTables, plateCutTable } from './nest.js';
+import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { siteRows } from './mark-notes.js';
 import { siteBolts, siteTables } from './site-bolts.js';
 import { weldRows, cellText, metalNote, columnsOf } from './weld-list.js';
@@ -38,9 +39,9 @@ const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'si
 
 export const hasLists = ({ built, schedule }) => !!(built.parts.length || built.bolts.length || schedule?.rows.length || built.rc?.mesh?.totals?.weight);
 
-export function listSheets({ state, built, marks, schedule, nest, dims = null }) {
+export function listSheets({ state, built, marks, schedule, nest, dims = null, plates = null }) {
   return withUnits(dims || dimStyle(), () => {
-    const B = bomTables(marks, built.bolts, null, built), R = reportTables(phaseReport(state, built, marks, schedule)), C = cutListTables(nest), P = plateCutTable(built, marks);
+    const B = bomTables(marks, built.bolts, null, built), R = reportTables(phaseReport(state, built, marks, schedule)), C = cutListTables(nest), P = plateCutTable(built, marks), L = plates && P.length ? plateSheetTable(built, marks, plates) : { table: [], tooBig: [] };
     const welds = weldRows(state, built, marks), COLUMNS = columnsOf(welds), phase = t('rep.col.phase'), out = [], add = (name, rows, numeric) => { if (rows.length > 1) out.push({ name: t(name), rows: numbered(rows, numeric) }); };
     const byPhase = (key) => { const list = R.phases.filter((p) => p[key].length > 1); return list.length ? [[phase, ...list[0][key][0]], ...list.flatMap((p) => p[key].slice(1).map((r) => [p.title, ...r]))] : []; }, later = (list) => list.map((i) => i + 1);
     if (marks.parts.length) add('xlsx.parts', B.parts, B.numeric.parts);
@@ -58,7 +59,8 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null })
     if (!marks.all && built.bolts.some((b) => !b.shop)) {   // the newest lists go after those there were; not of a lot or a load (prod-part.js partOf): what its pieces are bolted to is not in it
       const T = siteTables(siteBolts({ state, built, marks })); add('xlsx.site-bolts', T.rows, T.numeric.rows); add('xlsx.site-bolts-total', T.total, T.numeric.total); out.at(-1).rows.push([], ...T.notes.map((s) => [s]));
     }
-    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : [])].map((n) => [n]) });
+    add('xlsx.plate-sheets', L.table, [0, 1, 4, 5]);
+    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : []), ...(L.tooBig.length ? [t('nest.sheet.too-big', { marks: L.tooBig.join(', ') })] : [])].map((n) => [n]) });
     return out;
   });
 }

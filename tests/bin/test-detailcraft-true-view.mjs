@@ -53,5 +53,17 @@ T.pause(); view.inc = { parts: new Map([...parts].slice(1)), plugs }; T.resume()
 eye(0, -300, 0.6, [0, 1, 0]); T.finish(); ok(T.shown.size === 0 && !hidden.size && array() === before, 'from far off: plugs again', T.shown.size);
 eye(0, -2.2, 0.6, [0, 1, 0]); T.turn(false); T.finish(); ok(T.shown.size === 0, 'turned off: plugs only'); T.turn(true); T.finish(); ok(T.shown.size === n, 'and on');
 clearTimeout(T.timer);
+{   // a slot in a rolled beam or a folded plate runs along the piece there: its end plugs are where round holes at its two ends would be
+  const q = new M.Model(), id = {}, slot = { run: 60, a: 0 };
+  q.change('x', (tx) => {
+    for (const axis of ['strong', 'weak']) { id[axis] = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 3000], end: [6000, 0, 3000], curve: { rise: 1000, axis } }); tx.addHole(id[axis], { face: axis === 'strong' ? 'web' : 'top', x: 400, y: axis === 'strong' ? 0 : 40, d: 22, slot }); }
+    id.fold = tx.addMember({ type: 'plate', profile: 'PL10x200', position: 'middle', start: [0, 3000, 0], end: [600, 3000, 0], bends: [{ at: 200, angle: 60, r: 12 }] }); tx.addHole(id.fold, { face: 'plate', x: 420, y: 30, d: 22, slot });
+  });
+  const b = B.build(q.state), mid = (x) => new THREE.Vector3().setFromMatrixPosition(x);
+  for (const [k, w] of Object.entries(id)) {
+    const p = b.byId.get(w), h = p.holes[0], l = V3.holePlugs(p, h), c = p.curve, to = (dx) => (c ? c.x0 + c.R * Math.sin(Math.asin((h.x - c.x0) / c.R) + dx / c.R) : h.x + dx), at = (dx) => mid(V3.holePlugs(p, { ...h, x: to(dx), slot: undefined })[0]);   // dx along the steel: a rolled part's x is on its chord
+    ok(l.length > 5, k + ': a row of plugs', l.length); near(mid(l[0]).distanceTo(at(-30)), 0, 0.4, k + ': its first plug'); near(mid(l.at(-1)).distanceTo(at(30)), 0, 0.4, k + ': its last plug');
+  }
+}
 console.log((fail ? 'FAIL ' : 'ok ') + pass + ' checks' + (fail ? ', ' + fail + ' failed' : ''));
 process.exit(fail ? 1 : 0);

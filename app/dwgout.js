@@ -26,6 +26,7 @@
  */
 import { jpegBytes, fitText } from './title-block.js';
 import { WEIGHTS } from './cad-set.js';
+import { dimRec as namedRec } from './dim-style.js';
 
 /** A picture that is not here (no data) as its outline. */
 const framed = (sheet) => bare(sheet.items.some((it) => it.cloud) ? { ...sheet, items: sheet.items.filter((it) => !it.cloud) } : sheet), bare = (sheet) => (sheet.items.some((it) => it.k === 'image' && !it.data) ? { ...sheet, items: sheet.items.map((it) => (it.k === 'image' && !it.data ? { k: 'path', pts: [[it.x, it.y], [it.x + it.w, it.y], [it.x + it.w, it.y + it.h], [it.x, it.y + it.h]], w: 0.18, dash: null, closed: true, fill: false } : it)) } : sheet);
@@ -84,6 +85,11 @@ export function layersOf(sheet0, set = 'dc') {
 
 const lineElements = (dash) => dash.map((v, i) => ({ length: i % 2 ? -v : v }));
 
+/** A dimension line's record as version 0.17 made it, without a name of its own: its line's `dim`, a number, is the name (dimsOf reads both). */
+export const dimRec = (...a) => { const { id, ...rec } = namedRec(null, ...a); return rec; };
+/** The names of the dimensions an item is a piece of. */
+const dimsOn = (it) => (Array.isArray(it.dim) ? it.dim : it.dim ? [it.dim] : []);
+
 /**
  * The sheet's dimensions (items drawn with a `dim` name and one with its `dimRec`, dim-style.js): what goes on the sheet as it is,
  * and for each dimension its pieces and what a DIMENSION needs. Paper mm.
@@ -91,16 +97,17 @@ const lineElements = (dash) => dash.map((v, i) => ({ length: i % 2 ? -v : v }));
 export function dimsOf(sheet) {
   const loose = [], pieces = new Map(), recs = [];
   for (const it of sheet.items) {
-    if (!it.dim || !it.dim.length) { loose.push(it); continue; }
-    for (const id of it.dim) { if (!pieces.has(id)) pieces.set(id, []); pieces.get(id).push(it); }
+    const ids = dimsOn(it);
+    if (!ids.length) { loose.push(it); continue; }
+    for (const id of ids) { if (!pieces.has(id)) pieces.set(id, []); pieces.get(id).push(it); }
     if (it.dimRec && it.k === 'path' && it.pts.length === 2) recs.push(it);
   }
   const dims = [];
   for (const line of recs) {
-    const r = line.dimRec, parts = pieces.get(r.id) || [line], h = r.dir === 'h';
+    const r = line.dimRec, id = r.id ?? dimsOn(line)[0], parts = pieces.get(id) || [line], h = r.dir === 'h';
     if (r.dir === 'a') {   // along a slope (curve-dims.js): where its extension lines start, as points
       const [a, b] = line.pts, word = parts.find((i) => i.k === 'text'), len = Math.hypot(b[0] - a[0], b[1] - a[1]), measure = len * r.lfac, up = word ? word.h * CAP / 2 : 0, w = word?.rot || 0;
-      dims.push({ id: r.id, dir: 'a', angle: Math.atan2(b[1] - a[1], b[0] - a[0]), x1: r.from[0], x2: r.from[1], def: [b[0], b[1]], mid: word ? [word.x - Math.sin(w) * up, word.y + Math.cos(w) * up] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], text: !word ? ' ' : word.s === String(Math.round(measure)) ? '' : word.s, measure, lfac: r.lfac, h: word ? word.h : 2.5, parts });
+      dims.push({ id, dir: 'a', angle: Math.atan2(b[1] - a[1], b[0] - a[0]), x1: r.from[0], x2: r.from[1], def: [b[0], b[1]], mid: word ? [word.x - Math.sin(w) * up, word.y + Math.cos(w) * up] : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], text: !word ? ' ' : word.s === String(Math.round(measure)) ? '' : word.s, measure, lfac: r.lfac, h: word ? word.h : 2.5, parts });
       continue;
     }
     const [a, b] = line.pts, f = Array.isArray(r.from) ? r.from : [r.from, r.from];
@@ -108,11 +115,11 @@ export function dimsOf(sheet) {
     const len = Math.abs(h ? b[0] - a[0] : b[1] - a[1]), measure = len * r.lfac, word = parts.find((i) => i.k === 'text');
     const mid = word ? (h ? [word.x, word.y + word.h * CAP / 2] : [word.x - word.h * CAP / 2, word.y]) : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const text = !word ? ' ' : word.s === String(Math.round(measure)) ? '' : word.s;   // '' = AutoCAD's measurement; ' ' = none shown
-    dims.push({ id: r.id, dir: r.dir, x1, x2, def: [b[0], b[1]], mid, text, measure, lfac: r.lfac, h: word ? word.h : 2.5, parts });
+    dims.push({ id, dir: r.dir, x1, x2, def: [b[0], b[1]], mid, text, measure, lfac: r.lfac, h: word ? word.h : 2.5, parts });
   }
   // a piece whose dimension lost its line (it cannot be written as one) stays on the sheet
   const written = new Set(dims.map((d) => d.id));
-  for (const [id, parts] of pieces) if (!written.has(id)) for (const it of parts) if (!it.dim.some((x) => written.has(x)) && !loose.includes(it)) loose.push(it);
+  for (const [id, parts] of pieces) if (!written.has(id)) for (const it of parts) if (!dimsOn(it).some((x) => written.has(x)) && !loose.includes(it)) loose.push(it);
   return { loose, dims };
 }
 /** A dimension style's name for model mm per paper mm: DC-20, DC-2.5. */

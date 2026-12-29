@@ -13,7 +13,8 @@
 import { t, locale } from './i18n.js';
 import { dimStyle } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
-import { solid, shares } from './rc/volume.js';
+import { solid, prism, shares } from './rc/volume.js';
+import { placedOf } from './placed-rc.js';
 import { rcLabels, cleanSettingsRc } from './rc-detail.js';
 import { pedSeat, concreteOf } from './foot-rec.js';
 import { build2 } from './steelstair/stair-make.js';
@@ -29,10 +30,11 @@ function footingPieces(f, pockets = []) {
   const bodies = [upright(f.x, f.y, f.top - f.H, turn, f.L, f.B, f.H), ...(f.peds || []).map((p, i) => { const q = pedSeat(f, i); return upright(q.x, q.y, f.top, turn, p.w, p.d, p.h); })];
   return bodies.flatMap((body) => solid({ body, holes: pits }));
 }
-/** The convex pieces of a beam, column, slab or wall, without its openings. */
-export function elementPieces(el) {
-  const B = bodyOf(el);
-  return solid({ body: B, holes: (B.openings || []).map(([u0, v0, u1, v1]) => ({ ...B, o: [0, 1, 2].map((k) => B.o[k] + B.ex[k] * u0 + B.ey[k] * v0 - B.ez[k]), size: [u1 - u0, v1 - v0, B.size[2] + 2] })) });
+/** The convex pieces of a beam, column, slab or wall, without its openings. placed: its dapped ends and corbels (placed-rc.js); the bearing pad on a corbel is no concrete. */
+export function elementPieces(el, placed = null) {
+  const B = bodyOf(el, placed), more = (B.solids || []).filter((q) => q.part !== 'pad').map(prism);
+  if (B.profile) return more;
+  return [...more, ...solid({ body: B, holes: (B.openings || []).map(([u0, v0, u1, v1]) => ({ ...B, o: [0, 1, 2].map((k) => B.o[k] + B.ex[k] * u0 + B.ey[k] * v0 - B.ez[k]), size: [u1 - u0, v1 - v0, B.size[2] + 2] })) })];
 }
 
 export function strengthOf(f) {
@@ -45,12 +47,12 @@ export function strengthOf(f) {
 const made = new WeakMap();   // built → the last answer: a report is written again many times over
 export function concreteVolumes(state, built, marks) {
   const feet = built.footings || [], els = state.rc?.elements || [], loose = state.rc?.loose || [], was = made.get(built);
-  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.stairs, marks?.footingMark, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
+  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.rc?.placed, state.dappedEnds, state.corbels, state.stairs, marks?.footingMark, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
   if (was && was.from.every((x, i) => x === from[i])) return was.v;
-  const own = els.filter((e) => e.bars !== 'imported'), read = els.length - own.length, labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
+  const own = els.filter((e) => e.bars !== 'imported'), placed = placedOf(state), read = els.length - own.length, labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
   const all = [
     ...feet.map((ft) => ({ id: ft.f.id, kind: 'footing', phase: ft.f.phase || 1, name: marks?.footingMark?.get(ft.f.id) || ft.f.id, strength: strengthOf(ft.f), pieces: footingPieces(ft.f, ft.pockets) })),
-    ...own.map((el) => ({ id: el.id, kind: el.kind, phase: el.phase || 1, name: labels.get(el.id), strength: { key: fc + '|', text: fc + ' MPa' }, pieces: elementPieces(el) })),
+    ...own.map((el) => ({ id: el.id, kind: el.kind, phase: el.phase || 1, name: labels.get(el.id), strength: { key: fc + '|', text: fc + ' MPa' }, pieces: elementPieces(el, placed.get(el.id)) })),
   ].map((x, i) => ({ ...x, i })).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.i - b.i);
   const of = shares(all), rows = [], alike = new Map(), inside = [];
   for (const x of all) {

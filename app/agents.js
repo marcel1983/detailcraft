@@ -59,7 +59,8 @@ import { about, planeAt } from './work-plane.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
-import { listedMembers, kindOfType, offeredKinds, laterParams, newOne } from './conn-kinds.js';
+import { listedMembers, kindOfType, offeredKinds, laterParams, newOne, DEFAULTS_OF } from './conn-kinds.js';
+import { renamedParams } from './connections.js';
 import { clashCheck } from './clash.js';
 import { netWeight } from './net-weight.js';
 import { STUD_DEFAULTS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, CAMBER_MAX, MAX_ZONES } from './studs.js';   // camber and shear studs of composite beams
@@ -348,7 +349,7 @@ export function detailTools(app) {
     },
     {
       name: 'connection_add', group: 'edit', rollbackPreview: true, title: 'Add connections',
-      description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column or the web of another beam; at an angle in plan up to 45 degrees clip angles are made of bent plates; tube columns take shear tabs, clip angles, tees, and end plates with bolts through a square tube), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end, or two sizes when both are given; bolted plates, a weld on site or end plates: setting spWay), gusset (at every brace end on a column or beam), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
+      description: 'Connect where the given members meet, as the Connect buttons do: endplate, sheartab or clipangle (at every free end of the beams that meets a column or the web of another beam; at an angle in plan up to 45 degrees clip angles are made of bent plates; tube columns take shear tabs, clip angles, tees, and end plates with bolts through a square tube), purlin (a cleat wherever a tube or channel among the members, or over them, rests on a beam), baseplate (under each column), splice (where the pieces meet another of their profile end to end, or two sizes when both are given; bolted plates, a weld on site or end plates: setting spWay), gusset (at every brace end on a column or beam; tube braces given with one plate are bolted to that plate), miter (where two of the I-shaped members meet end to end at an angle). Default parameters; one undo step. Returns the new connection ids and any problems they report.',
       inputSchema: obj({ type: { description: 'endplate, sheartab, clipangle, moment (flange plates and a web plate), purlin, baseplate, splice, gusset or mitre.' + offeredKinds().map((k) => ' ' + k.type + ': ' + k.offer.help).join(''), type: 'string', enum: ['endplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'baseplate', 'splice', 'gusset', 'mitre', ...offeredKinds().map((k) => k.type)] }, members: { description: 'Member ids (or marks) to connect where they meet.', type: 'array', items: { type: 'string', maxLength: 255 }, minItems: 1, maxItems: 1000 } }, ['type', 'members']),
       run: (a) => {
         const s = M().state;
@@ -484,7 +485,7 @@ export function detailTools(app) {
       run: (a) => {
         const c = M().state.connections.find((x) => x.id === a.id);
         if (!c) throw new Error('No connection "' + a.id + '".');
-        return { ...describeRef({ kind: 'conn', id: a.id }), params: { ...c.params }, ...(c.extra ? { extra: structuredClone(c.extra) } : {}), ...(c.design ? { design: structuredClone(c.design) } : {}) };
+        return { ...describeRef({ kind: 'conn', id: a.id }), params: { ...DEFAULTS_OF[c.type], ...c.params }, ...(c.extra ? { extra: structuredClone(c.extra) } : {}), ...(c.design ? { design: structuredClone(c.design) } : {}) };
       },
     },
     {
@@ -499,7 +500,7 @@ export function detailTools(app) {
         const s = M().state;
         const bad = a.ids.filter((id) => !s.connections.some((c) => c.id === id));
         if (bad.length) throw new Error('Unknown connections: ' + bad.slice(0, 10).join(', ') + '.');
-        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return !Object.hasOwn(c.params, k) && !Object.hasOwn(laterParams(c.type), k); })))];
+        const ignored = [...new Set(a.ids.flatMap((id) => Object.keys(a.params).filter((k) => { const c = s.connections.find((x) => x.id === id); return ![c.params, laterParams(c.type), DEFAULTS_OF[c.type] || {}].some((o) => Object.keys(renamedParams(c.type, { [k]: 1 })).every((n) => Object.hasOwn(o, n))); })))];
         const own = Object.entries(a.braces || {});
         for (const id of own.length ? a.ids : []) { const c = s.connections.find((x) => x.id === id), no = c.type !== 'bracing' ? 'Connection ' + id + ' is not of type bracing: it has no settings by brace.' : badOwn(c, a.braces); if (no) throw new Error(no); }
         step('change ' + a.ids.length + ' connection' + (a.ids.length > 1 ? 's' : ''), (tx) => { for (const id of a.ids) { tx.updateConnection(id, a.params); for (const [brace, set] of own) tx.setConnFields(id, { extra: withOwn(tx.s.connections.find((x) => x.id === id), brace, set) }); } });

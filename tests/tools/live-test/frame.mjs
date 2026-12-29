@@ -5,10 +5,11 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const APP = 'public_html/assets/apps/detailcraft/dev/';
 const load = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
-const LV = await load('lib/study/live.js'), FM = await load('lib/frame/frame-model.js'), FS = await load('lib/frame/frame-solve.js');
+const LV = await load('lib/study/live.js'), FM = await load(APP + 'frame/frame-model.js'), FS = await load(APP + 'frame/frame-solve.js');
 const beam = (span) => FM.cleanFrame({ format: 'cadcraft-frame', version: 1, nodes: [{ id: 'a', x: 0, y: 0, z: 0 }, { id: 'b', x: span, y: 0, z: 0 }], materials: [{ id: 'g', name: 'steel', ...FM.STEEL }],
   sections: [{ id: 's', name: 'S', A: 5000, Iy: 8e7, Iz: 2e7, J: 1e6 }], members: [{ id: 'm', i: 'a', j: 'b', section: 's', material: 'g', roll: 0, rel: { i: Array(6).fill(false), j: Array(6).fill(false) } }],
   supports: [{ node: 'a', fix: [true, true, true, true, false, false] }, { node: 'b', fix: [false, true, true, false, false, false] }],

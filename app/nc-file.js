@@ -87,7 +87,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   if ((part.cuts || []).some((c) => c.kind === 'cope' && Math.max(c.depth, copeIn(c)) < (k === 'RHS' ? part.profile.t : part.profile.tf || 0))) left.push('shallow');   // it takes part of the flange's thickness only
   const x0 = S?.x0 || 0, slide = (l) => (l || []).map((o) => ({ ...o, pts: o.pts.map(([x, y]) => [x - x0, y]) }));
   const own = x0 && !S.holes ? { ...part, holes: part.holes.map((h) => ({ ...h, x: h.x - x0 })) } : part;
-  const text = writeNc1(S || more.blocks ? own : part0, { ...info, sign: opt.sign, ...(opt.ink !== 'KO' ? { ink: opt.ink } : {}), outlines: slide(info.outlines), under: slide(info.under), ...(S || more.blocks ? { more } : {}) });
+  const text = writeNc1(S || more.blocks ? own : part0, { ...info, bends: !!opt.bends, sign: opt.sign, ...(opt.ink !== 'KO' ? { ink: opt.ink } : {}), outlines: slide(info.outlines), under: slide(info.under), ...(S || more.blocks ? { more } : {}) });
   if (crossedOutline(text, k !== 'PL')) return { why: t('nc.why.crossed', { profile: part0.profileName }) };
   return { text, has: { ...has, left } };
 }

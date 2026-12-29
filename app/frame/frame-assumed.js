@@ -52,7 +52,7 @@ export function assumedOf({ frame, sol = null, analysis, steel = null }) {
   else {
     const own = Object.keys(D.overrides || {}), lean = steel.members.filter((m) => (m.partial || []).some((w) => w === 'sway' || w === 'sway-second'));
     put('k', { ky: D.ky, kz: D.kz }, [], 'k');
-    if (own.length) put('k-own', { n: own.length }, own.map((id) => partOf(model.members.find((m) => m.id === id) || { id })), '');
+    if (own.length) { const parts = once(own.map((id) => partOf(model.members.find((m) => m.id === id) || { id }))); put('k-own', { n: parts.length }, parts, ''); }   // a split member's values stand at its pieces too
     if (D.braced) put('braced-' + D.braced, {}, [], 'braced');
     if (lean.length) put('sway', { n: once(lean.map((m) => m.part)).length }, lean.map((m) => m.part), 'braced', 'warn');
     put('lengths', {}, [], '');

@@ -44,12 +44,19 @@ const total = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
   // the tables
   const T = Br.elementTable(P), S = Br.buyTable(x.schedule.rows); same([T.at(-1)[8], S.at(-1)[2]], [String(total(all, 'count')), String(total(all, 'count'))], 'both say the same number'); ok(T.every((r) => r.length === 10) && S.every((r) => r.length === 5), 'whole rows');
 }
-{ // the list and its file: 13 columns as before, three more after them; older projects have none of it
-  const x = made(building()), old = Rb.scheduleTable(x.schedule.rows), of = Br.barNames({ ...x }, x.schedule), now = Rb.scheduleTable(x.schedule.rows, { names: (r) => of(r).join(', ') }); same(now.map((r) => r.slice(0, 13)), old, 'the first 13 as they were'); ok(now.every((r) => r.length === 16) && old.every((r) => r.length === 13), 'then element, steel, note');
-  same(now[0].slice(13), ['Element', 'Steel', 'Note'], 'their heads'); const c = now.find((r) => /C-3/.test(r[13])); ok(c && c[14] === 'fy 420', 'the column by its name'); ok(now.some((r) => /^F\d × 2/.test(r[13])), 'a footing that stands twice: ' + now.map((r) => r[13]).slice(0, 3)); const k = now.find((r) => r[2] === 'K'); ok(/ore sides than A, B and C/.test(k[15]) && k[14] === 'steel not said', 'a shape without a name, and a steel nobody said'); same(now.filter((r) => r[15] && r[0] !== 'Bar mark').length, 1, 'only that one');
+{ // the list and its file: 14 columns as before, three more after them; older projects have none of it
+  const x = made(building()), old = Rb.scheduleTable(x.schedule.rows), of = Br.barNames({ ...x }, x.schedule), now = Rb.scheduleTable(x.schedule.rows, { names: (r) => of(r).join(', ') }); same(now.map((r) => r.slice(0, 14)), old, 'the first 14 as they were'); ok(now.every((r) => r.length === 17) && old.every((r) => r.length === 14), 'then element, steel, note');
+  same(now[0].slice(14), ['Element', 'Steel', 'Note'], 'their heads'); const c = now.find((r) => /C-3/.test(r[14])); ok(c && c[15] === 'fy 420', 'the column by its name'); ok(now.some((r) => /^F\d × 2/.test(r[14])), 'a footing that stands twice: ' + now.map((r) => r[14]).slice(0, 3)); const k = now.find((r) => r[2] === 'K'); ok(/ore sides than A, B and C/.test(k[16]) && k[15] === 'steel not said', 'a shape without a name, and a steel nobody said'); same(now.filter((r) => r[16] && r[0] !== 'Bar mark').length, 1, 'only that one');
   same([Br.fewNames(['a', 'b', 'c', 'd']), Br.fewNames(['a', 'b', 'c', 'd', 'e'])], ['a, b, c, d', 'a, b, c and 2 more'], 'a few of them on the screen');
   const rep = Or.rowsOf('rebar', { ...x, codes: 'dc' }).rows; ok(rep.length === x.schedule.rows.length && rep.every((r) => typeof r.element === 'string' && typeof r.grade === 'string') && rep.some((r) => /C-3/.test(r.element)), 'an own report has both');
   const m = building(0), o = made(m), before = m.toJSON(); Br.barPlaces(m.state, o.schedule, {}); C.barCutting(o.schedule.rows, C.cutSettings(m.state.rc.settings)); same(m.toJSON(), before, 'looking at a plan changes nothing'); ok(o.schedule.rows.some((r) => r.kind === 'footing'), 'an older project has its list');
+}
+{ // bars placed by hand: in a place of their own by phase, each once, and in the report by phase
+  const m = building(), rec = (x, more) => ({ bar: '#5', shape: 'S', dims: { A: 1000 }, frame: { o: [x, 0, 5000], x: [1, 0, 0], y: [0, 1, 0] }, ...more }); go(m, (tx) => { tx.addPlaced(rec(0, { phase: 1 })); tx.addPlaced(rec(2000, { phase: 2 })); tx.addPlaced(rec(4000, { phase: 2, dims: { A: 1500 } })); });
+  const x = made(m), P = Br.barPlaces(m.state, x.schedule, { footingMark: x.marks.footingMark, labels: x.rcb.labels }), all = [...x.schedule.footRows, ...x.schedule.rcRows];
+  same(P.filter((p) => p.kind === 'placed').map((p) => [p.label, p.phase, p.bars.reduce((s, b) => s + b.n, 0)]), [['Placed by hand', 1, 1], ['Placed by hand', 2, 2]], 'by phase'); same(P.flatMap((p) => p.bars).reduce((s, b) => s + b.n, 0), total(all, 'count'), 'with them the places are the whole list');
+  ok(all.some((r) => Br.barNames(x, x.schedule)(r).join() === 'Placed by hand'), 'and the list names them');
+  const rep = Ph.phaseBars(m.state, x.schedule, (v) => (v >= 1 && v <= 3 ? v : null)); near([...rep.kg.values()].reduce((s, v) => s + v, rep.loose), total(all, 'totalWeight'), 1e-6, 'the report by phase weighs them too');
 }
 const base = (paper, codes, more = {}) => ({ paper: paperOf(paper), textWidth: Pdf.textWidth, w: (k, v) => t(k, v), model: 'M', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: (s) => Rb.shapeCode(s, codes) || s, scheduleDims: (s, d) => Rb.scheduleDims(s, d, codes), codesName: '', ...more });
 { // the letters: the figure in the list beside a letter is the length of the side the letter stands at
@@ -67,6 +74,8 @@ const base = (paper, codes, more = {}) => ({ paper: paperOf(paper), textWidth: P
     for (const p of pages) { const tx = p.items.filter((i) => i.k === 'text' && i.y > 62).map((i) => { const w = Pdf.textWidth(i.s, i.h, i.bold); return { s: i.s, x0: i.align === 'right' ? i.x - w : i.align === 'center' ? i.x - w / 2 : i.x, w, y: i.y, h: i.h }; }); for (const a of tx) if (a.x0 + a.w > p.w - 10 || a.x0 < 10) out++;
       tx.forEach((a, i) => tx.slice(i + 1).forEach((b) => { if (a.x0 < b.x0 + b.w - 0.2 && b.x0 < a.x0 + a.w - 0.2 && a.y < b.y + b.h * 0.72 && b.y < a.y + a.h * 0.72) over.push(a.s + ' / ' + b.s); })); }
     same([out, over.slice(0, 3)], [0, []], lang + ' ' + paper); } } K.lang('en');
+  for (const lang of ['en', 'es-MX', 'es-ES']) { K.lang(lang); const inElement = rows.map((r) => ({ ...r, roles: r.roles.map((q) => q + ' (' + t('rc.kind.wall') + ')') })); for (const paper of ['A4', 'A3-P', 'A3']) {   // the older way has no second line: what a bar is for stays in its column
+    const far = Sh.bendingSheets(inElement, base(paper, 'dc')).flatMap((p) => p.items.filter((i) => i.k === 'text' && (i.align || 'left') === 'left' && i.y > 62 && i.x + Pdf.textWidth(i.s, i.h, i.bold) > p.w - 20).map((i) => i.s)); same(far, [], 'older way, ' + lang + ' ' + paper + ': inside the table'); } } K.lang('en');
   const plain = Sh.bendingSheets(rows, base('A3', 'dc')); ok(!plain.some((p) => p.items.some((i) => /ASTM/.test(i.s || '') || i.h === 1.9 && /^[ABC]$/.test(i.s))), 'the older way: nothing of it');
 }
 { // the plan as tables, file and pages; a list that was sent

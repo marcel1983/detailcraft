@@ -11,6 +11,7 @@
 import { add, sub, mul, dot, len, frame, toWorld } from './geom.js';
 import { addBuiltup, builtupOf, updateBuiltup } from './builtup.js';
 import { membersOf } from './conn-kinds.js';
+import { onPlates, putOnPlates } from './edge-carry.js';
 
 const ROLES = ['web', 'bottom', 'top'], tidy = (n) => Math.round(n * 1e4) / 1e4 + 0, r3 = (n) => Math.round(n * 1000) / 1000 + 0;
 
@@ -46,8 +47,10 @@ export function trimBuiltup(kit, state, built, id, target, { end, gap, fit, conn
   return { drop: plans.flatMap((p) => p.drop || []), run(tx) {
     const keep = ROLES.map((r, i) => placed(B[r], B[r].holes.filter((h) => plans[i].holes.some((k) => k.id === h.id))));
     for (const r of ROLES) if (B[r].gen) tx.detachMember(B[r].id);
+    const was = onPlates(tx, ROLES.map((r) => B[r].id));
     updateBuiltup(tx, tx.s, B.web.id, spec);
     ROLES.forEach((r, i) => { const m = now(tx, B[r].id); if (keep[i].length || plans[i].lost) tx.updateMember(m.id, { holes: keep[i].map((q) => ({ ...seated(m, q), id: q.h.id })), rigid: true }); });
+    putOnPlates(tx, was, { to: (id) => id, open: true });
     return { holes: plans.reduce((n, p) => n + p.lost, 0) };
   } };
 }
@@ -58,7 +61,7 @@ export function splitBuiltup(kit, state, built, id, how, gap, locked) {
   const own = (Q, s) => dot(sub(add(B.P, mul(B.x, s)), Q.m.start), B.x) / dot(Q.f.x, B.x), plans = ROLES.map((r) => { const Q = S[r]; return kit.planSplit(state, built, Q, runs.map(([a, b], i) => [i ? own(Q, a) : 0, i < n ? own(Q, b) : Q.L]), locked); });
   return { run(tx) {
     const holes = ROLES.map((r, k) => { const by = new Map(placed(B[r], B[r].holes).map((q) => [q.h.id, q])); return plans[k].holes.map((l) => l.map((h) => by.get(h.id))); }), was = structuredClone(Object.fromEntries(ROLES.map((r) => [r, B[r]])));
-    for (const r of ROLES) if (B[r].gen) tx.detachMember(B[r].id);
+    for (const r of ROLES) if (B[r].gen) tx.detachMember(B[r].id); const tied = onPlates(tx, ROLES.map((r) => B[r].id));
     const made = [Object.fromEntries(ROLES.map((r) => [r, B[r].id]))], edges = (r, i) => (was[r].preps || []).filter((g) => g.edge % 2 === 0 || (g.edge === 3 && i === 0) || (g.edge === 1 && i === n));
     for (let i = 1; i <= n; i++) {
       const N = addBuiltup(tx, { ...spec[i], x: B.x, up: B.up, material: was.web.material, phase: was.web.phase, name: was.web.name }); made.push(N);
@@ -71,7 +74,7 @@ export function splitBuiltup(kit, state, built, id, how, gap, locked) {
     ROLES.forEach((r, k) => { const m = now(tx, B[r].id); tx.updateMember(m.id, { rigid: true, holes: holes[k][0].map((q) => ({ ...seated(m, q), id: q.h.id })), ...(was[r].preps?.length ? { preps: edges(r, 0) } : {}) }); });
     ROLES.forEach((r, k) => { for (const [c, i] of plans[k].conns) if (i) kit.repoint(tx, c, B[r].id, made[i][r]); for (const [w, i] of plans[k].welded) if (i) { const x = now(tx, w); tx.setAttach([w], made[i].web, x.weld || 0); } });
     const piece = (p) => { const s = dot(sub(p, B.P), B.x); let k = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - s, s - b, 0); if (e < d) { d = e; k = i; } }); return k; };
-    for (const w of tx.s.spotWelds || []) { const r = ROLES.find((q) => B[q].id === w.on); if (r) w.on = made[piece(w.p)][r]; }
+    putOnPlates(tx, tied, { to: (on, p) => { const r = ROLES.find((q) => B[q].id === on); return p ? made[piece(p)][r] : made.map((k) => k[r]); } });
     const q = tx.s.weldQc?.asm?.[B.web.id]; if (q) tx.setWeldOverrides(made.slice(1).map((k) => ({ scope: 'asm', id: k.web })), q);
     return made.map((k) => k.web);
   } };
@@ -94,12 +97,12 @@ export function joinBuiltup(tx, kit, aId, bId, locked) {
   for (const c of st.connections) { const on = membersOf(c); if (on.some((k) => theirs.has(k)) || on.some((k) => mine.has(k) && kit.endOf(st, c, k) === (aFirst ? 'end' : 'start')) || (!aFirst && on.some((k) => mine.has(k)))) throw kit.no('join-conn-any', kit.conn(c)); }
   const guests = st.members.filter((m) => m.attach === B0.web.id && !theirs.has(m.id)); for (const m of guests) if (locked.has(m.id)) throw kit.no('locked-other', { name: m.name || m.id });
   const keep = ROLES.map((r) => [...placed(A[r], A[r].holes).map((k) => ({ ...k, id: k.h.id })), ...placed(B0[r], B0[r].holes)]);
-  for (const r of ROLES) for (const m of [A[r], B0[r]]) if (m.gen) tx.detachMember(m.id);
+  for (const r of ROLES) for (const m of [A[r], B0[r]]) if (m.gen) tx.detachMember(m.id); const tied = onPlates(tx, ROLES.flatMap((r) => [A[r].id, B0[r].id])), into = new Map(ROLES.flatMap((r) => [[A[r].id, A[r].id], [B0[r].id, A[r].id]]));
   for (const m of guests) tx.setAttach([m.id], A.web.id, m.weld || 0);
   updateBuiltup(tx, tx.s, A.web.id, { ...p, P: F.P.map(r3), d0: F.spec.d0, d1: G.spec.d1, L: r3(F.spec.L + G.spec.L) });
   // when the first one begins somewhere else its line runs as before
   ROLES.forEach((r, k) => { const m = now(tx, A[r].id), old = keep[k].filter((h) => h.id); tx.updateMember(m.id, { rigid: true, holes: old.map((h) => ({ ...seated(m, h), id: h.id })) }); for (const h of keep[k]) if (!h.id) tx.addHole(m.id, seated(m, h)); });
-  for (const w of tx.s.spotWelds || []) { const r = ROLES.find((k) => B0[k].id === w.on); if (r) w.on = A[r].id; }
+  putOnPlates(tx, tied, { to: (on) => into.get(on) });
   tx.removeMembers([B0.top.id, B0.bottom.id, B0.web.id]);
   return A.web.id;
 }

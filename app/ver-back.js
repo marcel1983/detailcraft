@@ -62,13 +62,18 @@ export function planPicked(now, old, picked, match, newId) {
   // the other lists, one thing at a time
   for (const r of want) {
     const k = r.list; if (k === 'members' || k === 'connections') continue; if (k === 'gens' || k === 'plant') { note('form'); continue; }
-    if (k === 'settings') { if (r.id === 'rc') { if (old.rc) next.rc = { ...clone(next.rc || {}), ...(old.rc.settings ? { settings: clone(old.rc.settings) } : {}), elements: next.rc?.elements || [], loose: clone(old.rc.loose || []) }; else if (next.rc) next.rc.loose = []; } else if (old[r.id] === undefined) delete next[r.id]; else next[r.id] = clone(old[r.id]); continue; }
+    if (k === 'settings') { if (r.id === 'rc') { if (old.rc) next.rc = { ...clone(next.rc || {}), ...(old.rc.settings ? { settings: clone(old.rc.settings) } : {}), elements: next.rc?.elements || [], loose: clone(old.rc.loose || []), placed: clone(old.rc.placed) }; else if (next.rc) Object.assign(next.rc, { loose: [], placed: undefined }); if (next.rc && !next.rc.placed) delete next.rc.placed; } else if (old[r.id] === undefined) delete next[r.id]; else next[r.id] = clone(old[r.id]); continue; }
     if (k === 'grids') { const l = next.grids[(r.a || r.b).axis], bare = ({ axis, ...g }) => clone(g); if (r.b) { const i = l.findIndex((g) => g.label === r.b.label); if (r.a) l[i] = bare(r.a); else l.splice(i, 1); } else l.push(bare(r.a)); l.sort((a, b) => a.at - b.at); continue; }
-    const box = k === 'rc' ? (next.rc ||= { ...clone(old.rc || {}), elements: [], loose: [] }) : next, key = k === 'rc' ? 'elements' : k, l = (box[key] ||= []), same = (a, b) => (b.id !== undefined ? a.id === b.id : k === 'phases' ? a.n === b.n : a.name === b.name), i = r.b ? l.findIndex((x) => same(x, r.b)) : -1;
+    const box = k === 'rc' ? (next.rc ||= (({ placed, ...r }) => ({ ...clone(r), elements: [], loose: [] }))(old.rc || {})) : next, key = k === 'rc' ? 'elements' : k, l = (box[key] ||= []), same = (a, b) => (b.id !== undefined ? a.id === b.id : k === 'phases' ? a.n === b.n : a.name === b.name), i = r.b ? l.findIndex((x) => same(x, r.b)) : -1;
     if (!r.a) { if (k === 'phases' && [...next.members, ...next.footings].some((x) => x.phase === r.b.n)) continue; if (k === 'levels' && l.length < 2) continue; if (i >= 0) l.splice(i, 1); if (!l.length && box === next && !['footings', 'stairs', 'bolts', 'profiles'].includes(k)) delete next[key]; continue; }
     const x = clone(r.a); if (r.b?.id !== undefined) x.id = r.b.id; else if (x.id !== undefined) x.id = k === 'footings' ? feet.get(r.was) || give(x.id, 'f') : give(x.id, String(x.id)[0]); if (k === 'welds') { const on = x.on.map(part); if (!on.every(Boolean) || !on.every((id) => [...next.members, ...next.connections, ...(next.stairs || [])].some((q) => q.id === id.split('.')[0]))) { note('weld'); continue; } x.on = on; if (x.at?.part) x.at.part = part(x.at.part) || x.at.part; if (r.b) x.no = r.b.no; else if (!x.no || l.some((w) => w.no === x.no)) x.no = 1 + Math.max(0, ...l.map((w) => w.no || 0)); }
     if (x.phase) phase(x.phase); if (i >= 0) l[i] = x; else l.push(x); if (k === 'levels') l.sort((a, b) => a.z - b.z); if (k === 'phases') l.sort((a, b) => a.n - b.n);
   }
+  const here = new Set(next.members.map((m) => m.id)), stands = new Set((next.rc?.elements || []).map((e) => e.id)), at = (id) => (idOf.has(id) && here.has(idOf.get(id)) ? idOf.get(id) : here.has(id) ? id : undefined);
+  if ([...want].some((r) => r.list === 'settings' && r.id === 'edgeWelds') && next.edgeWelds) next.edgeWelds = next.edgeWelds.map((w) => ({ ...w, on: at(w.on) }));
+  if (next.edgeWelds) { next.edgeWelds = next.edgeWelds.filter((w) => here.has(w.on)); if (!next.edgeWelds.length) delete next.edgeWelds; }
+  for (const b of next.bolts || []) if (b.on && !here.has(b.on)) { const on = at(b.on); if (on) b.on = on; else delete b.on; }
+  for (const k of ['dappedEnds', 'corbels']) for (const r of next[k] || []) if (r.host && !stands.has(r.host.el)) delete r.host;
   return { state: next, also, notes: [...notes.values()] };
 }
 export function checked(next, readModel, last) {

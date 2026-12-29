@@ -83,14 +83,17 @@ export function stateCore(cfg) {
   const flat = (o) => o.mid.concat(o.post);
 
   // ---- paths in a document -------------------------------------------------------------------------------------------
-  /** Who stands in which list, for the ops of one call: a list that is asked for more than a few times gets a map from its ids (as text, as in a path) to its items, so that ten thousand ops do not each read ten thousand items.
-   *  Only where that says the same as reading it from the start: with two of one id, or one without an id, it is read as before. */
-  const FEW = 8, idNames = new Set(Object.values(lists));
+  /** Finds items for the ops of one call. A list asked for more than a few times gets a map from its ids (as text, as in a
+   *  path) to its items; one with a repeated or missing id is read from the start each time, as the first match counts there. */
+  const FEW = 8;
   function finder() {
     let known = new WeakMap();
     const of = (l, f) => {
       let e = known.get(l); if (!e || e.f !== f) known.set(l, e = { f, looks: 0, map: null });
-      if (e.map === null && ++e.looks > FEW && l.length > FEW) { const m = new Map(); for (const x of l) { const k = idOf(x, f); if (k === undefined || k === null || m.has(String(k))) { e.map = false; return e; } m.set(String(k), x); } e.map = m; }
+      if (e.map !== null || ++e.looks <= FEW || l.length <= FEW) return e;
+      const m = new Map();
+      for (const x of l) { const k = idOf(x, f); if (k === undefined || k === null || m.has(String(k))) { e.map = false; return e; } m.set(String(k), x); }
+      e.map = m;
       return e;
     };
     return {
@@ -100,12 +103,12 @@ export function stateCore(cfg) {
       place(l, f, id) { const { map } = of(l, f); if (!map) return l.findIndex((x) => idOf(x, f) === id); const x = map.get(String(id)); return x !== undefined && idOf(x, f) === id ? l.indexOf(x) : -1; },
       came(l, f, x) { const e = known.get(l); if (!e?.map) return; const k = idOf(x, f); if (k === undefined || k === null || e.map.has(String(k))) e.map = false; else e.map.set(String(k), x); },
       went(l, id) { known.get(l)?.map?.delete?.(String(id)); },
-      /** After an op that may have given an item another id, or a list another item, past these. */
+      /** After a write that may change an id, or a list by its position. */
       forget() { known = new WeakMap(); },
     };
   }
-  /** Does writing here leave every id where it was? */
-  const keepsIds = (path) => !idNames.has(path[path.length - 1]) && !path.some((s) => /^(?:\d|length$)/.test(s));
+  /** Does writing here (or to these fields of the item) leave every id as it was, and each item in its place? */
+  const keepsIds = (path, fields = path.slice(-1)) => !(path.length > 2 && path[path.length - 2][0] === '#' && fields.includes(listId(path.slice(0, -2)))) && !path.some((s) => /^(?:\d|length$)/.test(s));
   /** The container a path ends in (and its last segment), or null when part of it is gone. */
   function at(root, path, F = finder()) {
     let cur = root;
@@ -126,7 +129,7 @@ export function stateCore(cfg) {
     switch (op.o) {
       case 'add': {
         let l = list(root, op.path, F);
-        if (!l) { const r = at(root, op.path, F); if (!r || r.last[0] === '#') return; r.box[r.last] = l = []; }
+        if (!l) { const r = at(root, op.path, F); if (!r || r.last[0] === '#') return; if (!keepsIds(op.path)) F.forget(); r.box[r.last] = l = []; }
         const f = listId(op.path), i = F.place(l, f, op.id), v = clone(op.v);
         if (i >= 0) { l[i] = v; F.went(l, op.id); } else l.splice(Number.isInteger(op.at) ? Math.min(op.at, l.length) : l.length, 0, v);
         F.came(l, f, v);
@@ -137,7 +140,7 @@ export function stateCore(cfg) {
       case 'atom': {
         const it = get(root, op.path.slice(0, -1), F); if (!it) return;
         const fields = (atomic[pat(op.path.slice(0, -1))] || {})[op.path[op.path.length - 1]] || [];
-        if (fields.some((k) => idNames.has(k)) || !keepsIds(op.path)) F.forget();
+        if (!keepsIds(op.path, fields)) F.forget();
         for (const k of fields) { if (op.v[k] === undefined) delete it[k]; else it[k] = clone(op.v[k]); }
         return;
       }
@@ -145,7 +148,8 @@ export function stateCore(cfg) {
         const l = list(root, op.path, F); if (!l) return;
         const f = listId(op.path), by = new Map(l.map((x) => [idOf(x, f), x]));
         const next = op.v.map((id) => by.get(id)).filter(Boolean);
-        const has = new Set(next); for (const x of l) if (!has.has(x)) { has.add(x); next.push(x); }
+        const has = new Set(next); if (has.size < next.length) F.forget();   // an id named twice puts its item in twice
+        for (const x of l) if (!has.has(x)) { has.add(x); next.push(x); }
         l.splice(0, l.length, ...next);
         return;
       }

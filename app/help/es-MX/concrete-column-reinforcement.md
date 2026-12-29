@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: c8938a0a
+from: 8930b50c
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -49,11 +49,11 @@ Todos estos están en la lista de {{ui:Verificaciones}} del elemento; el traslap
 
 ## Estribos suplementarios
 
-Con un solo amarre perimetral, solo se sostienen las varillas de esquina. ACI 318-19 25.7.2.3 pide que la esquina de un estribo sostenga una de cada dos varillas, y que ninguna quede a más de 150 mm libres de una sostenida. Con 3 varillas en una cara, como arriba, eso se cumple. Con 4 o más varillas en una cara no se cumple, y DetailCraft nombra las varillas que ningún estribo sujeta ({{ui:Verificaciones}} y Problemas).
+Con un solo amarre perimetral, solo se sostienen las varillas de esquina. Con 3 varillas en una cara, como arriba, es suficiente. Con 4 o más varillas en una cara no lo es según ACI 318-19, y DetailCraft nombra las varillas que ningún estribo sujeta ({{ui:Verificaciones}} y Problemas).
 
 {{ui:Estribos suplementarios}}, en el panel {{ui:Propiedades}}, tiene las opciones:
 
-- {{ui:suplementarios, según la regla}}: uno en una de cada dos varillas, o en todas cuando están a más de 150 mm entre sí;
+- {{ui:suplementarios, según la regla}}: uno en una de cada dos varillas, o en todas cuando están a más de 150 mm libres; con EN 1992-1-1, donde esa norma los pide (las reglas están más abajo);
 - {{ui:suplementarios, en todas las varillas}};
 - {{ui:suplementarios, yo elijo las varillas}}: haga clic en las varillas de la sección pequeña, o marque sus números debajo;
 - {{ui:otros estribos cerrados, yo elijo las varillas}}: vea [Otros estribos cerrados](topic:concrete-column-reinforcement#further-closed-ties).
@@ -64,9 +64,20 @@ Cuando las varillas llevan gancho arriba, los suplementarios de los últimos est
 
 La línea bajo la opción dice cuántas varillas están sujetas. Un estribo suplementario que no cabe en el recubrimiento, o que chocaría con una varilla o con otro, se dibuja y se lista, pero sus varillas no cuentan como sujetas y un problema dice por qué. Aparecen en la vista 3D, en la sección de la hoja de taller con su marca, en la tabla de doblado, en los pesos y en el archivo IFC.
 
-Las columnas que ya estaban en un proyecto no los tienen hasta que usted los elija. En un proyecto nuevo, las columnas puestas con {{ui:Agregar por ejes}} empiezan con los de la regla; {{ui:Estribos suplementarios de las columnas nuevas}}, en los ajustes de la pestaña {{ui:Concreto}}, lo cambia. Con EN 1992-1-1 se dibujan y se listan, pero no se verifica si las varillas sujetas son suficientes.
+Las columnas que ya estaban en un proyecto no los tienen hasta que usted los elija. En un proyecto nuevo, las columnas puestas con {{ui:Agregar por ejes}} empiezan con los de la regla; {{ui:Estribos suplementarios de las columnas nuevas}}, en los ajustes de la pestaña {{ui:Concreto}}, lo cambia.
 
-Para EN 1992-1-1, DetailCraft revisa el tamaño de varilla (al menos 8 mm), el número de varillas (al menos 4), el área de acero (0.2 % a 4 % de la sección), la separación libre y la separación de los amarres (9.5.2 y 9.5.3).
+Las reglas, que {{ui:Verificaciones}} y Problemas señalan cuando no se cumplen:
+
+- **ACI 318-19 25.7.2.3**: están sujetas todas las varillas de esquina y una de cada dos de las demás, y ninguna queda a más de 150 mm libres de una sujeta. Así, 4 o más varillas en una cara necesitan suplementarios, y 3 necesitan uno solo cuando la del medio está a más de 150 mm libres de las de esquina. Con más de 150 mm libres entre vecinas, se sujetan todas.
+- **EN 1992-1-1 9.5.3 (6)**: ninguna varilla está a más de 150 mm de una sujeta. La cláusula habla de varillas en la zona comprimida; DetailCraft considera así todas las caras de la columna. Mide la distancia entre centros de varillas, la lectura más estricta. {{ui:suplementarios, según la regla}} pone los mínimos que la cumplen, repartidos por igual.
+
+Los suplementarios de la regla se calculan de nuevo cuando cambian el tamaño o las varillas. Los que usted elige se quedan en las varillas que eligió, contadas desde la esquina donde empieza la cara; la elección parte de los que había. Un suplementario en una varilla de una cara de ancho cruza el peralte de la columna hasta la misma varilla de la otra cara; uno en una cara de peralte cruza el ancho. Todos son del tamaño de varilla de los estribos, con los ganchos de ACI 318-19 25.3.5 para las dos normas. En la tabla de doblado, A es la longitud de fuera a fuera, B la cola del gancho de 135° y C la cola del gancho de 90°.
+
+En la columna del ejemplo, ponga {{ui:Varillas en una cara de ancho}} en 5 y ensanche la columna a 600 mm: con {{ui:suplementarios, según la regla}}, la varilla central de cada cara de ancho recibe un suplementario en los 17 estribos.
+
+Los estribos transversales de un proyecto guardado con la versión 0.17 se leen como estos: donde la norma los pedía, según la regla; elegidos a mano, en las mismas varillas.
+
+Para EN 1992-1-1, DetailCraft también revisa el tamaño de varilla (al menos 8 mm), el número de varillas (al menos 4), el área de acero (0.2 % a 4 % de la sección), la separación libre y la separación de los estribos (9.5.2 y 9.5.3).
 
 ## Otros estribos cerrados {#further-closed-ties}
 
@@ -129,4 +140,5 @@ Elija {{ui:Plano de taller}} junto a la columna para obtener una hoja con la col
 - Columnas redondas y espirales, y columnas que no son rectangulares: no construidas.
 - Estribos en rombo: no construidos. Del capítulo 18 de ACI 318 solo se revisa lo que dice la parte "Columnas de marcos a momento" de este tema; los ganchos sísmicos en los dos extremos de los estribos suplementarios los elige usted.
 - Un traslape escalonado en el piso: allí todas las varillas se traslapan en una misma sección. Las varillas más largas que la longitud comercial pueden traslaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: vea [Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go).
+- Posiciones de traslape varilla por varilla: todas las varillas de una columna siguen un mismo patrón (pasos iguales, escalonado o las posiciones que usted escribe en {{ui:Traslapes de los grupos de barras}}). Las posiciones por varilla son solo para vigas.
 - Si las varillas bastan para la carga: eso es el diseño del ingeniero.

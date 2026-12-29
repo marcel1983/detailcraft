@@ -21,7 +21,7 @@ import { canonical } from './live-state.js';
 import { listAt } from './state-lists.js';
 
 export const WINDOW = 600e3;
-const PIECES = ['members', 'footings', 'stairs', 'plant', 'gens', 'rc/elements', 'rc/loose'], JOINTS = ['connections', 'welds', 'bolts'];
+const PIECES = ['members', 'footings', 'stairs', 'plant', 'gens', 'rc/elements', 'rc/loose', 'rc/placed'], JOINTS = ['connections', 'welds', 'edgeWelds', 'bolts'];
 const GROUP = Object.freeze(Object.fromEntries([...PIECES.map((l) => [l, 'pieces']), ...JOINTS.map((l) => [l, 'joints'])])), LISTS = Object.keys(GROUP);
 
 export const cleanGuard = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? { on: x.on !== false, who: x.who === undefined || x.who === 'ask' ? 'ask' : 'manage' } : null);
@@ -40,7 +40,7 @@ function sift(out, come, left) {
   const made = (k) => { const n = again.get(k) || 0; if (n) again.set(k, n - 1); return n > 0; }; let anew = 0;
   for (const [list, m] of out) for (const [id, x] of m) {
     if (list === 'connections' && membersOf(x).some((q) => lost.has(q))) continue;
-    if (list === 'welds' && (Array.isArray(x.on) ? x.on : []).some((q) => lost.has(ownerOf(q)))) continue;
+    if ((list === 'welds' || list === 'edgeWelds') && [x.on || []].flat().some((q) => lost.has(ownerOf(q)))) continue;
     const k = list === 'members' ? genOf(x) : list === 'connections' ? onOf(x) : ''; if (k && made(k)) { anew++; continue; }
     gone.push({ k: list + '/' + id, g: GROUP[list], s: sortOf(list, x), v: x });
   }

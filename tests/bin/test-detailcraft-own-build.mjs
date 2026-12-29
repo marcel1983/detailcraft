@@ -86,7 +86,7 @@ for (const s of [{}, { back: true }, { beam: 'W16x36', col: 'W14x90' }, { dir: [
 // ---- the model: file, undo, cache, copy, turn, mirror, delete, lock ----
 {
   const x = base(); same(JSON.parse(x.m.toJSON()).version, 2, 'without one the file is written as before'); ok(!('ownConns' in JSON.parse(x.m.toJSON())), 'and says nothing of them');
-  const id = put(x), text = x.m.toJSON(), j = JSON.parse(text); same([j.version, j.ownConns.length, j.connections[0].extra], [9, 1, { own: j.ownConns[0].id }], 'the file holds the definition once and the joint its name');
+  const id = put(x), text = x.m.toJSON(), j = JSON.parse(text); same([j.version, j.ownConns.length, j.connections[0].extra], [10, 1, { own: j.ownConns[0].id }], 'the file holds the definition once and the joint its name');
   const y = new M.Model(); same(y.load(text).warnings, [], 'it opens without a word'); same(JSON.parse(y.toJSON()).ownConns, j.ownConns, 'and is written the same');
   const cache = {}, own = j.ownConns[0].id, strip = (b) => JSON.stringify(b.parts.map((p) => [p.id, p.start, p.end, p.profileName, p.holes, p.weight])) + JSON.stringify(b.bolts) + JSON.stringify(b.welds) + JSON.stringify(b.problems);
   B.build(x.m.state, { cache }); x.m.change('thicker', (tx) => tx.putOwn({ ...TAB, nums: TAB.nums.map((n) => (n.key === 't' ? { ...n, v: 16 } : n)) }, own));
@@ -97,7 +97,7 @@ for (const s of [{}, { back: true }, { beam: 'W16x36', col: 'W14x90' }, { dir: [
   refused(() => x.m.change('no', (tx) => tx.addConnection({ type: 'ownend', beam: x.beam, end: 'end', column: x.col })), 'no joint without a definition'); refused(() => x.m.change('no', (tx) => tx.addConnection({ type: 'ownpair', a: x.beam, aEnd: 'end', b: x.col, bEnd: 'end', extra: { own } })), 'nor of another sort of place', 'another sort');
   refused(() => put(x), 'one connection holds an end'); 
   // the definition is gone from the file: the joint stays, unmade, and says it
-  const z = new M.Model(); z.load(JSON.stringify({ ...j, ownConns: [] })); const lost = made({ m: z }, id); ok(z.state.connections.length === 1 && !lost.p && lost.bad.some((q) => q.hard && /is not in the model/.test(q.text)), 'a joint whose definition is gone is kept and told'); same(JSON.parse(z.toJSON()).version, 9, 'its file is still of this version');
+  const z = new M.Model(); z.load(JSON.stringify({ ...j, ownConns: [] })); const lost = made({ m: z }, id); ok(z.state.connections.length === 1 && !lost.p && lost.bad.some((q) => q.hard && /is not in the model/.test(q.text)), 'a joint whose definition is gone is kept and told'); same(JSON.parse(z.toJSON()).version, 10, 'its file is still of this version');
   let next; z.change('n', (tx) => { next = tx.putOwn({ ...TAB, name: 'Another' }); }); ok(next !== own, 'a new one never takes the name of the lost one', next);
   // locked
   x.m.change('lock', (tx) => tx.setLocked([x.col], true)); refused(() => x.m.change('no', (tx) => tx.putOwn({ ...TAB, slope: 10 }, own)), 'one used at a locked member does not change'); x.m.change('unlock', (tx) => tx.setLocked([x.col], false));

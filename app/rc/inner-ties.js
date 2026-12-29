@@ -12,8 +12,8 @@
  *   cleanInner(raw, nw, nd, had = 0) → { inner: record | null, dropped }     untrusted input; dropped: with those that were lost before (had)
  *   flipInner(inner, nw, nd, w, d) → the same ties counted from the other end of the width (w) and of the depth (d)
  *
- *   wanted(inner, nw, nd, gapW, gapD) → { w: [i], d: [i] }       the bars to be held by a crosstie or a further closed tie; gapW, gapD: clear between two of the bars of a side
- *   freeBars(n, gap, held) → [i]                                 the bars of a side that ACI 318-19 25.7.2.3 wants held and are not; held: the numbers of those that are, beside the corners
+ *   wanted(inner, nw, nd, gapW, gapD, ec = 0) → { w: [i], d: [i] }       the bars to be held by a crosstie or a further closed tie; gapW, gapD: clear between two of the bars of a side; ec: 0, or by EN 1992-1-1 the diameter of the bars
+ *   freeBars(n, gap, held, ec = 0) → [i]                         the bars of a side that ACI 318-19 25.7.2.3, or EN 1992-1-1 9.5.3 (6), wants held and are not; held: the numbers of those that are, beside the corners
  *   crosstie(o, along, across, run, off, b, q, rc, code, { flip, both, seat }) → its vertices        its dimensions: bars.js outDims('X', …)
  *   crossFit(set, { bars, box, q, rc, slack }) → { bad: [i], why: 'cover' | 'bar' | 'tie', mm } | null     do the crossties of one level fit: in the cover, beside the bars and beside each other
  *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts, ring?: [i, j] }], want, held, free, fit, rings, bent, stack, top, over }    those of a column at each of its ties (elements.js); with ring a
@@ -27,6 +27,7 @@
  */
 import { hookTail, tessellate } from './bars.js';
 import { ringsOf, ringPts, ringLayers } from './hoops.js';
+import { crossTiesNeeded, farFromHeld } from './crossties.js';
 
 const KINDS = Object.freeze(['rule', 'each', 'list', 'hoops']);
 
@@ -51,19 +52,20 @@ export function flipInner(inner, nw, nd, w, d) {
   return { ...inner, w: turn(inner.w || [], nw, w), d: turn(inner.d || [], nd, d) };
 }
 
-/** Of each side every other bar, or each of them when they stand more than 150 mm clear (ACI 318-19 25.7.2.3). */
-export function wanted(inner, nw, nd, gapW, gapD) {
+/** By the rule: what the code wants held (crossties.js). */
+export function wanted(inner, nw, nd, gapW, gapD, ec = 0) {
   const pick = (n, gap, key) => {
     const all = Array.from({ length: Math.max(0, n - 2) }, (_, i) => i + 1);
-    return inner.k === 'each' ? all : inner.k === 'list' || inner.k === 'hoops' ? all.filter((i) => inner[key].includes(i)) : all.filter((i) => gap > 150 || i % 2 === 0);
+    return inner.k === 'each' ? all : inner.k === 'list' || inner.k === 'hoops' ? all.filter((i) => inner[key].includes(i)) : crossTiesNeeded(n, gap + ec, ec, ec ? 'ec2' : 'aci');
   };
   return inner ? { w: pick(nw, gapW, 'w'), d: pick(nd, gapD, 'd') } : { w: [], d: [] };
 }
 
-/** A bar that is not held stands between two that are, and no more than 150 mm clear of each of them. */
-export function freeBars(n, gap, held) {
+/** ACI: a bar that is not held stands between two that are, and no more than 150 mm clear of each of them. */
+export function freeBars(n, gap, held, ec = 0) {
+  if (ec) return farFromHeld(n, gap + ec, held).free;
   const at = (i) => i === 0 || i === n - 1 || held.includes(i);
-  return Array.from({ length: n }, (_, i) => i).filter((i) => !at(i) && !(at(i - 1) && at(i + 1) && gap <= 150));
+  return Array.from({ length: n }, (_, i) => i).filter((i) => !at(i) && !(at(i - 1) && at(i + 1) && gap <= 150 + 1e-6));
 }
 
 /**
@@ -111,7 +113,7 @@ export function inLayers(all, look) {
 }
 
 /**
- * K = { P (x, y, z) → point, ex, ey, xs, ys (the bars of a side along the width, along the depth), box ([x, y] half the section inside the cover), clear ([along the width, along the depth]),
+ * K = { P (x, y, z) → point, ex, ey, xs, ys (the bars of a side along the width, along the depth), box ([x, y] half the section inside the cover), clear ([along the width, along the depth, ec of wanted]),
  *       b, q (the column's bar, the tie's), rc, code, hook (of its own closed tie: 90 | 135), inner, zs (its ties), hi (the highest a crosstie may reach: where the bars begin to bend into their hooks), bars ([{ x, y, db }] at any level), from (how many ties of the column stand under zs: the hooks go on turning end for end), place (z → { P, xs, ys, box } of a crosstie at height z, where the bars are not upright; absent: the same at every height) }
  * At each tie the further closed ties of one side lie right under it, then those of the other, then the crossties of one side and those of the other; at the foot, where there is no concrete under the tie for them, all go over it.
  */
@@ -151,5 +153,5 @@ export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, hook
     const all = [z, z + q.db, ...layers.flatMap((l) => [at(l), at(l) + (l.high - 1) * q.db])]; spans.push([Math.min(...all) - q.db / 2, Math.max(...all) + q.db / 2]);
   });
   const stack = n ? Math.max(0, ...spans.slice(1).map((s, k) => spans[k][1] - s[0])) : 0;
-  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, rings, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null, over: above, spans, deep: n * q.db };
+  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w, clear[2]), d: freeBars(ys.length, clear[1], held.d, clear[2]) }, fit, rings, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null, over: above, spans, deep: n * q.db };
 }

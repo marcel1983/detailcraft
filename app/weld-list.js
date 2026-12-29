@@ -17,6 +17,7 @@
  */
 import { toWorld, toLocal, sub, len as dist } from './geom.js';
 import { centroid, tessellate, inPolygon } from './plate.js';
+import { STEEL_DENSITY } from './profiles.js';
 import { rolledPoint } from './curve.js';
 import { formed } from './bend.js';   // a plate bent on a press brake
 import { cell } from './csv.js';
@@ -24,6 +25,7 @@ import { weldMetal } from './fasteners.js';
 import { jointThick, grooveThick, runsOf, laidLength } from './weld-thick.js';
 import { contactGaps } from './weld-contact.js';
 import { handTip, weldName } from './hand-welds.js';
+import { edgeWeldPath } from './edge-weld.js';   // FX.1358
 import { t } from './i18n.js';
 import { dimStyle, withUnits, lenText, headText, weightText, weightUnit } from './dim-style.js';
 import { shellCenter } from './shell-part.js';
@@ -141,7 +143,7 @@ export function manyTargets(state, built, marks, refs) {
  * The weld list: one row per weld the model holds, then one per spot weld, each group in assembly mark order.
  * A derived weld's x, y, z is the middle of the welded part (the second of the two it joins).
  */
-/** The weld of the model a row of the list is about, and the part it is listed under (a spot weld: its part alone): what the list itself does not say. */
+/** The weld of the model a row of the list is about, and the part it is listed under (a spot weld: its part alone; one along a plate's edge: `edge`, its record): what the list itself does not say. */
 const FROM = new WeakMap();
 export const weldSource = (row) => FROM.get(row) || {};
 /** Is a weld made on site: one said to be, or one between two assemblies, as the site details say (field-details.js). */
@@ -155,8 +157,9 @@ export function sizeSaid(w, built) {
 const SAID = new WeakMap();   // worked out when it is asked for, once for each row
 /** The later columns of a row (MORE_COLUMNS), and the numbers they are made of: { dim, of, parts?, thin, thick, runs: { n, each } or null, field, phase, filler, from, process }. */
 export function moreOf(row) {
-  let m = SAID.get(row); if (m) return m; const { weld: w, on, state, built, marks } = weldSource(row), p = built?.byId.get(on);
-  if (!w) m = { dim: null, of: '', thin: null, thick: null, runs: null, field: '', phase: p?.phase || null, filler: '', from: '', process: '' };
+  let m = SAID.get(row); if (m) return m; const { weld: w, edge, on, state, built, marks } = weldSource(row), p = built?.byId.get(on);
+  if (edge) { const f = fillerOf(state, { conn: p.conn, asm: marks.asmOf.get(on) }, { field: false, kind: 'fillet' }); m = { dim: edge.size, of: 'leg', thin: null, thick: null, runs: { n: 1, each: row.length }, field: 'shop', phase: p.phase || 1, filler: f.name, from: f.from, process: processOf(f.name) }; }
+  else if (!w) m = { dim: null, of: '', thin: null, thick: null, runs: null, field: '', phase: p?.phase || null, filler: '', from: '', process: '' };
   else {
     const T = jointThick(w, built), field = onSite(w, marks), f = fillerOf(state, { hand: w.hand, conn: w.conn, asm: marks.asmOf.get(on) }, { field, kind: w.kind });
     m = { ...sizeSaid(w, built), thin: T?.thin ?? null, thick: T?.thick ?? null, runs: runsOf(w, built), field: field ? 'field' : 'shop', phase: p?.phase || 1, filler: f.name, from: f.from, process: processOf(f.name) };
@@ -175,6 +178,14 @@ export function weldRows(state, built, marks) {
     const [x, y, z] = w.hand ? handTip(w) : partMiddle(on);
     welds.push({ mark: markOf(on.id), parts: [...new Set(w.between)].map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: laidLength(w, built), class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '' } : {}), ...(any ? { field: onSite(w, marks) ? 'field' : 'shop' } : {}) });
     FROM.set(welds.at(-1), { weld: w, on: on.id, state, built, marks });
+  }
+  for (const w of state.edgeWelds || []) {   // FX.1358: fillet welds along plate edges
+    const on = built.byId.get(w.on), path = edgeWeldPath(on, w);
+    if (!path) continue;
+    const q = effective(state, { conn: on.conn || null, asm: asmOf(on.id) });
+    const [x, y, z] = path.mid;
+    welds.push({ mark: markOf(on.id), parts: marks.partMark.get(on.id) || '', kind: 'fillet', size: w.size, length: path.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: w.size * w.size / 2 * path.length * STEEL_DENSITY * 1e-9, ...(any ? { field: 'shop' } : {}) });
+    FROM.set(welds.at(-1), { edge: w, on: on.id, state, built, marks });
   }
   const spots = [];
   for (const s of state.spotWelds || []) {

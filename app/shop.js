@@ -3,6 +3,8 @@
  * shop.js — a single-part shop drawing as a display list (a landscape sheet, A3 unless info.paper names another of
  * paper.js PAPERS; mm, y up) for pdf.js and the in-page preview. No DOM.
  *
+ *   info.block 'side' puts the title block down the right side (sideblock.js).
+ *   info.office: the office's name, address lines and drawn by for the title block, as office.js keeps them; or its own title block, { block, company, logo, fields } (title-block.js).
  *   shopDrawing(part, info) → { w, h, paper, items, dims, scale, refused? }
  * The layout comes from the sheet (A3: length room 265, depth 60, section at 372, 205): rooms grow with paper.k,
  * text sizes and dimension gaps stay.
@@ -24,13 +26,14 @@
 import { textWidth } from './pdf.js';
 import { sheetRows } from './sent-marks.js';
 import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
+import { officeWords, officeBox, OFFICE_BOX } from './office.js';   // the office's name, address lines and drawn by
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
 import { camberNote, drawCamber } from './studs.js';
 import { freeRoom } from './freeroom.js';
 import { drawRolled } from './roll-view.js';
 import { ROLLED, onPage, rolledShop, roomOf } from './roll-sheet.js';   // a rolled part, also as it comes from the rolls
 import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
-import { sideBlock } from './sideblock.js';
+import { sideBlock, fitText } from './sideblock.js';
 import { drawBlock, autoValues, fieldsOf, blockScales, clearScale } from './title-block.js';
 import { t } from './i18n.js';
 import { edgeLines, isBent } from './profiles.js';
@@ -526,7 +529,7 @@ export function asmText(asm, room = Infinity, h = 1.8) {
 
 /** The title block, sheet heading and sheet number of a part's drawing. */
 function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id = '', items = S?.items }) {
-  const L = part.length;
+  const L = part.length, words = officeWords(info.office);
   const w = weightCols(), kg = (v) => weightText(v) + ' ' + weightUnit(), net = w.net ? netWeight(part) : 0;   // gross, as always, says nothing; net is named
   const weigh = (n) => (!w.net ? kg(part.weight * n) : t(w.gross ? 'wt.both' : 'wt.net', { gross: kg(part.weight * n), net: kg(net * n) }));
   const rows = [
@@ -545,17 +548,37 @@ function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id
   if (info.office?.block) return officePart(part, info, { SHEET, P, T, thin, items }, rows, no);
   if (SHEET.strip) {
     const cells = rows.flatMap((r) => [[r[0], r[1]], [r[2], r[3]]]).slice(1).filter(([a]) => a !== t('shopdwg.tb.model'));
-    return sideBlock({ P, T }, SHEET, { title: t('shopdwg.title', { mark: info.mark || '' }), project: info.model ? [info.model] : [], sign: '', rows: [...cells, [t('sheet.tb.sheet'), no]], number: rows[0].slice(0, 2) });
+    return sideBlock({ P, T }, SHEET, { office: words, title: t('shopdwg.title', { mark: info.mark || '' }), project: info.model ? [info.model] : [], sign: '', rows: [...cells, [t('sheet.tb.sheet'), no]], number: rows[0].slice(0, 2) });
   }
+  cornerBlock(rows, words, no, Array.isArray(info.asmMark), { SHEET, P, T, thin });
+}
+
+/** The rows in a box in the lower right corner. several: the part goes to several assemblies, their list written as large as it fits. */
+function cornerBlock(rows, office, no, several, { SHEET, P, T, thin }) {
   const tb = [SHEET.w - 190, 10, SHEET.w - 10, 64];
+  // the office's name and address: at the right end of the rows under the assembly list, which keeps its whole width
+  const box = office.name || office.address.length ? tb[2] - OFFICE_BOX : tb[2];
+  const last = tb[3] - 9 - (rows.length - 1) * 9;   // the row of the model and the date
   P([[tb[0], tb[1]], [tb[2], tb[1]], [tb[2], tb[3]], [tb[0], tb[3]]], { w: 0.5, closed: true });
   rows.forEach((r, i) => {
     const y = tb[3] - 9 - i * 9;
-    P([[tb[0], y - 2.2], [tb[2], y - 2.2]], thin);
-    T(r[0], tb[0] + 2, y + 2.6, 1.9); T(r[1], tb[0] + 2, y - 0.6, 3, { bold: i === 0 });
-    T(r[2], tb[0] + 92, y + 2.6, 1.9); T(r[3], tb[0] + 92, y - 0.6, !i && Array.isArray(info.asmMark) ? Math.min(3, Math.max(1.8, 3 * 86 / textWidth(r[3], 3, true))) : 3, { bold: i === 0 });
+    P([[tb[0], y - 2.2], [i && i < rows.length - 1 ? box : tb[2], y - 2.2]], thin);
+    const h3 = !i && several ? Math.min(3, Math.max(1.8, 3 * 86 / textWidth(r[3], 3, true))) : 3;
+    // beside the office's box a long value (a model's name) is written smaller, never into the box
+    const [name, nh] = box < tb[2] ? fitText(r[1], 3, 86, i === 0) : [r[1], 3], [value, vh] = box < tb[2] ? fitText(r[3], h3, (i ? box : tb[2]) - tb[0] - 93, i === 0) : [r[3], h3];
+    T(r[0], tb[0] + 2, y + 2.6, 1.9); T(name, tb[0] + 2, y - 0.6, nh, { bold: i === 0 });
+    T(r[2], tb[0] + 92, y + 2.6, 1.9); T(value, tb[0] + 92, y - 0.6, vh, { bold: i === 0 });
   });
   P([[tb[0] + 90, tb[1]], [tb[0] + 90, tb[3]]], thin);
+  // who drew it: at the foot of the office's box, level with the date; with no box, beside the date
+  const at = box < tb[2] ? box : tb[0] + 111, drawnTop = last + 6.8;
+  if (box < tb[2]) officeBox({ P, T }, [box, office.drawnBy ? drawnTop : last - 2.2, tb[2], tb[3] - 11.2], office);
+  if (office.drawnBy) {
+    const [value, h] = fitText(office.drawnBy, 3, tb[2] - at - 3);
+    P([[at, last - 2.2], [at, drawnTop]], thin);
+    if (box < tb[2]) P([[box, drawnTop], [tb[2], drawnTop]], thin);
+    T(t('sheet.side.drawn'), at + 2, last + 2.6, 1.9); T(value, at + 2, last - 0.6, h);
+  }
   T(t(dimStyle().units === 'ftin' ? 'shopdwg.tb.footer-ftin' : 'shopdwg.tb.footer'), tb[0] + 2, tb[1] + 2.5, 1.9);
   T(no, tb[2] - 2, tb[1] + 2.5, 1.9, { align: 'right' });
 }
@@ -880,7 +903,7 @@ export function weldLine(info, part, welds, here = null) {
 /**
  * Every part mark's shop drawing, in the marks' order: what would otherwise be made one selection at a time.
  * Each sheet is drawn with what it has of its own (sheet-context.js optionsFor: paper, dims, scale), and packSheets (part-sheets.js) may then put several parts on one.
- * info: state (the model's, with built and marks from here), model, date, paper, weld(part, skip?) → the weld line for that part or '', of its first weld that is not skip(weld), issues (state.issues: each sheet's revision).
+ * info: state (the model's, with built and marks from here), model, date, paper, block, office (as shopDrawing's), weld(part, skip?) → the weld line for that part or '', of its first weld that is not skip(weld), issues (state.issues: each sheet's revision).
  * A sheet's id is 'shop:<mark>' and its drawing number the mark; hash (issues.js contentHash) and rev, as on the drawing set's
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */

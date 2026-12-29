@@ -25,7 +25,7 @@
  * done are left as they are: → { done: [ids], skipped: [{ id, why }], … }. When none can be done the first reason is thrown.
  *
  * What is on a member stays where it is in the model, on the piece of steel it sits on: holes, copes and end cuts, edge preparations, parts
- * welded to it, connections (at its ends and where others frame into it), spot welds, and the frame analysis' loads, end rules and supports.
+ * welded to it, connections (at its ends and where others frame into it), spot welds, the welds along a plate's edges and the bolts tied to it, and the frame analysis' loads, end rules and supports.
  * A cope or an end cut goes with its end when a trim moves that end.
  * Camber belongs to the whole beam, so it is never carried over without a word (the results' `camber`): a trim keeps it as it was given; the pieces
  *   of a split keep the curve the steel had, its camber times (piece / beam)²; two beams joined get it back when theirs are one curve, else refused.
@@ -48,6 +48,7 @@ import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
 import { studPlaces, studsAt, CAMBER_MAX } from './studs.js';
 import { bare, lineIn, reseat } from './hand-welds.js';   // welds put in by hand
+import { onPlates, putOnPlates } from './edge-carry.js';   // welds along a plate's edges, and the bolts and weld points tied to it
 import { isRolled, lookOn, nearestOf, planeOn, touchingAt, piece, joined } from './curve-edit.js';   // members of several runs and helices
 import { alongLegs, bentPiece, clipOutline, crosswise, joinBent, joinShaped, legsOf } from './edit-plates.js';   // bent plates and plates with an outline
 import { builtupOf } from './builtup.js';
@@ -272,8 +273,10 @@ export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = fals
   function applyTrim(S, plan) {
     const m = S.m, id = m.id;
     if (m.gen) tx.detachMember(id);
-    if (plan.plate) { const had = tx.updateMember(id, { ...plan.plate, holes: plan.raw }); preps += had?.lostPreps || 0; holes += plan.lost; return; }
+    const was = onPlates(tx, [id]), stay = () => putOnPlates(tx, was, { to: () => id, open: !plan.plate });
+    if (plan.plate) { const had = tx.updateMember(id, { ...plan.plate, holes: plan.raw }); preps += had?.lostPreps || 0; holes += plan.lost; stay(); return; }
     tx.updateMember(id, { ...(plan.shape || { start: plan.start, end: plan.end }), holes: plan.holes, ...(plan.cuts ? { cuts: plan.cuts } : {}), ...(plan.studs ? { studs: plan.studs.studs } : {}) });
+    stay();
     if (plan.studs) { studs += plan.studs.lost; if (plan.studs.bare) bare++; }
     if (m.camber && Math.abs(plan.s1 - plan.s0 - S.L) > TOL) camber.push({ id, was: m.camber, now: [m.camber] });
     if (plan.cut !== undefined) {
@@ -492,7 +495,7 @@ function planSplit(state, built, S, runs, locked) {
 
 function applySplit(tx, S, { runs, shapes, outlines, holes, slots, conns, welded, hand, studs, camber }) {
   const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]), shape = (i) => (outlines ? {} : shapes ? shapes[i] : S.W ? rolledPiece(m, ...runs[i]) : { start: P[i][0], end: P[i][1] });
-  if (m.gen) tx.detachMember(id);
+  if (m.gen) tx.detachMember(id); const was = onPlates(tx, [id]);
   const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m; const line = runs.map((_, i) => shape(i));
   const made = [id], beam = (i) => ({ ...(camber ? { camber: camber[i] || null } : {}), ...(studs ? { studs: studs[i] } : {}) });
   // a plate's edges: 0 and 2 along it, 1 across its end, 3 across its start (plate.js rectOutline)
@@ -517,7 +520,7 @@ function applySplit(tx, S, { runs, shapes, outlines, holes, slots, conns, welded
   for (const [w, i] of welded) if (i) { const x = tx.s.members.find((q) => q.id === w); tx.setAttach([w], made[i], x.weld || 0); }
   tx.putWelds(hand.map(([w, i, path]) => moveWeld(tx, w, id, made[i], path)));
   const pieceAt = (x) => { let best = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - x, x - b, 0); if (e < d - EPS) { d = e; best = i; } }); return best; };
-  for (const w of tx.s.spotWelds || []) if (w.on === id) w.on = made[pieceAt(S.along(w.p))];
+  putOnPlates(tx, was, { to: (_, p) => (p ? made[pieceAt(S.along(p))] : made) });
   const q = tx.s.weldQc?.asm?.[id];
   if (q) tx.setWeldOverrides(made.slice(1).map((k) => ({ scope: 'asm', id: k })), q);
   withAnalysis(tx, (A) => {
@@ -609,13 +612,13 @@ function joinFlat(tx, aId, bId, locked, K) {
   let J; try { J = K === 'bent' ? joinBent(A, B) : joinShaped(A, B); } catch (e) { throw e.key ? Object.assign(no(e.key), { join: true }) : e; }
   const more = b.holes.map(({ id: _i, ...h }) => J.place(h)); if (a.holes.length + more.length > MAX_HOLES) throw no('holes-max', { max: MAX_HOLES });
   const guests = st.members.filter((w) => w.attach === b.id && w.id !== a.id); for (const w of guests) { const l = lockedOther(st, locked, w.id); if (l) throw l; }
-  for (const m of [a, b]) if (m.gen) tx.detachMember(m.id);
+  for (const m of [a, b]) if (m.gen) tx.detachMember(m.id); const was = onPlates(tx, [a.id, b.id]);
   if (a.attach === b.id) tx.setAttach([a.id], b.attach || null, b.weld || 0);
   for (const w of guests) tx.setAttach([w.id], a.id, w.weld || 0);
   if (K === 'bent') { tx.updateMember(a.id, { start: J.start, end: J.end, rotation: J.rotation, bends: J.bends, holes: a.holes.map(J.own), preps: J.preps.map(({ id: _i, ...g }) => g) }); for (const g of tx.s.members.find((m) => m.id === a.id).preps || []) if (!g.id) g.id = tx.nextId('g'); for (const h of more) tx.addHole(a.id, h); }
   else tx.updateMember(a.id, { outline: J.outline, holes: [...a.holes, ...more.map((h) => ({ ...h, id: tx.nextId('h') }))] });
   if (!a.name && b.name) tx.updateMember(a.id, { name: b.name });
-  for (const w of tx.s.spotWelds || []) if (w.on === b.id) w.on = a.id;
+  putOnPlates(tx, was, { to: () => a.id });
   tx.removeMembers([b.id]); return a.id;
 }
 export function foldAlong(tx, id) {
@@ -623,7 +626,7 @@ export function foldAlong(tx, id) {
   if (m.type !== 'plate' || prof.kind !== 'PL' || m.outline || m.bends || m.cuts.length) throw no('fold-flat'); handFree(tx.s, m);
   const c = tx.s.connections.find((q) => membersOf(q).includes(id)); if (c) throw no('join-conn-any', conn(c));
   const L = Math.round(len(sub(m.end, m.start)) * 100) / 100; if (!getProfile('PL' + prof.t + 'x' + L, tx.s.profiles)) throw no('fold-long'); if (m.gen) tx.detachMember(id);
-  tx.updateMember(id, crosswise(m, L, prof.b, prof.t));
+  const was = onPlates(tx, [id]); tx.updateMember(id, crosswise(m, L, prof.b, prof.t)); putOnPlates(tx, was, { to: () => id });
 }
 const KIT = { look, reachOf, planTrim, planSplit, stationsOf, piecesOf, repoint, no, conn, endOf, MIN_PIECE };
 
@@ -719,7 +722,7 @@ function joinTwo(tx, aId, bId) {
 
   // nothing is in doubt: change it
   for (const m of [a, b]) if (m.gen) tx.detachMember(m.id);
-  const name = a.name || b.name;
+  const name = a.name || b.name, was = onPlates(tx, [a.id, b.id]);
   if (a.attach === b.id) { const m = b.attach || null; tx.setAttach([a.id], m, m ? b.weld || 0 : 0); }
   for (const [w, size_] of weldedOn) tx.setAttach([w], a.id, size_);
   tx.updateMember(a.id, { ...(R ? { start: R.start, end: R.end, rotation: R.rotation, curve: R.curve, position: 'middle' } : { start, end }), name, ...beam, holes: holes.slice(0, a.holes.length), ...(a.cuts.some((c) => isPartCut(c) && !c.end) ? { cuts: a.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(shiftA + A.a + c.x - newA) } : c)) } : {}), ...(preps ? { preps } : {}) });
@@ -728,7 +731,7 @@ function joinTwo(tx, aId, bId) {
   if (preps) for (const g of a.preps || []) if (!g.id) g.id = tx.nextId('g');
   tx.removeConnections(splices);
   for (const [c, e] of moves) { const x = repoint(tx, c, b.id, a.id); if (e) kindAsk(x, 'setEnd', x, a.id, eA); }
-  for (const w of tx.s.spotWelds || []) if (w.on === b.id) w.on = a.id;
+  putOnPlates(tx, was, { to: () => a.id });
   tx.removeWelds(hand.filter(between).map((w) => w.id));   // the joint itself is gone
   tx.putWelds(hand.filter((w) => !between(w)).map((w) => moveWeld(tx, w, w.on.includes(b.id) ? b.id : a.id, a.id, lines.get(w.id))));
   tx.removeMembers([b.id]);

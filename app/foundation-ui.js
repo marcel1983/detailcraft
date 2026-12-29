@@ -50,7 +50,7 @@ export function mountFoundation(app) {
   }
   const wallsOf = () => (fnd().walls || []).map((w) => ({ w, r: retainingWall(w, w.soil) }));
   const pilesOf = () => (fnd().piles || []).map((g) => ({ g, r: pileGroup(g.piles, g.load, g.cap) }));
-  const keyOf = (c) => { const k = 'fnd.chk.' + base(c.id); return c.vars?.why === 'fc' ? k + '.fc' : c.vars?.why === 'least' ? k + '.least' : (c.vars?.wall || c.vars?.why === 'wall') && has(k + '.wall') ? k + '.wall' : c.status === 'note' && has(k + '.note') ? k + '.note' : k; };
+  const keyOf = (c) => { const k = 'fnd.chk.' + base(c.id); return c.vars?.why === 'fc' ? k + '.fc' : c.vars?.why === 'least' ? k + '.least' : (c.vars?.wall || c.vars?.why === 'wall') && has(k + '.wall') ? k + '.wall' : c.status === 'note' && has(k + '.note') ? k + '.note' : c.vars?.by === 'hook-too' && has(k + '.hook') ? k + '.hook' : k; };
   const varsOf = (c) => ({ ...c.vars, dir: c.vars?.dir ? c.vars.dir.toUpperCase() : '', n: c.vars?.where && c.vars.where !== 'interior' ? c.vars.n + ' (' + t('fnd.where.' + c.vars.where) + ')' : c.vars?.n, status: t('fnd.status.' + c.status) }), textOf = (c) => t(keyOf(c), varsOf(c)), msgOf = (c) => ({ key: keyOf(c), vars: c.vars, words: wordsOf(varsOf(c), c.vars) });
   const open = (c) => c.vars?.why === 'fc', statusOf = (c) => (open(c) ? t('fnd.status.open') : t('fnd.status.' + c.status) + (c.status !== 'note' && Number.isFinite(c.ratio) ? ' ' + Math.round(c.ratio * 100) + '%' : ''));
   function problems() {
