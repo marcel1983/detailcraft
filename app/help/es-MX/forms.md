@@ -34,6 +34,19 @@ Las piezas que salieron del formulario ya no lo siguen. Antes de hacer de nuevo 
 
 Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formulario dice que la rejilla cambió, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
 
+## Marcos rígidos: solo modelar o revisar la resistencia
+
+Arriba, en el formulario de marcos rígidos, usted elige qué hacer:
+
+- {{ui:Solo modelar}} dibuja el acero con los tamaños que usted da. La hoja de trazo dice que la resistencia está sin revisar.
+- {{ui:Revisar estructuralmente}} pide además las cargas y dice si las columnas y las vigas de techo resisten. Sirve para perfiles I laminados.
+
+Las cargas las da usted: el programa no propone ninguna. Escriba 0 si una no existe, y elija {{ui:No aplica}} para el viento o el sismo donde sea así. Mientras falte alguna, la respuesta es **incompleta**, nunca una aprobación. Con la velocidad del viento, el programa calcula las presiones en los muros y la succión en el techo, según ASCE 7.
+
+{{ui:Proponer perfiles mayores}} busca los más ligeros que alcanzan, y {{ui:Usar estos perfiles}} los pone en el formulario. {{ui:Informe (PDF)}} trae las cargas, las combinaciones, los resultados y lo que no se revisó.
+
+Aquí **no** se revisan largueros, uniones, placas base ni cimentación. La revisión es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
+
 ## Armaduras
 
 - **Formas**: cuerdas paralelas, una sola pendiente, a dos aguas o de arco hecho con tramos rectos. **Alma**: Pratt, Howe, Warren con y sin montantes, y abanico.

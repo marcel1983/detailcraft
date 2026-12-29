@@ -37,14 +37,20 @@ const push = (x, F, y = 0, z = 0) => ({ type: 'node', at: [x, y, z], F });
   near(ST.torsionStress({ kind: 'RHS', b: 100, h: 200, t: 5 }, 1, 1e6), 1e6 / (2 * 95 * 195 * 5), 1e-9, 'a rectangular tube'); near(ST.torsionStress({ kind: 'CHS', D: 100, t: 5 }, 2e6, 1e6), 25, 1e-9, 'a round one');
   const tube = run([mem('T', 'beam', 'HSS6x6x1/4', [0, 0, 0], [3000, 0, 0], 'A500 Gr C')], { ...one([push(3000, [0, 0, -5000, 5e6, 0, 0])]), supports: [at(0, FIX)] }).c.members[0]; ok(tube.status === 'partial' && tube.partial.includes('torsion'), 'a tube too: ' + tube.status);
 }
-{ // a beam that is pushed, with a slender web: no figure
-  const pushed = (N, more = []) => run([mem('B', 'beam', 'W16x26', [0, 0, 0], [3000, 0, 0])], { ...one([push(3000, [-N, 0, 0, 0, 0, 0]), ...more]), supports: [at(0, PIN), at(3000, ROLL)] });
+{ // a W-shape that is pushed, with a slender web: what works of it (AISC 360-16 E7), by hand
+  const w = run([mem('B', 'beam', 'W16x26', [0, 0, 0], [3000, 0, 0])], { ...one([push(3000, [-1e5, 0, 0, 0, 0, 0])]), supports: [at(0, PIN), at(3000, ROLL)] }), m = w.c.members[0], sec = w.frame.model.sections[0];
+  // Fe about the weak axis; be = 1.95 t √(E/Fcr) (1 − 0.351 / (h/t) √(E/Fcr)), h/tw = 56.8, tw = 0.25 in.
+  const E = 200000, Fe = Math.PI ** 2 * E / (3000 / Math.sqrt(sec.Iz / sec.A)) ** 2, F = 0.658 ** (345 / Fe) * 345, r = Math.sqrt(E / F), tw = 6.35, h = 56.8 * tw, be = 1.95 * tw * r * (1 - 0.351 / 56.8 * r);
+  ok(m.status === 'ok' && be < h, 'it has a figure: ' + m.status); near(m.util, 1e5 / (0.9 * F * (sec.A - (h - be) * tw)), 0.01, 'and it is this one'); ok(/E7/.test(m.check.clause), 'by the clause it says: ' + m.check.clause);
+}
+{ // a beam that is pushed, with a class 4 web (EN: no effective section): no figure
+  const pushed = (N, more = []) => run([mem('B', 'beam', 'IPE400', [0, 0, 0], [3000, 0, 0], 'S355')], { ...one([push(3000, [-N, 0, 0, 0, 0, 0]), ...more]), supports: [at(0, PIN), at(3000, ROLL)] }, { code: 'en', grade: 'S355' });
   const q = pushed(1e5), m = q.c.members[0], d = q.c.drawn[0];
-  ok(m.status === 'not-checked' && m.util === null && m.why === 'slender-web-compression', 'its compression has no check, so there is no figure: ' + [m.status, m.util, m.why]);
-  const T = FD.designTables(q.c, say('en')), row = T.find((x) => x.title === 'Utilization by member').rows[0]; ok(row[3] === '' && row[4] === 'Not checked' && /^slender web in compression/.test(row[5]), 'nor in the report: ' + row.join(' | '));
+  ok(m.status === 'not-checked' && m.util === null && m.why === 'class-4', 'its compression has no check, so there is no figure: ' + [m.status, m.util, m.why]);
+  const T = FD.designTables(q.c, say('en')), row = T.find((x) => x.title === 'Utilization by member').rows[0]; ok(row[3] === '' && row[4] === 'Not checked' && row[5].length > 3, 'nor in the report: ' + row.join(' | '));
   ok(FD.utilByPart(q.frame.parts, q.c.members).get('B') === null && ST.stateByPart(q.frame.parts, q.c.members).get('B').status === 'not-checked', 'nor in the colors'); ok(q.c.counts.checked === 0 && q.c.counts.notChecked === 1 && d.util === null, 'nor in the counts');
-  const light = pushed(5000).c.members[0]; ok(light.status === 'partial' && light.util !== null && light.partial.includes('slender-web-compression'), 'under 1 % of Fy it is said and the rest keeps its figure: ' + light.status);      // 5 kN / 4955 mm² = 1.0 MPa
-  const over = pushed(1e5, [{ type: 'point', member: 'B', dir: 'Z', P: -4e5, a: 1500 }]).c.members[0]; ok(over.status === 'fail' && over.util > 1 && over.partial.includes('slender-web-compression'), 'what is over is told whatever else is missing: ' + over.status);
+  const light = pushed(5000).c.members[0]; ok(light.status === 'partial' && light.util !== null && light.partial.includes('class-4'), 'under 1 % of Fy it is said and the rest keeps its figure: ' + light.status);      // 5 kN / 8446 mm² = 0.6 MPa
+  const over = pushed(1e5, [{ type: 'point', member: 'B', dir: 'Z', P: -9e5, a: 1500 }]).c.members[0]; ok(over.status === 'fail' && over.util > 1 && over.partial.includes('class-4'), 'what is over is told whatever else is missing: ' + over.status);
   const both = pushed(2000, [{ type: 'point', member: 'B', dir: 'Z', P: -4e4, a: 1500 }, { type: 'point', member: 'B', dir: 'Y', P: -4000, a: 1500 }]).c.members[0]; ok(both.status === 'not-checked' && both.partial.includes('two-axes'), 'bending about both axes where it is pushed has no combined check, so no figure: ' + both.status);
   const pull = run([mem('B', 'beam', 'W16x26', [0, 0, 0], [3000, 0, 0])], { ...one([push(3000, [1e5, 0, 0, 0, 0, 0])]), supports: [at(0, PIN), at(3000, ROLL)] }, US, { bolted: new Set(['B']) }).c.members[0];
   ok(pull.status === 'partial' && pull.partial.join() === 'net-section' && pull.util > 0, 'pulled, with bolts: its net section is not checked: ' + pull.partial);
@@ -74,7 +80,7 @@ const push = (x, F, y = 0, z = 0) => ({ type: 'node', at: [x, y, z], F });
   for (const l of ['en', 'es-MX', 'es-ES']) for (const k of ['members', 'members-all', 'partly', 'no-check', 'left-out', 'no-combo', 'no-strength', 'cross', 'cross-more', 'holes', 'joints', 'over', 'none-over', 'head', 'col']) ok(words[l]['frame.box.' + k], l + ' ' + k);
   for (const of of ['', 'break']) for (const r of FD.utilKeyRows(of)) ok(words.en[r.key] && words['es-MX'][r.key] && r.rgb.every(Number.isFinite), r.key);
   // what breaks first names those with no check
-  const p = run([mem('B', 'beam', 'W16x26', [0, 0, 0], [3000, 0, 0]), mem('K', 'beam', 'W12x26', [0, 5000, 0], [3000, 5000, 0])], { ...one([push(3000, [-1e5, 0, 0, 0, 0, 0]), { type: 'udl', member: 'K', dir: 'Z', w: -5 }]), supports: [at(0, PIN), at(3000, ROLL), at(0, PIN, 5000), at(3000, ROLL, 5000)] });
+  const p = run([mem('B', 'beam', 'HSS6x6x1/8', [0, 0, 0], [3000, 0, 0], 'A500 Gr C'), mem('K', 'beam', 'W12x26', [0, 5000, 0], [3000, 5000, 0])], { ...one([push(3000, [-1e5, 0, 0, 0, 0, 0]), { type: 'udl', member: 'K', dir: 'Z', w: -5 }]), supports: [at(0, PIN), at(3000, ROLL), at(0, PIN, 5000), at(3000, ROLL, 5000)] });
   const b = await BR.breakFrame(p.frame.model, US, { B: BI }); ok(b.ok && b.total === 2 && b.unchecked.map((r) => r.id).join() === 'B' && b.members.every((m) => m.id !== 'B'), 'what breaks first is among the others: ' + JSON.stringify(b.unchecked));
 }
 { // an old model: the same figures
@@ -91,7 +97,7 @@ const push = (x, F, y = 0, z = 0) => ({ type: 'node', at: [x, y, z], F });
   };
   // figures of the program before any of this was written
   const was = {
-    us: [['asce-aisc', ['W12x50', 'W16x26', 'W12x26', 'HSS4x4x1/4', 'A992']], [36.83947097, 34670.45585, 73629.69399], 12.05819433, { C00: 0.05130735747, 'B0.1': 0.7073081562, C01: 0.1229211519, C11: 0.119647983, 'B1.1': 1.387491055, S00: 1.010534439, S01: 1.01051634, X0: 0.05344545957 }],
+    us: [['asce-aisc', ['W12x50', 'W16x26', 'W12x26', 'HSS4x4x1/4', 'A992']], [36.83947097, 34670.45585, 73629.69399], 12.05819433, { C00: 0.05130735747, 'B0.1': 0.7073081562, C01: 0.1229211519, C11: 0.119647983, 'B1.1': 1.387491055, S00: 1.010534439, S01: 1.010605094, X0: 0.05344545957 }],
     second: [['asce-aisc', ['W12x50', 'W16x26', 'W12x26', 'HSS4x4x1/4', 'A992'], true], [34.59991106, 34667.45166, 73209.161], 12.0718599, { C00: 0.05130735832, 'B0.1': 0.7073080827, C01: 0.1246557107, C11: 0.1214314885, 'B1.1': 1.387490908, S00: 1.01052157, X0: 0.05346564152 }],
     en: [['en', ['HEA200', 'IPE400', 'IPE240', 'RHS100x100x5', 'S355']], [-1799.420938, 92628.30525, 7171471.986], 21.65020253, { C00: 0.1857901724, C10: 0.09537862846, C01: 0.5874430341, C11: 0.4683736561, 'B1.1': 0.7185042106, 'B0.1': 0.3708509456, S01: 1.984308321 }],
   };

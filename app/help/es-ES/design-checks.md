@@ -8,7 +8,7 @@ from: 99df7f91
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
 
 :::warning
-Es una **ayuda hasta que un ingeniero la haya revisado**. Usa esfuerzos de primer orden salvo que haya ejecutado el análisis con *Segundo orden (P-Delta)*, no comprueba la torsión, las partes esbeltas (clase 4), los perfiles soldados ni las uniones, y deja fuera lo que no puede comprobar, indicándolo. No sustituye la comprobación de un ingeniero, y sus resultados no son un sello de conformidad.
+Es una **ayuda hasta que un ingeniero la haya revisado**. Usa esfuerzos de primer orden salvo que haya ejecutado el análisis con *Segundo orden (P-Delta)*, no comprueba la torsión, las partes esbeltas a flexión, los tubos de pared esbelta, las partes de clase 4 (el alma o el ala esbelta de un perfil I a compresión sí se comprueba, AISC 360 E7), los perfiles soldados ni las uniones, y deja fuera lo que no puede comprobar, indicándolo. No sustituye la comprobación de un ingeniero, y sus resultados no son un sello de conformidad.
 :::
 
 ## Elija una norma

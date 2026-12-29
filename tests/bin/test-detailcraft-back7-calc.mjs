@@ -62,11 +62,11 @@ await part('the end of a column over its top beam', () => {
 });
 
 await part('a slender section bent both ways', () => {
-  // W16x26, web too slender to be pushed (E7 is not built): 20 kN on it and both moments at the foot. The two moments alone are over: it fails, whatever the push adds
+  // W16x26, 20 kN on it and both moments at the foot. The two moments alone are over: it fails, whatever the push adds
   const tip = (Fx, Fy) => [{ type: 'node', at: [0, 0, 3000], F: [Fx * 1e3, Fy * 1e3, -20e3, 0, 0, 0] }], one = (Fx, Fy, d = US, o = {}) => check([{ ...col(3000), profile: d === EU ? 'IPE400' : 'W16X26', ...o }], tip(Fx, Fy), [], d)[0];
   const m = one(35, 5), of = (id) => m.sets[0].checks.find((c) => c.id === id)?.ratio; ok(m.status === 'fail' && m.check.id === 'interaction' && of('bending-y') < 1 && of('bending-z') < 1, 'each under 1, together over', [m.status, m.why, m.check]);
   if (m.sets.length) near(m.util, of('bending-y') + of('bending-z'), 0.02, 'the sum of the two (H1-1b with no axial force)');
-  const n = one(10, 1); ok(n.status === 'not-checked' && n.util === null, 'with less it is still not said to pass', [n.status, n.util]);
+  const n = one(10, 1, EU); ok(n.status === 'not-checked' && n.util === null, 'with less it is still not said to pass', [n.status, n.util]);
   const eu = one(108, 19, EU, { material: 'S355' }); ok(eu.status === 'fail', 'the Eurocode one too', [eu.status, eu.why, eu.util, eu.check?.id]);
 });
 

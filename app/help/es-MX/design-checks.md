@@ -8,7 +8,7 @@ from: 99df7f91
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
 
 :::warning
-Es una **ayuda hasta que un ingeniero lo haya revisado**. Usa fuerzas de primer orden salvo que haya ejecutado el análisis con *Segundo orden (P-Delta)*, no revisa torsión, partes esbeltas (clase 4), perfiles soldados ni conexiones, y deja fuera lo que no puede revisar y lo indica. No sustituye la revisión de un ingeniero, y sus resultados no son un sello.
+Es una **ayuda hasta que un ingeniero lo haya revisado**. Usa fuerzas de primer orden salvo que haya ejecutado el análisis con *Segundo orden (P-Delta)*, no revisa torsión, partes esbeltas a flexión, tubos de pared esbelta, partes de clase 4 (el alma o el patín esbelto de un perfil I a compresión sí se revisa, AISC 360 E7), perfiles soldados ni conexiones, y deja fuera lo que no puede revisar y lo indica. No sustituye la revisión de un ingeniero, y sus resultados no son un sello.
 :::
 
 ## Elegir un código

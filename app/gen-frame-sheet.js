@@ -11,6 +11,8 @@ import { gridNames } from './gen-grid.js';
 import { gridsOf } from './grids.js';
 import { placeName, gridFor } from './site-places.js';
 import { gridLocal } from './grids.js';
+import { getProfile } from './profiles.js';
+import { portalState } from './portal-check.js';
 import { table, wrap, steps, warnings } from './gen-sheet-more.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
@@ -48,12 +50,12 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   // ---- in words ----
   const nx = W * 0.68, most = Math.floor((W - 16 - nx) / 1.35), from = S.items.length; let y = H - 24;
   const part = (head, list) => { if (!list.length) return; S.T(head, nx, y, 2.6, { bold: true }); y -= 4.4; for (const q of list) { for (const v of wrap(q, most)) { S.T(v, nx, y, 2.1); y -= 3.5; } } y -= 2.4; };
-  const slopes = [...new Set(lay.rows.map((q) => q.q))], purl = slopes.map((q) => lay.rows.filter((v) => v.q === q)), say = [t('sheet.gen.portal.heights')];
+  const slopes = [...new Set(lay.rows.map((q) => q.q))], purl = slopes.map((q) => lay.rows.filter((v) => v.q === q)), say = [t('sheet.gen.portal.heights')], st = portalState(rec, (n) => getProfile(n, state.profiles)), strength = t('sheet.gen.portal.strength.' + (st?.status || 'model'));
   part(t('sheet.gen.portal.purlins'), slopes.length ? [t('sheet.gen.portal.purlins.from'), ...(purl.every((a) => steps(a.map((v) => v.s)) === steps(purl[0].map((v) => v.s))) ? [t('sheet.gen.portal.slope.each', { list: steps(purl[0].map((v) => v.s)) })] : purl.map((a, i) => t('sheet.gen.portal.slope', { n: i + 1, list: steps(a.map((v) => v.s)) })))] : []);
   part(t('sheet.gen.portal.girts'), ['L', 'R'].filter((w) => lay.girts[w].length).map((w) => t('sheet.gen.portal.wall', { wall: w, list: steps(lay.girts[w]) })));
   if (lay.sag.length) part(t('sheet.gen.portal.sag'), [t('sheet.gen.portal.sag.at', { n: rec.sag + 1 })]);
   if (lay.doors.length) { S.T(t('sheet.gen.portal.doors'), nx, y, 2.6, { bold: true }); y = table(S, nx, y - 4.6, [t('sheet.gen.portal.door.wall'), t('sheet.gen.portal.door.from'), t('sheet.gen.portal.door.at'), t('sheet.gen.portal.door.size')], lay.doors.map((d) => [d.wall, named ? frameName(d.bay) + '–' + frameName(d.bay + 1) : (d.bay + 1) + '–' + (d.bay + 2), lenText(d.a - l.y[d.bay]), lenText(d.b - d.a) + ' x ' + lenText(d.h)]), [0, 34, 58, 96]) - 2; }
-  part(t('sheet.notes'), [...say, ...(named ? [] : [t('sheet.gen.portal.unnamed')]), ...warnings(r)]);
+  part(t('sheet.notes'), [strength, ...say, ...(named ? [] : [t('sheet.gen.portal.unnamed')]), ...warnings(r)]);
   S.says('notes', [lay, rec.origin], from);
   return ratio(n) + (m !== n ? ' / ' + ratio(m) : '');
 }

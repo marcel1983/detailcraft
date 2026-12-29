@@ -9,7 +9,7 @@ keywords: design, design check, steel design, utilisation, utilization, capacity
 After you run the analysis, the {{ui:Design checks}} block in the {{ui:Analysis}} tab turns its forces into a verdict for every steel member: how much of its capacity the worst combination uses.
 
 :::warning
-It is an **aid until an engineer has reviewed it**. It uses first-order forces unless you ran the analysis with *Second order (P-Delta)*, checks no torsion, no slender (class 4) parts, no welded shapes and no connections, and it leaves out what it cannot check and says so. It does not replace an engineer's check, and its results are not a stamp.
+It is an **aid until an engineer has reviewed it**. It uses first-order forces unless you ran the analysis with *Second order (P-Delta)*, checks no torsion, no slender parts in bending, no slender tube walls, no class 4 parts (a slender web or flange of an I-shape in compression is checked, AISC 360 E7), no welded shapes and no connections, and it leaves out what it cannot check and says so. It does not replace an engineer's check, and its results are not a stamp.
 :::
 
 ## Choose a code

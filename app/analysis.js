@@ -88,6 +88,8 @@ const shapeOf = (p) => {
 };
 /** A section's properties; two angles back to back are told as one outline, and twist as two. */
 const propsOf = (p) => { const s = sectionOf({ ...p, loops: outline(p, 16) }); return p.kind === '2L' ? { ...s, J: 2 * sectionOf({ ...p.leg, loops: outline(p.leg, 16) }).J } : s; };
+/** The same record of a profile as the frame has, for a frame that is not drawn yet (portal-check.js). */
+export const frameSection = (p) => ({ ...propsOf(p), shape: shapeOf(p) });
 export const ANALYSIS_DEFAULTS = (tr = t) => defaultAnalysis(tr);
 /** Shared with BimCraft (frame/frame-panel.js), and what is said for the check of rolled members, which is DetailCraft's own. */
 export function cleanAnalysis(a) { const out = cleanShared(a), curved = out && cleanCurved(a.curved); return curved ? { ...out, curved } : out; }

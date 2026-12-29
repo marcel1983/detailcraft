@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * portal-check-report.js — the strength check of a portal frame in words, and its report. No DOM. Units and numbers as aisc/report.js and stair-check/report.js.
+ *
+ *   verdict(res, t) · rowText(row, t) → { member, ratio, what } · limitRows(res, t, set) · lists(res, t) → { missing, doubt, open }
+ *   portalTables({ rec, res, t, set, date, name }) · portalPdf(opts) → { bytes, missing } · portalCsv(opts)
+ */
+import { show, unitName, ratioText } from './aisc/report.js';
+import { qShow, qUnit } from './stair-check/report.js';
+import { reportPdf } from './frame/frame-pdf.js';
+import { reportCsv } from './frame/frame-report.js';
+import { whyText } from './frame/frame-status.js';
+
+const K = 'gen.chk.', u = (v, k, set) => show(v, k, set) + ' ' + unitName(k, set), q = (v, k, set) => [qShow(v, k, set), qUnit(k, set)].filter(Boolean).join(' ');
+export const failText = (why, t) => t(K + 'bad.' + why);
+export const verdict = (res, t) => (res.ok ? t(K + 'st.' + res.status) + (res.util === null ? '' : ' ' + t(K + 'worst', { r: ratioText(res.util) })) : failText(res.why, t));
+export const memberText = (role, t) => t('gen.f.portal.' + role);
+/** Enough, and only for what was given while a load is missing. */
+export const stateText = (r, t, res) => t(K + 'row.' + (r.status === 'ok' && res?.missing.length ? 'given' : r.status));
+export const whatText = (r, t) => (r.why ? whyText({ torsion: 0 }, r.why, t) : r.id ? t('frame.des.check.' + r.id) : '');
+export const ratioOf = (r) => (r.util === null ? '' : ratioText(r.util));
+export function limitRows(res, t, set) {
+  return ['sag', 'sway', 'drift'].filter((k) => res[k]).map((k) => { const d = res[k]; return { k, over: d.over, name: t(K + 'lim.' + k), text: t(K + 'lim.v', { v: u(d.v, 'mm', set), n: Math.round(d.L / Math.max(d.v, 1e-6)), max: Math.round(d.limit) }) }; });
+}
+export function lists(res, t) {
+  return { missing: res.missing.map((k) => (k === 'wind' && res.wind?.bad ? t(K + 'windbad.' + (res.wind.bad === 'valley' ? 'valley' : 'other')) : t(K + 'miss.' + k))), doubt: res.doubt.map((k) => t(K + 'doubt.' + k)), open: res.open.map((k) => t(K + 'open.' + k)) };
+}
+export const feetText = (res, t, set) => t(K + 'feet.v', { down: u(res.reactions.down, 'N', set), up: u(res.reactions.up, 'N', set), push: u(res.reactions.push, 'N', set) });
+export function loadRows(rec, res, t, set) {
+  const c = rec.check, no = (k) => t(K + (res.missing.includes(k) ? 'notgiven' : 'none')), rows = [[t(K + 'f.base'), t(K + 'base.' + c.base)], [t(K + 'width'), u(res.width, 'mm', set)]];
+  for (const k of ['dead', 'wall', 'live', 'snow']) rows.push([t(K + 'f.' + k), c[k] ? q(c[k], 'kPa', set) : no(k)]);
+  rows.push([t(K + 'g.wind'), res.wind?.qh ? t(K + 'wind.v', { v: q(c.wind.v, 'm/s', set), e: c.wind.exp, kzt: c.wind.kzt, enc: t(K + 'enc.' + c.wind.enc), q: q(res.wind.qh / 1000, 'kPa', set) }) : res.wind?.bad ? lists(res, t).missing[res.missing.indexOf('wind')] : no('wind')]);
+  rows.push([t(K + 'g.seis'), res.seis ? t(K + 'seis.v', { sds: c.seis.sds, sd1: c.seis.sd1, ie: c.seis.ie, rho: c.seis.rho, r: res.seis.R, sys: t(K + 'sys.' + c.seis.sys), cs: res.seis.Cs.toFixed(3), w: u(res.seis.W, 'N', set), v: u(res.seis.V, 'N', set) }) : no('seis')]);
+  for (const k of ['lbCol', 'lbRaf']) rows.push([t(K + 'f.' + k), c[k] ? u(c[k], 'mm', set) : t(K + 'lb.ends')]);
+  return rows;
+}
+export function portalTables({ rec, res, t, set = 'si', date = '', name = '' }) {
+  const kv = [t('aisc.rep.item'), t('aisc.rep.value')], L = lists(res, t), note = ['', t('aisc.col.note')], numbered = (list) => list.map((s, i) => [String(i + 1), s]);
+  const T = [{ title: t('gen.kind.portal'), head: kv, rows: [...(name ? [[t('stair.chk.rep.stair'), name]] : []), [t('stair.chk.rep.sizes'), ['col', 'mid', 'raf'].filter((k) => res.rows.some((r) => r.role === k)).map((k) => memberText(k, t) + ' ' + res.rows.find((r) => r.role === k).name).join('; ') + '; ' + rec.material],
+    [t(K + 'shape'), t(K + 'shape.v', { spans: rec.spans, bays: rec.bays, h: u(rec.h, 'mm', set), s: rec.slope, roof: t('gen.c.portal.roof.' + rec.roof) })], [t('aisc.rep.result'), verdict(res, t)], [t('stair.chk.rep.code'), t(K + 'codes')], ...(date ? [[t('aisc.rep.date'), date]] : []), [t('aisc.rep.reviewer'), '_'.repeat(60)]] }];
+  if (L.missing.length || L.doubt.length) T.push({ title: t(K + 'missing'), head: note, rows: numbered([...L.missing, ...L.doubt]) });
+  T.push({ title: t('stair.chk.rep.families'), head: [t('stair.chk.col.who'), t('stair.chk.col.section'), t('aisc.col.ls'), t('aisc.col.ref'), t('aisc.col.ratio'), t('aisc.col.state'), t('stair.chk.col.combo')], numeric: [4], rows: res.rows.map((r) => [memberText(r.role, t), r.name, whatText(r, t), r.clause || '', ratioOf(r), stateText(r, t, res), r.set]) });
+  T.push({ title: t(K + 'limits'), head: kv, rows: limitRows(res, t, set).map((r) => [r.name, r.text + (r.over ? '. ' + t(K + 'row.over') : '')]) });
+  T.push({ title: t('stair.chk.rep.loads'), head: kv, rows: loadRows(rec, res, t, set) });
+  T.push({ title: t(K + 'feet'), head: kv, rows: [[t(K + 'feet.max'), feetText(res, t, set)]] });
+  T.push({ title: t(K + 'cases'), head: kv, rows: ['D', 'Lr', 'S', 'WL', 'WR', 'WA', 'E'].filter((k) => res.model.cases.some((c) => c.id === k || (k[0] === 'W' && c.name.startsWith(k)))).map((k) => [k, t(K + 'case.' + k)]) });
+  T.push({ title: t('stair.chk.rep.combos'), head: [t('stair.chk.col.combo'), t('stair.chk.col.factors')], rows: res.model.combos.filter((c) => c.id.endsWith('a')).map((c) => [c.name, c.factors.filter((f) => !/^N(D|Lr|S)/.test(f.case)).map((f, i) => (f.f < 0 ? '- ' : i ? '+ ' : '') + Math.round(Math.abs(f.f) * 1e3) / 1e3 + ' ' + res.model.cases.find((q) => q.id === f.case).name).join(' ')]) });
+  T.push({ title: t('aisc.assume.title'), head: note, rows: numbered(['dam', 'plane', 'snow', 'wind', 'held'].map((k) => t(K + 'as.' + k))) });
+  T.push({ title: t(K + 'open'), head: note, rows: numbered(L.open) });
+  return T.filter((x) => x.rows.length);
+}
+export function portalPdf(o) {
+  const { t } = o;
+  return reportPdf(portalTables(o), { title: t(K + 'title'), sub: [o.name, o.date].filter(Boolean).join('   '), paper: o.set === 'us' ? 'letter' : 'a4', page: (n, all) => t('aisc.aid') + '   ' + t('aisc.rep.page', { n, of: all }), continued: t('aisc.rep.cont') });
+}
+export const portalCsv = (o) => reportCsv([{ title: o.t(K + 'title'), head: [o.t('aisc.aid')], rows: [] }, ...portalTables(o)]);

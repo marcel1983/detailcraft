@@ -361,7 +361,6 @@ const sway = (S, fn) => fn(Math.max(S.Lcy, S.runY.free ? 2 * S.runY.L : 0), Math
 function checkAISC(S, d, R, design) {
   const p = AISC.props(S.shape, S.sec);
   const sl = AISC.slender(p, S.fy, S.E);
-  const skipComp = sl.compression && Math.min(...d.N) < -1;       // E7 not built: the compression checks are left out and that is said
   const skipBend = sl.bending && Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000 ? sl.bending : null;      // the other rows still show a member that is over
   const out = [];
   const add = (id, clause, demand, capacity, unit, x = null) => out.push({ id, clause, demand, capacity, ratio: capacity > 0 ? demand / capacity : Infinity, unit, x });
@@ -369,7 +368,7 @@ function checkAISC(S, d, R, design) {
   const t = AISC.tension(p, S.fy, S.fu);
   if (Nmax > 0) add('tension', 'AISC 360-16 §' + t.clause, Nmax, t.phiPn, 'N');
   const c = AISC.compression(p, S.fy, S.E, S.G, S.Lcy, S.Lcz, S.Lt);
-  if (Nmin < 0 && !skipComp) add('compression', 'AISC 360-16 §E3' + (c.mode === 't' ? ', E4' : ''), -Nmin, c.phiPn, 'N');
+  if (Nmin < 0) add('compression', 'AISC 360-16 §' + (c.Ae < p.A - 1e-6 ? 'E7, ' : '') + 'E3' + (c.mode === 't' ? ', E4' : ''), -Nmin, c.phiPn, 'N');
   const minor = AISC.flexureMinor(p, S.fy, S.E);
   const Vmaj = AISC.shearMajor(p, S.fy, S.E), Vmin = AISC.shearMinor(p, S.fy, S.E);
   add('shear-z', 'AISC 360-16 §G2.1', maxAbs(d.Vz), Vmaj.phiVn, 'N');
@@ -383,14 +382,14 @@ function checkAISC(S, d, R, design) {
     add('bending-y', 'AISC 360-16 §F2' + (fl.flb ? ', F3' : ''), My, fl.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
-      const N = skipComp ? Math.max(0, sg.N[k]) : sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;      // with no compression check the two moments still add up: over 1 already, it fails
+      const N = sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;
       const h = AISC.interaction(Math.abs(N), Pc, Math.abs(sg.My[k]), fl.phiMn, Math.abs(sg.Mz[k]), minor.phiMn);
       if (h.ratio > worst.ratio) worst = { ...h, x };
     });
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
     segs.push({ Cb, Lb, Lp: fl.Lp, Lr: fl.Lr, zone: fl.zone, phiMn: fl.phiMn });
   }
-  return { checks: out, ...leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7', Pn: Math.min(c.phiPn, sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn)) }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), swayed: Nmin < 0 && !skipComp ? -Nmin / sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn) : 0, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
+  return { checks: out, ...leftOut(S, d, { comp: null, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), swayed: Nmin < 0 ? -Nmin / sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn) : 0, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
 
 function checkEN(S, d, R, design, hasPoint) {

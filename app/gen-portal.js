@@ -12,6 +12,7 @@
  *
  *   PORTAL_DEFAULTS, cleanPortal(raw) → record or null, buildPortal(rec, { profileOf }) → what gen-kit.js done() gives, with `lines` { x, y } for a grid
  */
+import { cleanPortalCheck } from './portal-check-rec.js';
 import { Kit, r3, mm, spacings, places, txt, num, pick, place } from './gen-kit.js';
 import { joint, taperedColumn, taperedRafter, haunch, stiffeners, footPlate, meet } from './gen-portal-joints.js';
 import { ON } from './gen-grid.js';
@@ -40,7 +41,7 @@ export function cleanPortal(raw) {
     base: b('base'), bt: f('bt', 6, 120), bl: f('bl', 100, 3000), bw: f('bw', 80, 2000), rod: f('rod', 8, 80), sx: f('sx', 0, 2900), sy: f('sy', 0, 1900), embed: f('embed', 50, 3000),
     purlin: s('purlin'), girt: s('girt'), coldMat: s('coldMat', 30), pstep: s('pstep', 200), pe: f('pe', 0, 5000), pr: f('pr', 0, 5000), run: pick(raw.run, PURLIN_RUNS, D.run), pgap: f('pgap', 0, 100), lap: f('lap', 200, 4000), over: f('over', 0, 2000), ct: f('ct', 3, 30), cb: f('cb', 6, 24),
     sag: w('sag', 0, 3), sagD: f('sagD', 8, 40), girts: s('girts', 200), walls: pick(raw.walls, GIRT_WALLS, D.walls), strut: s('strut'), fly: s('fly', 80), flySec: s('flySec'),
-    rb: s('rb', 80), rbn: w('rbn', 1, 6), wb: s('wb', 80), wbn: w('wbn', 1, 6), brace: s('brace'), brt: f('brt', 4, 40), brb: w('brb', 1, 6), brd: f('brd', 8, 30), doors: s('doors', 400), jamb: s('jamb'),
+    rb: s('rb', 80), rbn: w('rbn', 1, 6), wb: s('wb', 80), wbn: w('wbn', 1, 6), brace: s('brace'), brt: f('brt', 4, 40), brb: w('brb', 1, 6), brd: f('brd', 8, 30), doors: s('doors', 400), jamb: s('jamb'), ...(raw.check && typeof raw.check === 'object' ? { check: cleanPortalCheck(raw.check) } : {}),   // only where strength is asked for
   };
 }
 
