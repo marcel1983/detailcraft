@@ -12,6 +12,7 @@
  *   upperMat(f, K), pedestalBars(f, K)      K = { frame, P, put }: groups in the footing's own axes
  *   roundOf(p, pedestal) → bars over each other in one round of ties        lowInBends(p, pedestal) → mm its lowest round reaches into the bends of the bars, 0: none
  *   crossOf(p) → the crossties it asks for        pedHeld(p, pedestal) → { want, held, free, fit, lie }: the bars between its corners that they really hold
+ *   columnsOn(state, f, counts?), pedBars(p)      where columns stand on it and how large their base plates are; a pedestal's bars by its size: near enough together, at least 1 %
  *   pedestal(f, p) → what is needed of one: { n, at (its bars), zs { low, main, top }, lapNeed, lap, stand, cage, held, clear, … }
  *
  * The lap of a mat: every other bar is lapped further along (rc/laps.js lapShift) where the bar is long enough for it. ASTM bars: ACI 318-19 class B
@@ -24,7 +25,7 @@ import { lap as lapLen, develop, roundUp } from './rc/anchorage.js';
 import { bend, hookTail, closedTie, outDims, centerLength } from './rc/bars.js';
 import { crosstie, wanted, crossFit, inLayers, freeBars } from './rc/inner-ties.js';
 import { ringsOf, ringPts, ringLayers } from './rc/hoops.js';
-import { mpaOf } from './foot-rec.js';
+import { mpaOf, inFoot } from './foot-rec.js';
 import { rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
 
@@ -171,4 +172,25 @@ export function pedestalBars(f, K) {
       group(t('rebar.role.ped-cross'), p.ties.bar, p.ties.inner?.ends === 135 ? 'X135' : 'X', outDims('X', sets[0].pts, q, rc), centerLength(sets[0].pts, rc), sets, { rc, key: 'p' + side });
     }
   }
+}
+
+/** The places on a footing where columns stand, in its own axes, and the size of the base plate there. */
+export function columnsOn(state, f, counts = () => true) {
+  const out = [];
+  for (const m of state.members) {
+    if (m.type !== 'column' || !counts(m.id)) continue;
+    const q = m.start[2] <= m.end[2] ? m.start : m.end, [x, y] = inFoot(f, q[0], q[1]);
+    if (Math.abs(x) > f.L / 2 || Math.abs(y) > f.B / 2 || q[2] < f.top - f.H || q[2] > f.top + 3000 || out.some((c) => Math.hypot(c.x - x, c.y - y) < 1)) continue;
+    const c = state.connections.find((k) => k.type === 'baseplate' && k.column === m.id);
+    out.push({ x: Math.round(x), y: Math.round(y), plate: c ? Math.max(c.params.length || 0, c.params.width || 0) : 0 });
+  }
+  return out.sort((a, b) => a.x - b.x || a.y - b.y);
+}
+/** The bars of a pedestal by its size, from the one it has: no more than 250 mm apart, and at least 1 % of its area. */
+export function pedBars(p) {
+  const gap = (v) => Math.max(2, Math.ceil((v - 2 * p.cover) / 250) + 1), poor = () => (2 * (p.long.nw + p.long.nd) - 4) * BARS.get(p.long.bar).area < 0.01 * p.w * p.d;
+  p.long.nw = gap(p.w); p.long.nd = gap(p.d);
+  for (const b of BARS.get(p.long.bar).set === 'bs' ? ['H20', 'H25', 'H32'] : ['#6', '#7', '#8', '#9']) if (poor() && BARS.has(b) && BARS.get(b).db > BARS.get(p.long.bar).db) p.long.bar = b;   // thicker bars before more of them: room for the rods
+  while (poor() && p.long.nw < 10) { p.long.nw++; p.long.nd++; }
+  return p;
 }

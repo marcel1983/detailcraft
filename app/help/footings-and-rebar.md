@@ -19,6 +19,16 @@ You can also use the {{ui:Add by grid}} form at the bottom of the panel.
 
 The footing is drawn see-through so you can see its bars, which are drawn as solid tubes.
 
+## Footings under many columns
+
+Choose {{ui:From a form}} in the {{ui:Place}} group, then {{ui:Footings under columns…}}. With nothing selected it takes every vertical column with a base plate; select columns first to do only those.
+
+- Columns of one section on plates of one size are a group, with its own footing and pedestal. Leave a group out by its box. The plan shows them with the group's letter.
+- Each footing lies along the column's web, its middle under the column. The top of its pedestal is at the underside of the grout, and the base plate is tied to it.
+- Before they are made the window says when footings run into each other, a plate runs off its pedestal, or anchor rods are too near its side or outside its ties.
+- Columns that have a footing keep it. Tick the box to give those the new sizes too, for example after the frames changed. A footing that several columns share is never touched.
+- **The sizes are yours or the engineer's.** The window does not choose a footing for a load. See [Check footings](topic:foundation-checks).
+
 ## Footing settings
 
 | Field | Default | Notes |

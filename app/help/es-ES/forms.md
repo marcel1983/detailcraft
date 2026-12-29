@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 3b789ef7
+from: 7b3fa8cd
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -33,6 +33,39 @@ Cuando mueve, gira o copia **toda** la estructura de un formulario, el formulari
 Las piezas que salieron del formulario ya no lo siguen. Antes de crear de nuevo la estructura, el formulario dice cuántas se quedarían atrás, y usted puede pedir que se creen de nuevo con lo demás.
 
 Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El formulario dice que la rejilla ha cambiado, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
+
+## Una nave completa, paso a paso
+
+{{ui:Nave completa, paso a paso…}} pide una nave de pórticos en seis pasos, con una figura que sigue lo que usted escribe:
+
+1. **Medidas**: luces, vanos, altura y pendiente de la cubierta.
+2. **Pórticos**: perfiles, esquinas y placas base.
+3. **Cubierta y laterales**: puntales y tirantes de cubierta, arriostramiento, correas, aleros y tirantillas.
+4. **Testeros y puertas**.
+5. **Zapatas** bajo los pilares, como en [Zapatas bajo muchos pilares](topic:footings-and-rebar#footings-under-many-columns).
+6. **Revisar y crear**: los avisos de todo, y si se comprueba la resistencia de pórticos y correas.
+
+Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus pórticos y elija {{ui:Paso a paso}}: las zapatas siguen a sus pilares y conservan sus medidas. La rejilla que se creó con la nave no cambia con ella. **La resistencia de testeros y zapatas no se comprueba aquí.**
+
+### A lo largo de la nave, aleros y pilares interiores
+
+- **Pilares interiores** dice cuántos pilares hay a lo ancho. Las luces salen iguales; si las quiere distintas, escríbalas, por ejemplo 8000 12000.
+- **Puntales de cubierta** dividen cada faldón en partes iguales: 3 para tercios, 4 para cuartos. Van de pórtico a pórtico, atornillados al alma de los dinteles. En cerchas van en los nudos más cercanos del cordón superior y, si lo pide, del inferior.
+- **Tirantes de cubierta** van en los vanos que usted diga, en los paños que quedan entre los puntales. Puede elegir qué paños los llevan, contados desde el alero, y si son de angular o de redondo.
+- **Fachadas laterales**: la rigidez a lo largo se da con cruces de arriostramiento o con **pórticos rígidos**, una viga soldada a los pilares en los dos extremos del vano. Flectan los pilares en su eje débil, así que su ingeniero debe dar los perfiles.
+- **Aleros**: una ménsula en cada pilar exterior, en la línea de la cubierta y con sus correas. En los extremos de la nave, las correas pasan del último pórtico.
+
+**La resistencia de puntales, tirantes, pórticos rígidos y aleros no se comprueba aquí.** Las tuercas y arandelas de los redondos no se dibujan ni salen en las listas.
+
+### Cerchas sobre pilares
+
+Si en {{ui:Barras}} elige cerchas sobre pilares, en cada luz va una cercha en lugar de los dinteles: las mismas de [el formulario de cerchas](topic:forms), con el cordón inferior a nivel y los dos cordones atornillados a los pilares. Usted da su canto en el extremo bajo; la pendiente de la cubierta da el resto.
+
+- **Correas sobre los nudos** pone una correa en cada nudo, para que no flecten el cordón superior. La que está junto a la cumbrera queda fuera de su nudo, a la distancia que usted da, y ahí sí lo flecta. Sin esa opción van a la separación que usted da, y se avisa.
+- El cordón superior es un tubo cuadrado o rectangular, un perfil en I o una T. El arriostramiento de cubierta necesita un tubo o un perfil en I.
+- Los pilares hastiales pasan por fuera de la cercha y se atornillan a su cordón superior en agujeros rasgados verticales. Ahí las correas quedan más afuera que en un pórtico rígido: el formulario dice cuánto vuelo necesitan las correas de cubierta y laterales.
+
+**La resistencia de las cerchas sobre pilares no se comprueba.** Nada sujeta aquí de lado los cordones inferiores entre pilares; su ingeniero debe decir con qué se sujetan.
 
 ## Pórticos: solo modelar o comprobar la resistencia
 
@@ -69,7 +102,8 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 - Una o varias luces, vanos por lista, una cumbrera en cada luz, una sola para todas o una sola pendiente.
 - Barras laminadas o de sección variable, cartelas, chapas de testa atornilladas o esquina a inglete, cumbrera atornillada y placas de base con barras de anclaje.
 - **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda, Z encajadas) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles U solapados solo llevan la chapa soldada, y las Z solapadas van siempre atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida perfiles en Z que encajen.
-- **Puertas** en las fachadas laterales. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto. Las correas llegan hasta las jambas.
+- **Testeros** en el primer pórtico, el último o los dos: pilares hastiales sobre su placa base, sujetos bajo el dintel con una chapa de agujeros rasgados verticales, para que el dintel pueda bajar sin apoyarse en ellos. Indique la separación máxima entre pilares o una lista. Las correas llevan el perfil y las alturas de las laterales y siguen hasta la cubierta. Un pilar que caería en la cumbrera se coloca 200 mm a un lado. **La resistencia de los testeros no se comprueba.**
+- **Puertas** en las fachadas laterales y los testeros. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto; `F` es la fachada del primer pórtico y `B` la del último, con los vanos entre pilares contados desde el pilar izquierdo. Las correas llegan hasta las jambas.
 - **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa. Las **varillas diagonales** pueden llevar el tiro de una o dos líneas a los pórticos, en lo alto de cada faldón y fachada. Suben por las menos correas que las dejen a 45° o menos, y llevan arandelas para varilla inclinada.
 - **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
 - **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
@@ -100,7 +134,7 @@ Cada formulario tiene una **hoja de replanteo** al final del conjunto de planos.
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, postes en los hastiales, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
+- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
 - Las cartelas, las barras de sección variable, los nudos de celosía y las placas del arriostramiento no tienen comprobación de unión. Donde la unión es una de las uniones del programa, como una chapa de testa, sus comprobaciones funcionan como siempre.
 - Las chapas que unen una celosía con sus pilares y sus placas de apoyo tampoco tienen comprobación de resistencia.
 - Las tuercas de las tirantillas están en las listas, pero no se dibujan.

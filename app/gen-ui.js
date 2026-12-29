@@ -36,8 +36,15 @@ import { openPlace } from './gen-tank-open.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 import { portalChecker } from './portal-check-ui.js';
+import { footUnderView, footPanel } from './foot-under-ui.js';
+import { putFootings, tryFootings, footCols, lonely } from './foot-under.js';
+import { STEPS, SHED_START, columnsOf } from './gen-steps.js';
 import { checkPurlins, proposePurlins } from './purlins-check.js';
+import { END_DEFAULTS } from './gen-portal-ends.js';
+import { LONG_DEFAULTS } from './gen-portal-long.js';
+import { TRUSS_FRAME } from './gen-portal-truss.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
+import { sectionPicker } from './gen-sec-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', purlins: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
 /** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
@@ -66,7 +73,7 @@ export function mountGen(ctx) {
     let timer = 0;
     dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); restoreFocus(); });
     root.append(dlg);
-    const secs = el('datalist', { id: 'dc-gen-secs' }, ...profileOptions().flatMap((o) => (o.group ? o.items : [o])).map(([v]) => el('option', { value: v }))); dlg.append(secs);
+    const secs = sectionPicker({ el, tr, selectIn, groups: profileOptions, profileOf, host: dlg });
     if (id && ST.model.gen(id)) form(id, ST.model.gen(id).kind); else if (kind) form(null, kind); else list();
     dlg.showModal();
     return dlg;
@@ -80,14 +87,16 @@ export function mountGen(ctx) {
         btn('gen.btn.letgo', { genLetgo: g.id }, () => { if (window.confirm(tr('gen.letgo.ask'))) act('gen.undo.letgo', (tx) => dropGen(tx, g.id, { steel: false }), tr('gen.letgo.done')); }),
         btn('gen.btn.delete', { genDelete: g.id }, () => { const l = genLosses(ST.model.state, g), n = l.changed.length; if (!n || window.confirm(tr('gen.delete.ask', { n }))) act('gen.undo.delete', (tx) => dropGen(tx, g.id), tr('gen.delete.done', { id: g.id })); }, 'btn-line btn-danger')));
       body.replaceChildren(el('p', { className: 'dc-note' }, tr('gen.dlg.lede')), el('ul', { className: 'dc-list', dataset: { genList: '' } }, ...(rows.length ? rows : [el('li', { className: 'dc-muted' }, tr('gen.none'))])),
-        el('div', { className: 'dc-actions' }, ...Object.keys(GEN_KINDS).map((k) => btn('gen.new.' + k, { genNew: k }, () => form(null, k)))), el('p', { className: 'dc-note' }, tr('gen.dlg.note')));
+        el('div', { className: 'dc-actions' }, btn('shed.open', { genShed: '' }, () => form(null, 'portal', { steps: true }), 'btn-plot')), el('div', { className: 'dc-actions' }, ...Object.keys(GEN_KINDS).map((k) => btn('gen.new.' + k, { genNew: k }, () => form(null, k))), btn('fu.open', { genFootings: '' }, () => { clearTimeout(timer); footUnderView({ ST, print, edit, field, numIn, selectIn, textIn, selected, body, back: list, close: () => dlg.close() }); })), el('p', { className: 'dc-note' }, tr('gen.dlg.note')));
     }
 
-    function form(gid, kind) {
-      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? structuredClone(had.rec) : { ...GEN_KINDS[kind].defaults };
+    function form(gid, kind, { steps = false, from = null } = {}) {
+      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME, ...LONG_DEFAULTS } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
+      if (from) Object.assign(draft, structuredClone(from));
+      let at = 0; const own = new Set(steps && had ? columnsOf(s, gid) : []), footing = { on: !had || s.connections.some((c) => c.extra?.footing && own.has(c.column)), q: null, skip: steps && had ? new Set(footCols(s, [...own]).cols.filter((c) => own.size && c.conn && !c.f).map((c) => c.m.gen)) : null, was: new Set(s.connections.filter((c) => c.extra?.footing && own.has(c.column)).map((c) => c.extra.footing)) }, step = () => (steps ? STEPS[at] : null);   // a whole building, step by step
       const chosen = kind === 'purlins' ? (selected?.() || []).filter((r) => r.kind === 'member').map((r) => r.id) : []; if (kind === 'purlins' && !had) draft.hosts = firstHosts(s, chosen);
       const rec = () => cleanRec({ ...(tank ? closeTank(draft) : draft), origin: [draft.ox, draft.oy, draft.oz], ...(kind === 'spiral' ? { hand: Number(draft.hand) } : {}) });
       const bad = new Map();   // what was typed that is no section or no list, by its field: [text, what to say]. Nothing is made while there is one
@@ -103,27 +112,30 @@ export function mountGen(ctx) {
       const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };
-        if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(`gen.f.${kind}.${k}`), draft[k], (v) => { bad.delete(k); set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
-        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
+        if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(`gen.f.${kind}.${k}`), opt.get ? opt.get(draft) : draft[k], (v) => { bad.delete(k); if (opt.put) opt.put(draft, v); else set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
+        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
         if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); opt.then?.(draft); redraw(); });
         const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { wrong(k, i, was, tr('gen.bad.list', { text: was })); return; } bad.delete(k); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: opt.max || (type === 'l' ? 200 : 400) });
         return i;
       }
       function fill() {   // the fields again; the one being left keeps the focus going
-        const at = document.activeElement?.dataset?.genField, r = draft; foot.textContent = tr(tank ? 'gen.tank.dlg.check' : draft.check ? 'gen.chk.foot' : 'gen.dlg.check');
-        fields.replaceChildren(...(strength ? [strength.mode(draft, () => { for (const k of [...bad.keys()]) if (k.startsWith('chk.')) bad.delete(k); fill(); soon(); })] : []), ...placing(), ...(strength ? strength.groups(draft, { opened, bad, refuse: wrong, again: () => { fill(); soon(); } }) : []), ...FORMS[kind].map((g, gi) => {
+        const was = document.activeElement?.dataset?.genField, r = draft; foot.textContent = tr(tank ? 'gen.tank.dlg.check' : draft.check ? 'gen.chk.foot' : 'gen.dlg.check');
+        if (step()?.foot) { fields.replaceChildren(...footStep()); return; }
+        for (const g of FORMS[kind]) if (g.when && !g.when(r)) for (const [k] of g.fields) bad.delete(k);
+        fields.replaceChildren(...(steps ? [el('p', { className: 'dc-note' }, tr('shed.s.' + step().key + '.lede'))] : []), ...(strength && (!steps || step().last) ? [strength.mode(draft, () => { for (const k of [...bad.keys()]) if (k.startsWith('chk.')) bad.delete(k); fill(); soon(); })] : []), ...(!steps || step().place ? placing() : []), ...(strength && (!steps || step().last) ? strength.groups(draft, { opened, bad, refuse: wrong, again: () => { fill(); soon(); } }) : []), ...FORMS[kind].map((g, gi) => [g, gi]).filter(([g]) => (!g.when || g.when(r)) && (!steps || step().groups.includes(g.group))).sort(([a], [b]) => (steps ? step().groups.indexOf(a.group) - step().groups.indexOf(b.group) : 0)).map(([g, gi]) => {
           const p = el('div', { className: 'dc-props' });
           for (const [k, type, opt] of g.fields) {
             if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
             const label = tr(`gen.f.${kind}.${k}`);
             if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
-            const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } p.append(...field(label, i));
+            const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } const [name, ...rest] = field(label, i);
+            p.append(name, ...(type === 's' ? [secs.row(k, i, { kinds: opt.kinds, blank: opt.blank, value: draft[k], label, pick: (v) => { bad.delete(k); set(k, v); fill(); soon(); fields.querySelector(`[data-sec-size="${k}"]`)?.focus(); } })] : rest));
           }
-          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-roof' ? roofButton(draft, (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.roof.put.done')); fields.querySelector('[data-gen-field="roof.run"]')?.focus(); }) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
+          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? (steps ? step().open.includes(g.group) : !!g.open), dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-roof' ? roofButton(draft, (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.roof.put.done')); fields.querySelector('[data-gen-field="roof.run"]')?.focus(); }) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
         }));
-        if (at) fields.querySelector(`[data-gen-field="${at}"]`)?.focus();
+        if (was) fields.querySelector(`[data-gen-field="${was}"]`)?.focus();
       }
       /** The openings of the tank, as a list. */
       function openings() {
@@ -183,7 +195,7 @@ export function mountGen(ctx) {
         const r = rec(); if (!r || !dlg.isConnected) return;
         const T = trial(s, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', tr, profileOf }); last = T;
         if (!T.ok) { msgs.replaceChildren(line('is-hard', T.error)); cap.textContent = tr('gen.preview.none'); return; }
-        const m = T.made, st = m.stats; btnOk.disabled = false; tell(m.problems, T.problems.slice(0, 12), m.notes);
+        const m = T.made, st = m.stats; btnOk.disabled = false; if (step()?.foot) showFeet(); tell(m.problems, T.problems.slice(0, 12), m.notes);
         const rows = [['gen.out.members', String(T.model.state.members.filter((q) => q.gen?.startsWith(m.id + ':')).length)], ['gen.out.conns', String(T.conns)], ['gen.out.welds', String((T.model.state.welds || []).length)], ['gen.out.kg', tr('plant.out.kg.v', { kg: Math.round(T.parts.reduce((a, p) => a + p.weight, 0)) })]];
         if (kind === 'truss') { rows.push(['gen.out.height', lenText(st.height)]); if (st.ordinates.length) rows.push(['gen.out.camber', st.ordinates.map(([x, h]) => `${lenText(x)}: ${lenText(h)}`).join('; ')]); }
         if (kind === 'portal') rows.push(['gen.out.ridge', lenText(st.ridge)], ['gen.out.clear', lenText(st.clear)]);
@@ -194,6 +206,7 @@ export function mountGen(ctx) {
           if (st.R) rows.push(['gen.out.radius', `${lenText(st.R)} (${Math.round(st.eps * 1e4) / 100} %)`]);
         }
         if (tank) rows.push(...tankRows(st));
+        if (step()?.last) { const F = footing.on && feetTrial(); if (F && F.ids.length) { const q = tryFootings(F.T.model.state, { ...asked(F.T.model.state, F.ids), ids: F.ids }); rows.push(['shed.out.feet', String(q.ok ? q.res.made + q.res.changed : 0)]); for (const text of [...(q.ok ? [] : [q.error]), ...(q.over.size ? [tr('fu.over', { n: q.over.size })] : []), ...q.problems.map((p) => p.text + (p.n > 1 ? ' ' + tr('gen.places', { n: p.n }) : ''))]) { msgs.querySelector('.is-ok')?.remove(); msgs.append(line(q.ok ? 'is-warn' : 'is-hard', tr('shed.s.feet') + ': ' + text)); } if (!q.ok) btnOk.disabled = true; } else rows.push(['shed.out.feet', '0']); if (footing.on && bareFeet().length) { msgs.querySelector('.is-ok')?.remove(); msgs.append(line('is-warn', tr('shed.s.feet') + ': ' + tr('shed.feet.taper'))); } }
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
         const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? [el('div', { className: 'dc-actions', dataset: { tankReps: '' } }, ...reportButtons({ root, download, print, safeName }, () => ({ rec: r, r: m, id: gid, made: !!had && JSON.stringify(cleanRec(had.rec)) === JSON.stringify(r), hand: had ? changed(ST.model.state, had) : 0 }))), ...windButton(st.calc, windPut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.wind.put.done')); }), ...chairButton(st.calc, offerChairs(st.calc, r), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.chair.put.done')); }), ...quakeButton(st.calc, quakePut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.quake.put.done')); }), ...tankSaid(st, r)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
@@ -243,18 +256,46 @@ export function mountGen(ctx) {
         asking.querySelector('button')?.focus();
       }
       function make(r) {
-        const q = edit(tr(had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', back: choice === 'again', profileOf, tr }));
+        let put = null, left = [];
+        const q = edit(tr(steps ? 'shed.undo' : had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => {
+          const g = putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', back: choice === 'again', profileOf, tr });
+          if (steps && footing.on) { const ids = based(tx.s, g.id); if (ids.length) put = putFootings(tx, { ...asked(tx.s, ids), ids }); }
+          if (steps && footing.on && footing.was.size) { left = lonely(tx.s, footing.was); if (left.length) tx.removeFootings(left); }
+          return g;
+        });
         if (q === null) return;
-        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + [...q.told, ...q.notes].map((x) => ' ' + x).join(''));
+        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + [...(put ? [tr(put.changed ? 'fu.done.both' : 'fu.done', { n: put.made, m: put.changed })] : []), ...(left.length ? [tr('shed.feet.gone', { n: left.length })] : []), ...q.told, ...q.notes].map((x) => ' ' + x).join(''));
         dlg.close();
       }
 
-      body.replaceChildren(el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, kindWord(kind) + (gid ? ' ' + gid : '')), fields),
-        el('div', { className: 'dc-plant-right' }, views, el('figure', { className: 'dc-plant-fig' }, fig, cap), msgs, out)),
-      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, foot, btn('gen.btn.back', { genBack: '' }, list), btnOk)));
-      fill(); soon();
+      // ---- step by step ----
+      /** The footings as they were asked for; when that step was never opened, as it would begin. */
+      function asked(state, ids) { return footPanel(ctx, { state: () => state, some: ids, q: footing.q || { skip: footing.skip }, always: true }).wanted(); }
+      function footStep() {
+        const c = el('input', { type: 'checkbox', checked: footing.on, dataset: { shedFeet: '' } }); c.addEventListener('change', () => { footing.on = c.checked; fill(); if (last?.ok) showFeet(); });
+        return [el('p', { className: 'dc-note' }, tr('shed.s.feet.lede')), el('label', { className: 'dc-tick' }, c, ' ' + tr('shed.feet.on')), ...bareFeet(), feetBox];
+      }
+      const feetBox = el('div'), steel = el('div', {}, views, el('figure', { className: 'dc-plant-fig' }, fig, cap), msgs, out), plan = el('div', { hidden: true }), nav = el('ol', { className: 'dc-steps', dataset: { shedSteps: '' } });
+      const feetTrial = () => { const T = trial(s, { id: gid, rec: rec(), phase: had?.phase || ST.curPhase, tr, profileOf, feet: true }); return { T, ids: T.ok ? based(T.model.state, T.made.id) : [] }; }, bareFeet = () => draft.build === 'tapered' && draft.base ? [el('p', { className: 'dc-note is-warn', dataset: { shedTaper: '' } }, tr('shed.feet.taper'))] : [], based = (state, id) => columnsOf(state, id).filter((k) => state.connections.some((c) => c.type === 'baseplate' && c.column === k));
+      function showFeet() {
+        const { T, ids } = feetTrial();
+        const none = !footing.on || !ids.length; plan.hidden = none; steel.hidden = !none; if (none) { feetBox.replaceChildren(...(footing.on && !bareFeet().length ? [el('p', { className: 'dc-note is-warn' }, tr('shed.feet.none'))] : [])); return; }
+        const feet = footPanel(ctx, { state: () => T.model.state, some: ids, q: footing.q || { skip: footing.skip }, always: true }); footing.q = feet.q; feetBox.replaceChildren(feet.fields); plan.replaceChildren(...feet.right); feet.show();
+      }
+      const back = btn('shed.back', { shedBack: '' }, () => go(at - 1)), next = btn('shed.next', { shedNext: '' }, () => go(at + 1), 'btn-plot');
+      function go(to) {
+        if (to < 0 || to >= STEPS.length || to === at || !commitBoxes(fields, 'input[type="text"]')) return;
+        at = to; steps_(); fill(); soon(); body.scrollTop = 0; nav.querySelector('[aria-current]')?.focus();
+      }
+      function steps_() {
+        nav.replaceChildren(...STEPS.map((q, i) => el('li', {}, el('button', { type: 'button', className: 'dc-step', dataset: { shedStep: q.key }, ...(i === at ? { 'aria-current': 'step' } : {}), onclick: () => go(i) }, el('b', {}, String(i + 1)), ' ' + tr('shed.s.' + q.key)))));
+        back.disabled = !at; next.hidden = !!step().last; btnOk.hidden = !step().last; plan.hidden = true; steel.hidden = false;
+      }
+      body.replaceChildren(...(steps ? [nav] : []), el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, (steps ? tr('shed.title') : kindWord(kind)) + (gid ? ' ' + gid : '')), fields), el('div', { className: 'dc-plant-right' }, steel, plan)),
+        el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, foot, btn('gen.btn.back', { genBack: '' }, list), ...(steps ? [back, next] : kind === 'portal' ? [btn('shed.open.this', { genSteps: '' }, () => { if (commitBoxes(fields, 'input[type="text"]') && !bad.size) form(gid, kind, { steps: true, from: draft }); })] : []), btnOk)));
+      if (steps) steps_(); fill(); soon();
     }
   }
   return { openGen };
 }
-const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);
+const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.truss', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'portal.along', 'portal.canopy', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

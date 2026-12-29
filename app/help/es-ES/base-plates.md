@@ -2,7 +2,7 @@
 title: Añadir placas de base y barras de anclaje
 summary: Coloque una placa de base soldada con cuatro barras de anclaje bajo un pilar, defina sus dimensiones y cópiela a cada pilar similar.
 keywords: placa de base, placa base, barras de anclaje, pernos de anclaje, pernos de sujeción, base de pilar, pernos de cimentación, similar
-from: 89e3e0a6
+from: b99385d1
 ---
 
 Una unión con placa de base coloca una placa bajo el pilar, acorta el pilar en el espesor de la placa, suelda ambos entre sí y añade cuatro barras de anclaje que atraviesan orificios de la placa.
@@ -98,7 +98,7 @@ Los taladros de la placa para los pernos de anclaje pueden ser rasgados: escriba
 
 ## Placas de base y zapatas
 
-Una placa de base no necesita zapata, y DetailCraft nunca hace una para ella. Coloque las zapatas con {{ui:Zapata}}; véase [Colocar zapatas con armadura](topic:footings-and-rebar).
+Una placa de base no necesita zapata, y DetailCraft nunca hace una para ella. Coloque las zapatas con {{ui:Zapata}}, o [bajo muchos pilares a la vez](topic:footings-and-rebar#footings-under-many-columns).
 
 Para comprobar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} en el panel de la placa de base, o use {{ui:Unir placas de base a zapatas}} en el menú {{ui:Más}} del grupo {{ui:Conectar}} para todas las que tienen exactamente una zapata bajo su pilar. DetailCraft indica entonces cuándo:
 

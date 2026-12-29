@@ -28,6 +28,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   S.T(t('sheet.gen.portal.across', { s: ratio(n) }), 22, H - 34, 2.8, { bold: true });
   S.toView('across', n);
   for (const s of frames) S.P(s.map((p) => [X(p[0]), Z(p[1])]), LINE);
+  for (const s of r.stats.work.truss || []) S.P(s.map((p) => [X(p[0]), Z(p[1])]), THIN);
   r.stats.work.cols.forEach((x, i, a) => { const z = Math.max(...frames.flat().filter((p) => Math.abs(p[0] - x) < 1).map((p) => p[1]), 0); S.P([[X(x), Z(0)], [X(x), Z(z)]], LINE); if (i === 0 || i === a.length - 1) return; });
   l.x.forEach((x) => S.P([[X(x), Z(0) - 4], [X(x), Z(0) + 6]], AXIS));
   for (const q of lay.rows) S.C([X(q.x), Z(q.z)], 0.8, { w: 0.25 });
@@ -45,8 +46,13 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   for (const [k, x] of [[0, outer[0]], [1, outer[1]]]) { S.P([[U(0), V(x)], [U(len), V(x)]], AXIS); S.T('LR'[k] + (names?.sides[k] ? ' (' + names.sides[k] + ')' : ''), U(len) + 2, V(x) - 0.8, 2.2); }
   for (const q of lay.rows) S.P([[U(0), V(q.x)], [U(len), V(q.x)]], THIN);
   for (const q of lay.sag) if (!q.wall) S.P([[U(q.y), V(q.x0)], [U(q.y1 ?? q.y), V(q.x1)]], THIN);
-  for (const b of lay.braced) for (const s of frames) { const c = Math.max(1, b.n); for (let i = 0; i < c; i++) { const xa = s[0][0] + (s[1][0] - s[0][0]) * i / c, xb = s[0][0] + (s[1][0] - s[0][0]) * (i + 1) / c; S.P([[U(l.y[b.bay]), V(xa)], [U(l.y[b.bay + 1]), V(xb)]], { w: 0.25, dash: [2, 1] }); S.P([[U(l.y[b.bay]), V(xb)], [U(l.y[b.bay + 1]), V(xa)]], { w: 0.25, dash: [2, 1] }); } }
+  for (const b of lay.braced) for (const s of frames) { const c = Math.max(1, b.n); for (let i = 0; i < c; i++) { if (b.only && !b.only.includes(s[0][1] <= s[1][1] + 1e-6 ? i : c - 1 - i)) continue; const xa = s[0][0] + (s[1][0] - s[0][0]) * i / c, xb = s[0][0] + (s[1][0] - s[0][0]) * (i + 1) / c; S.P([[U(l.y[b.bay]), V(xa)], [U(l.y[b.bay + 1]), V(xb)]], { w: 0.25, dash: [2, 1] }); S.P([[U(l.y[b.bay]), V(xb)], [U(l.y[b.bay + 1]), V(xa)]], { w: 0.25, dash: [2, 1] }); } }
   for (const d of lay.doors) { const x = d.wall === 'L' ? outer[0] : outer[1], k = d.wall === 'L' ? 1.2 : -1.2; S.P([[U(d.a), V(x)], [U(d.b), V(x)], [U(d.b), V(x) + k], [U(d.a), V(x) + k]], { w: 0.35, closed: true, fill: true }); }
+  const E = r.stats.ends; if (E) for (const [w, y, s] of [['F', 0, -1], ['B', len, 1]]) if (rec.ends === 'both' || (rec.ends === 'front') === (w === 'F')) {
+    for (const x of E.xs) S.P([[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6], [-0.6, 0.6]].map(([a, b]) => [U(y) + a, V(x) + b]), { w: 0.25, closed: true, fill: true });
+    for (const d of E.doors) if (d.wall === w) S.P([[U(y), V(d.a)], [U(y), V(d.b)], [U(y) + s * 1.2, V(d.b)], [U(y) + s * 1.2, V(d.a)]], { w: 0.35, closed: true, fill: true });
+    S.T(w + ': ' + t('gen.wall.' + w), U(y) + s * 2.4, (V(outer[0]) + V(outer[1])) / 2 - 0.8, 2.2, { align: s < 0 ? 'right' : 'left' });
+  }
   S.chainH(l.y, U, V(outer[1]) - 8, V(outer[1]), -7, 'above');
   S.toView(null);
   // ---- in words ----
@@ -55,8 +61,9 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   const slopes = [...new Set(lay.rows.map((q) => q.q))], purl = slopes.map((q) => lay.rows.filter((v) => v.q === q)), say = [t(rec.kind === 'purlins' ? 'sheet.gen.portal.heights.rows' : 'sheet.gen.portal.heights')], own = rec.kind === 'purlins', st = own ? purlinsState(rec, buildOpts(state, rec)) : portalState(rec, (n) => getProfile(n, state.profiles)), kind = st?.status || 'model', strength = t('sheet.gen.portal.strength.' + (own && (kind === 'ok' || kind === 'model') ? kind + '.rows' : kind));
   part(t('sheet.gen.portal.purlins'), slopes.length ? [t('sheet.gen.portal.purlins.from'), ...(purl.every((a) => steps(a.map((v) => v.s)) === steps(purl[0].map((v) => v.s))) ? [t('sheet.gen.portal.slope.each', { list: steps(purl[0].map((v) => v.s)) })] : purl.map((a, i) => t('sheet.gen.portal.slope', { n: i + 1, list: steps(a.map((v) => v.s)) })))] : []);
   part(t('sheet.gen.portal.girts'), ['L', 'R'].filter((w) => lay.girts[w].length).map((w) => t('sheet.gen.portal.wall', { wall: w, list: steps(lay.girts[w]) })));
+  if (E) part(t('sheet.gen.portal.ends'), [t('sheet.gen.portal.ends.posts', { list: E.xs.map((x) => lenText(x - l.x[0])).join('; ') }), ...(E.heights?.length ? [t('sheet.gen.portal.ends.girts', { list: steps(E.heights) })] : []), t('sheet.gen.portal.ends.note')]);
   if (lay.sag.length) part(t('sheet.gen.portal.sag'), [...(rec.sag ? [t('sheet.gen.portal.sag.roof', { n: rec.sag + 1 })] : []), ...(lay.sag.some((q) => q.wall) ? [t('sheet.gen.portal.sag.walls', { n: rec.sagW + 1 })] : []), ...(lay.sag.some((q) => q.diag) ? [t('sheet.gen.portal.sag.diag', { n: lay.sag.filter((q) => q.diag).length })] : []), t('sheet.gen.portal.sag.side')]);
-  if (lay.doors.length) { S.T(t('sheet.gen.portal.doors'), nx, y, 2.6, { bold: true }); y = table(S, nx, y - 4.6, [t('sheet.gen.portal.door.wall'), t('sheet.gen.portal.door.from'), t('sheet.gen.portal.door.at'), t('sheet.gen.portal.door.size')], lay.doors.map((d) => [d.wall, named ? frameName(d.bay) + '–' + frameName(d.bay + 1) : (d.bay + 1) + '–' + (d.bay + 2), lenText(d.a - l.y[d.bay]), lenText(d.b - d.a) + ' x ' + lenText(d.h)]), [0, 34, 58, 96]) - 2; }
+  const doors = [...lay.doors, ...(E?.doors || [])]; if (doors.length) { S.T(t('sheet.gen.portal.doors'), nx, y, 2.6, { bold: true }); y = table(S, nx, y - 4.6, [t('sheet.gen.portal.door.wall'), t('sheet.gen.portal.door.from'), t('sheet.gen.portal.door.at'), t('sheet.gen.portal.door.size')], doors.map((d) => 'FB'.includes(d.wall) ? [d.wall, d.wall + (d.bay + 1), lenText(Math.round((d.a - E.line[d.bay]) * 10) / 10), lenText(d.b - d.a) + ' x ' + lenText(d.h)] : [d.wall, named ? frameName(d.bay) + '–' + frameName(d.bay + 1) : (d.bay + 1) + '–' + (d.bay + 2), lenText(d.a - l.y[d.bay]), lenText(d.b - d.a) + ' x ' + lenText(d.h)]), [0, 34, 58, 96]) - 2; }
   part(t('sheet.notes'), [strength, ...say, ...(named ? [] : [t('sheet.gen.portal.unnamed')]), ...warnings(r)]);
   S.says('notes', [lay, rec.origin], from);
   return ratio(n) + (m !== n ? ' / ' + ratio(m) : '');

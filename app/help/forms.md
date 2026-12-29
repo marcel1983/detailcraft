@@ -35,6 +35,39 @@ Pieces that left the form do not follow it. Before it makes the steel again, the
 
 If a grid under portal frames changes, the frames stay. The form says that the grid was changed, and {{ui:Take the grid as it is now}} brings them to it.
 
+## A whole building, step by step
+
+{{ui:Whole building, step by step…}} asks for a building of portal frames in six steps, with a picture that follows what you type:
+
+1. **Building**: spans, bays, height and slope of the roof.
+2. **Frames**: sections, corners and base plates.
+3. **Roof and sides**: roof struts and bracing, purlins, girts, canopies and sag rods.
+4. **End walls and doors**.
+5. **Footings** under the columns, as in [Footings under many columns](topic:footings-and-rebar#footings-under-many-columns).
+6. **Look over and make**: the warnings of all of it, and whether the strength of frames and purlins is checked.
+
+Go from one step to another as you like. All of it is made at once, and one {{ui:Undo}} takes it back. To change it, open the form of its frames and choose {{ui:Step by step}}: the footings go with their columns and keep their sizes. A grid that was made with the building does not change with it. **End walls and footings are not checked for strength here.**
+
+### Along the building, canopies and inside columns
+
+- **Inside columns** says how many columns stand across the width. The spans come out equal; for others, write them, such as 8000 12000.
+- **Roof struts** divide each slope in equal parts: 3 for thirds, 4 for quarters. They run from frame to frame, bolted to the webs of the rafters. On trusses they go at the nearest panel points of the top chord and, if you ask for it, of the bottom chord.
+- **Roof bracing** goes in the bays you name, between the lines of struts. You can choose which panels have it, counted from the eave, and whether it is made of angles or of round bars.
+- **Side walls** are braced along the building with crossed bracing or with **moment frames**: a beam welded to the columns at both ends of a bay. They bend the columns about their weak axis, so your engineer has to give the sections.
+- **Canopies**: a bracket on each outside column, in the line of the roof, with purlins on it. At the ends of the building the purlins run past the last frame.
+
+**The strength of struts, bracing, moment frames and canopies is not checked here.** The nuts and washers of the round bars are not drawn or listed.
+
+### Trusses on columns
+
+With {{ui:Members}} set to trusses on columns, a truss takes the place of the rafters in each span: the trusses of [the truss form](topic:forms), with a level bottom chord and both chords bolted to the columns. You give its height at the low end; the slope of the roof gives the rest.
+
+- **Purlins over the panel points** puts a purlin at each panel point, so that they do not bend the top chord. The one beside the ridge stands off its panel point by the distance you give, and does bend it there. Without it, they go by the spacing you give, and that is said.
+- The top chord is a square or rectangular tube, an I-shape or a tee. Roof bracing needs a tube or an I-shape.
+- Wind posts of an end wall pass outside the truss and are bolted to its top chord in upright slots. The girts there are farther out than in a rigid frame: the form says how far purlins and side girts have to run past the end frames.
+
+**Trusses on columns are not checked for strength.** Nothing here holds the bottom chords sideways between columns; your engineer has to say what does.
+
 ## Portal frames: only model, or check the strength
 
 At the top of the form of portal frames you choose what to do:
@@ -70,7 +103,8 @@ Connections, sag rods, bracing, base plates and foundations are **not** checked 
 - One or more spans, bays by a list, a ridge in each span, one ridge over all of them, or a single slope.
 - Rolled or tapered members, haunches, bolted end plates or a mitered knee, a bolted ridge and base plates with anchor rods.
 - **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back, Zs one in the other) or in one length. The support is a plate welded in the shop or an angle bolted to the flange, and the purlin or girt is bolted or welded to it. Lapped channels take the welded plate only, and lapped Zs are always bolted: every other piece lies one thickness higher and farther out, so order Zs that nest.
-- **Doors** in the side walls. Write `L2 3000x3000` for the left wall, second bay, width by height. The girts stop at the jambs.
+- **End walls** at the first frame, the last or both: wind posts on their base plates, held under the rafter by a plate with upright slots, so that the rafter can go down without resting on them. Give the most between two posts or a list. The girts have the section and heights of the side walls and go on up to the roof. A post that would land on the ridge stands 200 mm beside it. **Nothing of an end wall is checked for strength.**
+- **Doors** in the side walls and the end walls. Write `L2 3000x3000` for the left wall, second bay, width by height; `F` is the wall at the first frame and `B` that at the last, with the bays between posts counted from the left column. The girts stop at the jambs.
 - **Sag rods**: one to three lines in each bay, in the roof, in the walls or in both. In the roof they can be tied over the ridge, where the rods need beveled washers. In the walls they hang from the top girt: the engineer must say what holds that girt. **Diagonal rods** can bring the pull of one or two lines to the frames, at the top of each slope and wall. They go up over as few rows as keep them within 45°, and need hillside washers.
 - **Fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
 - **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the fields it says between which lines each door is.
@@ -101,7 +135,7 @@ Each form has a **setting-out sheet** at the end of the drawing set. It says whi
 
 ## Good to know
 
-- Not made here: crane brackets, cladding, posts in end walls, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor.
+- Not made here: crane brackets, cladding, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor.
 - Haunches, tapered members, truss joints and the bracing plates have no connection check. Where a joint is one of the program's own connections, such as an end plate, its checks work as usual.
 - The plates that join a truss to its columns and its bearing plates have no strength check either.
 - The nuts of sag rods are in the lists but are not drawn.

@@ -1786,7 +1786,8 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
  * net weights side by side it can be wider than `room`: then its columns stand closer, its text goes down to 1.8 mm, and last the weights of
  * one piece go (the totals and the quantity still say them).
  */
-function partList(S, G, marks, row, at, top, room = Infinity) {
+/** cut: [from, to] of its rows, for a list that goes on elsewhere: the total is with the last. all: how many there are. */
+function partList(S, G, marks, row, at, top, room = Infinity, cut = null) {
   const { main } = G, asmMark = row.mark;
   const groups = new Map();
   for (const q of [main, ...G.subs]) { if (q.within) continue;
@@ -1817,16 +1818,17 @@ function partList(S, G, marks, row, at, top, room = Infinity) {
   const from = S.items.length;
   S.T(t('sheet.parts.title', { count: countText(row) }), left, y + 2, 2.6, { bold: true });
   y -= 3;
-  rowsT.forEach((r, ri) => {
+  const all = rowsT.length - 2, ends = !cut || cut[1] >= all, shown = cut ? [rowsT[0], ...rowsT.slice(1, -1).slice(...cut), ...(ends ? [rowsT[rowsT.length - 1]] : [])] : rowsT, lastRow = ends ? shown.length - 1 : -1;
+  shown.forEach((r, ri) => {
     y -= 4.6;
     r.forEach((c, ci) => {
       const xx = colX[ci];
-      S.T(c, xx, y, size, { bold: ri === 0 || ri === rowsT.length - 1, align: right.has(ci) ? 'right' : 'left' });
+      S.T(c, xx, y, size, { bold: ri === 0 || ri === lastRow, align: right.has(ci) ? 'right' : 'left' });
     });
-    if (ri === 0 || ri === rowsT.length - 2) S.P([[left - 2, y - 1.3], [listRight, y - 1.3]], STYLE.thin);
+    if (ri === 0 || (ends && ri === lastRow - 1)) S.P([[left - 2, y - 1.3], [listRight, y - 1.3]], STYLE.thin);
   });
-  S.says('list', rowsT.slice(1), from);
-  return { y, left, right: listRight, w: width };
+  S.says('list', shown.slice(1), from);
+  return { y, left, right: listRight, w: width, all };
 }
 
 /** A pipe seen along itself, as a ring of points: its corners are those of the box round it. Only of a form's pieces: sheets already issued of others keep the box. */
@@ -2214,7 +2216,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const spanned = !!spans?.line && DS.overall && putSpan(S, KIT, spans.line, { x0: X(ex[0]), x1: X(ex[1]), y: overall });   // once the views and their titles are there; without room for it the notes say it
 
   // ---- part list, loose bolts, welds ----
-  const newStair = !!built.stairRooms?.has(main.stair), listRoom = W - 165 - 6 - 22, listTry = newStair && partList(sheetBuilder(), G, marks, row, 22, band, listRoom), listOff = listTry && listTry.y < 14;   // a stair's landing of many pieces: the list on a sheet of its own
+  const newStair = !!built.stairRooms?.has(main.stair), listRoom = W - 165 - 6 - 22, ofTruss = /^z\d+:s\d+\.t\d+\./.test(MODEL?.state.members.find((m) => m.id === main.id)?.gen || ''), listTry = (newStair || ofTruss) && partList(sheetBuilder(), G, marks, row, 22, band, listRoom), listOff = listTry && listTry.y < 14;   // a stair's landing or a building's truss (gen-portal-truss.js) of many pieces: the list on a sheet of its own
   const { y: listLow, right: listRight } = listOff ? { y: band - 5, right: listTry.right } : partList(S, G, marks, row, 22, band, listRoom);   // the notes and the title block start at W − 165 and W − 170
   let y = listLow;
   const bl = looseOf(built, marks, row, S.looseView = () => ({ face, x0: ex[0] })).flatMap((q) => wrapped(q, listRoom, 2.2));
@@ -2251,7 +2253,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const pitch = Math.min(4.4, Math.max(2.3, (band - 55) / each));
   // still too many for a small sheet: all of them wherever the sheet has room, rather than over the title block
   const deep = 5 + 3 * notes.length, room = band - pitch * each < 53 && freeRoom(sheetBoxes(S), { x0: 13, y0: 13, x1: W - 13, y1: Hs - 30 }, (w, h) => (w >= colW && h >= deep + 3 ? 1e6 - w * h : 0));
-  const noted = S.items.length, see = TY ? typSee(TY, row).flatMap((q) => wrapped(q, 150, 2.1)) : [], moved = (newStair || written()) && !room && band - pitch * each < 53 ? notes.splice(0, notes.length, t('sheet.asm.more.see', { mark: notesNo(asmMark) }), ...see).filter((q) => !see.includes(q)) : null;   // a stair's landing, and any piece with the sheets written the newer way: they go on a sheet of their own
+  const noted = S.items.length, see = TY ? typSee(TY, row).flatMap((q) => wrapped(q, 150, 2.1)) : [], moved = (newStair || ofTruss || written()) && !room && band - pitch * each < 53 ? notes.splice(0, notes.length, t('sheet.asm.more.see', { mark: notesNo(asmMark) }), ...see).filter((q) => !see.includes(q)) : null;   // a stair's landing, and any piece with the sheets written the newer way: they go on a sheet of their own
   if (room) { S.T(t('sheet.notes'), room.x0 + 2, room.y1 - 4, 2.6, { bold: true }); notes.forEach((n, i) => S.T(n, room.x0 + 2, room.y1 - 5 - 3 * (i + 1), 2.1)); }
   else S.T(t('sheet.notes'), x0, band + 2, 2.6, { bold: true });
   if (moved && see.length) notes.forEach((n, i) => S.T(n, x0, band - Math.min(4.4, Math.max(2.6, (band - 53) / notes.length)) * (i + 1), 2.1));
@@ -2282,7 +2284,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const own = { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
   if (newStair && next && atLeast < 100 && sheetBoxes(S, false).some((b) => b.x0 < 6 || b.y0 < 6 || b.x1 > W - 6 || b.y1 > Hs - 6)) return assemblySheet(built, marks, row, i, next, apart, off);   // off the paper: smaller
   if (listOff) S.T(t('sheet.asm.more.list', { mark: listNo(asmMark) }), 22, band - 3, 2.6);
-  if (moved || listOff || noRoom.length || typMore.length) return [own, ...typMore, ...noRoom, ...(moved ? [asmNotesSheet(FORM_KIT, { boxes: HT ? boxes.map((b) => ({ ...b, pts: b.pts.map((q) => [q[0], q[1], HT.of(q[2])]) })) : boxes, low: [0, eu[0], HT ? 0 : ev[0]], marks, mark: asmMark, notes: moved, ...(HT ? { up: HT.name } : {}) })] : []), ...(listOff ? [asmListSheet({ ...FORM_KIT, partList }, G, marks, row)] : []), ...(typMore.length && away && roll.page.plan ? [rolledSheet(roll, asmMark, i)] : [])];
+  if (moved || listOff || noRoom.length || typMore.length) return [own, ...typMore, ...noRoom, ...(moved ? asmNotesSheet(FORM_KIT, { boxes: HT ? boxes.map((b) => ({ ...b, pts: b.pts.map((q) => [q[0], q[1], HT.of(q[2])]) })) : boxes, low: [0, eu[0], HT ? 0 : ev[0]], marks, mark: asmMark, notes: moved, ...(HT ? { up: HT.name } : {}) }) : []), ...(listOff ? asmListSheet({ ...FORM_KIT, partList }, G, marks, row) : []), ...(typMore.length && away && roll.page.plan ? [rolledSheet(roll, asmMark, i)] : [])];
   return away && roll.page.plan ? [own, rolledSheet(roll, asmMark, i)] : own;
 }
 

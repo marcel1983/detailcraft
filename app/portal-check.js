@@ -58,6 +58,8 @@ export function portalState(rec, profileOf) {
 }
 
 export function checkPortal(rec, set, { profileOf, rows: withRows = true }) {
+  if (rec.can) return { ok: false, why: 'canopy' };
+  if (rec.build === 'truss') return { ok: false, why: 'truss' };
   if (rec.build !== 'rolled') return { ok: false, why: 'tapered' };
   const P = { col: profileOf(rec.col), raf: profileOf(rec.raf), mid: profileOf(rec.mid || rec.col) };
   if ([P.col, P.raf, P.mid].some((p) => p?.kind !== 'I')) return { ok: false, why: 'section' };

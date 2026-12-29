@@ -13,6 +13,7 @@
  *
  *   cleanGen(raw) → the entry without its id, or null         buildGen(rec, { profileOf }) → gen-kit.js done()
  */
+import { usesLong } from './gen-portal-long.js';
 import { TRUSS_DEFAULTS, cleanTruss, buildTruss } from './gen-truss.js';
 import { PORTAL_DEFAULTS, cleanPortal, buildPortal } from './gen-portal.js';
 import { PURLIN_DEFAULTS, cleanPurlins, buildPurlins } from './gen-purlins.js';
@@ -31,19 +32,25 @@ export const GEN_KINDS = Object.freeze({
   tank: { defaults: TANK_DEFAULTS, clean: cleanTank, build: buildTank },   // file version 22
 });
 export const MAX_GENS = 500, GEN_ID = /^z\d+$/;
-const KEY = /^[A-Za-z0-9_.-]{1,40}$/, ID = /^[a-z]\d{1,16}$/, PRINT = /^[0-9a-z]{1,16}$/, MOST = 5000;
+const KEY = /^[A-Za-z0-9_.-]{1,40}$/, ID = /^[a-z]\d{1,16}$/, PRINT = /^[0-9a-z]{1,16}$/, MOST = 5000, JOINTS = 50000;
 
 export const cleanRec = (raw) => (Object.hasOwn(GEN_KINDS, String(raw?.kind)) ? GEN_KINDS[raw.kind].clean(raw) : null);
 /** Has the model purlins or girts on steel of its own? A build before version 53 of the file does not know their form. */
 export const usesPurlins = (state) => (state.gens || []).some((g) => g.kind === 'purlins');
+/** Has a building of portal frames end walls? A build before version 57 of the file does not know them. */
+export const usesEndWalls = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.ends);
+/** Has a building trusses on its columns? A build before version 58 of the file would make rafters of them. */
+export const usesTrussFrames = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.build === 'truss');
+/** Has a building roof struts, bars through its webs, moment frames along its walls or canopies (gen-portal-long.js)? A build before version 59 would lose them. */
+export const usesLongFrames = (state) => (state.gens || []).some((g) => usesLong(g.rec));
 export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
 
-const rows = (raw, ok) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, MOST).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));
+const rows = (raw, ok, most = MOST) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, most).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));
 const pair = (v) => Array.isArray(v) && v.length === 2 && typeof v[0] === 'string' && typeof v[1] === 'string' && ID.test(v[0]);
 export function cleanGen(raw) {
   const rec = raw && typeof raw === 'object' ? cleanRec(raw.rec) : null; if (!rec) return null;
   const out = { kind: rec.kind, rec, made: { m: rows(raw.made?.m, (v) => typeof v === 'string' && PRINT.test(v)) } };
-  for (const k of ['c', 'w', 'b']) out.made[k] = rows(raw.made?.[k], (v) => pair(v) && PRINT.test(v[1]));
+  for (const k of ['c', 'w', 'b']) out.made[k] = rows(raw.made?.[k], (v) => pair(v) && PRINT.test(v[1]), k === 'c' ? MOST : JOINTS);
   out.made.h = rows(raw.made?.h, (v) => pair(v) && ID.test(v[1]));
   const det = [...new Set((Array.isArray(raw.detached) ? raw.detached : []).slice(0, MOST).filter((k) => typeof k === 'string' && KEY.test(k)))];
   if (det.length) out.detached = det;

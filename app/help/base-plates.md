@@ -99,7 +99,7 @@ The plate's holes for the rods can be slots: type their length in {{ui:Slots for
 
 ## Base plates and footings
 
-A base plate does not need a footing, and DetailCraft never makes one for it. Place footings with {{ui:Footing}}; see [Place footings with rebar](topic:footings-and-rebar).
+A base plate does not need a footing, and DetailCraft never makes one for it. Place footings with {{ui:Footing}}, or [under many columns at once](topic:footings-and-rebar#footings-under-many-columns).
 
 To check one against the other, tie them: choose the footing under {{ui:Stands on}} in the base plate's panel, or use {{ui:Tie base plates to footings}} in the {{ui:Connect}} group's {{ui:More}} menu for all those with exactly one footing under their column. DetailCraft then says when:
 

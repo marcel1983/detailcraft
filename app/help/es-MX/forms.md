@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 3b789ef7
+from: 7b3fa8cd
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -33,6 +33,39 @@ Cuando mueve, gira o copia **todo** el acero de un formulario, el formulario va 
 Las piezas que salieron del formulario ya no lo siguen. Antes de hacer de nuevo el acero, el formulario dice cuántas se quedarían atrás, y usted puede pedir que se hagan de nuevo con lo demás.
 
 Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formulario dice que la rejilla cambió, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
+
+## Una bodega completa, paso a paso
+
+{{ui:Bodega completa, paso a paso…}} pide una bodega de marcos rígidos en seis pasos, con una figura que sigue lo que usted escribe:
+
+1. **Medidas**: claros, entrejes, altura y pendiente del techo.
+2. **Marcos**: perfiles, esquinas y placas base.
+3. **Techo y laterales**: puntales y tensores de techo, contraventeo, largueros, aleros y contraflambeos.
+4. **Cabeceras y puertas**.
+5. **Zapatas** bajo las columnas, como en [Zapatas bajo muchas columnas](topic:footings-and-rebar#footings-under-many-columns).
+6. **Revisar y hacer**: los avisos de todo, y si se revisa la resistencia de marcos y largueros.
+
+Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus marcos y elija {{ui:Paso a paso}}: las zapatas siguen a sus columnas y conservan sus medidas. La rejilla que se hizo con la bodega no cambia con ella. **La resistencia de cabeceras y zapatas no se revisa aquí.**
+
+### A lo largo de la bodega, aleros y columnas internas
+
+- **Columnas internas** dice cuántas columnas hay a lo ancho. Los claros salen iguales; si los quiere distintos, escríbalos, por ejemplo 8000 12000.
+- **Puntales de techo** dividen cada agua en partes iguales: 3 para tercios, 4 para cuartos. Van de marco a marco, atornillados al alma de las vigas de techo. En armaduras van en los nudos más cercanos de la cuerda superior y, si lo pide, de la inferior.
+- **Tensores de techo** van en los entrejes que usted diga, en los paños que quedan entre los puntales. Puede elegir qué paños los llevan, contados desde el alero, y si son de ángulo o de redondo.
+- **Muros laterales**: la rigidez a lo largo se da con contraventeo en cruz o con **marcos de momento**, una viga soldada a las columnas en los dos extremos del entreje. Flexionan las columnas en su eje débil, así que su ingeniero debe dar los perfiles.
+- **Aleros**: una ménsula en cada columna exterior, en la línea del techo y con sus largueros. En los extremos de la bodega, los largueros pasan del último marco.
+
+**La resistencia de puntales, tensores, marcos de momento y aleros no se revisa aquí.** Las tuercas y rondanas de los redondos no se dibujan ni salen en las listas.
+
+### Armaduras sobre columnas
+
+Si en {{ui:Miembros}} elige armaduras sobre columnas, en cada claro va una armadura en lugar de las vigas de techo: las mismas de [el formulario de armaduras](topic:forms), con la cuerda inferior a nivel y las dos cuerdas atornilladas a las columnas. Usted da su peralte en el extremo bajo; la pendiente del techo da el resto.
+
+- **Largueros sobre los nudos** pone un larguero en cada nudo, para que no flexionen la cuerda superior. El que está junto a la cumbrera queda fuera de su nudo, a la distancia que usted da, y ahí sí la flexiona. Sin esa opción van a la separación que usted da, y se avisa.
+- La cuerda superior es un tubo cuadrado o rectangular, un perfil I o una T. El contraventeo de techo necesita un tubo o un perfil I.
+- Los postes de viento de las cabeceras pasan por fuera de la armadura y se atornillan a su cuerda superior en ranuras verticales. Ahí los largueros quedan más afuera que en un marco rígido: el formulario dice cuánto volado necesitan los largueros de techo y laterales.
+
+**La resistencia de las armaduras sobre columnas no se revisa.** Nada sujeta aquí de lado las cuerdas inferiores entre columnas; su ingeniero debe decir con qué se sujetan.
 
 ## Marcos rígidos: solo modelar o revisar la resistencia
 
@@ -69,7 +102,8 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 - Uno o varios claros, entrejes por lista, una cumbrera en cada claro, una sola para todos o una sola pendiente.
 - Miembros laminados o de sección variable, cartelas, placas de extremo atornilladas o esquina a inglete, cumbrera atornillada y placas base con anclas.
 - **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda, zetas encajadas) o de una sola pieza. El soporte es una placa soldada en taller o un ángulo atornillado al patín, y el larguero va atornillado o soldado a él. Los canales traslapados solo llevan la placa soldada, y las zetas traslapadas siempre van atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida zetas que encajen.
-- **Puertas** en los muros laterales. Escriba `L2 3000x3000` para el muro izquierdo, segundo entreje, ancho por alto. Los largueros llegan hasta las jambas.
+- **Muros de cabecera** en el primer marco, el último o los dos: postes de viento sobre su placa base, sujetos bajo la viga con una placa de ranuras verticales, para que la viga pueda bajar sin apoyarse en ellos. Dé la separación máxima entre postes o una lista. Los largueros llevan el perfil y las alturas de los laterales y siguen hasta el techo. Un poste que caería en la cumbrera se coloca 200 mm a un lado. **La resistencia de los muros de cabecera no se revisa.**
+- **Puertas** en los muros laterales y de cabecera. Escriba `L2 3000x3000` para el muro izquierdo, segundo entreje, ancho por alto; `F` es el muro del primer marco y `B` el del último, con los entrejes entre postes contados desde la columna izquierda. Los largueros llegan hasta las jambas.
 - **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero. Las **varillas diagonales** pueden llevar el jalón de una o dos líneas a los marcos, arriba de cada agua y de cada muro. Suben por los menos largueros que las dejen a 45° o menos, y llevan rondanas para varilla inclinada.
 - **Patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
 - **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
@@ -100,7 +134,7 @@ Cada formulario tiene una **hoja de trazo** al final del juego de planos. Dice p
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, láminas de cubierta, postes en los muros cabeceros, cuerdas de perfil I con placas en una armadura que termina en punta, ni la unión del descanso de una escalera con el piso.
+- Aquí no se hacen: ménsulas de grúa, láminas de cubierta, cuerdas de perfil I con placas en una armadura que termina en punta, ni la unión del descanso de una escalera con el piso.
 - Las cartelas, los miembros de sección variable, los nudos de armadura y las placas del contraventeo no tienen revisión de conexión. Donde la unión es una de las conexiones del programa, como una placa de extremo, sus revisiones funcionan como siempre.
 - Las placas que unen una armadura con sus columnas y sus placas de apoyo tampoco tienen revisión de resistencia.
 - Las tuercas de los contraflambeos están en las listas, pero no se dibujan.

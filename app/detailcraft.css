@@ -346,6 +346,9 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-svg .dc-gen-shell { stroke: none; }
 .dc-gen-svg .dc-gen-shelledge { fill: none; stroke: var(--layer-green); }
 .dc-gen-svg text { fill: var(--ink); }
+.dc-steps { display: flex; flex-wrap: wrap; gap: .25rem; list-style: none; margin: 0 0 .75rem; padding: 0; }
+.dc-step { border: var(--pen-1) solid var(--line); background: none; color: var(--ink); padding: .25rem .6rem; font: inherit; cursor: pointer; } .dc-step[aria-current] { border-color: var(--layer-ochre); font-weight: 600; } .dc-gen [hidden] { display: none; }
+.dc-fu-svg { max-height: 24rem; } .dc-fu-svg polygon { vector-effect: non-scaling-stroke; } .dc-gen-svg .dc-fu-foot { stroke: var(--layer-ochre); } .dc-gen-svg .dc-fu-foot.is-over { stroke: var(--layer-red); stroke-width: 2px; } .dc-gen-svg .dc-fu-ped { stroke: var(--layer-green); }
 /* the window of a stair with turns, landings and storeys (stair-dlg-ui.js) */
 .dc-sc-svg polygon, .dc-sc-svg polyline { fill: none; stroke: var(--ink); stroke-width: .8px; stroke-linejoin: round; }
 .dc-sc-svg .dc-sc-rail { stroke: var(--layer-blue); stroke-width: 1.6px; }
@@ -395,6 +398,9 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen .dc-list li { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 @media (max-width: 40rem) { .dc-gen .dc-list li { display: flex; flex-wrap: wrap; } .dc-gen .dc-list li > :first-child { flex: 1 0 100%; } }   /* its buttons under its name */
 .dc-gen-tick { grid-column: 1 / -1; }
+.dc-secbox { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; align-items: center; }
+.dc-secpick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .35rem; }
+.dc-secpick[hidden] { display: none; }
 .dc-tank-table { overflow-x: auto; }
 .dc-tank-table td:last-child { white-space: normal; }
 .dc-table [data-opening] td { white-space: normal; min-width: 6.5em; vertical-align: top; } .dc-table [data-opening] th { vertical-align: top; } [data-tank-open] thead th { white-space: normal; }

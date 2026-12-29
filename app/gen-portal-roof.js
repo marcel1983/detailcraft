@@ -13,6 +13,7 @@ import { convex, roundOut } from './gusset-outline.js';
 import { footPlate } from './gen-portal-joints.js';
 import { rodName } from './rod-section.js';
 import { sagTail, sagThread, skewTail } from './gen-shop.js';
+import { strutLines, roofStruts, besideStrut, rods, momentFrames, canopies } from './gen-portal-long.js';
 
 const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, UP = [0, 0, 1], NORTH = [0, 1, 0], COLD = ['C', 'LC', 'Z', 'RHS'];
 export function bayList(text, n) {
@@ -52,50 +53,57 @@ export function roofAndWalls(B) {
   // ---- purlins ----
   const rows = [];
   if (P.purlin) for (const [qi, q] of pieces.entries()) {
-    const L = (q.x1 - q.x0) / q.d[0], low = q.d[1] >= -1e-9, C = q.ends[low ? 0 : 1], rise = low ? q.d : mul2(q.d, -1), foot = low ? q.top : add2(q.top, mul2(q.d, L)), half = C === 'ridge' ? 0 : C.free ? C.half : C.tapered ? rec.cd1 : C.inside ? C.p.d / 2 : C.p.d;
-    const p = P.purlin, least = ceil5(half + rec.tp + p.width / 2 + 5), first = Math.max(rec.pe, least), end = q.ends[low ? 1 : 0], last = end === 'ridge' ? rec.pr : end.free ? Math.max(rec.pr, end.half + p.width) : (end.tapered ? rec.cd1 : end.inside ? end.p.d / 2 : end.p.d) + rec.tp + p.width, room = L - first - last;
+    const L = (q.x1 - q.x0) / q.d[0], low = q.d[1] >= -1e-9, aside = rec.run === 'lap' ? P.purlin.width : 0, C = q.ends[low ? 0 : 1], rise = low ? q.d : mul2(q.d, -1), foot = low ? q.top : add2(q.top, mul2(q.d, L)), half = C === 'ridge' ? 0 : C.free ? C.half : C.tapered ? rec.cd1 : (C.inside ? C.p.d / 2 : C.p.d) + (C.past ? C.past + aside : 0); const steep = B.truss ? (v) => v / q.d[0] + (P.raf.d + 20) * Math.abs(q.d[1]) : (v) => v;
+    const p = P.purlin, least = ceil5((C.free || C === 'ridge' ? half : steep(half)) + rec.tp + p.width / 2 + 5), first = Math.max(rec.pe, least), end = q.ends[low ? 1 : 0], last = end === 'ridge' ? rec.pr : end.free ? Math.max(rec.pr, end.half + p.width) : steep(end.tapered ? rec.cd1  : (end.inside ? end.p.d / 2 : end.p.d) + (end.past ? end.past + aside : 0)) + rec.tp + p.width, room = L - first - last;
     if (first > rec.pe) K.say('eave-purlin', { min: mm(least), was: mm(rec.pe) });
-    const one = /^\s*\d+(\.\d+)?\s*$/.test(rec.pstep) ? Number(rec.pstep) : 0, list = one ? null : spacings(rec.pstep, 100);
+    const nodes = B.truss && rec.tnode ? B.truss.nodes[qi].map((x) => (x - foot[0]) / rise[0]).filter((s) => s > first + 300 && s < L - last - 300).sort((a, b) => a - b) : null;   // over the panel points of a truss
+    const one = nodes ? 1000 : /^\s*\d+(\.\d+)?\s*$/.test(rec.pstep) ? Number(rec.pstep) : 0, list = one ? null : spacings(rec.pstep, 100);
     if (!(room > 200) || (!one && !list) || (one && (one < 300 || room / one > 100))) { K.say('pstep', {}, true); return out; }
-    const at = one ? Array.from({ length: Math.ceil(room / one - 1e-6) + 1 }, (_, i, a) => first + room * i / Math.ceil(room / one - 1e-6)) : places(list).map((s) => first + s);
+    const at = nodes ? [first, ...nodes, L - last] : one ? Array.from({ length: Math.ceil(room / one - 1e-6) + 1 }, (_, i, a) => first + room * i / Math.ceil(room / one - 1e-6)) : places(list).map((s) => first + s);
     if (at[at.length - 1] > L - Math.min(last, 60)) { K.say('pstep-long', { l: mm(at[at.length - 1]), room: mm(L) }, true); return out; }
-    at.forEach((s, i) => rows.push({ key: 'P' + (qi + 1) + '.' + (i + 1), q: qi, i, s, last: i === at.length - 1, p, profile: rec.purlin, at: [foot[0] + rise[0] * s, foot[1] + rise[1] * s], out: [q.up[0], 0, q.up[1]], toes: [rise[0], 0, rise[1]], host: (f) => (B.hostAt ? B.hostAt(f, qi, foot[0] + rise[0] * s) : { key: hosts[f].raf[qi].top, main: hosts[f].raf[qi].main, t: tapered ? rec.tf : P.raf.tf, bar: !tapered }) }));
+    at.forEach((s, i) => rows.push({ key: 'P' + (qi + 1) + '.' + (i + 1), q: qi, i, s, last: i === at.length - 1, p, profile: rec.purlin, at: [foot[0] + rise[0] * s, foot[1] + rise[1] * s], out: [q.up[0], 0, q.up[1]], toes: [rise[0], 0, rise[1]], host: (f) => (B.hostAt ? B.hostAt(f, qi, foot[0] + rise[0] * (s - backOf(p) - rec.ct / 2)) : { key: hosts[f].raf[qi].top, main: hosts[f].raf[qi].main, t: tapered ? rec.tf : P.raf.tf, bar: !tapered }) }));
   }
+  if (B.truss) for (const r of rows) if (B.truss.spliceNear(r.q, r.at[0], P.purlin.width + 20)) { K.say('splice-purlin', { x: mm(r.at[0]) }); break; }
+  const eaves = canopies(B, Object.fromEntries([['L', cols[0]], ['R', cols[cols.length - 1]]].map(([w, C]) => { const qi = pieces.findIndex((q) => q.ends?.includes(C)), l = rows.filter((r) => r.q === qi), X = w === 'L' ? B.xL : B.xR; return [w, l.length ? Math.min(...l.map((r) => Math.hypot(r.at[0] - X, r.at[1] - B.Z(X)))) : 0]; })));
   out.layout.rows = rows.map((r) => ({ q: r.q, s: r3(r.s), x: r3(r.at[0]), z: r3(r.at[1]) }));
   for (const r of rows) { runRow(B, r, [Y.map((y, i) => ({ y, frame: i }))]); out.purlins++; }
+  for (const r of eaves.rows) { runRow(B, r, [Y.map((y, i) => ({ y, frame: i }))]); out.purlins++; }
+  if (rec.can) out.layout.eaves = eaves.rows.map((r) => ({ x: r3(r.at[0]), z: r3(r.at[1]) }));
 
   // ---- girts and doors ----
   const wallRows = [], girtRows = [];
   for (const w of ['L', 'R']) {
-    const C = w === 'L' ? cols[0] : cols[cols.length - 1], s = w === 'L' ? -1 : 1, here = doors.filter((d) => d.wall === w), on = P.girt && (!B.has || B.has[w]) && (rec.walls === 'both' || rec.walls === (w === 'L' ? 'left' : 'right'));
+    const W = B.names?.[w] || w, C = w === 'L' ? cols[0] : cols[cols.length - 1], s = w === 'L' ? -1 : 1, here = doors.filter((d) => d.wall === w), on = P.girt && (!B.has || B.has[w]) && (rec.walls === 'both' || rec.walls === (w === 'L' ? 'left' : 'right'));
     if (here.length && !on) { K.say('door-wall', {}, true); return out; }
     if (!on) continue;
     const list = spacings(rec.girts, 40); if (!list) { K.say('girts', {}, true); return out; }
-    const p = P.girt, eave = B.Z(w === 'L' ? B.xL : B.xR), zs = places(list).slice(1), x = w === 'L' ? B.xL : B.xR; if (zs[zs.length - 1] > eave - p.width) { K.say('girts-high', { h: mm(zs[zs.length - 1]), eave: mm(eave) }, true); return out; }
+    const p = P.girt, eave = B.Z(w === 'L' ? B.xL : B.xR), zs = [...places(list).slice(1), ...(B.rowsUp || [])], x = w === 'L' ? B.xL : B.xR; if (zs[zs.length - 1] > eave - p.width) { K.say('girts-high', { h: mm(zs[zs.length - 1]), eave: mm(eave) }, true); return out; }
+    if (eaves.low[w] && zs[zs.length - 1] + p.width / 2 + 10 > eaves.low[w]) { K.say('can-girt', { h: mm(zs[zs.length - 1]), most: mm(Math.floor(eaves.low[w] - p.width / 2 - 10)) }, true); return out; }
     const jamb = here.length ? K.sec(rec.jamb) : null; if (here.length && !jamb) return out; if (jamb && !['C', 'LC', 'RHS'].includes(jamb.kind)) { K.say('jamb', { name: jamb.name }, true); return out; }
     const host = (f, z) => (B.colAt ? B.colAt(f, w, z) : { key: hosts[f].col[C.c].out, main: hosts[f].col[C.c].main, t: C.tapered ? rec.tf : C.p.tf, bf: C.tapered ? rec.bf : C.p.bf }), mk = (key, z) => ({ key, p, profile: rec.girt, girt: true, at: [x, z], out: [s, 0, 0], toes: UP, host: (f) => host(f, z) });
     const bf = C.tapered ? rec.bf : C.p.bf, half = bf / 2 + 20;
     for (const [n, d] of here.entries()) {
-      d.a = Y[d.bay] + d.at; d.b = d.a + d.w; d.key = 'D' + w + (n + 1);
-      if (d.a - jamb.width - 100 < Y[d.bay] + half || d.b + jamb.width + 100 > Y[d.bay + 1] - half) { K.say('door-room', { wall: w, bay: d.bay + 1 }, true); return out; }
-      if (here.some((o, k) => k < n && o.bay === d.bay)) { K.say('door-two', { wall: w, bay: d.bay + 1 }, true); return out; }
-      if (d.h + p.width + 100 > eave) { K.say('door-high', { h: mm(d.h) }, true); return out; }
+      d.a = Y[d.bay] + d.at; d.b = d.a + d.w; d.key = 'D' + W + (n + 1);
+      if (d.a - jamb.width - 100 < Y[d.bay] + half || d.b + jamb.width + 100 > Y[d.bay + 1] - half) { K.say('door-room', { wall: W, bay: d.bay + 1 }, true); return out; }
+      if (here.some((o, k) => k < n && o.bay === d.bay)) { K.say('door-two', { wall: W, bay: d.bay + 1 }, true); return out; }
+      if (d.h + p.width + 100 > (B.lid ? B.lid(d.bay) : eave)) { K.say('door-high', { h: mm(d.h) }, true); return out; }
     }
     out.layout.girts[w] = zs; const wall = []; out.layout.doors.push(...here.map((d) => ({ wall: w, bay: d.bay, a: r3(d.a), b: r3(d.b), h: d.h })));
     zs.forEach((z, k) => {
-      const r = { ...mk('G' + w + (k + 1), z), q: w, i: k }, stops = [[{ y: Y[0], frame: 0 }]];   // a door cuts the row at its jambs; one level with the header is left out in that bay
+      const r = { ...mk('G' + W + (k + 1), z), q: W, i: k }, stops = [[{ y: Y[0], frame: 0 }]];   // a door cuts the row at its jambs; one level with the header is left out in that bay
       bays.forEach((_, b) => {
         const d = here.find((o) => o.bay === b), end = { y: Y[b + 1], frame: b + 1 };
-        if (!d || z - p.width / 2 > d.h + p.width + 120) stops[stops.length - 1].push(end);
-        else if (z + p.width / 2 > d.h - 60) { K.say('girt-out', { z: mm(z), wall: w, bay: b + 1 }); stops.push([end]); }
+        if (B.reach && !B.reach(b, z)) stops.push([end]);   // the roof comes down there
+        else if (!d || z - p.width / 2 > d.h + p.width + 120) stops[stops.length - 1].push(end);
+        else if (z + p.width / 2 > d.h - 60) { K.say('girt-out', { z: mm(z), wall: W, bay: b + 1 }); stops.push([end]); }
         else { stops[stops.length - 1].push({ y: d.a - jamb.width, jamb: d.key + '.1', side: 1 }); stops.push([{ y: d.b + jamb.width, jamb: d.key + '.2', side: -1 }, end]); }
       });
       wallRows.push({ r, stops, jamb }); wall.push(r);
     });
     girtRows.push(...wall);
     if (B.clip && here.length) for (const d of here) {   // an angle lies on the whole flange: that of the header and that of a row which stops at the same column need room for both
-      const zh = d.h + p.width / 2, need = p.width + B.clip.width, r = wallRows.find((q) => q.r.girt && q.r.q === w && !q.header && Math.abs(q.r.at[1] - zh) < need && q.stops.some((l) => l.length > 1 && l.some((s) => s.frame === d.bay || s.frame === d.bay + 1)));
-      if (r) K.say('door-clip', { z: mm(r.r.at[1]), wall: w, bay: d.bay + 1, h: mm(d.h), low: mm(Math.floor(zh - need)), high: mm(Math.ceil(zh + need)) }, true);
+      const zh = d.h + p.width / 2, need = p.width + B.clip.width, r = wallRows.find((q) => q.r.girt && q.r.q === W && !q.header && Math.abs(q.r.at[1] - zh) < need && q.stops.some((l) => l.length > 1 && l.some((s) => s.frame === d.bay || s.frame === d.bay + 1)));
+      if (r) K.say('door-clip', { z: mm(r.r.at[1]), wall: W, bay: d.bay + 1, h: mm(d.h), low: mm(Math.floor(zh - need)), high: mm(Math.ceil(zh + need)) }, true);
     }
     for (const d of here) wallRows.push({ r: { ...mk(d.key + '.h', d.h + p.width / 2), header: true }, stops: [[{ y: Y[d.bay], frame: d.bay }, { y: Y[d.bay + 1], frame: d.bay + 1 }]], jamb, header: true });
     for (const d of here) [[d.a - jamb.width / 2, 1], [d.b + jamb.width / 2, -1]].forEach(([y, way], k) => {
@@ -111,9 +119,10 @@ export function roofAndWalls(B) {
   }
   for (const w of wallRows) { runRow(B, w.r, w.stops.filter((l) => l.length > 1), w.jamb); if (!w.header) out.girts++; }
 
-  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (rec.sagDiag) diagonals(B, rows, girtRows); else if (B.sagged?.some((q) => q.wall)) K.say('sag-wall', {}); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
+  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (rec.sagDiag) diagonals(B, rows, girtRows); else if (B.sagged?.some((q) => q.wall)) K.say('sag-wall', {}); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); const lines = strutLines(B); roofStruts(B, lines); bracing(B, lines);
   out.layout.sag = B.sagged || [];
-  if (rec.rb) out.layout.braced = (bayList(rec.rb, nf - 1) || []).map((bay) => ({ bay, n: rec.rbn }));
+  if (rec.rb) out.layout.braced = (bayList(rec.rb, nf - 1) || []).map((bay) => ({ bay, n: rec.rs || rec.rbn, ...(rec.rs && rec.rbp ? { only: bayList(rec.rbp, rec.rs) || [] } : {}) }));
+  if (lines) out.layout.struts = lines.flatMap((l, i) => l.map((s) => ({ q: i, x: r3(pieces[i].x0 + s * pieces[i].d[0]) })));
   return out;
 }
 const mul2 = (a, k) => [a[0] * k, a[1] * k], add2 = (a, b) => [a[0] + b[0], a[1] + b[1]];
@@ -151,9 +160,15 @@ function runRow(B, r, stretches, jamb) {
   for (const [f, list] of cols) {
     const host = r.host(f), y = Y[f]; if (!host) return; const k = 'f' + (f + 1) + '.' + r.key, off = lapped && !nest ? 0 : backOf(p) + ct / 2, at = (s, h) => add(add([r.at[0], y + s, r.at[1]], mul(out, h)), mul(toes, -off)), g1 = Math.max(...list.map((q) => q.at)), g0 = Math.min(...list.map((q) => q.at)), alone = !A && g0 * g1 > 0 && f > 0 && f < Y.length - 1, l = alone ? g1 - g0 + 2 * e : 2 * (Math.max(g1, -g0) + e), yc = alone ? (g0 + g1) / 2 : 0;   // where only one side of an inside frame has a row, its plate stays on that side
     if (program && list.length > 1) { K.conn(k, { type: 'purlin', purlin: '#' + list[0].key, support: '#' + host.key, params: { tp: rec.ct, width: l, height: hc, boltD: d, hole, rows: highs.length, pitch: highs.length > 1 ? highs[1] - highs[0] : 50, cols: 2, gauge: 2 * Math.abs(list[0].at), edge: highs[0], weld: Math.min(rec.weld, 5), walls: 0 } }); continue; }
-    if (A) { if (!boltedClip(B, r, k, host, { y, l, e, d, hole })) return; } else {
-      K.rect(k, { c: at(yc, hc / 2), x: NORTH, y: out, l, w: hc, t: ct, material: 'A36', name: 'gen.name.cleat', attach: host.main });
+    if (A && !host.deep) { if (!boltedClip(B, r, k, host, { y, l, e, d, hole })) return; } else {
+      const deep = host.deep || 0; if (deep && Math.abs(yc) + l / 2 > host.room) { K.say('corner-room', { l: mm(l) }, true); return; }   // past flange tips, in to the web
+      K.rect(k, { c: at(yc, (hc - deep) / 2), x: NORTH, y: out, l, w: hc + deep, t: ct, material: 'A36', name: 'gen.name.cleat', attach: host.main });
       K.weld(k, k, host.key, { size: Math.min(rec.weld, 5), most: 2 });
+      if (deep > 150) {   // a level plate that far out from the web would bend: a plate stands under it
+        const q = (h, dn) => add(at(yc, h), mul(toes, -(ct / 2 + dn))), far = Math.min(120, 30 + Math.round(deep / 5)), t = Math.max(6, ct); K.plate(k + 'g', { loop: [q(-deep, 0), q(-20, 0), q(-20, 25), q(-deep, far)], n: NORTH, t, material: 'A36', name: 'gen.name.stiffener', attach: host.main });
+        K.weld(k + 'gw', k + 'g', host.key, { size: Math.min(rec.weld, 5), most: 2 }); K.weld(k + 'gc', k + 'g', k, { size: Math.min(rec.weld, 5), most: 2 });
+      }
+      if (host.near) for (const z of host.near) { const by = Math.abs(at(0, 0)[2] - z); if (by < 60) K.say('corner-stiff', { z: mm(r.at[1]), by: mm(by) }); }
     }
     if (rec.hold === 'weld') { [...new Set(list.map((q) => q.key))].forEach((q, i) => K.weld(k + 'h' + (i + 1), k, q, { size: Math.max(2, Math.min(rec.weld, Math.round(w))), most: 2, field: true })); continue; }
     for (const s of [...new Set(list.map((q) => q.at))]) { const on = list.filter((q) => q.at === s), front = lapped && on.length === 1 ? on[0].side : 1, deep = !nest && on.length > 1 ? w : 0; highs.forEach((h, i) => K.through(k + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s, h), mul(toes, -(ct / 2 + deep) * front)), axis: mul(toes, front), grip: ct + w * on.length, d, hole, on: [k, ...on.map((q) => q.key)] })); }
@@ -272,15 +287,18 @@ function flyBraces(B, rows) {
 
 const strutRows = (S) => { const rows = S.depth > 230 ? 3 : 2; return { rows, pitch: Math.max(50, Math.min(75, Math.floor((S.depth - 2 * S.tf - 60) / Math.max(1, rows - 1) / 5) * 5)) }; };
 function struts(B) {
-  const { rec, K, Y, hosts, cols, pieces } = B; if (!rec.strut) return; const S = K.sec(rec.strut); if (!S) return;
+  const { rec, K, Y, hosts, cols, pieces } = B, n = Y.length - 1, stiff = rec.wm ? bayList(rec.wm, n) : []; if (!stiff) { K.say('wm-bays', { n }, true); return; }
+  const under = (C) => { const q = pieces.find((r) => r.ends.includes(C)), e = q.ends[0] === C ? 0 : 1; return B.Z(C.side > 0 ? B.xL : B.xR) - 60 - (B.truss ? 0 : q.depth[e] / q.d[0] + rec.haunchD); };   // under what the roof's beam needs of the column
+  B.under = under; momentFrames(B, stiff, under); if (!rec.strut) return; const S = K.sec(rec.strut); if (!S) return;
   if (!['I', 'C'].includes(S.kind)) { K.say('strut', { name: S.name }, true); return; }
   for (const C of cols) {
-    const q = pieces.find((r) => r.ends.includes(C)), dep = Math.max(...q.depth), H = hosts[0].col[C.c], x = H.x, turn = C.side < 0; let z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2;
+    const q = pieces.find((r) => r.ends.includes(C)), dep = B.truss ? Infinity : Math.max(...q.depth), H = hosts[0].col[C.c], x = H.x, turn = C.side < 0; let z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2;
     if (H.corner) {   // a mitred knee: its end plates come down across the column, over the strut's plate
       const h = strutRows(S), low = H.corner(x) - rec.weld - 10 - (h.pitch * (h.rows - 1) + 2 * 40) / 2; if (low < z) { K.say('strut-low', { by: mm(z - low) }); z = low; }
     }
     if (S.depth > dep - 80) { K.say('strut-deep', { name: S.name }, true); return; }
     for (let b = 0; b < Y.length - 1; b++) {
+      if (C.side && stiff.includes(b) && z - S.depth / 2 - 20 < (rec.wmz || under(C))) continue;   // the beam of the moment frame is there
       const k = 'E' + (C.c + 1) + '.' + (b + 1), { rows, pitch } = strutRows(S);
       if (!C.tapered) {
         const ys = [Y[b], Y[b + 1]];   // on the other wall the same strut turned half round, so the tabs of both walls' columns are one piece
@@ -300,19 +318,28 @@ function struts(B) {
 }
 
 // ---- crossed bracing ----
-function bracing(B) {
+function bracing(B, lines) {
   const { rec, K, Y, hosts, cols, pieces, tapered, P } = B, n = Y.length - 1; if (!rec.rb && !rec.wb) return;
-  const A = K.sec(rec.brace); if (!A) return; if (A.kind !== 'L') { K.say('brace-angle', { name: A.name }, true); return; }
+  const byRod = [rec.rbk === 'rod', rec.wbk === 'rod'], A = K.sec(rec.brace); if (!A) return; if (!((!rec.rb || byRod[0]) && (!rec.wb || byRod[1])) && A.kind !== 'L') { K.say('brace-angle', { name: A.name }, true); return; }
   const roof = bayList(rec.rb, n), wall = bayList(rec.wb, n); if (!roof || !wall) { K.say('brace-bays', { n }, true); return; }
+  const only = rec.rs && rec.rbp ? bayList(rec.rbp, rec.rs) : null; if (rec.rs && rec.rbp && !only) { K.say('rbp', { n: rec.rs }, true); return; }
+  if (roof.length && lines === null && rec.rs) return; if (roof.length && byRod[0] && B.truss && P.raf.kind === 'RHS') { K.say('rod-tube', { name: P.raf.name }, true); return; }
+  const aside = besideStrut(B, byRod[0] ? null : A);
   if (roof.length) pieces.forEach((q, i) => {
-    const L = (q.x1 - q.x0) / q.d[0], near = (e) => (e === 'ridge' ? 0 : e.tapered ? rec.cd1 : e.inside ? e.p.d / 2 : e.p.d), s0 = near(q.ends[0]) + rec.tp + 250, s1 = L - near(q.ends[1]) - rec.tp - 250, dep = Math.min(...q.depth), z = Math.max(tapered ? rec.tf + A.width + 20 : P.raf.tf + A.width + 20, Math.round(dep / 2));
-    if (z > dep - A.width - 10) { K.say('brace-deep', { name: A.name }, true); return; }
+    const L = (q.x1 - q.x0) / q.d[0], near = (e) => (e === 'ridge' ? 0 : e.tapered ? rec.cd1 : (e.inside ? e.p.d / 2 : e.p.d) + (e.past || 0)), s0 = near(q.ends[0]) + rec.tp + 250, s1 = L - near(q.ends[1]) - rec.tp - 250, dep = Math.min(...q.depth), tube = B.truss && P.raf.kind === 'RHS', z = byRod[0] ? Math.max((tapered ? rec.tf : P.raf.tf) + 2 * rec.rbd + 15, Math.round(dep / 2)) : tube ? A.width + 15 + rec.brt / 2 : Math.max(tapered ? rec.tf + A.width + 20 : P.raf.tf + A.width + 20, Math.round(dep / 2));
+    if (byRod[0] ? false : tube ? z + rec.brt / 2 + rec.weld > dep - 2 * P.raf.tf : z > dep - A.width - 10) { K.say('brace-deep', { name: A.name }, true); return; }
     const at = (s, y) => { const p = add2(add2(q.top, mul2(q.d, s)), mul2(q.up, -z)); return [p[0], y, p[1]]; };
-    for (const b of roof) panel(B, 'X' + (i + 1) + '.' + (b + 1), A, { b, at, s0, s1, count: rec.rbn, ex: [q.d[0], 0, q.d[1]], n: [q.up[0], 0, q.up[1]], tw: tapered ? rec.tw : P.raf.tw, host: (f) => ({ main: hosts[f].raf[i].main, web: hosts[f].raf[i].web }) });
+    const marks = lines ? [s0, ...lines[i], s1] : [s0, s1], last = marks.length - 2, o = { at, ex: [q.d[0], 0, q.d[1]], n: [q.up[0], 0, q.up[1]], tw: tapered ? rec.tw : P.raf.tw, host: (f, p) => (B.truss ? B.hostAt(f, i, p[0]) : { main: hosts[f].raf[i].main, web: hosts[f].raf[i].web }) };
+    for (const b of roof) for (let m = 0; m <= last; m++) {   // between the lines of struts, counted from the eave up
+      if (only && !only.includes(q.d[1] >= -1e-9 ? m : last - m)) continue; const key = 'X' + (i + 1) + '.' + (b + 1) + (lines ? '.' + (m + 1) : '');
+      if (B.truss && !byRod[0]) { const a = marks[m] + (m ? aside : 0), c = marks[m + 1] - (m < last ? aside : 0), k = lines ? 1 : rec.rbn; if (Array.from({ length: k + 1 }, (_, v) => a + (c - a) * v / k).some((v) => B.truss.spliceNear(i, q.x0 + v * q.d[0], 150))) K.say('splice-brace', {}); }
+      (byRod[0] ? rods : panel)(B, key, byRod[0] ? { ...o, b, s0: marks[m] + (m ? aside : 0), s1: marks[m + 1] - (m < last ? aside : 0), count: lines ? 1 : rec.rbn } : A, { ...o, b, s0: marks[m] + (m ? aside : 0), s1: marks[m + 1] - (m < last ? aside : 0), count: lines ? 1 : rec.rbn });
+    }
   });
+  if (wall.length && rec.wm && wall.some((b) => bayList(rec.wm, n)?.includes(b))) K.say('wm-both', {});
   if (wall.length) for (const C of [cols[0], cols[cols.length - 1]]) {
-    const q = pieces.find((r) => r.ends.includes(C)), H = hosts[0].col[C.c], s0 = (rec.base ? rec.bt : 0) + 250, s1 = B.Z(C.side > 0 ? B.xL : B.xR) - Math.max(...q.depth) - rec.haunchD - 250;
-    for (const b of wall) panel(B, 'W' + (C.c + 1) + '.' + (b + 1), A, { b, at: (s, y) => [H.x, y, s], s0, s1, count: rec.wbn, ex: UP, n: [1, 0, 0], tw: H.tw, host: (f) => ({ main: hosts[f].col[C.c].main, web: hosts[f].col[C.c].web }) });
+    const q = pieces.find((r) => r.ends.includes(C)), H = hosts[0].col[C.c], s0 = (rec.base ? rec.bt : 0) + 250, s1 = Math.min(B.Z(C.side > 0 ? B.xL : B.xR) - Math.max(...q.depth) - rec.haunchD - 250, ...(B.truss ? [B.truss.low[C.side > 0 ? 0 : B.truss.low.length - 1] - 250] : []));
+    for (const b of wall) { const stiff = rec.wm && bayList(rec.wm, n)?.includes(b) ? K.sec(rec.wmsec) : null, o = { b, at: (s, y) => [H.x, y, s], s0, s1: stiff ? Math.min(s1, (rec.wmz || B.under(C)) - stiff.depth - 250) : s1, count: rec.wbn, ex: UP, n: [1, 0, 0], tw: H.tw, host: (f) => ({ main: hosts[f].col[C.c].main, web: hosts[f].col[C.c].web }) }, key = 'W' + (C.c + 1) + '.' + (b + 1); if (byRod[1]) rods(B, key, o); else panel(B, key, A, o); }
   }
 }
 /** The crossed braces of one bay between two members with their webs square to y: one of each pair over the plates, one under. */
@@ -332,7 +359,7 @@ function panel(B, key, A, o) {
   for (const [id, N] of nodes) {
     const base = o.tw / 2, xs = N.pts.map((p) => p[0]); let loop = convex([...N.pts, [Math.min(...xs), base], [Math.max(...xs), base]].map((p) => [p[0], Math.max(base, p[1])]));
     const round = roundOut(loop, 5, { from: [0, base], fixed: [{ p: [0, base], n: [0, 1] }], snap: 4 }); if (round?.length > 2) loop = round.map((p) => [p[0], Math.max(base, p[1])]);
-    const h = o.host(N.f); K.plate(id, { loop: loop.map((p) => add(N.P, add(mul(ex, p[0]), [0, N.way * p[1], 0]))), n, t, material: 'A36', name: 'gen.name.gusset', attach: h.main });
+    const h = o.host(N.f, N.P); K.plate(id, { loop: loop.map((p) => add(N.P, add(mul(ex, p[0]), [0, N.way * p[1], 0]))), n, t, material: 'A36', name: 'gen.name.gusset', attach: h.main });
     K.weld(id, id, h.web, { size: rec.weld, most: 2 });
   }
 }
