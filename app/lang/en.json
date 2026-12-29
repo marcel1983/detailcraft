@@ -8402,6 +8402,7 @@
   "edit.done.split": {"one": "Split 1 member. Pieces: {pieces}.", "other": "Split {n} members. Pieces: {pieces}."},
   "edit.done.join": "Joined {n} members into one, {len} mm long.",
   "edit.done.join.splices": {"one": "The splice between them was removed.", "other": "{n} splices between them were removed."},
+  "edit.done.join.back": {"one": "1 of them was left out of the analysis: the joined member is in it, with its weight and its loads. If it should not be, leave it out in Analysis, Frame.", "other": "{n} of them were left out of the analysis: the joined member is in it, with its weight and its loads. If it should not be, leave it out in Analysis, Frame."},
   "edit.done.camber.trim": "Check the camber: it stays as it was given ({list} mm), for a beam of another length.",
   "edit.done.camber.split": "Check the camber: it was for the whole beam, and each piece keeps its part of the curve ({list} mm).",
   "edit.done.camber.join": "Check the camber: {now} mm, the same curve over the whole length.",
@@ -9932,6 +9933,7 @@
   "aisc.solved.title": "Replaces the load cases with the {m} combinations of the solved frame",
   "aisc.solved.done": "{n} load cases taken from {of} combinations of the solved frame.",
   "aisc.solved.none": "Run the analysis first (Analysis tab).",
+  "aisc.solved.left-out": "A member of this connection is left out of the analysis: bring it back and run again, or type the forces.",
   "aisc.solved.not-in-analysis": "This connection is not at the end of a member of the analysis: type the forces.",
   "aisc.solved.no-combos": "The solved frame has no {m} combinations. Make them first in the Analysis tab.",
   "aisc.solved.stale": "The model changed after the analysis: run it again first.",
@@ -21417,6 +21419,160 @@
   "frame.held.weak": "Weak axis {L}; held by: {held}.",
   "frame.held.lb": "Against twisting sideways (Lb) {L}.",
   "frame.held.more": "{n} more stretches.",
+  "frame.step.h-frame": "Frame",
+  "frame.step.h-loads": "Loads",
+  "frame.step.h-combos": "Combinations",
+  "frame.step.h-results": "Results",
+  "frame.step.h-report": "Report",
+  "frame.step.members": {
+    "one": "1 member",
+    "other": "{n} members"
+  },
+  "frame.step.supports": {
+    "one": "1 support",
+    "other": "{n} supports"
+  },
+  "frame.step.no-supports": "no support",
+  "frame.step.loose": {
+    "one": "1 loose end",
+    "other": "{n} loose ends"
+  },
+  "frame.step.left": {
+    "one": "1 member left out",
+    "other": "{n} members left out"
+  },
+  "frame.step.lost-supports": {
+    "one": "1 support without a place",
+    "other": "{n} supports without a place"
+  },
+  "frame.step.cases": {
+    "one": "1 case",
+    "other": "{n} cases"
+  },
+  "frame.step.empty": {
+    "one": "one empty",
+    "other": "{n} empty"
+  },
+  "frame.step.lost-loads": {
+    "one": "1 load without a place",
+    "other": "{n} loads without a place"
+  },
+  "frame.step.combos": {
+    "one": "1 combination",
+    "other": "{n} combinations"
+  },
+  "frame.step.no-combos": "none yet",
+  "frame.step.combos-stale": "the cases changed: make them again",
+  "frame.step.no-strength": "none for strength",
+  "frame.step.not-run": "not run yet",
+  "frame.step.stale": "the model changed: run it again",
+  "frame.step.error": "the analysis stopped",
+  "frame.step.stopped": "no check may be made with these forces",
+  "frame.step.forces-only": "forces found, members not checked",
+  "frame.step.checked": "{n} of {of} members checked",
+  "frame.step.over": "{n} over the limit",
+  "frame.step.can-print": "can be made",
+  "frame.step.after-run": "run the analysis first",
+  "frame.step.ends": "Member ends and column bases",
+  "frame.step.ends-pick": "Select a beam, a brace or a column to say how its ends or its base are held.",
+  "frame.step.code": "Design code and its combinations",
+  "frame.step.na-combos": "National Annex values of the combinations",
+  "frame.step.no-code": "No design code is chosen, so no steel member is checked.",
+  "frame.step.to-code": "Choose it in Combinations",
+  "frame.step.review": "Report for the reviewing engineer",
+  "frame.step.other-files": "Other files",
+  "frame.step.report-first": "Run the analysis in Results first: the report is made from its figures.",
+  "frame.sup.h": "Supports put by hand",
+  "frame.sup.about": "A support goes at the start, the end or any place of a member. In the middle, the member is cut there only for the calculation: the model does not change, and the results are still given for the whole member. The bases of the columns follow the rule above unless one is put here.",
+  "frame.sup.pick": "Select a member to put a support on it.",
+  "frame.sup.none": "None yet.",
+  "frame.sup.on": "Support on {name}:",
+  "frame.sup.on-many": "Support on each of the {n} members:",
+  "frame.sup.where": "Place",
+  "frame.sup.at-start": "Start",
+  "frame.sup.at-end": "End",
+  "frame.sup.at-place": "At a distance",
+  "frame.sup.from-start": "Distance from the start",
+  "frame.sup.kind": "What it holds",
+  "frame.sup.k-fixed": "Fixed",
+  "frame.sup.k-pinned": "Pinned",
+  "frame.sup.k-slidex": "Slides along X",
+  "frame.sup.k-slidey": "Slides along Y",
+  "frame.sup.k-slidez": "Slides along Z",
+  "frame.sup.k-free": "Free (no support here)",
+  "frame.sup.k-own": "As ticked",
+  "frame.sup.k-spring": "With springs",
+  "frame.sup.holds": "Holds: {list}",
+  "frame.sup.holds-none": "Holds nothing",
+  "frame.sup.add": "Put support",
+  "frame.sup.added": {
+    "one": "Support put ({kind}): {list}.",
+    "other": "{n} supports put ({kind}): {list}."
+  },
+  "frame.sup.skew": "The member does not run along X, Y or Z, so this support lets it turn about its own length. If nothing else stops it from spinning, tick what is missing in the list.",
+  "frame.sup.free-end": "Free is only for an end: in the middle of a member there is nothing to take away.",
+  "frame.sup.taken": "This member already has a support there.",
+  "frame.sup.left": "Not in this analysis: its member is left out.",
+  "frame.sup.undo-add": "Put a support",
+  "frame.sup.undo-change": "Change a support",
+  "frame.sup.undo-remove": "Remove a support",
+  "frame.leave.h": "Members left out of the analysis",
+  "frame.leave.about": "A member that is left out stays in the model and in the drawings, but the calculation goes without it: without its stiffness, its weight, its loads, its base and its checks. It is not checked.",
+  "frame.leave.means": "The calculation goes without them: without their stiffness, weight, loads, bases and checks. None of them is checked.",
+  "frame.leave.pick": "Select the members to leave out.",
+  "frame.leave.all-back": "Bring all back",
+  "frame.leave.with": "What went with them",
+  "frame.leave.sum": "{case}: {what} ({F})",
+  "frame.leave.n-loads": {
+    "one": "1 load",
+    "other": "{n} loads"
+  },
+  "frame.leave.own": "own weight",
+  "frame.leave.n-supports": {
+    "one": "1 support",
+    "other": "{n} supports"
+  },
+  "frame.leave.supports": {
+    "one": "1 support put by hand is not in the analysis because its member is left out.",
+    "other": "{n} supports put by hand are not in the analysis because their members are left out."
+  },
+  "frame.leave.gone": {
+    "one": "1 member that was left out is no longer in the model ({list}): there is nothing to leave out.",
+    "other": "{n} members that were left out are no longer in the model ({list}): there is nothing to leave out."
+  },
+  "frame.leave.forget": "Forget it",
+  "frame.leave.tag": "left out of the analysis",
+  "frame.leave.tag3d": "not in the analysis",
+  "frame.leave.not-applied": "Not applied: its member is left out of the analysis",
+  "frame.leave.reason": "Left out of the analysis by the person who made it",
+  "frame.leave.loose": {
+    "one": "Leave this member out",
+    "other": "Leave these {n} members out"
+  },
+  "frame.leave.loose-about": "Join them to the member they stop short of, put a support there, or leave the member out of the analysis. The free end of a cantilever is right as it is.",
+  "frame.leave.marks": "Show the supports and the members left out on the model",
+  "frame.step.to-loose": "See which ends in Frame",
+  "frame.leave.key": "Dashed line: left out of the analysis",
+  "fnd.left-out": {
+    "one": "1 member is left out of the analysis: its weight and its loads are not in these column loads.",
+    "other": "{n} members are left out of the analysis: their weight and their loads are not in these column loads."
+  },
+  "frame.box.left": {
+    "one": "1 member is left out of the analysis and not checked: {list}.",
+    "other": "{n} members are left out of the analysis and not checked: {list}."
+  },
+  "frame.box.left-with": "Not applied, because they went with them: {list}.",
+  "frame.lost.leave-gone": "Member {member} was left out of the analysis, but it is no longer in the model.",
+  "xf.note.held-askew": {
+    "one": "1 support of the analysis holds directions that are no longer along X, Y or Z: it was left as it was. Look at it in Analysis, Frame.",
+    "other": "{n} supports of the analysis hold directions that are no longer along X, Y or Z: they were left as they were. Look at them in Analysis, Frame."
+  },
+  "edit.done.trim.held": {
+    "one": "1 support of the analysis was on the steel cut off and is gone.",
+    "other": "{n} supports of the analysis were on the steel cut off and are gone."
+  },
+  "frame.lost.support-gone": "A support was on member {member}, which is no longer in the analysis: it is left out.",
+  "frame.lost.support-beyond": "The support at {a} on {member} lies past its end (length {L}) and is left out.",
   "frame.fem.f-pieces": "Pieces per member",
   "frame.fem.finer": "Use 4 pieces per member",
   "frame.fem.note": "Note",
@@ -21438,7 +21594,7 @@
   "aisc.solved.no-floor": "Some forces of the analysis act where there is no rigid floor now. Make them again in the Analysis tab, then run it.",
   "frame.break.err.no-combos": "Make the strength combinations first (Design checks).",
   "frame.so.passes": "Second order: {n} passes ({seg} pieces per member).",
-  "frame.older": "How fine the frequencies are, the edition of the round tubes and which load combinations were made stay out of it; the loads and combinations go along, the typed ones with what they are for (strength or service). Where the loads of the footings came from and what you said of the bracing of the frame stay out too; the numbers go along.",
+  "frame.older": "How fine the frequencies are, the edition of the round tubes and which load combinations were made stay out of it; the loads and combinations go along, the typed ones with what they are for (strength or service). Where the loads of the footings came from and what you said of the bracing of the frame stay out too; the numbers go along. Supports in the middle of a member and which members you left out of the analysis stay out as well: that program calculates without those supports and with all the members.",
   "frame.stop.cases-changed": "The load cases, or the factors they are combined with (SDS, redundancy, National Annex), changed. Make the combinations again.",
   "frame.combo.sds-site": "With SDS = {v} g, from the site values.",
   "frame.combo.sds-block": "With SDS = {v} g, the one of the Seismic block (it starts at 1 g until you type yours): look that it is right.",

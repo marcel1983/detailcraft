@@ -186,6 +186,7 @@ function clipLoad(l, L, s0, s1) {
 function withAnalysis(tx, fn) { if (tx.s.analysis) { const A = structuredClone(tx.s.analysis); fn(A); tx.s.analysis = A; } }
 /** Replaces the loads of every case: fn(load) → the loads it becomes. */
 const mapLoads = (A, fn) => { for (const c of A.cases || []) c.loads = c.loads.flatMap((l) => fn(l)); };
+const midOn = (x, id) => x.on?.member === id && x.on.a !== undefined;      // a support in the middle of this member
 const bound = (A) => [...(A.supports || []), ...(A.cases || []).flatMap((c) => c.loads)].filter((x) => x.on);
 
 // ---- targets ----
@@ -257,7 +258,7 @@ function faceOf(S, T, from) {
 
 export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = false, conn: onEnd = 'stop' } = {}) {
   ids = asOne(tx.s, ids); const g = gapOf(gap), locked = lockedIds(tx.s), built = builtAround(tx.s, withPlates(tx.s, ids));
-  let holes = 0, loads = 0, studs = 0, bare = 0, preps = 0;
+  let holes = 0, loads = 0, held = 0, studs = 0, bare = 0, preps = 0;
   const camber = [], kept = [], dropped = [], r = each(ids.filter((id) => !(target.kind === 'member' && id === target.id && ids.length > 1)), (id) => {
     const state = tx.s, m = state.members.find((x) => x.id === id), why = refusal(m, m && getProfile(m.profile, state.profiles), locked);
     if (why) throw why;
@@ -265,7 +266,7 @@ export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = fals
     const S = look(state, built, m), plan = settle(state, S, planTrim(state, built, S, target, end, g, fit, onEnd));
     return () => { drop(plan.drop); kept.push(...plan.keep); applyTrim(S, plan); };
   });
-  return { ...r, holes, loads, studs, bare, camber, kept, dropped, preps };
+  return { ...r, holes, loads, held, studs, bare, camber, kept, dropped, preps };
   function drop(list) { const now = list.filter((id) => tx.s.connections.some((c) => c.id === id)); if (now.length) { dropped.push(...now); tx.removeConnections(now); } }
 
   function applyTrim(S, plan) {
@@ -280,14 +281,17 @@ export function trimMembers(tx, ids, target, { end = 'near', gap = 0, fit = fals
       if (plan.cut) tx.addCut(id, plan.cut);
     }
     holes += plan.lost;
-    withAnalysis(tx, (A) => mapLoads(A, (l) => {
+    withAnalysis(tx, (A) => { if (A.supports) A.supports = A.supports.flatMap((x) => {      // those in the middle of it, as a load at a place
+      if (!midOn(x, id)) return [x];
+      if (x.on.a < plan.s0 - 0.5 || x.on.a > plan.s1 + 0.5) { held++; return []; } return [{ ...x, on: { member: id, a: tidy(Math.min(Math.max(x.on.a - plan.s0, 0), plan.s1 - plan.s0)) } }];
+    }); mapLoads(A, (l) => {
       if (l.member !== id) return [l];
       if (l.type === 'point') { if (l.a < plan.s0 - 0.5 || l.a > plan.s1 + 0.5) { loads++; return []; } return [{ ...l, a: tidy(Math.min(Math.max(l.a - plan.s0, 0), plan.s1 - plan.s0)) }]; }
       if (l.a === undefined && l.b === undefined && (l.w2 === undefined || l.w2 === l.w)) return [l];   // over the whole member, whatever its length
       const c = clipLoad(l, S.L, plan.s0, plan.s1);
       if (!c) loads++;
       return c ? [c] : [];
-    }));
+    }); });
   }
 }
 
@@ -529,7 +533,8 @@ function applySplit(tx, S, { runs, shapes, outlines, holes, slots, conns, welded
       return runs.flatMap(([a, b], i) => { const c = clipLoad(l, S.L, a, b); return c ? [{ ...c, member: made[i] }] : []; });
     });
     for (const e of A.ends || []) if (e.member === id && e.end === 'end') e.member = last;
-    for (const x of bound(A)) if (x.on.member === id && x.on.end === 'end') x.on.member = last;
+    for (const x of bound(A)) if (midOn(x, id)) { const i = pieceAt(x.on.a), [a, b] = runs[i]; x.on = { member: made[i], a: tidy(Math.min(Math.max(x.on.a - a, 0), x.on.a > S.L ? Infinity : b - a)) }; } else if (x.on.member === id && x.on.end === 'end') x.on.member = last;
+    if (A.leave?.includes(id)) A.leave = [...new Set([...A.leave, ...made])];
     // where the rule for free ends is a pin, a member cut in two would fold at the cut: the cut ends are held rigid, as the member was
     const rule = m.type === 'beam' ? A.beamEnds : m.type === 'brace' ? A.braces : 'rigid', touch = runs.every(([a], i) => !i || a - runs[i - 1][1] <= TOL);
     if (rule === 'pinned' && touch && A.ends) for (let i = 0; i < n; i++) A.ends.push({ member: made[i], end: 'end', kind: 'rigid' }, { member: made[i + 1], end: 'start', kind: 'rigid' });
@@ -565,6 +570,7 @@ export function joinMembers(tx, ids) {
   if (order.some((m) => !m)) throw new Error(t('model.err.member-gone'));
   order.sort((p, q) => key(p) - key(q) || list.indexOf(p.id) - list.indexOf(q.id));
   let keep = order[0].id, splices = 0;
+  const out = new Set(tx.s.analysis?.leave || []), back = order.filter((m) => out.has(m.id)).length;      // joined with one that is in the analysis, a member left out of it is in it again
   const bent = order.filter((m) => m.camber).map((m) => ({ c: m.camber, l: len(sub(m.end, m.start)) })), had = bent.map((q) => q.c);
   if (order.some(isRolled)) {   // there is no one line to put them in order by: each time the one that is nearest to an end of what is joined already
     const ends = (m) => [m.start, m.end], near = (m) => { const K = tx.s.members.find((q) => q.id === keep); return Math.min(...ends(K).flatMap((p) => ends(m).map((q) => len(sub(p, q))))); }, left = order.slice(1);
@@ -575,7 +581,7 @@ export function joinMembers(tx, ids) {
     tx.updateMember(keep, { camber: wholeCamber(c, 0.0005 * bent.length * k) });
   }
   const now = tx.s.members.find((m) => m.id === keep).camber;
-  return { id: keep, joined: order.length, splices, camber: had.length ? [{ id: keep, was: had[0], now: [now] }] : [] };
+  return { id: keep, joined: order.length, splices, back: tx.s.analysis?.leave?.includes(keep) ? 0 : back, camber: had.length ? [{ id: keep, was: had[0], now: [now] }] : [] };
 }
 
 /** Built-up beams, bent plates and plates with an outline: one after another, each time one that meets what is joined already. Null: these are none of them. */
@@ -669,7 +675,7 @@ function joinTwo(tx, aId, bId) {
   }
   for (const [S, e] of [[A, eA], [B, eB]]) if (S.m.cuts.some((c) => c.end === e)) throw no('join-cut');
   const start = eA === 'end' ? a.start : b[other(eB)], end = eA === 'end' ? b[other(eB)] : a.end, zero = J ? 0 : along(start), L = J ? A.L + B.L + R.gap : along(end) - zero, b0 = J && (eA === 'end' ? A.L + R.gap : 0);
-  const shiftA = J ? (eA === 'end' ? 0 : B.L + R.gap) : -zero, toB = J ? (x) => b0 + (sx > 0 ? x : B.L - x) : (x) => along(b.start) - zero + sx * x;   // a place along b, along the joined line
+  const shiftA = J ? (eA === 'end' ? 0 : B.L + R.gap) : -zero, fromB = J ? 0 : along(b.start) - zero, toB = J ? (x) => b0 + (sx > 0 ? x : B.L - x) : (x) => fromB + sx * x;   // a place along b, along the joined line. Worked out now: `along` reads the line of a, which is another one once a is changed
   const newA = eA === 'end' ? A.a : eB === 'end' ? B.a : B.L - B.b;     // how far the steel starts behind the line, as at that end now
   const holes = a.holes.map((h) => ({ ...h, x: tidy(shiftA + A.a + h.x - newA) }));
   const turnA = (s) => (s.a === undefined ? s : { ...s, a: (180 - s.a) % 180 });
@@ -706,7 +712,7 @@ function joinTwo(tx, aId, bId) {
     if (xs.length && !(beam.studs = studsAt(a.studs && b.studs && a.studs.mode !== b.studs.mode ? { ...a.studs, mode: 'zones' } : a.studs || b.studs, xs, steel))) throw no('studs-fit');
     if (!xs.length) beam.studs = a.studs || b.studs;
   }
-  const loadsOf = joinLoads(state.analysis, a, b, A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
+  const ends = (m) => ({ id: m.id, start: [...m.start], end: [...m.end] }), loadsOf = joinLoads(state.analysis, ends(a), ends(b), A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
 
   const between = (w) => w.on.includes(a.id) && w.on.includes(b.id), hand = (state.welds || []).filter((w) => w.on.some((id) => id === a.id || id === b.id)), lines = new Map(hand.map((w) => [w.id, lineIn(w, state)]));
   for (const w of hand) if (w.on.includes(b.id) && !between(w)) { const l = lockedOther(state, locked, w.on.find((id) => id !== b.id).split('.')[0]); if (l) throw l; }
@@ -787,8 +793,11 @@ function joinLoads(analysis, a, b, LA, LB, shiftA, toB, L, apart, sign) {
     for (const x of bound(An)) {
       const m = x.on.member === a.id ? a : x.on.member === b.id ? b : null;
       if (!m) continue;
+      if (x.on.a !== undefined) { x.on = { member: a.id, a: tidy(Math.max(0, m === b ? toB(x.on.a) : shiftA + x.on.a)) }; continue; }
+      if (x.fix && x.on.end === (m === a ? eA : eB) && (x.k || x.fix.some(Boolean))) { x.at = [...m[x.on.end]]; x.on = { member: a.id, a: tidy(m === a ? joint : toB(eB === 'start' ? 0 : LB)) }; continue; }      // a support at the joint is in the middle of the joined one now
       if (x.on.end === (m === a ? eA : eB)) { x.at = [...m[x.on.end]]; delete x.on; } else if (m === b) x.on = { member: a.id, end: eA };   // one at the joint stays at that place
     }
+    if (An.leave) { const both = An.leave.includes(a.id) && An.leave.includes(b.id); An.leave = An.leave.filter((k) => k !== b.id && (both || k !== a.id)); if (!An.leave.length) delete An.leave; }      // out only when both were
     const o = An.design?.overrides;
     if (o?.[b.id]) { o[a.id] = { ...o[b.id], ...o[a.id] }; delete o[b.id]; }
   };

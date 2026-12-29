@@ -15,7 +15,8 @@
  */
 import { getProfile } from './profiles.js';
 import { findJoints } from './connections.js';
-import { kindHas, endsOf, endAt, allParams } from './conn-kinds.js';
+import { kindHas, endsOf, endAt, allParams, membersOf } from './conn-kinds.js';
+import { leftIn } from './analysis-left.js';
 import { usesSlots } from './conn-slots.js';
 import { cutsNearIn } from './aisc/cut-near.js';
 import { plateSize, fourRods } from './conn-base.js';
@@ -202,7 +203,7 @@ export function checkAll(state, built, frame, sol, na = null) {
   for (const conn of state.connections || []) {
     if (connCode(state, conn) === 'aisc') { out.push(aisc(conn)); continue; }
     const row = { conn: conn.id, type: conn.type, status: 'not-checked', util: null, combo: '', comboName: '', forces: null, result: null, notes: [] };
-    const at = endOf(state, frame, conn);
+    const at = leftIn(frame, membersOf(conn)) ? null : endOf(state, frame, conn);      // as in aisc/solved.js
     if (!at || !strength.length) {
       const r = checkOne(state, conn, built, { VEd: 0 }, na);
       row.result = r; row.notes = r.notes; row.status = r.needsEN ? 'needs-en' : 'not-checked';

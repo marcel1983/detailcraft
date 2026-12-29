@@ -5,11 +5,12 @@
  *   combosFor(frame, sol, method) → [combo]     LRFD: the strength combinations; ASD: the ones of ASCE 7 2.4 the loads panel makes ("ASD …"). Never one for the other; overstrength ones are left out
  *   placeOf(state, conn) → [member id, 'start'|'end'] | null       whose end carries the joint; a purlin that runs over it has none
  *   forcesOf(state, frame, sol, combo, place, D) → { V, N, M, H, Mz, T } in kN and kN·m, or null      N > 0 pulls, V > 0 bears down on the support, M > 0 pulls the top
- *   solvedCases(state, conn, built, frame, sol, method) → { cases, of, why }     every combination as a case, the same forces once; why 'not-in-analysis' | 'no-combos' when none
+ *   solvedCases(state, conn, built, frame, sol, method) → { cases, of, why }     every combination as a case, the same forces once; why 'not-in-analysis' | 'left-out' | 'no-combos' when none
  *   checkSolved(state, conn, built, frame, sol) → { why } | checkCases' answer
  */
 import { dot, cross, mul, add } from '../geom.js';
-import { endsOf, endAt } from '../conn-kinds.js';
+import { endsOf, endAt, membersOf } from '../conn-kinds.js';
+import { leftIn } from '../analysis-left.js';      // with one of its members left out, what is left of its forces says nothing
 import { memberAxes } from '../frame/frame-model.js';
 import { describe } from './describe.js';
 import { endOfMember } from './kinds.js';
@@ -49,7 +50,7 @@ function braceForces(state, frame, sol, combo, conn, D) {
 }
 
 export function solvedCases(state, conn, built, frame, sol, method) {
-  const at = placeOf(state, conn), combos = combosFor(frame, sol, method); if (!at || !frame.parts.get(at[0])?.length) return { cases: [], of: 0, why: 'not-in-analysis' };
+  const at = placeOf(state, conn), combos = combosFor(frame, sol, method); if (!at || !frame.parts.get(at[0])?.length || leftIn(frame, membersOf(conn))) return { cases: [], of: 0, why: leftIn(frame, membersOf(conn)) ? 'left-out' : 'not-in-analysis' };
   if (!combos.length) return { cases: [], of: 0, why: stopFor(frame, method)?.code || 'no-combos' };
   const D = describe(state, conn, built), seen = new Set(), cases = [];
   for (const cb of combos) {

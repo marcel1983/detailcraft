@@ -17,6 +17,7 @@ import { memberSteel, partOf } from './frame-design.js';
 import { lengthEnds } from './frame-held.js';
 import { heldText } from './frame-assumed.js';
 import { useOf } from './frame-made.js';
+import { printedWidth } from './frame-pdf.js';
 
 export const num = (v, d = 3) => String(Number(Number(v).toFixed(d)) || 0);
 const xyz = (p) => '(' + p.map((v) => num(v, 1)).join(', ') + ')';
@@ -33,14 +34,24 @@ const placeOf = (model) => new Map(model.nodes.map((q) => [q.id, [q.x, q.y, q.z]
 /** Seen from the front and to the right, from above. */
 const view = ([x, y, z]) => { const a = 32 * Math.PI / 180, b = 24 * Math.PI / 180; return [x * Math.cos(a) + y * Math.sin(a), z * Math.cos(b) + (-x * Math.sin(a) + y * Math.cos(a)) * Math.sin(b)]; };
 export function pictures(ctx, room, first = 0) {
-  const small = first >= room.h * 0.55 ? draw(ctx, { ...room, h: first })[0] : null, big = draw(ctx, room); return small && !small.rows.length ? [small, big[1]] : big;
+  const small = first >= room.h * 0.55 ? draw(ctx, { ...room, h: first })[0] : null; if (small && !small.rows.length) return [small, fitted(ctx, room, 1)];
+  return [fitted(ctx, room, 0), fitted(ctx, room, 1)];
+}
+/** The picture and, under it, the names that found no place: it is drawn smaller to leave them room; when they are many they go on the next page instead. */
+function fitted(ctx, room, k) {
+  const LINE = 3.8, whole = draw(ctx, room)[k]; let q = whole;
+  for (let i = 0; i < 4 && q.rows.length; i++) {
+    const h = room.h - LINE * (Math.ceil(printedWidth(q.rows[0][0], 2.6) / (room.w * 0.92)) + 1); if (h < room.h * 0.75) return whole; if (q.sketch.height <= h + 1e-6) break;
+    q = draw(ctx, { ...room, h })[k];
+  }
+  return q;
 }
 function draw({ frame, names, t }, room) {
   const { model } = frame, P = placeOf(model), at = new Map([...P].map(([id, p]) => [id, view(p)])), us = [...at.values()], lo = [0, 1].map((k) => Math.min(...us.map((q) => q[k]))), hi = [0, 1].map((k) => Math.max(...us.map((q) => q[k])));
   const pad = 12, s = Math.min((room.w - 2 * pad) / Math.max(1, hi[0] - lo[0]), (room.h - 2 * pad) / Math.max(1, hi[1] - lo[1])), off = [0, 1].map((k) => ([room.w, room.h][k] - (hi[k] - lo[k]) * s) / 2), S = (id) => at.get(id).map((v, k) => off[k] + (v - lo[k]) * s);
   const bars = model.members.map((m) => [...S(m.i), ...S(m.j), 0.35]), feet = model.supports.flatMap((q) => { const [x, y] = S(q.node); return [[x, y, x - 1.6, y - 2.6, 0.25], [x, y, x + 1.6, y - 2.6, 0.25], [x - 2.2, y - 2.6, x + 2.2, y - 2.6, 0.25]]; });
   const O = [3, 3], arrows = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e, k) => { const [u, v] = view(e); return { line: [...O, O[0] + 8 * u, O[1] + 8 * v, 0.25], text: [O[0] + 9.5 * u, O[1] + 9.5 * v, AX[k]] }; });
-  const wide = (w) => w.length * 1.5 + 1, H = 3;
+  const wide = (w) => printedWidth(w, 2.2) + 1, H = 3;
   /** Each name at the first of its places where it covers no other. */
   const put = (list) => {
     const boxes = [...arrows.map((q) => [q.text[0] - 1, q.text[1] - 1, q.text[0] + 3, q.text[1] + 3]), ...model.supports.map((q) => { const [x, y] = S(q.node); return [x - 2.2, y - 2.8, x + 2.2, y]; })], texts = [], left = [];
@@ -50,7 +61,7 @@ function draw({ frame, names, t }, room) {
     }
     return { texts, left };
   };
-  const table = (key, list) => { const q = put(list), rest = q.left; return { title: t(key), head: [''], numeric: [], rows: rest.length ? [[t('frame.short.pic-left', { n: rest.length, list: rest.join(', ') })]] : [], sketch: { height: room.h - (rest.length ? 4.2 * (Math.ceil(rest.join(', ').length / 120) + 2) : 0), lines: [...bars, ...feet, ...arrows.map((a) => a.line)], texts: [...arrows.map((a) => a.text), ...q.texts] } }; };
+  const table = (key, list) => { const q = put(list), rest = q.left; return { title: t(key), head: [''], numeric: [], rows: rest.length ? [[t('frame.short.pic-left', { n: rest.length, list: rest.join(', ') })]] : [], sketch: { height: room.h, lines: [...bars, ...feet, ...arrows.map((a) => a.line)], texts: [...arrows.map((a) => a.text), ...q.texts] } }; };
   const members = [...frame.parts].filter(([, l]) => l.length).map(([id, l]) => {
     const name = names(id), ps = [model.members[l[0].k].i, ...l.map((q) => model.members[q.k].j)].map(S), n = ps.length - 1, w = wide(name);
     const spot = (f) => { const k = Math.min(n - 1, Math.floor(f * n)), g = f * n - k, a = ps[k], b = ps[k + 1]; return [a[0] + (b[0] - a[0]) * g - w / 2, a[1] + (b[1] - a[1]) * g - H / 2]; };
@@ -111,19 +122,19 @@ export function ownWeight(model) {
   return model.members.reduce((w, m) => { const p = P.get(m.i), q = P.get(m.j); return w + sec.get(m.section).A * 1e-9 * mat.get(m.material).rho * G_ACC * lengthOf(m, Math.hypot(...p.map((v, k) => q[k] - v))); }, 0);
 }
 export function loadTables({ frame, analysis, names, t }) {
-  const { model, parts } = frame, W = ownWeight(model), long = (id) => parts.get(id)?.at(-1)?.s1 ?? 0, lost = new Map((frame.lost || []).filter((q) => q.case !== undefined).map((q) => [q.case + ':' + q.i, q.kind]));
+  const { model, parts } = frame, W = ownWeight(model), long = (id) => parts.get(id)?.at(-1)?.s1 ?? frame.left?.long[id] ?? 0, away = new Set((frame.left?.loads || []).map((q) => q.case + ':' + q.i)), out = new Set(frame.left?.members || []), lost = new Map((frame.lost || []).filter((q) => q.case !== undefined).map((q) => [q.case + ':' + q.i, q.kind]));
   const near = (p) => { let best = null, d = 1; for (const q of nodesOf(model)) { const e = Math.hypot(q.x - p[0], q.y - p[1], q.z - p[2]); if (e <= d) { d = e; best = q; } } return best; };
   const dirOf = (dir, v) => (dir === 'Z' && v < 0 ? [t('frame.ui.dir-down'), -1] : [t('frame.ui.dir-' + DIR[dir]), 1]);
   /* i18n-ignore-start: units */
   const line = (l, where, tag = '') => { const [d, s] = dirOf(l.dir, l.w || l.w2 || 0), two = l.w2 !== undefined && l.w2 !== l.w, end = l.b ?? null; return [tag + where, d, (two ? t('frame.short.varies', { a: num(s * l.w, 4), b: num(s * l.w2, 4) }) : num(s * l.w, 4)) + ' kN/m', l.a === undefined && end === null ? t('frame.short.whole') : num(l.a ?? 0, 1) + ' – ' + (end === null ? t('frame.short.to-end') : num(end, 1))]; };
   const rowsOf = (c, l, i) => {
-    const why = lost.get(c.id + ':' + i), mark = (r) => (why === 'part' ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.in-part')] : why ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.not-applied')] : r);
+    const why = lost.get(c.id + ':' + i), gone = away.has(c.id + ':' + i) && l.type !== 'total', mark = (r) => (why === 'part' ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.in-part')] : why ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.not-applied')] : gone ? [...r.slice(0, 3), r[3] + '. ' + t('frame.leave.not-applied')] : r);
     if (l.type === 'udl') return [mark(line(l, names(l.member)))];
     if (l.type === 'point') { const [d, s] = dirOf(l.dir, l.P); return [mark([names(l.member), d, num(s * l.P / 1000, 4) + ' kN', t('frame.short.at', { a: num(l.a, 1) })])]; }
     if (l.type === 'node') { const q = near(l.at); return l.F.flatMap((v, k) => { if (!v) return []; const [d, s] = k < 3 ? dirOf(AX[k], v) : [t('frame.short.about', { dir: AX[k - 3] }), 1]; return [mark([t('frame.short.at-joint', { id: q?.id || '?' }), d, num(s * v / (k < 3 ? 1000 : 1e6), 4) + (k < 3 ? ' kN' : ' kN·m'), xyz(l.at)])]; }); }
     if (l.type === 'total') {
       const rows = totalRows(l, long), [d, s] = dirOf(l.dir, l.F), gone = l.members.length - rows.length;
-      return [mark([t('frame.short.total', { n: rows.length }), d, num(s * l.F / 1000, 4) + ' kN', t('frame.total.share-' + l.share) + (gone ? '. ' + t('frame.short.total-gone', { n: gone }) : '')]), ...rows.map((r) => line({ dir: l.dir, w: r.w }, names(r.member), '· '))];
+      return [mark([t('frame.short.total', { n: rows.length }), d, num(s * l.F / 1000, 4) + ' kN', t('frame.total.share-' + l.share) + (gone ? '. ' + t('frame.short.total-gone', { n: gone }) : '')]), ...rows.map((r) => { const q = line({ dir: l.dir, w: r.w }, names(r.member), '· '); return out.has(r.member) ? [...q.slice(0, 3), q[3] + '. ' + t('frame.leave.not-applied')] : q; })];
     }
     if (l.type === 'floor') return [[t('frame.short.slabs'), t('frame.ui.dir-down'), num(-l.p * 1000, 4) + ' kN/m²', model.plates?.length ? t('frame.short.whole') : t('frame.short.not-applied')]];
     return [];

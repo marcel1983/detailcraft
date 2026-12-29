@@ -6768,13 +6768,13 @@
   "frame.ui.am-col-moved": "Desplazado ({u})",
   "frame.ui.am-end-start": "inicio",
   "frame.ui.am-end-end": "final",
-  "frame.ui.am-leave": "Omitir los miembros seleccionados",
+  "frame.ui.am-leave": "Dejar fuera los miembros seleccionados",
   "frame.ui.am-left-out": "Miembros omitidos del análisis (haga clic en uno para encontrarlo):",
   "frame.ui.am-bring-back": "Devolver",
   "frame.ui.am-save": "Guardar el modelo analítico (JSON)",
   "frame.ui.am-undo-lock": "Bloquear nodo analítico",
   "frame.ui.am-undo-free": "Liberar nodos analíticos",
-  "frame.ui.am-undo-leave": "Omitir miembros analíticos",
+  "frame.ui.am-undo-leave": "Dejar fuera miembros del análisis",
   "frame.note.left-out": {
     "one": "Se omitió 1 miembro del análisis por elección.",
     "other": "Se omitieron {n} miembros del análisis por elección."
@@ -8274,6 +8274,7 @@
   "edit.done.split": {"one": "Se dividió 1 miembro. Piezas: {pieces}.", "other": "Se dividieron {n} miembros. Piezas: {pieces}."},
   "edit.done.join": "Se unieron {n} miembros en uno de {len} mm.",
   "edit.done.join.splices": {"one": "Se quitó el empalme que había entre ellos.", "other": "Se quitaron {n} empalmes que había entre ellos."},
+  "edit.done.join.back": {"one": "1 de ellos estaba fuera del análisis: el miembro unido sí entra, con su peso y sus cargas. Si no debe entrar, déjelo fuera en Análisis, Marco.", "other": "{n} de ellos estaban fuera del análisis: el miembro unido sí entra, con su peso y sus cargas. Si no debe entrar, déjelo fuera en Análisis, Marco."},
   "edit.done.camber.trim": "Revise la contraflecha: queda como se dio ({list} mm), para una viga de otra longitud.",
   "edit.done.camber.split": "Revise la contraflecha: era de la viga completa, y cada pieza conserva su parte de la curva ({list} mm).",
   "edit.done.camber.join": "Revise la contraflecha: {now} mm, la misma curva en toda la longitud.",
@@ -9804,6 +9805,7 @@
   "aisc.solved.title": "Reemplaza los casos de carga por las combinaciones {m} del pórtico resuelto",
   "aisc.solved.done": "{n} casos de carga tomados de {of} combinaciones del pórtico resuelto.",
   "aisc.solved.none": "Ejecute primero el análisis (pestaña Análisis).",
+  "aisc.solved.left-out": "Un miembro de esta conexión está fuera del análisis: devuélvalo y ejecute otra vez, o escriba las fuerzas.",
   "aisc.solved.not-in-analysis": "Esta conexión no está en el extremo de un miembro del análisis: escriba las fuerzas.",
   "aisc.solved.no-combos": "El pórtico resuelto no tiene combinaciones {m}. Hágalas primero en la pestaña Análisis.",
   "aisc.solved.stale": "El modelo cambió después del análisis: ejecútelo de nuevo primero.",
@@ -21289,6 +21291,160 @@
   "frame.held.weak": "Eje débil {L}; lo sujetan: {held}.",
   "frame.held.lb": "Contra pandeo lateral (Lb) {L}.",
   "frame.held.more": "{n} tramos más.",
+  "frame.step.h-frame": "Marco",
+  "frame.step.h-loads": "Cargas",
+  "frame.step.h-combos": "Combinaciones",
+  "frame.step.h-results": "Resultados",
+  "frame.step.h-report": "Informe",
+  "frame.step.members": {
+    "one": "1 miembro",
+    "other": "{n} miembros"
+  },
+  "frame.step.supports": {
+    "one": "1 apoyo",
+    "other": "{n} apoyos"
+  },
+  "frame.step.no-supports": "sin apoyos",
+  "frame.step.loose": {
+    "one": "1 extremo suelto",
+    "other": "{n} extremos sueltos"
+  },
+  "frame.step.left": {
+    "one": "1 miembro fuera",
+    "other": "{n} miembros fuera"
+  },
+  "frame.step.lost-supports": {
+    "one": "1 apoyo sin lugar",
+    "other": "{n} apoyos sin lugar"
+  },
+  "frame.step.cases": {
+    "one": "1 caso",
+    "other": "{n} casos"
+  },
+  "frame.step.empty": {
+    "one": "uno vacío",
+    "other": "{n} vacíos"
+  },
+  "frame.step.lost-loads": {
+    "one": "1 carga sin lugar",
+    "other": "{n} cargas sin lugar"
+  },
+  "frame.step.combos": {
+    "one": "1 combinación",
+    "other": "{n} combinaciones"
+  },
+  "frame.step.no-combos": "ninguna todavía",
+  "frame.step.combos-stale": "los casos cambiaron: genérelas de nuevo",
+  "frame.step.no-strength": "ninguna de resistencia",
+  "frame.step.not-run": "sin analizar todavía",
+  "frame.step.stale": "el modelo cambió: analice de nuevo",
+  "frame.step.error": "el análisis se detuvo",
+  "frame.step.stopped": "con estas fuerzas no se puede revisar nada",
+  "frame.step.forces-only": "fuerzas obtenidas, miembros sin revisar",
+  "frame.step.checked": "{n} de {of} miembros revisados",
+  "frame.step.over": "{n} por encima del límite",
+  "frame.step.can-print": "se puede generar",
+  "frame.step.after-run": "primero analice",
+  "frame.step.ends": "Extremos de miembros y bases de columnas",
+  "frame.step.ends-pick": "Seleccione una viga, un contraviento o una columna para indicar cómo se sujetan sus extremos o su base.",
+  "frame.step.code": "Código de diseño y sus combinaciones",
+  "frame.step.na-combos": "Valores del Anexo Nacional de las combinaciones",
+  "frame.step.no-code": "No hay código de diseño elegido, así que no se revisa ningún miembro de acero.",
+  "frame.step.to-code": "Elíjalo en Combinaciones",
+  "frame.step.review": "Informe para el ingeniero que revisa",
+  "frame.step.other-files": "Otros archivos",
+  "frame.step.report-first": "Primero analice en Resultados: el informe se hace con esas cifras.",
+  "frame.sup.h": "Apoyos puestos a mano",
+  "frame.sup.about": "Un apoyo va en el inicio, en el final o en cualquier lugar de un miembro. En medio, el miembro se corta ahí solo para el cálculo: el modelo no cambia y los resultados se dan para el miembro completo. Las bases de las columnas siguen la regla de arriba, salvo donde ponga una aquí.",
+  "frame.sup.pick": "Seleccione un miembro para ponerle un apoyo.",
+  "frame.sup.none": "Ninguno todavía.",
+  "frame.sup.on": "Apoyo en {name}:",
+  "frame.sup.on-many": "Apoyo en cada uno de los {n} miembros:",
+  "frame.sup.where": "Lugar",
+  "frame.sup.at-start": "Inicio",
+  "frame.sup.at-end": "Final",
+  "frame.sup.at-place": "A una distancia",
+  "frame.sup.from-start": "Distancia desde el inicio",
+  "frame.sup.kind": "Qué sujeta",
+  "frame.sup.k-fixed": "Empotrado",
+  "frame.sup.k-pinned": "Articulado",
+  "frame.sup.k-slidex": "Desliza en X",
+  "frame.sup.k-slidey": "Desliza en Y",
+  "frame.sup.k-slidez": "Desliza en Z",
+  "frame.sup.k-free": "Libre (sin apoyo aquí)",
+  "frame.sup.k-own": "Según lo marcado",
+  "frame.sup.k-spring": "Con resortes",
+  "frame.sup.holds": "Sujeta: {list}",
+  "frame.sup.holds-none": "No sujeta nada",
+  "frame.sup.add": "Poner apoyo",
+  "frame.sup.added": {
+    "one": "Apoyo puesto ({kind}): {list}.",
+    "other": "{n} apoyos puestos ({kind}): {list}."
+  },
+  "frame.sup.skew": "El miembro no corre en X, Y ni Z, así que este apoyo lo deja girar alrededor de su propio largo. Si nada más impide que gire, marque lo que falta en la lista.",
+  "frame.sup.free-end": "Libre es solo para un extremo: en medio de un miembro no hay nada que quitar.",
+  "frame.sup.taken": "Este miembro ya tiene un apoyo ahí.",
+  "frame.sup.left": "No está en este análisis: su miembro se dejó fuera.",
+  "frame.sup.undo-add": "Poner un apoyo",
+  "frame.sup.undo-change": "Cambiar un apoyo",
+  "frame.sup.undo-remove": "Quitar un apoyo",
+  "frame.leave.h": "Miembros fuera del análisis",
+  "frame.leave.about": "Un miembro fuera del análisis sigue en el modelo y en los planos, pero el cálculo se hace sin él: sin su rigidez, su peso, sus cargas, su base ni sus revisiones. No queda revisado.",
+  "frame.leave.means": "El cálculo se hace sin ellos: sin su rigidez, peso, cargas, bases ni revisiones. Ninguno queda revisado.",
+  "frame.leave.pick": "Seleccione los miembros que quiere dejar fuera.",
+  "frame.leave.all-back": "Devolver todos",
+  "frame.leave.with": "Lo que se fue con ellos",
+  "frame.leave.sum": "{case}: {what} ({F})",
+  "frame.leave.n-loads": {
+    "one": "1 carga",
+    "other": "{n} cargas"
+  },
+  "frame.leave.own": "peso propio",
+  "frame.leave.n-supports": {
+    "one": "1 apoyo",
+    "other": "{n} apoyos"
+  },
+  "frame.leave.supports": {
+    "one": "1 apoyo puesto a mano no está en el análisis porque su miembro quedó fuera.",
+    "other": "{n} apoyos puestos a mano no están en el análisis porque sus miembros quedaron fuera."
+  },
+  "frame.leave.gone": {
+    "one": "1 miembro que estaba fuera ya no está en el modelo ({list}): no hay nada que dejar fuera.",
+    "other": "{n} miembros que estaban fuera ya no están en el modelo ({list}): no hay nada que dejar fuera."
+  },
+  "frame.leave.forget": "Olvidarlo",
+  "frame.leave.tag": "fuera del análisis",
+  "frame.leave.tag3d": "fuera del análisis",
+  "frame.leave.not-applied": "No aplicada: su miembro está fuera del análisis",
+  "frame.leave.reason": "Fuera del análisis por decisión de quien lo hizo",
+  "frame.leave.loose": {
+    "one": "Dejar fuera este miembro",
+    "other": "Dejar fuera estos {n} miembros"
+  },
+  "frame.leave.loose-about": "Únalos al miembro que no alcanzan, ponga ahí un apoyo o deje el miembro fuera del análisis. El extremo libre de un voladizo está bien así.",
+  "frame.leave.marks": "Mostrar en el modelo los apoyos y los miembros fuera",
+  "frame.step.to-loose": "Vea cuáles extremos en Marco",
+  "frame.leave.key": "Línea de trazos: fuera del análisis",
+  "fnd.left-out": {
+    "one": "1 miembro está fuera del análisis: su peso y sus cargas no están en estas cargas de columna.",
+    "other": "{n} miembros están fuera del análisis: su peso y sus cargas no están en estas cargas de columna."
+  },
+  "frame.box.left": {
+    "one": "1 miembro está fuera del análisis y sin revisar: {list}.",
+    "other": "{n} miembros están fuera del análisis y sin revisar: {list}."
+  },
+  "frame.box.left-with": "No se aplicó, porque se fue con ellos: {list}.",
+  "frame.lost.leave-gone": "El miembro {member} estaba fuera del análisis, pero ya no está en el modelo.",
+  "xf.note.held-askew": {
+    "one": "1 apoyo del análisis sujeta direcciones que ya no van en X, Y o Z: se dejó como estaba. Revíselo en Análisis, Marco.",
+    "other": "{n} apoyos del análisis sujetan direcciones que ya no van en X, Y o Z: se dejaron como estaban. Revíselos en Análisis, Marco."
+  },
+  "edit.done.trim.held": {
+    "one": "1 apoyo del análisis estaba en el acero cortado y ya no está.",
+    "other": "{n} apoyos del análisis estaban en el acero cortado y ya no están."
+  },
+  "frame.lost.support-gone": "Un apoyo estaba en el miembro {member}, que ya no está en el análisis: queda fuera.",
+  "frame.lost.support-beyond": "El apoyo a {a} en {member} queda más allá de su extremo (largo {L}) y queda fuera.",
   "frame.fem.f-pieces": "Piezas por miembro",
   "frame.fem.finer": "Usar 4 piezas por miembro",
   "frame.fem.note": "Nota",
@@ -21310,7 +21466,7 @@
   "aisc.solved.no-floor": "Algunas fuerzas del análisis actúan donde ahora no hay piso rígido. Hágalas de nuevo en la pestaña Análisis y ejecútelo.",
   "frame.break.err.no-combos": "Haga primero las combinaciones de resistencia (Revisiones de diseño).",
   "frame.so.passes": "Segundo orden: {n} pasadas ({seg} piezas por miembro).",
-  "frame.older": "Lo fino de las frecuencias, la edición de los tubos redondos y qué combinaciones se generaron se quedan fuera; las cargas y las combinaciones sí van, las escritas a mano con su uso (resistencia o servicio). También se quedan fuera de dónde salieron las cargas de las zapatas y lo que usted dijo del arriostramiento del marco; los números sí van.",
+  "frame.older": "Lo fino de las frecuencias, la edición de los tubos redondos y qué combinaciones se generaron se quedan fuera; las cargas y las combinaciones sí van, las escritas a mano con su uso (resistencia o servicio). También se quedan fuera de dónde salieron las cargas de las zapatas y lo que usted dijo del arriostramiento del marco; los números sí van. Tampoco van los apoyos en medio de un miembro ni qué miembros dejó usted fuera del análisis: ese programa calcula sin esos apoyos y con todos los miembros.",
   "frame.stop.cases-changed": "Los casos de carga, o los factores con que se combinan (SDS, redundancia, Anexo Nacional), cambiaron. Haga de nuevo las combinaciones.",
   "frame.combo.sds-site": "Con SDS = {v} g, de los valores del sitio.",
   "frame.combo.sds-block": "Con SDS = {v} g, el del bloque Sísmico (empieza en 1 g mientras no escriba el suyo): revise que sea correcto.",

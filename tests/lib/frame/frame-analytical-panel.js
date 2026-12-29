@@ -8,6 +8,7 @@
  *   host.analytical = { build() → frame (no solve; { model, moves, leftOut, locks, notes }), show(view), hide(), ifc?: { origin } }
  *   settings kept with the analysis: locks [{ from, at }] (where the model made the node, where it is held), leave [GlobalId]
  */
+import { leaveButton, leftTable } from './frame-leave-panel.js';
 import { analyticalView, analyticalJson, analyticalText, lockAt, LOCK_TOL } from './frame-analytical.js';
 
 export function analyticalPanel(ui) {
@@ -88,16 +89,14 @@ export function analyticalPanel(ui) {
     }
     const ids = host.selection();
     out.push(el('div', { className: 'fa-row' },
-      ui.btn(t('frame.ui.am-leave'), () => edit(t('frame.ui.am-undo-leave'), (x) => { x.leave = [...new Set([...x.leave, ...ids])]; }), { disabled: !ids.length, 'data-fa-am-leave': '' }),
+      leaveButton(ui, ids),
       ui.btn(t('frame.ui.am-save'), () => {
         if (!v.counts.members) { host.print(t('frame.ui.am-none')); return; }
         host.download(host.fileName() + '-analytical.json', analyticalText(analyticalJson(f, { app: host.analytical.app || '', name: host.fileName() })), 'application/json');
       }, { disabled: !v.counts.members, 'data-fa-am-save': '' })));
     if (v.leftOut.length) {
       out.push(ui.note(t('frame.ui.am-left-out')));
-      out.push(ui.table([t('frame.ui.col-member'), ''], [], v.leftOut.map((m) => el('tr', { 'data-fa-am-leftrow': '' },
-        el('td', {}, ui.link(m.name, () => host.select(m.gid))),
-        el('td', {}, ui.link(t('frame.ui.am-bring-back'), () => edit(t('frame.ui.am-undo-leave'), (x) => { x.leave = x.leave.filter((g) => g !== m.gid); }), { 'data-fa-am-back': '' }))))));
+      out.push(leftTable(ui, v.leftOut));
     }
     return [el('section', { className: C.block, 'data-fa-am': '' }, ...out)];
   }

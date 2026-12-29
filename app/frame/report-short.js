@@ -12,6 +12,7 @@
  *   unchecked(rows, names, t) → [[reason, members]]          plainStates(tables, t) → the same tables with the states of the members in words that approve nothing
  *   closing(t) → the line at the foot of every page
  */
+import { leftTables } from './frame-leave.js';
 import { KN, KNM, reportTables, reportData } from './frame-report.js';
 import { assumedTable } from './frame-assumed.js';
 import { designTables, deflRows, partDeflection, jointsOf } from './frame-design.js';
@@ -85,7 +86,7 @@ function mostUsed(rows, names, t) {
 
 export function reviewTables(o) {
   const { frame, sol, analysis, steel = null, concrete = null, box, assumed, notes = [], nameOf, t, full = false, room, more = [], others = [], about } = o, model = frame.model;
-  const ids = new Set([...frame.parts.keys(), ...analysis.cases.flatMap((c) => c.loads.flatMap((l) => l.members || (l.member ? [l.member] : [])))]), names = namer(ids, nameOf), ctx = { frame, analysis, steel, names, t }, T = [];
+  const ids = new Set([...frame.parts.keys(), ...(frame.left?.members || []), ...analysis.cases.flatMap((c) => c.loads.flatMap((l) => l.members || (l.member ? [l.member] : [])))]), names = namer(ids, nameOf), ctx = { frame, analysis, steel, names, t }, T = [];
   T.push({ ...box, single: true });
   if (others.length) T.push({ title: t('frame.short.others'), head: [''], numeric: [], rows: others.map((q) => [t(q.failed ? 'frame.short.other-failed' : 'frame.short.other', { name: q.name, n: q.failed || 0 }) + (full ? '' : ' ' + t('frame.short.other-where'))]) });
   T.push(...pictures(ctx, room, room.h - (box.rows.length + 3 + (others.length ? others.length + 2 : 0)) * 4.2 - 4), assumedTable(assumed, t, names));
@@ -97,8 +98,9 @@ export function reviewTables(o) {
   const rc = new Map((concrete?.drawn || []).map((r) => [r.id, { ...r, words: RC_WORDS.why, checks: RC_WORDS.check }])), rows = steel ? steel.drawn.map((r) => (r.why === 'not-steel' && rc.has(r.id) ? rc.get(r.id) : r)) : [...rc.values()];
   if (rows.length) {
     T.push(mostUsed(rows, names, t));
-    const left = unchecked(rows, names, t); T.push({ title: t('frame.short.left'), head: [t('frame.short.reason'), t('frame.short.how-many'), t('frame.rep.members')], numeric: [1], rows: [...left, [t('frame.box.holes'), '', t('frame.short.all')], [t('frame.box.joints'), '', t('frame.short.all')]] });
+    const left = [...(frame.left?.members.length ? [[t('frame.leave.reason'), String(frame.left.members.length), frame.left.members.map(names).join(', ')]] : []), ...unchecked(rows, names, t)]; T.push({ title: t('frame.short.left'), head: [t('frame.short.reason'), t('frame.short.how-many'), t('frame.rep.members')], numeric: [1], rows: [...left, [t('frame.box.holes'), '', t('frame.short.all')], [t('frame.box.joints'), '', t('frame.short.all')]] });
   } else T.push(say(t('frame.short.no-strength-run')));
+  T.push(...leftTables(frame.left, t, names));
   if (frame.skipped?.length) T.push({ title: t('frame.short.skipped'), head: [''], numeric: [], rows: [[frame.skipped.map((q) => names(q.id)).join(', ')]] });
   T.push(...moved(model, sol, steel, names, t));
   if (full) {
