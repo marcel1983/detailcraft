@@ -73,7 +73,7 @@ export function cleanRc(j, uid = (id, p) => id || p + '1') {
     if (r.element.innerDropped > (Number.isInteger(e.innerDropped) && e.innerDropped > 0 ? e.innerDropped : 0)) warnings.push(t('rc.warn.inner', { name: r.element.name || t('rc.kind.' + e.kind), n: r.element.innerDropped }));
     if (e.kind === 'beam' && e.under !== undefined && e.under !== null && r.element.under === undefined) unsaid.push(r.element.name || t('rc.kind.beam') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
     if (e.kind === 'column' && e.crank !== undefined && e.crank !== null && r.element.crank === undefined) unbent.push(r.element.name || t('rc.kind.column') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
-    if (e.kind === 'column' && ['frame', 'pu', 'vs', 'start', 'rise'].some((k) => e[k] !== undefined && e[k] !== null && r.element[k] === undefined)) unframed.push(r.element.name || t('rc.kind.column') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
+    if ((e.kind === 'column' ? ['frame', 'pu', 'vs', 'start', 'rise'] : e.kind === 'beam' ? ['frame', 'pu'] : []).some((k) => e[k] !== undefined && e[k] !== null && r.element[k] === undefined)) unframed.push(r.element.name || t('rc.kind.' + e.kind) + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
     const ph = Number(e.phase);
     out.elements.push({ id: uid(e.id, 'r'), phase: Number.isInteger(ph) && ph >= 1 && ph <= 999 ? ph : 1, ...r.element });
   }
@@ -163,7 +163,7 @@ export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});
   const elements = rc?.elements || [];
-  const labels = rcLabels(rc), ctx = ctxOf(state, settings, labels);
+  const labels = rcLabels(rc), ctx = ctxOf(state, settings, new Map(labels).set('ped', t('rc.fr.ped')));
   const items = [], byId = new Map();
   for (const el of elements) {
     let res, checks;

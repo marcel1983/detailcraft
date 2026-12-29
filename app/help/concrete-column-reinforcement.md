@@ -90,7 +90,7 @@ Ties in the form of a diamond are not made: use crossties. A project with furthe
 
 ## Columns of moment frames
 
-The engineer says whether the columns are part of an ordinary, an intermediate or a special moment frame. The program cannot know it and never chooses. Say it for the project in {{ui:Moment frame the columns are part of (ACI 318, chapter 18)}}, in the {{ui:Concrete}} tab, or for one column in {{ui:Moment frame}}, where a column can also be {{ui:no part of the frame that resists earthquakes}}. Saying it changes no bar. The checks of the column then look at more, all of it measured on the bars as drawn:
+The engineer says whether the columns are part of an ordinary, an intermediate or a special moment frame. The program cannot know it and never chooses. Say it for the project in {{ui:Moment frame the columns and beams are part of (ACI 318, chapter 18)}}, in the {{ui:Concrete}} tab, or for one column in {{ui:Moment frame}}, where a column can also be {{ui:no part of the frame that resists earthquakes}}. Saying it changes no bar. The checks of the column then look at more, all of it measured on the bars as drawn:
 
 | | Intermediate (18.4.3) | Special (18.7) |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ Every sheet of a concrete element, of a footing and of the bar list, the list on
 Joints left without ties do not go with an intermediate or special frame: that choice states that the frame is no part of what resists earthquakes. The check of each such column then fails and says what to choose.
 
 :::warning
-Not checked, and always said: the shear that the strengths of the ends bring, that the columns are stronger than the beams, the joints, columns under walls that stop above, and that the steel is ASTM A706. In seismic category D, E or F, also not checked for a column of a special frame on a footing: that its ties go on into the footing where it is near its edge (18.13.2.4), and that the hooks of its bars turn toward the center of the column (18.13.2.3); the starters are drawn turned outward. Beams of these frames are not looked at yet. With Eurocode 2 nothing of this is checked: these rules are of ACI 318. Where no beam is in the model, the whole height is taken as clear, and the check says so.
+Not checked, and always said: the shear that the strengths of the ends bring, that the columns are stronger than the beams, the joints, columns under walls that stop above, and that the steel is ASTM A706. In seismic category D, E or F, also not checked for a column of a special frame on a footing: that its ties go on into the footing where it is near its edge (18.13.2.4), and that the hooks of its bars turn toward the center of the column (18.13.2.3); the starters are drawn turned outward. The beams of these frames have [their own part](topic:reinforced-concrete#beams-of-moment-frames). With Eurocode 2 nothing of this is checked: these rules are of ACI 318. Where no beam is in the model, the whole height is taken as clear, and the check says so.
 :::
 
 ## Marks, schedule and the shop sheet

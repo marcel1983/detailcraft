@@ -4,9 +4,9 @@
  * what ties they have in their joints with beams (rc/joint-ties.js: settings.jointTies), or one column that it does so or not. No DOM.
  *
  *   colsNext(state, { crank } | { jointTies } | { id, crank }) → the state as it would be; the one given stays as it is. null: not said
- *   colsChange(state, next, marks?) → { list: [{ id, kind, said: [text] }], told: [{ id, said }], pass, fail, marks: { n, changed }, sent }
+ *   colsChange(state, next, marks?, built?) → { list: [{ id, kind, said: [text] }], told: [{ id, said }], pass, fail, marks: { n, changed }, sent }
  *        list: columns and beams with other bars or lengths, and what is said of each; told: those that keep their bars and are told that something has no answer; pass and fail: checks that would turn;
- *        marks(state, next) = sheet-gen-ui.js barChange; sent: lists of bars that went out
+ *        marks(state, next, built) = sheet-gen-ui.js barChange; built: { was, now }, what rcBuild made of the two already; sent: lists of bars that went out
  *   colsWords(change, labels) → the question asked first, '' when nothing would change
  *   colsMakes(state) → how many columns and beams have other bars because of it: without it they would be others (bars2.js, the copy for 0.10)
  */
@@ -27,8 +27,8 @@ export function colsNext(state, patch) {
   return { ...state, rc: { ...rc, settings } };
 }
 
-export function colsChange(state, next, marks = null) {
-  const a = rcBuild(state), b = rcBuild(next), out = { list: [], told: [], pass: 0, fail: 0, marks: { n: 0, changed: 0 }, sent: state.barLists?.length || 0 };
+export function colsChange(state, next, marks = null, built = null) {
+  const a = built?.was || rcBuild(state), b = built?.now || rcBuild(next), out = { list: [], told: [], pass: 0, fail: 0, marks: { n: 0, changed: 0 }, sent: state.barLists?.length || 0 };
   for (const it of a.items) {
     const { el } = it; if (el.kind !== 'column' && el.kind !== 'beam') continue;
     const now = b.byId.get(el.id), had = new Map(it.checks.map((c) => [c.id, c])), same = (c) => JSON.stringify([had.get(c.id)?.code, had.get(c.id)?.vars]) === JSON.stringify([c.code, c.vars]);   // what it says already is no news
@@ -37,7 +37,7 @@ export function colsChange(state, next, marks = null) {
     const said = short(now.checks.filter((c) => !same(c)));
     if (bars(it) !== bars(now)) out.list.push({ id: el.id, kind: el.kind, said }); else if (said.length) out.told.push({ id: el.id, said });
   }
-  if (marks && out.list.length) out.marks = marks(state, next);
+  if (marks && out.list.length) out.marks = marks(state, next, { was: a, now: b });
   return out;
 }
 

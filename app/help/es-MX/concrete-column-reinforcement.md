@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: 87aea1e4
+from: c8938a0a
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -89,7 +89,7 @@ Los estribos en rombo no se hacen: use suplementarios. Un proyecto con otros est
 
 ## Columnas de marcos a momento
 
-El ingeniero dice si las columnas son parte de un marco ordinario, intermedio o especial a momento. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Marco a momento del que son parte las columnas (ACI 318, capítulo 18)}}, en la pestaña {{ui:Concreto}}, o para una columna en {{ui:Marco a momento}}, donde una columna también puede ser {{ui:no es parte del marco que resiste sismos}}. Decirlo no cambia ninguna varilla. Las revisiones de la columna miran entonces más cosas, todas medidas en las varillas como se dibujan:
+El ingeniero dice si las columnas son parte de un marco ordinario, intermedio o especial a momento. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Marco a momento del que son parte las columnas y las vigas (ACI 318, capítulo 18)}}, en la pestaña {{ui:Concreto}}, o para una columna en {{ui:Marco a momento}}, donde una columna también puede ser {{ui:no es parte del marco que resiste sismos}}. Decirlo no cambia ninguna varilla. Las revisiones de la columna miran entonces más cosas, todas medidas en las varillas como se dibujan:
 
 | | Intermedio (18.4.3) | Especial (18.7) |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ Cada hoja de un elemento de concreto, de una zapata y de la lista de varillas, l
 Los nudos sin estribos no van con un marco intermedio o especial: esa opción declara que el marco no es parte de lo que resiste sismos. La verificación de cada una de esas columnas falla entonces y dice qué elegir.
 
 :::warning
-No se verifica, y siempre se dice: el cortante que producen las resistencias de los extremos, que las columnas sean más resistentes que las vigas, los nudos, las columnas bajo muros que se interrumpen, y que el acero sea ASTM A706. En categoría sísmica D, E o F tampoco se verifica, para una columna de marco especial sobre una zapata: que sus estribos sigan dentro de la zapata donde está cerca de su borde (18.13.2.4), ni que los ganchos de sus varillas miren hacia el centro de la columna (18.13.2.3); los arranques se dibujan hacia afuera. Las vigas de estos marcos todavía no se revisan. Con el Eurocódigo 2 no se verifica nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la revisión lo dice.
+No se verifica, y siempre se dice: el cortante que producen las resistencias de los extremos, que las columnas sean más resistentes que las vigas, los nudos, las columnas bajo muros que se interrumpen, y que el acero sea ASTM A706. En categoría sísmica D, E o F tampoco se verifica, para una columna de marco especial sobre una zapata: que sus estribos sigan dentro de la zapata donde está cerca de su borde (18.13.2.4), ni que los ganchos de sus varillas miren hacia el centro de la columna (18.13.2.3); los arranques se dibujan hacia afuera. Las vigas de estos marcos tienen [su propia parte](topic:reinforced-concrete#beams-of-moment-frames). Con el Eurocódigo 2 no se verifica nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la revisión lo dice.
 :::
 
 ## Marcas, listado y hoja de taller
