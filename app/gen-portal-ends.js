@@ -60,7 +60,7 @@ export function endWalls(B, girt) {
   const d = rec.boltD, e = ceil5(1.75 * d), run = 25, pitch = ceil5(3 * d + run), tf = 10, h0 = rec.base ? rec.pbt : 0;
   if (tops.some((z) => z < h0 + 1000)) { K.say('low-eave', { h: mm(rec.h) }, true); return none; }
   for (const w of ['F', 'B']) if (want[w]) at.xs.forEach((x, i) => {
-    const f = w === 'F' ? 0 : Y.length - 1, s = w === 'F' ? -1 : 1, key = 'P' + w + (i + 1), y0 = Y[f] + s * half, yc = y0 - s * S.d / 2, top = tops[i], R = hosts[f].raf[pieceAt(x)];
+    const f = w === 'F' ? 0 : Y.length - 1, s = w === 'F' ? -1 : 1, key = 'P' + w + (i + 1), y0 = Y[f] + s * half, yc = y0 - s * S.d / 2, top = tops[i], R = B.joist ? B.hostAt(f, 0, x) : hosts[f].raf[pieceAt(x)];
     K.bar(key, { type: 'column', profile: rec.post, material: rec.material, a: [x, yc, 0], b: [x, yc, top], v: [0, 1, 0], name: 'gen.name.windpost' });
     if (rec.base) {   // four rods past the flanges
       const sx = ceil5(S.d + 2 * (rec.weld + 1.75 * rec.rod)), sy = Math.max(ceil5(4 * rec.rod), Math.round(S.bf * 0.12) * 5);
@@ -89,13 +89,13 @@ export function endWalls(B, girt) {
 
   // ---- the girts and doors, in axes turned a quarter: [along the wall → y, out of F → x] ----
   const doors = splitDoors(rec.doors).ends; if (!girt) { if (doors) K.say('door-wall', {}, true); return out; }
-  const line = [...cols.map((C, i) => ({ x: mid[i], C, i, top: Math.min(B.Z(mid[i] - deep(C) / 2 + 1), B.Z(mid[i] + deep(C) / 2 - 1)) })), ...at.xs.map((x, i) => ({ x, i, top: tops[i] }))].sort((p, q) => p.x - q.x), highest = Math.max(...line.map((q) => q.top));
+  const line = [...cols.map((C, i) => ({ x: mid[i], C, i, top: B.joist ? B.joist.low(C) : Math.min(B.Z(mid[i] - deep(C) / 2 + 1), B.Z(mid[i] + deep(C) / 2 - 1)) })), ...at.xs.map((x, i) => ({ x, i, top: tops[i] }))].sort((p, q) => p.x - q.x), highest = Math.max(...line.map((q) => q.top));
   K.oneWall ||= new Set(); const to = (p) => [p[1], -p[0], p[2]], T = Object.create(K, { D: { value: (p) => K.D(to(p)) }, W: { value: (p) => K.W(to(p)) }, drill: { value: (k, p, axis, dia) => K.drill(k, to(p), to(axis), dia) } });
   const colAt = (f, w) => {
     const q = line[f], n = NAMES[w], F = n === 'F' ? 0 : Y.length - 1; if (!q.C) return { key: 'P' + n + (q.i + 1), main: 'P' + n + (q.i + 1), t: S.tf, bf: S.bf };
     const H = hosts[F].col[q.i], thick = q.C.tapered ? rec.tf : q.C.p.tf; return { key: H.web, main: H.main, near: q.C.stiffAt, deep: half - H.tw / 2, room: deep(q.C) / 2 - thick - 5 };   // between its flanges, to the web
   };
-  if (!truss && rec.stiff) for (const C of cols) { const q = B.pieces.find((r) => r.ends.includes(C)), e = q.ends[0] === C ? 0 : 1; C.stiffAt = [B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x) - q.depth[e] / q.d[0] - (rec.haunchD || 0)]; }   // where the plates level with the rafter's lower flange are
+  if (!truss && !B.joist && rec.stiff) for (const C of cols) { const q = B.pieces.find((r) => r.ends.includes(C)), e = q.ends[0] === C ? 0 : 1; C.stiffAt = [B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x) - q.depth[e] / q.d[0] - (rec.haunchD || 0)]; }   // where the plates level with the rafter's lower flange are
   const list = spacings(rec.girts, 40), step = list ? list[list.length - 1] : 0, rowsUp = []; if (list) for (let z = places(list)[list.length] + step; step >= 300 && z < highest - girt.width && rowsUp.length < 60; z += step) rowsUp.push(r3(z));
   const p = { d: 0, bf: Math.max(S.bf, ...cols.map(deep)) }, wallsOn = want.F && want.B ? 'both' : want.F ? 'right' : 'left';
   const made = roofAndWalls({ rec: { ...rec, walls: wallsOn, doors: doors.replace(/(^|;\s*)([FB])/gi, (_, a, w) => a + TO[w.toUpperCase()]), run: 'gap', over: Math.max(deep(cols[0]), deep(cols[cols.length - 1])) / 2, sag: 0, sagDiag: false, sagRidge: false, fly: '', strut: '', rb: '', wb: '', rs: 0, wm: '', can: 0 },

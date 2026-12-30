@@ -24,6 +24,7 @@
  * point of its section box between its end faces (length = overall length, its smallest x is 0), and `part.endCuts`
  * { start, end } holds each cut face as { x0, ku, kv } (geom.js endX); a square end is null.
  */
+import { joistParts } from './joist-shape.js';
 import { zoneFaults } from './conn-seismic.js';
 import { getProfile, missesSteel } from './profiles.js';
 import { cellKey } from './cells.js';
@@ -104,6 +105,17 @@ function anglesMade(id, d, faces, a, b, problems, drafts) {
   });
 }
 
+/** A bought joist (joist-shape.js): one piece by its name, and what is drawn of it beside its top chord is counted with it. */
+function boughtJoist(id, d, two, len, custom) {
+  const J = d.m.joist, { pair, ...one } = two[0], base = { ...one, attachTo: id, within: id, bought: true, loose: true, kg: 0 }; delete two[1].pair; delete two[0].pair;
+  const put = (key, p, f, start, end, rotation) => ({ ...base, id: id + '.' + key, profile: p, profileName: p.name, frame: f, length: f.len, start, end, rotation, holes: [], cuts: [], endCuts: null, setback: { start: 0, end: 0 } });
+  const more = joistParts(J, d.frame, d.profile, custom).flatMap((q) => { const f = frame(q.start, q.end, q.rotation); return q.pair ? twoAngles(q.profile, f, 0, 0, f.len).map((z, i) => put(q.key + (i + 1), q.profile.leg, z.frame, z.start, z.end, z.rotation)) : [put(q.key, q.profile, f, q.start, q.end, q.rotation)]; });
+  const drawn = [...two, ...more].reduce((s, p) => s + p.profile.mass * p.length / 1000, 0);
+  Object.assign(two[0], { bought: true, joist: J, profileName: J.name, kg: J.kg ? J.kg * len / 1000 : drawn }); Object.assign(two[1], { bought: true, within: id, kg: 0 });
+  return more;
+}
+/** A plate that is welded to a bought joist in the shop comes with it: it is the supplier's shop. */
+const ofJoist = (d, drafts) => d.m.type === 'plate' && !!drafts.get(d.m.attach)?.m.joist;
 /** The part a member is cut to, from its draft: what is the same for a straight one and for one of several runs or a helix (`curve`). */
 function memberPart(id, d, { frame: f, start, end, endCuts, drafts, curve = null }) {
   return {
@@ -112,6 +124,7 @@ function memberPart(id, d, { frame: f, start, end, endCuts, drafts, curve = null
     start, end, position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
     holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}), ...(h.wall ? { wall: h.wall } : {}) })), cuts: [...d.m.cuts.filter((c) => c.kind === 'cope').map((c) => ({ ...c })), ...d.cuts.filter((c) => !isPartCut(c))],
     setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
+    ...(ofJoist(d, drafts) ? { bought: true, within: d.m.attach, loose: true, kg: 0 } : {}),
     ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.finish ? { finish: d.m.finish } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
     ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
     ...(curve ? { curve } : {}),
@@ -281,10 +294,10 @@ export function build(state, opts = {}) {
     // a member's part is a function of the member, its section, the cuts connections made on it and the holes they drilled (0.11 PERF.36)
     let pk = null;
     if (cache) {
-      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '') + (d.protect ? '|pz' + JSON.stringify(d.protect) : '') + (d.threads ? '|th' + JSON.stringify(d.threads) : '');
+      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? (ofJoist(d, drafts) ? 'j' : 'a') : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '') + (d.protect ? '|pz' + JSON.stringify(d.protect) : '') + (d.threads ? '|th' + JSON.stringify(d.threads) : '');
       if (d.profile.kind === '2L') pk += '|2|' + (holeSrc.has(id + TWIN) ? holeSrc.get(id + TWIN).join('|') : '');
       const had = cache.parts.get(id);
-      if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); seenParts.set(id, had); problems.push(...had.told); continue; }
+      if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); had.more?.forEach(keep); seenParts.set(id, had); problems.push(...had.told); continue; }
     }
     const L0 = d.frame.len, told0 = problems.length;
     // each end: square at its setback, or on a cut plane (the face's x along the full line at section point u, v = c + ku·u + kv·v)
@@ -330,9 +343,9 @@ export function build(state, opts = {}) {
     }
     if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true }); continue; }
     if (d.profile.kind === '2L') {
-      const two = anglesMade(id, d, faces, a, b, problems, drafts);
-      two.forEach(finish);
-      if (cache) seenParts.set(id, { pk, part: two[0], twin: two[1], told: problems.slice(told0) });
+      const two = anglesMade(id, d, faces, a, b, problems, drafts), more = d.m.joist ? boughtJoist(id, d, two, b - a, state.profiles) : null;
+      two.forEach(finish); more?.forEach(finish);
+      if (cache) seenParts.set(id, { pk, part: two[0], twin: two[1], ...(more ? { more } : {}), told: problems.slice(told0) });
       continue;
     }
     const o = add(d.frame.o, mul(d.frame.x, a));
@@ -517,7 +530,7 @@ export function build(state, opts = {}) {
   problems.push(...stockProblems(footings, state.rc?.settings?.stock || STOCK));
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...boltFaults(bolts), ...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
+  problems.push(...boltFaults(bolts), ...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts, byId }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   let stairRooms = null;

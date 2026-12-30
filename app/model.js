@@ -121,7 +121,7 @@ import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots i
 import { BARS, FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
-import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames, usesLongFrames } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
+import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames, usesLongFrames, usesJoists } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
@@ -155,6 +155,7 @@ import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from '.
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanPlaced, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { splitRec } from './rc/barops.js';   // MW.1656
+import { cleanJoist } from './joist-shape.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
 import { shapeFault } from './curve-shape.js';   // … to several runs, or a helix
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
@@ -248,7 +249,8 @@ export const VERSION_JOINED = 56;   // written only when a beam goes over a colu
 export const VERSION_ENDWALLS = 57;   // written only when portal frames of a form have end walls (gen-kinds.js usesEndWalls): an older build would keep their steel and lose what the form says of them. It says it cannot read the file
 export const VERSION_TRUSSES = 58;   // written only when a building of a form has trusses on its columns (gen-kinds.js usesTrussFrames): an older build would make rafters of them. It says it cannot read the file
 export const VERSION_LONG = 59;   // written only when a building of a form has roof struts, bars through its webs, moment frames along its walls or canopies (gen-kinds.js usesLongFrames). An older build says it cannot read the file
-export const VERSION_LAST = VERSION_LONG, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_JOISTS = 60;   // written only when a building of a form has joists on beams that run over its columns, or a member is a bought joist (gen-kinds.js usesJoists). An older build says it cannot read the file
+export const VERSION_LAST = VERSION_JOISTS, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -596,7 +598,8 @@ export class Model {
     if (usesJoined(this.state)) out.version = VERSION_JOINED;
     if (usesEndWalls(this.state)) out.version = VERSION_ENDWALLS;
     if (usesTrussFrames(this.state)) out.version = VERSION_TRUSSES;
-    if (usesLongFrames(this.state)) out.version = VERSION_LONG;   // the highest last
+    if (usesLongFrames(this.state)) out.version = VERSION_LONG;
+    if (usesJoists(this.state)) out.version = VERSION_JOISTS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1003,6 +1006,8 @@ class Tx {
       if (!next.studs && patch.studs) throw new Error(t('studs.err.values'));
     }
     if (patch.shell !== undefined && !patch.shell) next.shell = undefined;
+    if (patch.joist !== undefined) next.joist = cleanJoist(patch.joist) || undefined;
+    else if (m.joist && !patch.rigid && (patch.start || patch.end)) next.joist = joistOfLength(m.joist, lineLength(next) - lineLength(m));
     if (patch.bends !== undefined) {   // bend.js
       const b = cleanBends(patch.bends);
       if (b.length !== (patch.bends || []).length) throw new Error(t('bend.err.values', { max: MAX_BENDS }));
@@ -1020,7 +1025,7 @@ class Tx {
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish', 'shell']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish', 'shell', 'joist']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (was) this.carryTied(id, was, tiedFrame(m, this._s.profiles));
@@ -1590,6 +1595,9 @@ function tiedFrame(m, custom) {
   const prof = getProfile(m.profile, custom);
   return { f: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, prof.depth), t: prof.t };
 }
+const lineLength = (m) => Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]);
+/** A bought joist made longer or shorter: what is inside keeps its distance to both ends. */
+const joistOfLength = (J, d) => (Math.abs(d) < 0.01 ? J : { ...J, s1: J.s1 + d, b1: J.b1 + d });
 function checkMember(m, custom) {
   if (!getProfile(m.profile, custom)) throw new Error(t('model.err.profile-unknown', { name: m.profile }));
   if (!MATERIALS.includes(m.material) && !cleanText(m.material, 30)) throw new Error(t('model.err.material'));
@@ -1601,6 +1609,8 @@ function checkMember(m, custom) {
   if (Math.hypot(dx, dy, dz) < 1) throw new Error(t('model.err.same-points'));
   if (m.shell) { const pl = getProfile(m.profile, custom); if (m.type !== 'plate' || pl.kind !== 'PL') throw new Error(t('shell.err.plate')); shellMember(m, pl.t); }
   if (m.outline) shapeMember(m, custom);
+  if (m.joist && (m.type !== 'beam' || getProfile(m.profile, custom).kind !== '2L')) delete m.joist;
+  if (m.joist && !cleanJoist(m.joist, Math.hypot(dx, dy, dz) + 1)) throw new Error(t('model.err.joist'));   // its webs or its bottom chord would go on past its end
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve) { const why = curveFault(m, Math.hypot(dx, dy, dz), custom); if (why) throw new Error(why); }
   if ((m.camber || m.studs) && m.type !== 'beam') { delete m.camber; delete m.studs; }
@@ -1624,6 +1634,7 @@ function shapeFields(mem, src, custom) {
   if (src.shell && mem.type === 'plate') mem.shell = src.shell;   // shell.js; checked and cleaned in checkMember, where one that cannot be made is refused
   else if (src.outline && mem.type === 'plate') mem.outline = src.outline;
   if (typeof src.attach === 'string' && /^[a-z]\d+$/.test(src.attach) && src.attach !== mem.id) mem.attach = src.attach;
+  const js = mem.type === 'beam' && src.joist && cleanJoist(src.joist); if (js) mem.joist = js;   // joist-shape.js: bought
   const w = Number(src.weld);
   if (w > 0 && w <= 100) mem.weld = w;
   if (src.asmAs === 'beam' || src.asmAs === 'column') mem.asmAs = src.asmAs;

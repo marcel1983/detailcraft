@@ -43,6 +43,8 @@ export const usesEndWalls = (state) => (state.gens || []).some((g) => g.kind ===
 export const usesTrussFrames = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.build === 'truss');
 /** Has a building roof struts, bars through its webs, moment frames along its walls or canopies (gen-portal-long.js)? A build before version 59 would lose them. */
 export const usesLongFrames = (state) => (state.gens || []).some((g) => usesLong(g.rec));
+/** Has the model joists on beams over the columns, or bought joists? A build before version 60 would make rafters of the ones and draw only the top chord of the others. */
+export const usesJoists = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.build === 'joist') || (state.members || []).some((m) => m.joist);
 export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
 
 const rows = (raw, ok, most = MOST) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, most).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));

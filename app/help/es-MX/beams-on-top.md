@@ -4,7 +4,7 @@ summary: Pase una viga sobre una columna con una placa de tapa y atiesadores en 
 section: tasks
 order: 32
 keywords: placa de tapa, viga sobre columna, viga continua, extremo de columna, atiesadores, joist, vigueta de alma abierta, asiento de joist, asiento, apoyo, SJI, techo, conectar
-from: 5b9e8564
+from: 505dfe96
 ---
 
 Dos conexiones para acero que descansa sobre otro acero: una viga que sigue de largo sobre una **columna**, y un **joist** sobre una viga. Las dos empiezan con medidas que quedan con las dos piezas. Son un punto de partida, no un diseño.
@@ -37,7 +37,9 @@ Dos ángulos cortos, espalda con espalda, con la cuerda superior del joist entre
 2. Seleccione las cuerdas o las vigas. Ctrl+A selecciona todo el modelo.
 3. En el grupo {{ui:Conectar}}, abra {{ui:Más}} y elija {{ui:Asiento de joist}}.
 
-La viga es un perfil I, un canal o un tubo rectangular. Sobre un tubo el asiento solo puede ir soldado.
+La viga es un perfil I, un canal o un tubo rectangular. Sobre un tubo el asiento solo puede ir soldado. El joist puede llevar pendiente, hasta 1 en 2.5: los ángulos quedan a nivel sobre la viga y la cuerda los cruza con su pendiente.
+
+Los pernos del asiento quedan bajo la cuerda del joist, así que se aprietan por la tuerca, debajo del patín de la viga.
 
 Un ángulo doble se dibuja con las alas planas abajo. Para una cuerda superior ponga su {{ui:Rotación (°)}} en 180. El mensaje lo dice cuando están al revés.
 

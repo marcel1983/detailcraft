@@ -178,7 +178,7 @@ export function hidden(c, p, k, x) {
 export const needsConnVersion = (c) => !FILE_V2.has(c.type) || !!c.extra || !!c.design || Object.keys(newParams(c.type)).some((k) => c.params?.[k] !== undefined);
 
 /** Is a connection or a template of file version 54? */
-const joined = (c) => ['capplate', 'joistseat', 'turnbuckle'].includes(c.type) || (c.type === 'gusset' && !!c.params?.clevis);
+export const joined = (c) => ['capplate', 'joistseat', 'turnbuckle'].includes(c.type) || (c.type === 'gusset' && !!c.params?.clevis);
 export const usesJoined = (state) => state.connections.some(joined) || !!state.connTemplates?.some(joined);
 
 // ---- c.extra and c.design: what a connection has beside its params, only when it has something ----

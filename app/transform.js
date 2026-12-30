@@ -29,6 +29,7 @@
  * (profile, plate thickness / width, material, position, rotation); members it does not apply to are counted.
  */
 import { add, mul, frame, voffFor, dot, sub, toWorld } from './geom.js';
+import { TWIN } from './double-angle.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
 import { build } from './build.js';
@@ -297,11 +298,11 @@ export function transformRefs(tx, state, refs, xf) {
   let made = null;   // the steel before the edit
   if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && (m.holes.length || m.cuts.some(isPartCut)) && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
   // a mirror image turns a part's own axes over: a weld put in by hand is found again where its line's image is
-  const imaged = [];
+  const imaged = []; let stood = null;
   if (xf.det < 0 && state.welds?.length) {
     const conns = new Map(state.connections.map((c) => [c.id, c])), goes = (own) => memberIds.has(own) || stairIds.has(own) || (conns.has(own) && membersOf(conns.get(own)).every((id) => memberIds.has(id)));
     const mine = state.welds.filter((w) => goes(ownerOf(w.at.part)));
-    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p)), was?.get(w.at.part) ? applyPt(xf, middleOf(was.get(w.at.part))) : null]); } }
+    if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } stood = was; for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p)), was?.get(w.at.part) ? applyPt(xf, middleOf(was.get(w.at.part))) : null]); } }
   }
   // slots typed by angle: the frames of the pieces their angles are measured from, before they move (conn-slots.js)
   const angled = state.connections.filter((c) => ['shDir', 'shfDir', 'shwDir', 'shbDir'].some((k) => c.params[k] === 2)), seen = (list) => { const by = new Map(list.map((m) => [m.id, m])); return (id) => { const m = by.get(id); return m && { m, frame: frame(m.start, m.end, m.rotation) }; }; }, before = angled.length ? seen(state.members.map((m) => ({ ...m }))) : null, axesOf = new Map(angled.map((c) => [c.id, structuredClone(c)]));
@@ -364,8 +365,12 @@ export function transformRefs(tx, state, refs, xf) {
   if (imaged.length) {
     let now = null; try { now = build(tx.s).byId; } catch { /* as above */ }
     // a connection's plate is made anew where its kind puts it: a shear tab stays on the same face of the web, so it is not the image of the old one. Its weld goes with the plate
-    tx.putWelds(imaged.map(([w, path, mid]) => {
-      const m = tx.s.members.find((q) => q.id === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); if (!part) return w;
+    // the two angles of a double angle, or of the bottom chord of a bought joist, change places: each weld goes with the one that lies where its own did
+    const other = new Map(); if (now && stood) for (const m of tx.s.members) for (const [a, b] of [[m.id, m.id + TWIN], ...(m.joist ? [[m.id + '.b1', m.id + '.b2']] : [])]) { if (!memberIds.has(m.id) || ![a, b].every((id) => now.has(id) && stood.has(id))) continue; const at = applyPt(xf, middleOf(stood.get(a))), far = (id) => Math.hypot(...sub(middleOf(now.get(id)), at)); if (far(b) < far(a) - 0.01) { other.set(a, b); other.set(b, a); } }
+    const swap = (id) => other.get(id) || id;
+    tx.putWelds(imaged.map(([w0, path, mid]) => {
+      const w = other.has(w0.at.part) || w0.on.some((id) => other.has(id)) ? { ...w0, on: w0.on.map(swap), at: { ...w0.at, part: swap(w0.at.part) } } : w0;
+      const m = tx.s.members.find((q) => q.id === ownerOf(w.at.part)) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); if (!part) return w;
       const at = reseat(w, part, path, m), by = at.lost && !m && mid ? sub(middleOf(part), mid) : null;
       return { ...w, at: by ? reseat(w, part, path.map((p) => add(p, by)), m) : at };
     }));

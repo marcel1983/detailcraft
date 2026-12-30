@@ -46,6 +46,7 @@ export function phaseReport(state, built, marks, schedule) {
   const of = (n) => byN.get(n || 1) || byN.values().next().value;
   const rows = new Map();
   for (const part of built.parts) {
+    if (part.within) continue;   // counted with the piece it is of: a bought joist, a clevis
     const ph = of(part.phase);
     const mark = marks.partMark.get(part.id) || part.id;
     const key = ph.n + '|' + mark;

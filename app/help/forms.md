@@ -68,6 +68,26 @@ With {{ui:Members}} set to trusses on columns, a truss takes the place of the ra
 
 **Trusses on columns are not checked for strength.** Nothing here holds the bottom chords sideways between columns; your engineer has to say what does.
 
+### Beams over the columns, with joists
+
+With {{ui:Members}} set to beams over the columns, with joists, a beam goes over each column on a plate, and open web joists carry the roof in place of the purlins. {{ui:The beams and the joists go}} says which way:
+
+- **Beams across, joists along the building.** The beam of each frame has the slope of the roof. The canopy along the side walls is the beam going on past the wall.
+- **Beams along the building, joists across.** The beams are level and the joists give the slope, so the ridge needs a line of columns under it. End walls and roof bracing are left out, and nothing here resists wind across the building.
+
+{{ui:The joists are}} bought or made in the shop. A **bought** joist is one piece in the lists, by its designation; its angles and bars are drawn to see the room it takes, and it has no shop drawing. Give its weight if the supplier told you. A joist **made in the shop** has every angle, bar and weld.
+
+There is a joist at every column, bolted, with a stabilizer plate for its bottom chord, as OSHA 1926.757 asks. The exception is a ridge over an inside column with the beams across: there is a joist on each side of the column, bolted, with no plate, and the form says so. The form says what else it asks: bolts in bays of 40 ft or more, bridging, and joists over 60 ft.
+
+{{ui:Rows of bridging between the joists}} says how many lines of angles keep the joists upright:
+
+- **By the joist and its span.** SJI 100, Table 5.5-1, gives the rows from the designation and the span. For a joist made in the shop, write the designation it is equal to; without one, the rows are only spaced so that the top chord is held, and your engineer has to say if they will do.
+- **As many as you say.** The form compares them with the table and says so when there are fewer. Where the row by midspan has to be bolted, an even number gets one more. Write 0 when the supplier sends the bridging.
+
+The rows are level angles, top and bottom, welded on site. From the spans in OSHA 1926.757, Tables A and B, the row by midspan is crossed angles with bolts, and so it is where the span is over 24 times the depth of the joist, which SJI 100 does not allow. Over 60 ft all rows are. At each end, the last two joists are tied together with crossed angles and a horizontal truss, which anchor the lines. For wind uplift there is also a line at the bottom chord near each end of the joists, as SJI 100 asks. **The strength of the bridging and of its anchors is not checked.**
+
+**The strength of these beams, columns and joists is not checked.** The supplier or your engineer designs the joists.
+
 ## Portal frames: only model, or check the strength
 
 At the top of the form of portal frames you choose what to do:

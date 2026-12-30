@@ -457,7 +457,7 @@ export function bare(m, profiles) {
 }
 /** The line of a stored weld in the model, or null when it has no place now. byId: the parts of a build, as far as they are there. */
 export function lineIn(w, state, byId = null) {
-  const m = state.members.find((x) => x.id === w.at.part), part = byId?.get(w.at.part) || (m && bare(m, state.profiles)), P = part && placeOf(part, w.at, m || null);
+  const m = state.members.find((x) => x.id === w.at.part), of = m || state.members.find((x) => x.id === ownerOf(w.at.part)), part = byId?.get(w.at.part) || (m && bare(m, state.profiles)), P = part && placeOf(part, w.at, of || null);   // of: a line on the second angle of a pair, or on a chord of a bought joist, is measured from the member's start too
   return P?.near || null;
 }
 /** The `at` of the same world line on another member (a piece of the one it was on, or the one that has taken it in), with the face it is on. */

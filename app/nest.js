@@ -112,7 +112,7 @@ const byGrade = (marks, rows) => (marks.byRule ? rows.flatMap((r) => marks.byRul
 export function piecesFromMarks(marks, built = null, { clear = 150, keep = '' } = {}) {
   const names = keep.toUpperCase().split(/[\s,;]+/).filter(Boolean);
   const whole = (p) => names.some((n) => [p.mark, p.profile].some((v) => { const u = v.toUpperCase().replace(/\s+/g, ''); return n.endsWith('*') ? u.startsWith(n.slice(0, -1)) : u === n; }));
-  return byGrade(marks, marks.parts.filter((p) => p.type !== 'plate')).map((p) => ({ mark: p.mark, profile: p.profile, material: p.material, length: p.length, count: p.count, ...(built ? { zones: spliceZones(built, p.ids, clear), whole: whole(p) } : {}) }));
+  return byGrade(marks, marks.parts.filter((p) => p.type !== 'plate' && !p.bought)).map((p) => ({ mark: p.mark, profile: p.profile, material: p.material, length: p.length, count: p.count, ...(built ? { zones: spliceZones(built, p.ids, clear), whole: whole(p) } : {}) }));
 }
 
 /** The spliced members of a nested cut list, like ones together: [{ mark, length, at: [mm from its start], count }]. */

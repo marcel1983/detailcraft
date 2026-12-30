@@ -13,7 +13,7 @@ import { readNum } from './numtext.js';
 import { lenText } from './dim-style.js';
 import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
 import { genLosses, putGen, dropGen } from './gen-make.js';
-import { FORMS } from './gen-form.js';
+import { FORMS, wordKey } from './gen-form.js';
 import { trial, picture } from './gen-view.js';
 import { buildOpts } from './gen-opts.js';
 import { lookInto } from './gen-clash.js';
@@ -43,6 +43,7 @@ import { checkPurlins, proposePurlins } from './purlins-check.js';
 import { END_DEFAULTS } from './gen-portal-ends.js';
 import { LONG_DEFAULTS } from './gen-portal-long.js';
 import { TRUSS_FRAME } from './gen-portal-truss.js';
+import { JOIST_FRAME } from './gen-portal-joist.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
 import { sectionPicker } from './gen-sec-ui.js';
 
@@ -91,7 +92,7 @@ export function mountGen(ctx) {
     }
 
     function form(gid, kind, { steps = false, from = null } = {}) {
-      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME, ...LONG_DEFAULTS } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
+      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME, ...JOIST_FRAME, ...LONG_DEFAULTS } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
@@ -112,7 +113,7 @@ export function mountGen(ctx) {
       const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };
-        if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(`gen.f.${kind}.${k}`), opt.get ? opt.get(draft) : draft[k], (v) => { bad.delete(k); if (opt.put) opt.put(draft, v); else set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
+        if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(wordKey(`gen.f.${kind}.${k}`, draft)), opt.get ? opt.get(draft) : draft[k], (v) => { bad.delete(k); if (opt.put) opt.put(draft, v); else set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
         if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
         if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); opt.then?.(draft); redraw(); });
@@ -127,12 +128,12 @@ export function mountGen(ctx) {
           const p = el('div', { className: 'dc-props' });
           for (const [k, type, opt] of g.fields) {
             if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
-            const label = tr(`gen.f.${kind}.${k}`);
+            const label = tr(wordKey(`gen.f.${kind}.${k}`, draft));
             if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
             const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } const [name, ...rest] = field(label, i);
             p.append(name, ...(type === 's' ? [secs.row(k, i, { kinds: opt.kinds, blank: opt.blank, value: draft[k], label, pick: (v) => { bad.delete(k); set(k, v); fill(); soon(); fields.querySelector(`[data-sec-size="${k}"]`)?.focus(); } })] : rest));
           }
-          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? (steps ? step().open.includes(g.group) : !!g.open), dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-roof' ? roofButton(draft, (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.roof.put.done')); fields.querySelector('[data-gen-field="roof.run"]')?.focus(); }) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
+          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? (steps ? step().open.includes(g.group) : !!g.open), dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-roof' ? roofButton(draft, (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.roof.put.done')); fields.querySelector('[data-gen-field="roof.run"]')?.focus(); }) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(wordKey(`gen.hint.${kind}.${g.group}`, draft)))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
         }));
         if (was) fields.querySelector(`[data-gen-field="${was}"]`)?.focus();
@@ -298,4 +299,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.truss', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'portal.along', 'portal.canopy', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);
+const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.truss', 'portal.joist', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'portal.along', 'portal.canopy', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

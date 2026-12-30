@@ -44,6 +44,7 @@ import { swingSteps } from './cons-swing.js';   // can a beam be brought in betw
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
+import { endX } from './geom.js';
 
 export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water', 'swing'] });
 const unit = (a) => { const n = Math.hypot(...a) || 1; return mul(a, 1 / n); };
@@ -112,6 +113,7 @@ export function* constructSteps(state, built, optsIn = {}) {
   const push = (code, severity, vars, about, key, words = '') => out.push({ id: 'cons:' + code + ':' + key, code: 'cons.' + code, severity, msg: { key: 'cons.prob.' + code + (words && '-' + words), vars }, about, source });
 
   if (on.has('access') || on.has('bolts')) {
+    const seats = new Map(state.connections.filter((c) => c.type === 'joistseat').map((c) => [c.id, c.joist]));   // their bolts are under the joist's chord: the nut is turned, below the beam's flange
     const byConn = new Map();
     for (const b of built.bolts) {
       if (b.kind !== 'BOLT' || !b.conn || !b.head || !b.axis) continue;
@@ -120,7 +122,7 @@ export function* constructSteps(state, built, optsIn = {}) {
     }
     for (const [conn, list] of byConn) {
       const { hits, worst } = jointAnswer(conn, list);
-      if (on.has('access')) for (const h of hits) push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part);
+      if (on.has('access')) for (const h of hits) if (h.side !== 'head' || !seats.has(conn) || (h.part !== seats.get(conn) && h.part !== seats.get(conn) + '.2') || hits.some((q) => q.side === 'nut')) push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part);
       if (on.has('bolts') && worst) push('bolts', 'warning', { conn, spacing: r1(worst.lat), need: r1(worst.need), d: worst.d }, [{ kind: 'conn', id: conn }], conn);
       yield;
     }
@@ -308,31 +310,35 @@ export function* constructSteps(state, built, optsIn = {}) {
     // the end of the member nearest the plate; the direction away from the plate along the member
     const atStart = Math.hypot(...sub(A.frame.o, B.box.c)) <= Math.hypot(...sub(add(A.frame.o, mul(A.frame.x, A.L)), B.box.c));
     const lx = atStart ? 0 : A.L, away = atStart ? A.frame.x : mul(A.frame.x, -1);
-    const world = (u, v) => add(add(A.frame.o, mul(A.frame.x, lx)), add(mul(A.frame.u, u), mul(A.frame.v, v + A.voff)));
-    const s0 = o.torchRadius * Math.SQRT2 + 1;   // where the nozzle's side first clears both faces of the fillet
+    const x = (u, v) => (A.ends ? endX(A.ends, atStart ? 'start' : 'end', u, v) : lx);   // an end cut on a slope: where the steel ends at that place
+    const world = (u, v) => add(add(A.frame.o, mul(A.frame.x, x(u, v))), add(mul(A.frame.u, u), mul(A.frame.v, v + A.voff)));
+    const off = (u, v) => (A.ends ? unit(add(away, mul(add(mul(A.frame.u, x(u + 0.5, v) - x(u - 0.5, v)), mul(A.frame.v, x(u, v + 0.5) - x(u, v - 0.5))), atStart ? -1 : 1))) : away);   // square to the plate
+    const s0 = o.torchRadius * Math.SQRT2 + 1;   // where the nozzle's side first clears both faces of the fillet, if they are square
     const org = add(A.frame.o, mul(A.frame.x, lx)), R = Math.max(...A.loops.flat().map(([u, v]) => Math.hypot(u, v + A.voff))) + s0 + o.torchReach + 2 * o.torchRadius + 5;
-    const near = index.within(org, org, R).filter((q) => q.id !== B.id && !((q.only || q.but) && !seesOf(q, w.conn)) && rodMeets(q, org, away, 0, R));   // the steel within the torch's reach of the weld
-    const key = 'w' + atStart + '|' + prints.solid(A, org, org, R) + near.map((q, i) => '|' + prints.solid(q, org, org, R) + same(near, i) + (q === A)).join('');
+    const ends = A.ends ? A.loops.flat().map(([u, v]) => (x(u, v) - lx) * (atStart ? 1 : -1)) : [0], lo = Math.min(...ends), hi = Math.max(...ends), slope = hi - lo > 0.01, reach = slope ? R + Math.max(Math.abs(lo), Math.abs(hi)) : R;   // on a slope the weld goes up along the member: the steel beside all of it
+    const near = index.within(org, org, reach).filter((q) => q.id !== B.id && !((q.only || q.but) && !seesOf(q, w.conn)) && (slope ? rodMeets(q, add(org, mul(away, lo)), away, hi - lo + s0 + o.torchReach + 2 * o.torchRadius, R) : rodMeets(q, org, away, 0, R)));   // the steel within the torch's reach of the weld
+    const key = 'w' + atStart + '|' + prints.solid(A, org, org, reach) + near.map((q, i) => '|' + prints.solid(q, org, org, reach) + same(near, i) + (q === A)).join('');
     let a = weldsKept.get(key);
     asked.add(key);
-    if (!a) weldsKept.set(key, a = torchTrial(A, away, world, s0, near));
+    if (!a) weldsKept.set(key, a = torchTrial(A, off, world, near));
     return { blocked: a.blocked, total: a.total, free: a.free, byId: a.at < 0 ? null : near[a.at].id };
   }
-  function torchTrial(A, away, world, s0, near) {
+  function torchTrial(A, off, world, near) {
     let blocked = 0, total = 0, free = Infinity, at = -1;
     const rings = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
     for (const loop of A.loops) {
       for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
         const a = loop[j], b = loop[i], e = [b[0] - a[0], b[1] - a[1]], len = Math.hypot(e[0], e[1]);
-        if (len < 1e-6) continue;
+        if (len < 1e-6 || (len < 5 && loop === A.loops[0] && hollow(loop, j) && hollow(loop, i))) continue;   // the rounding between web and flange: the torch comes there from the corner, and the places beside it are looked at
         const steps = Math.max(1, Math.min(40, Math.round(len / 20)));
         let nrm = [e[1] / len, -e[0] / len];
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n0 = off(...mid), e3 = add(mul(A.frame.u, e[0] / len), mul(A.frame.v, e[1] / len)), away = A.ends ? unit(sub(n0, mul(e3, dot(n0, e3)))) : n0;   // across this side of the section: leaning along it, the nozzle would go into the member
         // the outward side is the one that leaves the member's section
-        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], probe = world(mid[0] + nrm[0] * 0.8, mid[1] + nrm[1] * 0.8);
+        const probe = world(mid[0] + nrm[0] * 0.8, mid[1] + nrm[1] * 0.8);
         const inside = (pt) => depthIn(A, add(pt, mul(away, 0.01))) > 0 || depthIn(A, pt) > 0;
         if (inside(probe)) nrm = [-nrm[0], -nrm[1]];
         const outW = add(mul(A.frame.u, nrm[0]), mul(A.frame.v, nrm[1]));
-        const dir = unit(add(outW, away));   // 45° between the member's face and the plate's face
+        const dir = unit(add(outW, away)), s0 = o.torchRadius * Math.sqrt(2 / (1 + dot(outW, away))) + 1;   // midway between the member's face and the plate's face
         const [pu, pv] = perp(dir);
         for (let k = 0; k < steps; k++) {
           const f = (k + 0.5) / steps, p0 = world(a[0] + e[0] * f, a[1] + e[1] * f);
@@ -353,6 +359,8 @@ export function* constructSteps(state, built, optsIn = {}) {
     return { blocked, total, free, at };
   }
 }
+/** Does the outline turn inward at its corner i? */
+const hollow = (loop, i) => { const n = loop.length, [p, q, r] = [loop[(i + n - 1) % n], loop[i], loop[(i + 1) % n]], turn = (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]); let area = 0; loop.forEach((a, k) => { const b = loop[(k + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }); return turn * area < 0; };
 /** Which of the list before it has its id: the pieces of one rolled member count as one. */
 const same = (list, i) => { const k = list.findIndex((q) => q.id === list[i].id); return k < i ? '=' + k : ''; };
 const FINE = 5;
