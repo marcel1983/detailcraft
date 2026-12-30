@@ -170,6 +170,7 @@ export const COMMANDS = [
   C('view.plan', 'view', 'bi-dc-plan', '[data-view="plan"]'),
   C('view.elevation', 'view', 'bi-dc-elevation', '[data-view="elevation"]'),
   C('view.fit', 'view', 'bi-arrows-fullscreen', '.dc-viewbar [data-act="fit"]'),
+  C('view.selection', 'view', 'bi-crosshair', M('data-edit-menu', 'show-selection')),   // show-refs.js
   C('view.connboxes', 'view', 'bi-bounding-box-circles', '.dc-viewbar [data-act="connboxes"]', { label: 'page.view.connboxes' }),   // conn-boxes.js
   C('view.problems', 'view', 'bi-exclamation-triangle', '[data-problems-open]', { defKeys: ['Ctrl+Shift+M'], keyOnly: true, optional: true }),   // 0.7.1: the shell's Problems panel (rebindable; docs/0.8-PROBLEMS-SPEC.md)
 
@@ -228,7 +229,7 @@ export const STYLES = {
         ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.lock', 'edit.unlock']],
       ]),
       tab('assist', ASSIST),
-      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit', 'view.connboxes']]]),
+      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit', 'view.selection', 'view.connboxes']]]),
       tab('review', [['check', ['review.problems', 'review.clashes', 'review.measure']]]),
       tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['review.bom', 'output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
     ],
@@ -245,7 +246,7 @@ export const STYLES = {
       'output.ifc': ['IFCOUT', 'IFC'], 'output.ids': ['IDS', 'IDSCHECK'], 'output.usd': ['USDOUT', 'USD'], 'output.nc': ['NC', 'DSTV'], 'output.bom': ['BOM'], 'output.shop': ['SHOP', 'SHOPDRAWING'],
       'output.drawings': ['DRAWINGS', 'PLOT'], 'output.bending': ['BENDING'], 'output.report': ['REPORT'], 'output.xlsx': ['XLSX'], 'output.weldlist': ['WELDLIST'], 'output.kiss': ['KISS'], 'output.exchange': ['EXCHANGE'], 'output.bcf': ['BCF'], 'output.cutdxf': ['CUTDXF'], 'output.nc-check': ['NCCHECK'],
       'review.problems': ['PROBLEMS'], 'review.clashes': ['CLASH'], 'review.measure': ['DIST', 'MEASURE'], 'review.bom': ['PARTSLIST'],
-      'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'], 'view.connboxes': ['CONNBOXES'],
+      'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'], 'view.selection': ['ZOOMSEL', 'ZS'], 'view.connboxes': ['CONNBOXES'],
       'file.new': ['NEW'], 'file.open': ['OPEN'], 'file.import': ['IMPORT', 'IFCIN'], 'file.save': ['SAVE', 'QSAVE'], 'file.sample': ['SAMPLE'], 'file.sample-tank': ['SAMPLETANK'],
       'app.settings': ['OPTIONS', 'SETTINGS'], 'app.help': ['HELP'],
     },
@@ -265,7 +266,7 @@ export const STYLES = {
       tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']]]),
       tab('review', [['check', [lg('review.problems'), lg('review.clashes'), lg('review.measure')]], ['reports', [lg('review.bom'), lg('output.report'), lg('output.xlsx'), sm('output.bending'), sm('output.rc-mesh'), sm('output.weldlist'), sm('output.weldreport'), sm('output.ownreports'), sm('output.bom')]]]),
       tab('fabrication', [['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
-      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.connboxes']]]),
+      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.selection', 'view.connboxes']]]),
     ],
     labels: { 'place.select': 'input.lbl.steel.select', 'place.bolt': 'input.lbl.steel.bolt', 'connect.node': 'input.lbl.steel.node', 'rebar.bar': 'input.lbl.steel.bar', 'edit.trim': 'input.lbl.steel.trim', 'edit.split': 'input.lbl.steel.split', 'edit.profile': 'input.lbl.steel.profile', 'output.drawings': 'input.lbl.steel.drawings', 'place.concrete': 'input.lbl.steel.rebar', 'place.gen': 'page.tool.gen' },
     keys: { ...DEFAULT_KEYS },

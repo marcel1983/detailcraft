@@ -2,7 +2,7 @@
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
 keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste, tamaño propio, vertical, cajetín, nombre de la oficina, dirección, dibujado por
-from: 13019988
+from: 184a65b2
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -19,6 +19,12 @@ Qué perfiles y calidades usan al principio las herramientas de colocación:
 | {{ui:Placa}} | A36 | S355 |
 
 Los perfiles US (AISC) son el punto de partida. {{ui:Tubos HSS nuevos (acero de EE. UU.)}} los empieza en A500 Gr C o, si es lo que tiene su proveedor, en A500 Gr B. La opción europea empieza las diagonales con un HEA160; para una hueca elija un tamaño SHS, RHS o CHS ([Catálogo de perfiles](topic:profile-catalog)). Aún puede elegir cualquier perfil y calidad para la siguiente pieza en el panel {{ui:Propiedades}} mientras una herramienta de colocación está activa. Las piezas que ya están en el modelo conservan su propio perfil y calidad.
+
+## Material que se muestra primero
+
+Un pilar y una viga tienen un solo botón para acero y hormigón. Elija {{ui:Acero}} u {{ui:Hormigón}} en {{ui:Material que se muestra primero}} y el botón abre siempre con ese material, y la lista de piezas del Explorador, en los diseños con cinta, empieza por él. El otro sigue en la flecha. {{ui:Ambos}}, que es el inicio, muestra el último que ha usado.
+
+Los estilos de menú del diseño clásico conservan el último usado.
 
 ## Duplicar y pegar
 

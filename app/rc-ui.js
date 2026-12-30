@@ -220,7 +220,7 @@ export function mountRc(app) {
       if (r && f && f.n) out.push(...app.field(t('rc.rule.result'), el('span', { className: 'dc-note', id: 'dc-rc-' + role + '-result', dataset: { rcRuleResult: role } }, t('rc.rule.line', { n: f.n, s: Math.round(f.spacing * 10) / 10 }))));
       return out;
     };
-    const rows = [...app.field(t('rc.f.name'), app.textIn(e.name, (v) => set({ name: v }), { id: 'dc-rc-name' })), ...(app.phaseField ? app.phaseField([{ kind: 'rc', id: e.id }], e.phase || 1) : [])];
+    const rows = [...app.field(t('rc.f.name'), app.textIn(e.name, (v) => set({ name: v }), { id: 'dc-rc-name' })), ...(e.kind === 'wall' ? [el('span', { className: 'k' }, t('rc.f.size')), el('span', { className: 'v', dataset: { rcSize: '' } }, sizeText(e) + ' mm')] : [])];   // the size, then the bars; the phase is under them
     if (e.kind === 'beam') {
       rows.push(...N(t('rc.f.w'), e.w, (v) => set({ w: v }), 'w'), ...N(t('rc.f.h'), e.h, (v) => set({ h: v }), 'h'), ...N(t('rc.f.cover'), e.cover, (v) => set({ cover: v }), 'cover'),
         ...B(t('rc.f.top.bar'), e.top.bar, (v) => set({ top: { bar: v } }), 'top-bar'), ...BN('top'),
@@ -266,6 +266,7 @@ export function mountRc(app) {
     const out = [el('div', { className: 'dc-props', dataset: { rcProps: e.id } }, ...rows)];
     if (e.kind === 'slab' || e.kind === 'wall') out.push(...openingsBlock(e), ...meshBlock(e, it));
     out.push(...lapPlanBlock(e), ...lapsBlock(it), ...checksBlock(it), ...barsBlock(it));
+    if (app.phaseField) out.push(el('div', { className: 'dc-props dc-block', dataset: { rcPhase: '' } }, ...app.phaseField([{ kind: 'rc', id: e.id }], e.phase || 1)));
     out.push(el('div', { className: 'dc-actions' },
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcSheet: e.id }, onclick: () => openSheets(e.id) }, t('rc.sheet.one')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: () => app.deleteSelection() }, t('app.btn.delete'))));

@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: a80fc051
+from: 6575ac80
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -62,10 +62,11 @@ Lo que muestra este panel depende de lo que esté haciendo, y su encabezado lo i
 
 - **Nada seleccionado:** un resumen del modelo (miembros, conexiones, zapatas, piezas, marcas, pernos, peso del acero y de la varilla, ejes, niveles).
 - **Una herramienta de colocación activa:** las opciones para la siguiente pieza (perfil, material, posición, rotación, y para columnas {{ui:Hasta}}), un resumen del perfil elegido y un formulario {{ui:Agregar por ejes}} para colocar sin hacer clic en la vista.
-- **Un miembro seleccionado:** su nombre, perfil, material, posición, rotación, las coordenadas de sus dos extremos, sus marcas, longitud de corte y peso, sus agujeros y recortes, y botones para las conexiones, su plano de taller y {{ui:Eliminar}}.
+- **Un miembro seleccionado:** primero qué pieza es: su marca con su [estado](topic:set-mark-rules), su ensamble, su longitud de corte y su peso. Luego su perfil, material y posición, las conexiones en sus nodos, y el resto: nombre, acabado, fase, las coordenadas de sus dos extremos, sus agujeros y recortes, y botones para las conexiones, su plano de taller y {{ui:Eliminar}}.
+- **Un elemento de concreto seleccionado:** su nombre, su tamaño y su refuerzo; luego sus traslapes, revisiones y varillas, y su fase.
 - **Una conexión seleccionada:** cada ajuste de placa, perno y soldadura, los pernos y la soldadura que hace, sus advertencias, y {{ui:Aplicar a similares}}.
-- **Una zapata seleccionada:** su posición y tamaño, la malla inferior, las varillas de arranque y las marcas de varilla que usa.
-- **Varias cosas seleccionadas:** cuántos miembros de cada tipo, conexiones y zapatas hay, su peso de acero, y {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Eliminar}}.
+- **Una zapata seleccionada:** su tamaño, la malla inferior, las varillas de arranque y las marcas de varilla que usa; luego su posición y su fase.
+- **Varias cosas seleccionadas:** cuántos miembros de cada tipo hay, su peso de acero, los elementos de concreto, conexiones y zapatas, y {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Eliminar}}.
 - **Pegar:** lo que hay en el portapapeles, y formularios para pegar con un desfase escrito o sobre una intersección de ejes que usted elija de las listas.
 
 Los campos numéricos toman efecto al pulsar {{key:Enter}} o al salir del campo. Cada cambio es un paso que puede deshacer.

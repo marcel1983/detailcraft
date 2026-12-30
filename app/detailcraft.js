@@ -144,6 +144,7 @@ import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach, canMove } from './xf-ui.js';
 import { mountEdit, takesProfile } from './edit-ui.js';
+import { focusRefs } from './show-refs.js';
 import { mountFindBox } from './find-box-ui.js';   // the selection box over the drawing
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
@@ -516,7 +517,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', connBoxes: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', connBoxes: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -549,6 +550,7 @@ async function start(root) {
         if (['auto', 'imperial', 'metric'].includes(v.kiss)) out.kiss = v.kiss;
         if (['corner', 'side'].includes(v.block) || /^tpl:[\w-]{1,32}$/.test(v.block)) out.block = v.block;   // tpl: a title block template (title-block-ui.js)
         if (['rect', 'lasso'].includes(v.dragSel)) out.dragSel = v.dragSel;
+        if (['steel', 'concrete', 'both'].includes(v.prefer)) out.prefer = v.prefer;   // which of two tools shows on a button, and what the browser lists first
         if (v.nest && typeof v.nest === 'object') out.nest = cleanNest(v.nest);
         if (['imperial', 'metric'].includes(v.barNames)) out.barNames = v.barNames;
         if (['dc', 'aci', 'bs8666'].includes(v.shapeCodes)) out.shapeCodes = v.shapeCodes;
@@ -592,6 +594,7 @@ async function start(root) {
     settingsDlg.querySelectorAll('input[name="dcCorner"]').forEach((r) => { r.checked = r.value === ST.settings.corner; });
     settingsDlg.querySelectorAll('input[name="dcKiss"]').forEach((r) => { r.checked = r.value === ST.settings.kiss; });
     settingsDlg.querySelectorAll('input[name="dcDragSel"]').forEach((r) => { r.checked = r.value === ST.settings.dragSel; });
+    settingsDlg.querySelectorAll('input[name="dcPrefer"]').forEach((r) => { r.checked = r.value === ST.settings.prefer; }); ST.workspace?.refresh?.();
     settingsDlg.querySelectorAll('input[name="dcBarNames"]').forEach((r) => { r.checked = r.value === ST.settings.barNames; });
     settingsDlg.querySelectorAll('input[name="dcShapeCodes"]').forEach((r) => { r.checked = r.value === ST.settings.shapeCodes; });
     if (q('dcAsmDims')) q('dcAsmDims').value = now.asmDims;
@@ -697,7 +700,8 @@ async function start(root) {
       else if (t.name === 'dcCorner') setSetting('corner', ['cube', 'axes', 'none'].includes(t.value) ? t.value : 'cube');
       else if (t.name === 'dcBarNames') { setSetting('barNames', t.value === 'metric' ? 'metric' : 'imperial'); renderProps(); renderReport(); }
       else if (t.name === 'dcShapeCodes') { setSetting('shapeCodes', ['dc', 'aci', 'bs8666'].includes(t.value) ? t.value : 'dc'); renderReport(); }
-      else if (t.name === 'dcDragSel') { setSetting('dragSel', t.value === 'lasso' ? 'lasso' : 'rect'); if (ST.view) ST.view.lasso = ST.settings.dragSel === 'lasso'; }
+      else if (t.name === 'dcPrefer') setSetting('prefer', ['steel', 'concrete'].includes(t.value) ? t.value : 'both');
+    else if (t.name === 'dcDragSel') { setSetting('dragSel', t.value === 'lasso' ? 'lasso' : 'rect'); if (ST.view) ST.view.lasso = ST.settings.dragSel === 'lasso'; }
       else if (OFFICE_BOXES[t.name]) setSetting('office', officeTyped(ST.settings.office, t.name, t.value, tr));
       else if (t.name === 'dcKiss') setSetting('kiss', ['auto', 'imperial', 'metric'].includes(t.value) ? t.value : 'auto');
       else if (t.name === 'dcBlock') askSetting('block', t.value === 'side' || /^tpl:[\w-]{1,32}$/.test(t.value) ? t.value : 'corner');
@@ -929,7 +933,8 @@ async function start(root) {
       case 'measure': return ST.rmUi.measure();
       case 'holes-array': return editUi.focusForm('holes');
       case 'join': return editUi.join();
-      case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
+      case 'show-selection': if (!focusRefs(ST.view, ST.model.state, selected(), { built: ST.built, extra: (r) => (r.kind === 'weld' ? handUi.anchor(r.id) : null) })) print(tr('app.show.none')); return;
+    case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
       case 'usd': return exportUsd();   // 0.7 XF.8 (session usd)
@@ -1000,6 +1005,7 @@ async function start(root) {
     setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
     setEdit('lock', lk.some((m) => !m.locked), tr('app.bar.lock'), tr('app.bar.lock.why'));
     setEdit('unlock', lk.some((m) => m.locked || ST.model.member(m.attach)?.locked), tr('app.bar.unlock'), tr('app.bar.unlock.why'));
+    setEdit('show-selection', picked.length > 0 && !!ST.view, tr('app.bar.show-selection'), tr('app.bar.delete.why'));
     setEdit('select-none', picked.length > 0, tr('app.bar.select-none'), tr('app.bar.select-none.why'));
     btn('endplates').disabled = !(ST.sel?.kind === 'member' && ST.model.member(ST.sel.id)?.type === 'beam');
     btn('baseplate').disabled = !(ST.sel?.kind === 'member' && ST.model.member(ST.sel.id)?.type === 'column');
@@ -1470,7 +1476,7 @@ async function start(root) {
     else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help')), el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id: 'dc-move-copy', checked: !!ST.moveCopy, onchange: (e) => { ST.moveCopy = e.target.checked; } }), ' ' + tr('xf.copy')), ...snapUi.block()); }
     else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point')), ...snapUi.block()); }
     else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); const o = toolOptions(), at = ['beam', 'column', 'brace', 'plate', 'taper'].includes(ST.tool) ? 1 : o.length; body.push(...o.slice(0, at), ...snapUi.block(), ...o.slice(at)); }
-    else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...nodeUi.block(ST.multi.filter((r) => r.kind === 'member').map((r) => r.id)), ...multiProps(), ...(ST.multi.every((r) => r.kind === 'member') ? stairDlg.beamsBlock(ST.multi.map((r) => r.id)) : [])); }
+    else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); const [sums, ...more] = multiProps(); body.push(sums, ...nodeUi.block(ST.multi.filter((r) => r.kind === 'member').map((r) => r.id)), ...more, ...(ST.multi.every((r) => r.kind === 'member') ? stairDlg.beamsBlock(ST.multi.map((r) => r.id)) : [])); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
     if (ST.tool === 'select') ST.central?.reserveProps?.(selected(), body);   // reserve-ui.js
@@ -1548,7 +1554,7 @@ async function start(root) {
       if (ST.tool !== 'select') return [];
       const own = ownUi.can(), some = selected().length > 0, on = (a) => !ui.tools.querySelector('[data-act="' + a + '"]')?.disabled, item = (id, key, run, off) => ({ id, label: tr(key), run, off });
       return [item('ownlist', 'page.tool.ownlist', () => ownUi.list()), ...(own.from ? [item('ownfrom', own.apart ? 'own.menu.change' : 'own.from', () => ownUi.from())] : [item('ownsave', 'page.tool.ownsave', () => ownUi.save(), !own.save)]), ...(own.apart ? [item('ownapart', 'page.tool.ownapart', () => void ownUi.apart())] : []), ...(own.from ? [item('similar', 'page.tool.similar', () => act('similar'))] : []), null,
-        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(ST.central?.reserveMenu?.(selected()) || [])];
+        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('show-selection', 'page.edit.show-selection', () => act('show-selection'), !some), item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(ST.central?.reserveMenu?.(selected()) || [])];
     },
   });
 
@@ -2105,7 +2111,7 @@ async function start(root) {
     planesUi, snapUi, gridsUi,
     get model() { return ST.model; }, get built() { return ST.built; }, get marks() { return ST.marks; }, get schedule() { return ST.schedule; },
     get view() { return ST.view; }, get viewMode() { return ST.viewMode; }, get selection() { return ST.sel; }, get selected() { return selected(); }, get tool() { return ST.tool; },
-    get settings() { return ST.settings; }, get toolOptions() { return opts; }, get clicking() { return { title: ST.rmUi?.title() || '', text: ST.rmUi?.say() || '' }; }, clipboard: () => currentClip(),
+    get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: ST.rmUi?.say() || '' }; }, clipboard: () => currentClip(),
     get viewCube() { return ST.viewCube; }, get axisIcon() { return ST.axisIcon; }, cubeView: () => ST.cubeOpts?.getView(),
     setTool, select, setSelection, setView, act, nodeScreen: (p) => ST.view?.toScreen(p),
     drawings: () => makeDrawings(), get openDrawingSet() { return ST.dwgSet; },

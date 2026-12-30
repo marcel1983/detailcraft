@@ -90,6 +90,7 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-props + .dc-props, .dc-block + .dc-block { margin-top: .9rem; padding-top: .75rem; border-top: var(--pen-1) solid var(--grid); }
 .dc-xyz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
 .dc-nodes { margin-bottom: .9rem; padding-bottom: .75rem; border-bottom: var(--pen-1) solid var(--grid); }   /* conn-nodes-ui.js */
+.dc-props + .dc-nodes { margin-top: .9rem; padding-top: .75rem; border-top: var(--pen-1) solid var(--grid); }
 .dc-node { margin-top: .55rem; padding-left: .55rem; border-left: 3px solid var(--grid); }
 .dc-node-at { margin: 0 0 .25rem; font-size: .8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
 .dc-node-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .3rem; font-size: .875rem; }

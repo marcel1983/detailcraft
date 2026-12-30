@@ -20,7 +20,7 @@ export function mountFootingStair(ctx) {
   const footMore = mountFootMore({ el, field, numIn, selectIn, check, print, barGroups, label: (b) => barLabel(b, ctx.settings.barNames), state: () => ctx.model.state, fy: () => ctx.model.state.rc?.settings?.fy || 420, stock: () => ctx.model.state.rc?.settings?.stock || 12000, sheet: (id) => ctx.openFootingSheet(id) });
   function footingProps(f) {
     const change = (patch) => edit(tr('app.undo.footing'), (tx) => tx.updateFooting(f.id, patch));
-    const out = [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'footing', id: f.id }], f.phase || 1)), ...footingForm(f, change, false), ...footMore.form(f, change)];
+    const out = [...footingForm(f, change, false), ...footMore.form(f, change)];
     const ft = ctx.built.footings.find((x) => x.f.id === f.id);
     const list = ctx.schedule.byFooting.get(f.id) || [];
     const t = el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, el('th', {}, tr('app.bars.mark')), el('th', {}, tr('app.bars.bars')), el('th', { className: 'n' }, tr('app.bars.no')), el('th', { className: 'n' }, tr('app.bars.length')))),
@@ -28,7 +28,7 @@ export function mountFootingStair(ctx) {
     out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.bars.title')), t,
       el('p', { className: 'dc-note' }, tr(BARS.get(f.mat.barX)?.set === 'bs' ? 'app.bars.note.bs' : 'app.bars.note', { m3: footingVolume(f, ft?.pockets).toFixed(2), source: BARS.get(f.mat.barX)?.set === 'bs' ? BAR_SOURCE_BS : BAR_SOURCE }))));
     if (ft?.problems.length || ctx.built.problems.some((x) => x.ref === f.id)) out.push(el('ul', { className: 'dc-msgs' }, ...[...ft.problems, ...ctx.built.problems.filter((x) => x.ref === f.id && !ft.problems.some((q) => q.text === x.text))].map((x) => el('li', {}, x.text))));
-    out.push(...xfBlock([{ kind: 'footing', id: f.id }]));
+    out.push(el('div', { className: 'dc-props dc-block' }, ...phaseField([{ kind: 'footing', id: f.id }], f.phase || 1)), ...xfBlock([{ kind: 'footing', id: f.id }]));
     out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete'))));
     return out;
   }
@@ -38,8 +38,7 @@ export function mountFootingStair(ctx) {
     const opts = barO.flatMap((g) => g.items.map(([value, label]) => ({ value, label })));
     const P = tr('app.foot.cat.position'), Z = tr('app.foot.cat.size'), M = tr('app.foot.mat'), S = tr('app.foot.starters');
     const n = (id, category, label, value) => ({ id, category, label, type: 'number', value: Math.round(value * 1000) / 1000, parse: readNum });
-    const rows = [];
-    if (!placing) rows.push(n('x', P, tr('app.foot.cx'), f.x), n('y', P, tr('app.foot.cy'), f.y), n('top', P, tr('app.foot.top'), f.top), n('rotation', P, tr('app.f.rotation'), f.rotation));
+    const rows = [], place = placing ? [] : [n('x', P, tr('app.foot.cx'), f.x), n('y', P, tr('app.foot.cy'), f.y), n('top', P, tr('app.foot.top'), f.top), n('rotation', P, tr('app.f.rotation'), f.rotation)];   // where it is comes after its size and its bars
     rows.push(n('L', Z, tr('app.foot.l'), f.L), n('B', Z, tr('app.foot.b'), f.B), n('H', Z, tr('app.foot.h'), f.H),
       { id: 'concrete', category: Z, label: tr('app.foot.concrete'), type: 'text', value: f.concrete ?? '', maxLength: 30 },
       { id: 'mat.barX', category: M, label: tr('app.foot.long'), type: 'select', value: f.mat.barX, options: opts }, n('mat.sX', M, tr('app.foot.spacing.x'), f.mat.sX),
@@ -52,6 +51,7 @@ export function mountFootingStair(ctx) {
         n('starters.sx', S, tr('app.foot.sx'), s.sx), n('starters.sy', S, tr('app.foot.sy'), s.sy), n('starters.projection', S, tr('app.foot.projection'), s.projection),
         { id: 'starters.hook', category: S, label: tr('app.foot.hook'), type: 'checkbox', value: !!s.hook });
     }
+    rows.push(...place);
     const host = el('div', { className: 'dc-grid' });
     ccPropGrid.create(host, {
       label: tr('app.props.footing', { mark: '' }).trim(), key: 'footing', rows,
@@ -68,7 +68,7 @@ export function mountFootingStair(ctx) {
       return g;
     }
     const p = el('div', { className: 'dc-props' });
-    if (!placing) p.append(...field(tr('app.foot.cx'), numIn(f.x, (v) => set({ x: v }))), ...field(tr('app.foot.cy'), numIn(f.y, (v) => set({ y: v }))), ...field(tr('app.foot.top'), numIn(f.top, (v) => set({ top: v }))), ...field(tr('app.f.rotation'), numIn(f.rotation, (v) => set({ rotation: v }))));
+    const where = el('div', { className: 'dc-props dc-block' }); if (!placing) where.append(el('p', { className: 'dc-sub' }, tr('app.foot.cat.position')), ...field(tr('app.foot.cx'), numIn(f.x, (v) => set({ x: v }))), ...field(tr('app.foot.cy'), numIn(f.y, (v) => set({ y: v }))), ...field(tr('app.foot.top'), numIn(f.top, (v) => set({ top: v }))), ...field(tr('app.f.rotation'), numIn(f.rotation, (v) => set({ rotation: v }))));
     p.append(...field(tr('app.foot.l'), numIn(f.L, (v) => set({ L: v }), { min: 300 })), ...field(tr('app.foot.b'), numIn(f.B, (v) => set({ B: v }), { min: 300 })), ...field(tr('app.foot.h'), numIn(f.H, (v) => set({ H: v }), { min: 150 })),
       ...field(tr('app.foot.concrete'), textIn(f.concrete, (v) => set({ concrete: v }), { max: 30 })));
     const m = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.foot.mat')),
@@ -84,7 +84,7 @@ export function mountFootingStair(ctx) {
       ...field(tr('app.foot.sx'), numIn(s.sx, (v) => set({ starters: { sx: v } }), { min: 50 })), ...field(tr('app.foot.sy'), numIn(s.sy, (v) => set({ starters: { sy: v } }), { min: 50 })),
       ...field(tr('app.foot.projection'), numIn(s.projection, (v) => set({ starters: { projection: v } }), { min: 0 })),
       ...field(tr('app.foot.hook'), check(s.hook, (v) => set({ starters: { hook: v } }))));
-    const out = [p, m, st];
+    const out = [p, m, st, ...(placing ? [] : [where])];
     if (placing) { out.push(el('p', { className: 'dc-note' }, tr('app.foot.hook-leg', { bar: barLabel(f.mat.barX, ctx.settings.barNames), leg: mm(hookLeg(BARS.get(f.mat.barX))) }))); out.push(addByGridForm()); }
     return out;
   }

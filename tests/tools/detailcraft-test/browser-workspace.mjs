@@ -54,7 +54,7 @@ ok(s.props && s.rightHidden && s.rightCol === '0px', 'Properties are the upper p
 // a click in the browser selects, Properties follow
 const ref = await page.evaluate(() => { const b = document.querySelector('[data-br-ref^="member:"]'); b.click(); return b.dataset.brRef; });
 await page.waitForTimeout(300);
-const picked = await page.evaluate(() => ({ sel: window.detailcraft.selected.map((r) => r.kind + ':' + r.id), cur: document.querySelector('[data-ws-dc-browser] [aria-current="true"]')?.dataset.brRef, props: document.querySelector('.ws-palettes [data-props]').textContent.length }));
+const picked = await page.evaluate(() => ({ sel: window.detailcraft.selected.map((r) => r.kind + ':' + r.id), cur: document.querySelector('[data-ws-dc-browser] [data-br-ref][aria-current="true"]')?.dataset.brRef, props: document.querySelector('.ws-palettes [data-props]').textContent.length }));
 ok(picked.sel.length === 1 && picked.sel[0] === ref && picked.cur === ref && picked.props > 20, 'a click in the browser selects that member, marks it and shows its Properties', JSON.stringify(picked));
 await page.evaluate(() => document.querySelector('[data-br-ref^="conn:"]').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })));
 await page.waitForTimeout(300);

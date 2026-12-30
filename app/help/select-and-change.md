@@ -8,6 +8,12 @@ keywords: lasso, fence, freehand selection, drag, drag and drop, move by draggin
 
 Each of these is one undo step: one {{key:Mod+Z}} takes it all back.
 
+## See what is selected
+
+{{ui:Show selection}}, in the {{ui:View}} tab, in {{ui:Edit}} and on the right button, brings what is selected to the middle of the view. A plan or an elevation shows it only where its cut lets it be seen.
+
+In the ribbon layouts the browser lists the views too: 3D, the plan of each level and the elevation of each grid line. A click opens one.
+
 ## Select with a window
 
 - In {{ui:Plan}} and {{ui:Elevation}}, drag with the left button from an empty spot. In {{ui:3D}}, hold {{key:Shift}} and drag (a plain drag turns the model).

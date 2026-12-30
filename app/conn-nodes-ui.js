@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * conn-nodes-ui.js: "Connections at each node" at the top of Properties. For the selected member, or between the selected
+ * conn-nodes-ui.js: "Connections at each node" in Properties, under what the piece is and its size. For the selected member, or between the selected
  * ones, a row for each node: the connection it has, with Edit and Change, or the ones that fit there, with Connect
  * (conn-nodes.js says which). mountConnNodes(ctx) → { block(ids), can(), start() }.
  */

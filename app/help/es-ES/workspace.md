@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: a80fc051
+from: 6575ac80
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -62,10 +62,11 @@ Lo que muestra este panel depende de lo que esté haciendo, y su encabezado lo i
 
 - **Nada seleccionado:** un resumen del modelo (barras, conexiones, zapatas, piezas, marcas, tornillos, peso de acero y de armadura, rejillas, niveles).
 - **Una herramienta de colocación activa:** las opciones de la siguiente pieza (perfil, material, posición, rotación y, para los pilares, {{ui:Hasta}}), un resumen del perfil elegido y un formulario de {{ui:Añadir por rejilla}} para colocar sin hacer clic en la vista.
-- **Una barra seleccionada:** su nombre, perfil, material, posición, rotación, las coordenadas de sus dos extremos, sus marcas, longitud de corte y peso, sus agujeros y recortes, y botones para conexiones, su plano de taller y {{ui:Borrar}}.
+- **Una barra seleccionada:** primero qué pieza es: su marca con su [estado](topic:set-mark-rules), su conjunto, su longitud de corte y su peso. Luego su perfil, material y posición, las uniones en sus nudos, y el resto: nombre, acabado, fase, las coordenadas de sus dos extremos, sus agujeros y recortes, y botones para conexiones, su plano de taller y {{ui:Borrar}}.
+- **Un elemento de hormigón seleccionado:** su nombre, su tamaño y su armadura; luego sus solapes, comprobaciones y barras, y su fase.
 - **Una conexión seleccionada:** cada ajuste de placa, tornillo y soldadura, los tornillos y la soldadura que genera, sus advertencias, y {{ui:Aplicar a similares}}.
-- **Una zapata seleccionada:** su posición y tamaño, el emparrillado inferior, las barras de arranque y las marcas de barra que usa.
-- **Varios elementos seleccionados:** cuántas barras de cada tipo, conexiones y zapatas hay, su peso de acero, y {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Borrar}}.
+- **Una zapata seleccionada:** su tamaño, el emparrillado inferior, las barras de arranque y las marcas de barra que usa; luego su posición y su fase.
+- **Varios elementos seleccionados:** cuántas barras de cada tipo hay, su peso de acero, los elementos de hormigón, conexiones y zapatas, y {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Borrar}}.
 - **Pegar:** lo que hay en el portapapeles, y formularios para pegar con un desplazamiento escrito o sobre una intersección de rejillas que elija de las listas.
 
 Los campos numéricos se aplican al pulsar {{key:Enter}} o al salir del campo. Cada cambio es un paso que puede deshacer.

@@ -11,13 +11,11 @@ import { t as tr } from './i18n.js';
 import { indexOf, find, suggest } from './find-box.js';
 import { kindTypes } from './conn-kinds.js';
 import { connPhases } from './model.js';
-import { bodyOf } from './rc/elements.js';
-import { anchorOf } from './problems-detailcraft.js';
-import { rcAnchor } from './rc-detail.js';
+import { cornersOf, focusRefs } from './show-refs.js';
 
 const STORE = 'detailcraft.find', LAST = 8, KEPT = 20;
 const words = (k) => tr(k).split(',').map((w) => w.trim()).filter(Boolean), icon = (n) => el('i', { className: 'bi bi-' + n, 'aria-hidden': 'true' });
-const zOf = (e) => { try { const B = bodyOf(e), zs = [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => B.o[2] + i * B.ex[2] * B.size[0] + j * B.ey[2] * B.size[1] + k * B.ez[2] * B.size[2]))); return [Math.min(...zs), Math.max(...zs)]; } catch { return null; } };
+const zOf = (e) => { const zs = cornersOf(e).map((p) => p[2]); return zs.length ? [Math.min(...zs), Math.max(...zs)] : null; };
 
 export function mountFindBox({ ST, stage, selected, setSelection, setTool, print, hiddenPhases }) {
   let kept = { last: [], star: [] }, X = null, on = null, before = null, list = [], at = -1, mine = '', shown = false, open = false, timer = 0, wait = 0;
@@ -86,11 +84,7 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   function select() { now(); if (!on?.n) { if (on && !on.empty) print(tr(on.bad.length ? 'find.bad' : 'find.none', { word: on.bad[0] })); return; } const was = before || selected(); remember(); put(on.refs); before = was; shut(); tell(); print(tr(on.n === 1 ? 'find.done.one' : 'find.done', { n: on.n })); }
   /** To what was selected before the search: right after Enter that is the selection Enter took the place of. */
   function change(how) { now(); if (!on?.n) return; const base = before || selected(), F = new Set(on.refs.map(same)), had = new Set(base.map(same)), next = how === 'add' ? [...base, ...on.refs.filter((r) => !had.has(same(r)))] : base.filter((r) => !F.has(same(r))); remember(); put(next); before = null; shut(); tell(); print(tr('find.now', { n: selected().length })); }
-  function show() {
-    now(); if (!on?.n || !ST.view) return; const s = ST.model.state, by = new Map(s.members.map((m) => [m.id, m])), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], grow = (p) => { if (p) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); } };
-    for (const r of on.refs) { const m = r.kind === 'member' && by.get(r.id); if (m) { grow(m.start); grow(m.end); } else grow(anchorOf(s, r) || rcAnchor(s, r)); }
-    if (Number.isFinite(lo[0])) ST.view.focusPoint(lo.map((v, k) => (v + hi[k]) / 2), Math.max(2500, 1.4 * Math.hypot(...lo.map((v, k) => hi[k] - v))));
-  }
+  function show() { now(); if (on?.n && ST.view) focusRefs(ST.view, ST.model.state, on.refs, { built: ST.built }); }
   function clear() { clearTimeout(timer); timer = 0; input.value = ''; clearB.hidden = true; on = null; before = null; foot.hidden = true; shut(); look(null); }
 
   input.addEventListener('input', () => { clearTimeout(timer); clearB.hidden = !input.value; timer = setTimeout(update, 90); });

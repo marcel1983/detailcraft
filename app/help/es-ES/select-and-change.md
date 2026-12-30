@@ -2,10 +2,16 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 1123d0a9
+from: 6ac8aa6b
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
+
+## Ver lo seleccionado
+
+{{ui:Ver selección}}, en la pestaña {{ui:Vista}}, en {{ui:Editar}} y con el botón derecho, lleva lo seleccionado al centro de la vista. Una planta o un alzado lo muestra solo si su corte permite verlo.
+
+En los diseños con cinta, el Explorador también lista las vistas: 3D, la planta de cada nivel y el alzado de cada eje. Un clic abre una.
 
 ## Seleccionar con una ventana
 

@@ -63,10 +63,11 @@ What this panel shows depends on what you are doing, and its heading says which:
 
 - **Nothing selected:** a summary of the model (members, connections, footings, parts, marks, bolts, steel and rebar weight, grids, levels).
 - **A placing tool on:** the options for the next piece (profile, material, position, rotation, and for columns {{ui:Up to}}), a summary of the chosen profile, and an {{ui:Add by grid}} form for placing without clicking in the view.
-- **A member selected:** its name, profile, material, position, rotation, the coordinates of its two ends, its marks, cut length and weight, its holes and copes, and buttons for connections, its shop drawing and {{ui:Delete}}.
+- **A member selected:** first which piece it is: its mark with its [state](topic:set-mark-rules), its assembly, its cut length and its weight. Then its profile, material and position, the connections at its nodes, and the rest: name, finish, phase, the coordinates of its two ends, its holes and copes, and buttons for connections, its shop drawing and {{ui:Delete}}.
+- **A concrete element selected:** its name, its size and its reinforcement, then its laps, checks and bars, and its phase.
 - **A connection selected:** every plate, bolt and weld setting, the bolts and weld it makes, its warnings, and {{ui:Apply to similar}}.
-- **A footing selected:** its position and size, the bottom mat, the starter bars, and the bar marks it uses.
-- **Several things selected:** how many members of each type, connections and footings, their steel weight, and {{ui:Copy}}, {{ui:Duplicate}} and {{ui:Delete}}.
+- **A footing selected:** its size, the bottom mat, the starter bars and the bar marks it uses, then its position and phase.
+- **Several things selected:** how many members of each type, their steel weight, the concrete elements, connections and footings, and {{ui:Copy}}, {{ui:Duplicate}} and {{ui:Delete}}.
 - **Pasting:** what is on the clipboard, and forms to paste by a typed offset or onto a grid intersection you pick from lists.
 
 Number fields take effect when you press {{key:Enter}} or leave the field. Each change is one step you can undo.

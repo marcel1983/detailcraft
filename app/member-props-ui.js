@@ -56,31 +56,32 @@ export function mountMemberProps(ctx) {
           el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { plantEditRack: '' }, onclick: () => ctx.openPlant({ id: pid }) }, tr('plant.props.edit')),
           el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { plantDetach: '' }, onclick: () => { if (edit(tr('plant.props.detach'), (tx) => tx.detachMember(m.id)) !== null) print(tr('plant.detached')); } }, tr('plant.props.detach')))));
     }
-    const p = el('div', { className: 'dc-props' });
-    p.append(...field(tr('app.f.name'), textIn(m.name, (v) => upd(tr('app.undo.rename'), { name: v }))));
+    // p: what is changed most (size, material, position); q: the rest. The fields are made in one order, so that the one in use keeps its id
+    const made = out.splice(0), p = el('div', { className: 'dc-props' }), q = el('div', { className: 'dc-props' });
+    q.append(...field(tr('app.f.name'), textIn(m.name, (v) => upd(tr('app.undo.rename'), { name: v }))));
     if (m.type === 'plate') {
       const pr = getProfile(m.profile, ST.model.state.profiles);
       p.append(...field(tr('app.f.thickness'), numIn(pr?.t ?? 20, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(v, pr?.b ?? 200) }), { min: 0.1 })));
       if (!m.outline && !m.shell) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
     } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }), { id: 'dc-member-profile' })), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, (v) => upd(tr('app.undo.profile'), { profile: v })));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
-    { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); p.append(...field(tr('mrule.f.finish'), f)); }
+    { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); q.append(...field(tr('mrule.f.finish'), f)); }
     if (m.type !== 'plate' && !m.curve?.kind) p.append(...field(tr('app.f.position'), selectIn(positionOptions, m.position, (v) => upd(tr('app.undo.position'), { position: v }))));
     if (m.curve?.kind !== 'helix') p.append(...field(tr('app.f.rotation'), numIn(m.rotation, (v) => upd(tr('app.undo.rotate'), { rotation: v }))));
-    p.append(...phaseField([{ kind: 'member', id: m.id }], m.phase || 1));
+    q.append(...phaseField([{ kind: 'member', id: m.id }], m.phase || 1));
     // FX.1099: left out of the Erection plan (temporary works, a crane modeled as steel); it stays in the drawing, the parts list and the exports
     const lift = el('input', { type: 'checkbox', className: 'dc-check', id: 'dc-no-lift', checked: !!m.noLift });
     lift.addEventListener('change', () => upd(tr('app.undo.no-lift'), { noLift: lift.checked }));
     lift.title = tr('app.f.no-lift-help');
-    p.append(...field(tr('app.f.no-lift'), lift));
+    q.append(...field(tr('app.f.no-lift'), lift));
     if (m.type !== 'plate') {   // curve.js: rolled to an arc over its line; 0 = straight
       const cv = m.curve || null, axis = cv ? cv.axis : 'strong';
-      if (!cv?.kind) p.append(...field(tr('app.f.curve-rise'), numIn(cv ? cv.rise : 0, (v) => upd(tr('app.undo.curve'), { curve: v ? { rise: v, axis } : null }), { id: 'dc-curve-rise' })));
-      if (cv && !cv.kind) p.append(...field(tr('app.f.curve-axis'), selectIn([['strong', tr('app.curve.strong')], ['weak', tr('app.curve.weak')]], axis, (v) => upd(tr('app.undo.curve'), { curve: { rise: cv.rise, axis: v } }), { id: 'dc-member-curve-axis' })));
-      if (cv) p.append(el('div', { className: 'span dc-curve-data', id: 'dc-curve-data' }, ...curveNote(m, part).map((s) => el('p', { className: 'dc-note' }, s))));
+      if (!cv?.kind) q.append(...field(tr('app.f.curve-rise'), numIn(cv ? cv.rise : 0, (v) => upd(tr('app.undo.curve'), { curve: v ? { rise: v, axis } : null }), { id: 'dc-curve-rise' })));
+      if (cv && !cv.kind) q.append(...field(tr('app.f.curve-axis'), selectIn([['strong', tr('app.curve.strong')], ['weak', tr('app.curve.weak')]], axis, (v) => upd(tr('app.undo.curve'), { curve: { rise: cv.rise, axis: v } }), { id: 'dc-member-curve-axis' })));
+      if (cv) q.append(el('div', { className: 'span dc-curve-data', id: 'dc-curve-data' }, ...curveNote(m, part).map((s) => el('p', { className: 'dc-note' }, s))));
       if (!cv?.kind) {   // the same arc by its radius, or through a third point
         const chord = Math.hypot(...[0, 1, 2].map((k) => m.end[k] - m.start[k])), side = cv && cv.rise < 0 ? -1 : 1;
-        p.append(...field(tr('app.f.curve-radius'), numIn(cv ? ctx.r1(radiusOf(chord, cv.rise)) : 0, (v) => {
+        q.append(...field(tr('app.f.curve-radius'), numIn(cv ? ctx.r1(radiusOf(chord, cv.rise)) : 0, (v) => {
           if (!v) { upd(tr('app.undo.curve'), { curve: null }); return; }
           const rise = riseOfRadius(chord, v);
           if (rise === null) { print(tr('app.curve.err.radius', { min: ctx.r1(chord / 2) })); return; }
@@ -95,17 +96,16 @@ export function mountMemberProps(ctx) {
           if (a.error) { print(tr('app.curve.err.' + a.error)); return; }
           upd(tr('app.undo.curve'), { curve: { rise: a.rise, axis: a.axis }, rotation: a.rotation });
         };
-        p.append(...field(tr('app.f.curve-point'), pt), el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-through', onclick: through }, tr('app.curve.through'))));
+        q.append(...field(tr('app.f.curve-point'), pt), el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-through', onclick: through }, tr('app.curve.through'))));
       }
-      if (!m.outline) p.append(el('div', { className: 'span dc-row start' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-open', onclick: () => openCurve({ ST, print, edit, field, numIn, selectIn, root: document.querySelector('[data-detailcraft]') }, [m.id]) }, tr('curve.open'))));
+      if (!m.outline) q.append(el('div', { className: 'span dc-row start' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', id: 'dc-curve-open', onclick: () => openCurve({ ST, print, edit, field, numIn, selectIn, root: document.querySelector('[data-detailcraft]') }, [m.id]) }, tr('curve.open'))));
     }
     if (m.type === 'beam' && !m.curve) {   // studs.js: a shop note, the model stays straight; a rolled beam has none
       const cb = numIn(m.camber || 0, (v) => upd(tr('camber.undo'), { camber: v || null }), { id: 'dc-camber', min: 0, max: CAMBER_MAX });
       cb.title = tr('camber.f.help');
-      p.append(...field(tr('camber.f'), cb));
+      q.append(...field(tr('camber.f'), cb));
     }
-    out.push(p);
-    out.unshift(...(ctx.nodesBlock?.([m.id]) || []));   // conn-nodes-ui.js
+    out.push(p, ...(ctx.nodesBlock?.([m.id]) || []), ...made, q);   // conn-nodes-ui.js
     const ends = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.member.ends')));
     for (const end of ['start', 'end']) {
       const row = el('div', { className: 'dc-xyz' }, ...[0, 1, 2].map((k) => numIn(m[end][k], (v) => { const pt = [...m[end]]; pt[k] = v; upd(tr('app.undo.move.' + end), { [end]: pt }); }, { id: 'dc-' + end + k })));
@@ -114,11 +114,12 @@ export function mountMemberProps(ctx) {
     }
     out.push(ends);
     if (part) {
-      const info = el('dl', { className: 'dc-props dc-block' });
-      const rows = [[tr('app.k.part-mark'), ST.marks.partMark.get(m.id), 'part', ST.marks.partMark.get(m.id)], [tr('app.k.assembly'), ST.marks.byRule?.posOf(ST.marks.asmOf.get(m.id)) || ST.marks.asmMark.get(ST.marks.asmOf.get(m.id)), 'asm', ST.marks.asmMark.get(ST.marks.asmOf.get(m.id))], [tr('mrule.k.place'), ST.marks.byRule?.loc || ST.marks.byRule?.no ? placeRows(ST.model.state, ST.built, [ST.marks.asmOf.get(m.id)])[0]?.place : ''], [tr('app.k.cut-length'), tr('app.unit.mm', { v: ctx.r1(part.curve ? part.curve.dev : part.length) })], [tr('app.k.weight'), tr('app.member.weight', { kg: ctx.kg(part.weight), mass: part.profile.mass.toFixed(2) })], [tr('app.k.profile-from'), part.profile.massPub !== undefined ? PROFILE_SOURCES[part.profile.source] : part.profile.massFrom]];
+      const head = el('dl', { className: 'dc-props', dataset: { memberHead: '' } }), info = el('dl', { className: 'dc-props dc-block' });
+      const rows = [[tr('app.k.part-mark'), ST.marks.partMark.get(m.id), 'part', ST.marks.partMark.get(m.id)], [tr('app.k.assembly'), ST.marks.byRule?.posOf(ST.marks.asmOf.get(m.id)) || ST.marks.asmMark.get(ST.marks.asmOf.get(m.id)), 'asm', ST.marks.asmMark.get(ST.marks.asmOf.get(m.id))], null, [tr('mrule.k.place'), ST.marks.byRule?.loc || ST.marks.byRule?.no ? placeRows(ST.model.state, ST.built, [ST.marks.asmOf.get(m.id)])[0]?.place : ''], [tr('app.k.profile-from'), part.profile.massPub !== undefined ? PROFILE_SOURCES[part.profile.source] : part.profile.massFrom]];
       if (part.setback.start || part.setback.end) rows.push([tr('app.k.cut-back'), tr('app.member.cut-back', { start: ctx.r1(part.setback.start), end: ctx.r1(part.setback.end) })]);
-      for (const [k, v, of, mark] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v, of ? ST.markState?.tag(of, mark) : null));   // mark-state-ui.js
-      out.push(info);
+      rows.splice(rows.indexOf(null), 1, [tr('app.k.cut-length'), tr('app.unit.mm', { v: ctx.r1(part.curve ? part.curve.dev : part.length) })], [tr('app.k.weight'), tr('app.member.weight', { kg: ctx.kg(part.weight), mass: part.profile.mass.toFixed(2) })]);
+      rows.forEach(([k, v, of, mark], i) => { if (v) (i < 4 ? head : info).append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v, of ? ST.markState?.tag(of, mark) : null)); });   // the first four say which piece it is; mark-state-ui.js
+      out.unshift(head); if (info.childNodes?.length !== 0) out.push(info);
     }
     out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...(m.shell ? shellBlock(m, part, tr, ST.built) : [...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...carveBox(m, part), ...slotList(m, part)]), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
