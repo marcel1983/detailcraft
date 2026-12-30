@@ -12,7 +12,7 @@ Some plates are cut flat and then rolled, folded or twisted into shape. DetailCr
 
 ## Make one
 
-1. Press {{ui:From a form}} in the {{ui:Place}} group and then {{ui:New rolled, conical or twisted plate}}.
+1. Press {{ui:From a form}} in the {{ui:Assistants}} group and then {{ui:New rolled, conical or twisted plate}}.
 2. Pick the {{ui:Shape}}:
 
 | Shape | What it is |

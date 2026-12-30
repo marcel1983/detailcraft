@@ -109,6 +109,7 @@ export function mountDrawings(ctx) {
     ui.dwgLayers.value = ctx.settings.cadLayers;
     const full = ctx.dwgSet.sheets.filter(crowd);
     ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: papersOf(ctx.dwgSet.sheets), ref: ctx.dwgSet.ref }) + (full.length ? ' ' + tr('dwg.crowd', { list: full.map((s) => s.number).join(', ') }) : '');
+    { const free = ctx.markState?.()?.freeNote(() => { if (ctx.dwgSet) fillDrawings(Number(ui.dwgSheet.value) || 0); }); if (free) ui.dwgNote.append(' ', free); }   // marks that can still change (mark-state-ui.js)
     ctx.sheetGen.sync();
     return true;
   }

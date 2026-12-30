@@ -2,10 +2,10 @@
 title: Bastidores de tuberías, plataformas, barandales y escaleras
 summary: Acero de planta como acero paramétrico: un bastidor de tuberías con niveles, crujías y arriostramientos, una plataforma con viguetas y cubierta, barandales y escaleras fijas según un juego de reglas que usted elige, con conexiones, marcas, planos de taller y archivos NC como cualquier otro acero.
 keywords: acero de planta, bastidor de tuberías, plataforma, barandal, pasamanos, escalera, escalera fija, jaula, rodapié, rejilla, lámina antiderrapante, OSHA, 1910.29, 1910.23, ISO 14122, nivel, crujía, arriostramiento, contraviento, conéctelo, piloto automático
-from: 8c618e6c
+from: e56cf1a0
 ---
 
-El acero de planta hace los bastidores de una planta de proceso a partir de unos pocos números. Ábralo con {{ui:Acero de planta}} en el grupo {{ui:Colocar}}. La ventana lista lo que ha colocado (con {{ui:Edición}} y {{ui:Eliminar}}) y tiene cuatro botones {{ui:Nuevo}}.
+El acero de planta hace los bastidores de una planta de proceso a partir de unos pocos números. Ábralo con {{ui:Acero de planta}} en el grupo {{ui:Asistentes}}. La ventana lista lo que ha colocado (con {{ui:Edición}} y {{ui:Eliminar}}) y tiene cuatro botones {{ui:Nuevo}}.
 
 ## Qué hace cada uno
 

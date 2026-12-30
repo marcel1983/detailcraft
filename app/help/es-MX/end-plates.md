@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 50ee623c
+from: 8dec131d
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -34,6 +34,17 @@ Si no pasa nada, lea la barra de estado:
 
 - "Esta viga no termina en la línea de una columna ni a escuadra en el alma de otra viga. Las placas de extremo van ahí."
 - "Ambos extremos ya tienen conexiones."
+
+## Conectar un nudo a la vez
+
+Cada extremo de una viga tiene su propia conexión, así que los dos pueden ser distintos. Seleccione solo la viga para ver sus dos extremos, o la viga y una columna para ver solo el nudo donde se juntan. {{ui:Propiedades}} empieza entonces con {{ui:Conexiones por nudo}}: en cada nudo, una lista con solo las conexiones que aplican a esos dos perfiles y a la forma en que se juntan.
+
+1. Elija una de la lista y pulse {{ui:Conectar}}. Se agrega en ese nudo y en ningún otro.
+2. Un nudo que ya tiene conexión muestra su nombre, con {{ui:Editar}} para sus valores, y una lista para cambiarla por otra.
+
+Una columna sola ofrece lo que va en la columna: una placa base en el pie, o una placa en la cabeza donde una viga pasa por encima. Dos vigas o dos columnas en línea ofrecen un empalme. Los botones que no aplican a lo seleccionado quedan apagados.
+
+En la vista se dibuja una caja alrededor de cada conexión. **Haga doble clic en la caja** para abrir los valores de esa conexión. {{ui:Cajas de conexión}}, junto a {{ui:Ajustar}}, oculta las cajas y las vuelve a mostrar.
 
 ## Cambiar la placa, los pernos y la soldadura
 

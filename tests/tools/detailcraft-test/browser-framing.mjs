@@ -36,7 +36,7 @@ const footing = () => dc(() => { const f = window.detailcraft.model.state.footin
 try {
   await page.context().addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
-  await page.click('[data-tab="framing"]');
+  await page.dispatchEvent('[data-tab="framing"]', 'click');
   ok(await page.locator('[data-frm-none]').count() === 1, 'no panels: the panel says so');
   await page.click('[data-frm-add="wall"]');
   await page.waitForSelector('[data-frm-drawing="0"] svg');

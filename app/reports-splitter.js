@@ -5,7 +5,7 @@
  * normal height. The height is kept on this computer. It sets --dc-rep-h on the page grid (detailcraft.css rows); a narrow window has its own layout.
  */
 const KEY = 'detailcraft.reportsHeight';
-const MIN = 64;   // px: the tab strip and a row
+const MIN = globalThis.matchMedia?.('(pointer: coarse)').matches ? 120 : 88;   // px: the two rows of tabs, taller for a finger (detailcraft.css), and a row
 /** Pure: the height to keep for a requested one, `room` being the height of the drawing and the panel together (the drawing keeps 220 px). */
 export const clampHeight = (px, room) => Math.round(Math.max(MIN, Math.min(Number(px) || 0, room - 220)));
 

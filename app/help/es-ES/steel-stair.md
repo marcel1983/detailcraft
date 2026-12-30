@@ -2,14 +2,14 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura entre plantas, la longitud y el ancho: el desnivel y la huella según un conjunto de normas que elija, descansillos, barandillas y balaustres, planos de taller y una lista de corte con pesos. Cuando un descansillo o un tramo tiene más notas o piezas de las que caben en su hoja de conjunto, van en hojas aparte (A-ST3 N, A-ST3 L), con la posición de cada pieza.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, chapa estriada, rejilla, bandeja plegada, descansillo, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descansillo sobre postes, tensores, altura libre, hueco, bandeja con hormigón
-from: fc531e63
+from: dbd58b1a
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos pocos datos: las zancas, los peldaños, descansillos cuando el tramo es demasiado alto, pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (véase Escaleras), con un interruptor más.
 
 ## Colocar una escalera de acero
 
-1. Elija {{ui:Escalera}} en el grupo {{ui:Colocar}}, o pulse {{key:S}}.
+1. Elija {{ui:Escalera}} en el grupo {{ui:Asistentes}}, o pulse {{key:S}}.
 2. A la derecha, marque {{ui:Usar el generador de escaleras de acero}}.
 3. Elija el **conjunto de normas** para el lugar donde se construye la escalera, el **desnivel** (de planta a planta; 0 = hasta el siguiente nivel), la **longitud disponible** (0 = que lo decida la norma), el **ancho libre** y el **tipo de peldaño**: chapa estriada, rejilla o bandeja de chapa plegada.
 4. Defina la sección de la zanca, los descansillos (según la norma, o un número), los pasamanos (a ambos lados, a uno, ninguno), la altura de la barandilla y la separación de los balaustres.

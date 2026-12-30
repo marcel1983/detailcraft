@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 2b6eb9b9
+from: 3867bf0b
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -13,7 +13,7 @@ DetailCraft detalla las barras que usted le indica. No las diseña. Todo resulta
 
 ## Abrir la pestaña Concreto
 
-Elija la pestaña {{ui:Concreto}} debajo de la vista. En una disposición de cinta, {{ui:Concreto}} está en la pestaña {{ui:Modelado}}, junto a {{ui:Zapata}}. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
+Elija la pestaña {{ui:Concreto}} debajo de la vista. En una disposición de cinta, {{ui:Muro}}, {{ui:Losa}}, {{ui:Columna de concreto}} y {{ui:Viga de concreto}}, en la pestaña {{ui:Modelado}}, la abren lista para agregar ese elemento, y {{ui:Barras de un elemento}}, en la pestaña {{ui:Detallado}}, la abre para las barras. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
 
 ## Agregar un elemento por ejes
 

@@ -2,12 +2,43 @@
 title: Definir sus propias reglas de marcas
 summary: Dé a su proyecto sus propios prefijos, primeros números y series, decida qué hace iguales a dos piezas y vea las marcas viejas y nuevas antes de aplicar.
 keywords: reglas de marcas, numeración, prefijo, número inicial, series, cifras, renumerar, posición del ensamble, galvanizado, acabado, misma marca, pieza principal
-from: c02e1069
+from: 830fd53d
 ---
 
-DetailCraft numera el modelo con sus [reglas habituales](topic:mark-rules). Cuando una oficina o un cliente pide otra cosa, defínala una vez para el proyecto: abra {{ui:Reglas de marcas…}} en la parte superior de la pestaña {{ui:Lista de materiales}}, o en {{ui:Salida}} › Más.
+DetailCraft numera el modelo con sus [reglas habituales](topic:mark-rules). Cuando una oficina o un cliente pide otra cosa, defínala una vez para el proyecto: abra {{ui:Numeración…}} en la parte superior de la pestaña {{ui:Lista de materiales}}, o en {{ui:Salida}} › Más.
 
 El lado derecho de la ventana muestra siempre qué marcas cambiarían, la vieja y la nueva. Nada cambia hasta que elige {{ui:Aplicar}}, y un solo deshacer recupera las marcas viejas.
+
+## Elija una forma de numerar
+
+La ventana tiene tres pasos.
+
+1. Elija cómo numerar. Cada opción muestra cómo se llamaría una pieza de su propio modelo.
+   - {{ui:Marcas habituales}}: ensamble B1 con su viga b1 y su placa p1. Un proyecto tiene estas hasta que usted las cambie.
+   - {{ui:Sencillo}}: la viga y su ensamble son B-01, y las placas son P-01, P-02.
+   - {{ui:Por fase}}: igual, pero cada fase lleva su propia cuenta, como 2-B-01.
+   - {{ui:Por lugar}}: los números suben nivel por nivel y siguen los ejes, y los planos dicen dónde va cada pieza.
+   - {{ui:Cada pieza en obra}}: cinco vigas iguales son de B-05/1 a B-05/5 en obra. El taller sigue haciendo cinco B-05.
+   - {{ui:A mi medida}}: parte de la que había elegido y abre todas las opciones de abajo.
+2. Revise lo que cambia. {{ui:Ver}} en una fila hace espacio e ilumina sus piezas en la vista; {{ui:Volver a Numeración}} regresa.
+3. Fije las marcas. Marque {{ui:Fijar todas las marcas al aplicar}} cuando ya nadie deba ver otro número. Las piezas nuevas toman números nuevos.
+
+## Qué tan firme es una marca
+
+{{ui:Propiedades}} lo dice junto a cada marca, y la [casilla de selección](topic:select-and-change) encuentra piezas por eso: escriba `provisional`, `fija` o `emitida`.
+
+| Dice | Significa |
+|---|---|
+| {{ui:Provisional}} | Todavía puede cambiar cuando cambie el modelo |
+| {{ui:Fija}} | Se queda |
+| {{ui:Emitida}} | Ya se emitió un plano con esta marca |
+| {{ui:En taller}} | Se envió a producción |
+
+La ventana {{ui:Planos}} dice cuántas marcas todavía pueden cambiar, con {{ui:Fijarlas ahora}}.
+
+## Por qué dos piezas llevan marcas distintas
+
+Seleccione las dos piezas. {{ui:Propiedades}} responde en {{ui:¿Por qué no llevan la misma marca?}}: otra longitud, otros agujeros, una placa soldada a una de ellas, etcétera, con los datos de cada una.
 
 ## Números
 

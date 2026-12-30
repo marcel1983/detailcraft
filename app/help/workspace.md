@@ -23,7 +23,9 @@ The toolbar has five groups; {{ui:File}} and {{ui:Edit}} come first. In a layout
 | Group | Buttons | What they do |
 |---|---|---|
 | {{ui:File}} | {{ui:New}}, {{ui:Open}}, {{ui:Import IFC}}, {{ui:Save}}, {{ui:Save for 0.10}}, {{ui:Close}}, {{ui:Sample}} | Start a model, open a saved `.detailcraft` file (or an older `.detailcraft.json`) or an IFC file, save one (or a copy for version 0.10 and older), close it, or open the sample frame |
-| {{ui:Place}} | {{ui:Select}}, {{ui:Beam}}, {{ui:Column}}, {{ui:Brace}}, {{ui:Plate}}, {{ui:Footing}}, {{ui:Stair}}, {{ui:Plant steel}}, and in {{ui:More}}: {{ui:Plate by outline}}, {{ui:Tapered beam}}, {{ui:Single bolt}}, {{ui:Single weld}} | The tool the next click in the view uses. {{ui:Plant steel}} opens a window for pipe racks, platforms, guard rails and ladders |
+| {{ui:Place}} | {{ui:Select}}, {{ui:Column}}, {{ui:Beam}}, {{ui:Brace}}, {{ui:Plate}}, {{ui:Single bolt}}, {{ui:Footing}}, and in {{ui:More}}: {{ui:Wall}}, {{ui:Slab}}, {{ui:Concrete column}}, {{ui:Concrete beam}}, {{ui:Grids}}, {{ui:Plate by outline}}, {{ui:Tapered beam}}, {{ui:Single weld}} | The tool the next click in the view uses. The concrete ones open the {{ui:Concrete}} tab ready to add that element by grid lines and levels; {{ui:Grids}} goes to the grid lines in the left panel |
+| {{ui:Assistants}} | {{ui:Portal frame}}, {{ui:Stair}}, {{ui:From a form}}, {{ui:Plant steel}}, and in {{ui:More}}: {{ui:Truss}}, {{ui:Purlins and girts}}, {{ui:Platform}}, {{ui:Spiral stair}}, {{ui:Pipe rack}}, {{ui:Tank}}, {{ui:Rolled or twisted plate}} | Makes a whole piece of structure from a form. The first ones are the most used. {{ui:From a form}} and {{ui:Plant steel}} also list what is already in the model |
+| {{ui:Reinforcement}} | {{ui:Place bar}} | One bar in the concrete by hand. The bars of a whole element are in the {{ui:Concrete}} tab |
 | {{ui:Connect}} | {{ui:End plates}}, {{ui:Base plate}}, and in {{ui:More}}: {{ui:Shear tabs}}, {{ui:Clip angles}}, {{ui:Flange plates}}, {{ui:Weld beam flanges}}, {{ui:Purlin cleats}}, {{ui:Splice}}, {{ui:Gusset}}, {{ui:Tie base plates to footings}}, {{ui:Miter}}, {{ui:Moment plates over a girder}}, {{ui:Similar}} | Add a connection to the selected members, or copy the selected connection to every joint like it |
 | {{ui:Edit}} | {{ui:Undo}}, {{ui:Redo}}, {{ui:Copy}}, {{ui:Paste}}, {{ui:More}} | Step back and forward through edits; copy the selection and paste it. {{ui:More}} opens a menu with {{ui:Cut}}, {{ui:Copy}}, {{ui:Paste}}, {{ui:Paste in place}}, {{ui:Duplicate}}, {{ui:Move}}, {{ui:Delete}}, {{ui:Select all}} and {{ui:Select none}}, each with its key; [My objects](topic:my-objects); {{ui:Trim or extend…}}, {{ui:Split…}}, {{ui:Join into one}} and {{ui:Array of holes…}}; {{ui:Select similar}}, selecting by material, phase or assembly, and {{ui:Select by properties…}}; and {{ui:Lock}} and {{ui:Unlock}} |
 | {{ui:Output}} | {{ui:IFC}}, {{ui:USD}}, {{ui:NC files}}, {{ui:BOM}}, {{ui:Shop drawing}}, {{ui:Drawings}}, and in {{ui:More}}: {{ui:Bending}}, {{ui:Reinforcement drawings}}, {{ui:Mesh list (CSV)}}, {{ui:Weld list and spot welds}}, {{ui:Weight report by phase}}, {{ui:KISS file for fabrication software}}, {{ui:Check NC files…}}, {{ui:Cutting files (DXF)}}, {{ui:Check against IDS…}} | Download an export, open the drawing sheets, or check the model against an IDS |
@@ -61,21 +63,37 @@ What this panel shows depends on what you are doing, and its heading says which:
 
 - **Nothing selected:** a summary of the model (members, connections, footings, parts, marks, bolts, steel and rebar weight, grids, levels).
 - **A placing tool on:** the options for the next piece (profile, material, position, rotation, and for columns {{ui:Up to}}), a summary of the chosen profile, and an {{ui:Add by grid}} form for placing without clicking in the view.
-- **A member selected:** its name, profile, material, position, rotation, the coordinates of its two ends, its marks, cut length and weight, its holes and copes, and buttons for connections, its shop drawing and {{ui:Delete}}.
+- **A member selected:** first which piece it is: its mark with its [state](topic:set-mark-rules), its assembly, its cut length and its weight. Then its profile, material and position, the connections at its nodes, and the rest: name, finish, phase, the coordinates of its two ends, its holes and copes, and buttons for connections, its shop drawing and {{ui:Delete}}.
+- **A concrete element selected:** its name, its size and its reinforcement, then its laps, checks and bars, and its phase.
 - **A connection selected:** every plate, bolt and weld setting, the bolts and weld it makes, its warnings, and {{ui:Apply to similar}}.
-- **A footing selected:** its position and size, the bottom mat, the starter bars, and the bar marks it uses.
-- **Several things selected:** how many members of each type, connections and footings, their steel weight, and {{ui:Copy}}, {{ui:Duplicate}} and {{ui:Delete}}.
+- **A footing selected:** its size, the bottom mat, the starter bars and the bar marks it uses, then its position and phase.
+- **Several things selected:** how many members of each type, their steel weight, the concrete elements, connections and footings, and {{ui:Copy}}, {{ui:Duplicate}} and {{ui:Delete}}.
 - **Pasting:** what is on the clipboard, and forms to paste by a typed offset or onto a grid intersection you pick from lists.
 
 Number fields take effect when you press {{key:Enter}} or leave the field. Each change is one step you can undo.
 
 ## The report tabs (bottom)
 
+The bottom panel has two rows of tabs. The first row has the stages of the work; the second has the tabs of the stage that is open.
+
+| Stage | Tabs | What they are for |
+|---|---|---|
+| {{ui:Model}} | {{ui:Concrete}}, {{ui:Framing}}, {{ui:Backgrounds}}, {{ui:Reference models}}, {{ui:Point clouds}} | Concrete and its bars, wall and floor panels, and the drawings, models and scans you work over |
+| {{ui:Connections}} | {{ui:Connect all}}, {{ui:Welds}} | Connections proposed for the joints that have none, and the list of welds |
+| {{ui:Check}} | {{ui:Problems}}, {{ui:Clashes}}, {{ui:Analysis}}, {{ui:Foundation}}, {{ui:Corbels}}, {{ui:Dapped ends}}, {{ui:Congestion}} | What is wrong or needs a look, parts that run into each other, and the checks of steel frames and concrete |
+| {{ui:Lists}} | {{ui:Bill of materials}}, {{ui:By phase}}, {{ui:Bending schedule}} | Materials, weights and bars, to read or download |
+| {{ui:Fabrication}} | {{ui:Cut list}}, {{ui:Plate nesting}}, {{ui:Supply}}, {{ui:Production}} | What to buy and cut, and where each assembly is in the shop |
+| {{ui:Erection and coordination}} | {{ui:Erection}}, {{ui:Coordination}}, {{ui:Compare}} | The order of erection, issues shared with other people, and what changed between versions |
+
+A stage opens at the tab you used last in it, and DetailCraft opens at the tab you had open the last time. {{ui:Check}} shows in brackets how many problems and clashes there are together, so you see them from any stage; once clashes are followed up by rules, only the new ones count.
+
+The three tabs used most:
+
 - {{ui:Problems}}: everything DetailCraft could not build or wants you to check, with a {{ui:Select}} button on each line. The panel behind the warning sign in the app bar groups them by what is wrong. The tab shows the count in brackets.
 - {{ui:Bill of materials}}: parts, assemblies, and bolts and anchor rods, with weights and a {{ui:Download CSV}} link. Click a part mark to select that part.
 - {{ui:Bending schedule}}: every bar mark in every footing, with a {{ui:Download CSV}} link.
 
-With a tab focused, {{key:Left}} and {{key:Right}} move between tabs.
+With a tab focused, {{key:Left}} and {{key:Right}} move between the tabs of its row.
 
 ## The status bar
 

@@ -36,6 +36,17 @@ If nothing happens, read the status bar:
 - "This beam does not end on a column line or square on another beam's web. End plates go there."
 - "Both ends already have connections."
 
+## Connect one node at a time
+
+Each end of a beam has its own connection, so the two ends can differ. Select the beam alone to see its two ends, or the beam and one column to see only the node where they meet. {{ui:Properties}} then starts with {{ui:Connections at each node}}: at each node, a list with only the connections that fit those two shapes and the way they meet.
+
+1. Choose one in the list and press {{ui:Connect}}. It is added at that node and nowhere else.
+2. A node that has a connection shows its name, with {{ui:Edit}} for its settings, and a list to change it for another one.
+
+A column by itself offers what goes on the column alone: a base plate at its foot, or a cap plate where a beam runs over its head. Two beams or two columns in line offer a splice. The buttons that do not go with what is selected are off.
+
+In the view, a box is drawn around each connection. **Double-click in the box** to open that connection's settings. {{ui:Connection boxes}}, beside {{ui:Fit}}, hides the boxes and shows them again.
+
 ## Change the plate, bolts and weld
 
 Click the end plate (or one of its bolts) to select the connection. Under {{ui:Plate, bolts and weld (mm)}}:

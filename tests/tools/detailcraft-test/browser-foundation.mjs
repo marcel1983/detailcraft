@@ -40,7 +40,7 @@ try {
   await dc(() => { const m = window.detailcraft.model; m.change('t', (tx) => {
     tx.addFooting({ x: 0, y: 0, top: 0, L: 2000, B: 2000, H: 600 });
     tx.addMember({ type: 'column', profile: 'W10x49', start: [0, 0, 0], end: [0, 0, 4000] }); }); });
-  await page.click('[data-tab="foundation"]');
+  await page.dispatchEvent('[data-tab="foundation"]', 'click');
   await page.waitForSelector('[data-fnd-add]');
   ok(await page.locator('[data-fnd-checks]').count() === 0, 'no loads: no checks yet');
   await page.click('[data-fnd-add]');
@@ -62,7 +62,7 @@ try {
   const ran = await dc(async () => { try { const r = window.detailcraft.analysis.run(); return !!(r?.sol?.results || window.detailcraft.analysis.result?.sol?.results); } catch (e) { return String(e); } });
   console.log('  analysis run: ' + ran);
   if (ran === true) {
-    await page.click('[data-tab="foundation"]');
+    await page.dispatchEvent('[data-tab="foundation"]', 'click');
     await page.waitForSelector('[data-fnd-take]');
     await page.click('[data-fnd-take]');
     await page.waitForTimeout(300);

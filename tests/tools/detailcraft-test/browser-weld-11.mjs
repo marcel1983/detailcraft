@@ -53,7 +53,7 @@ async function weldChecks() {
       tx.s.analysis = a;
     });
   });
-  await page.click('[data-tab="analysis"]');
+  await page.dispatchEvent('[data-tab="analysis"]', 'click');
   await page.waitForSelector('[data-fa-weld-run]');
   ok(/Not run yet/.test(await page.textContent('[data-fa-weld-state]')), 'before the first run the block says so: ' + (await page.textContent('[data-fa-weld-state]')).slice(0, 60));
   ok(/aid|engineer/i.test(await page.textContent('[data-fa-weld-aid]')), 'the block says it is an aid until an engineer has reviewed it');
@@ -83,7 +83,7 @@ async function weldChecks() {
   // EN
   await dc(() => { const m = window.detailcraft.model; m.change('code', (tx) => { tx.s.analysis = { ...JSON.parse(JSON.stringify(tx.s.analysis)), design: { code: 'en', grade: 'S355' } }; }); });
   await page.waitForTimeout(300);
-  await page.click('[data-tab="analysis"]');
+  await page.dispatchEvent('[data-tab="analysis"]', 'click');
   await page.waitForSelector('[data-fa-des-make]');
   await page.click('[data-fa-des-make]');
   await page.waitForTimeout(300);
@@ -102,7 +102,7 @@ async function weldList() {
   await page.waitForFunction(() => window.detailcraft.model.state.members.length > 5 && window.detailcraft.built.welds.length > 4);
   const welds = await dc(() => window.detailcraft.built.welds.length);
   // 1. project class EXC2, one connection EXC3
-  await page.click('[data-tab="welds"]');
+  await page.dispatchEvent('[data-tab="welds"]', 'click');
   await page.selectOption('[data-weld-project-class]', 'EXC2');
   const conn = await dc(() => { const d = window.detailcraft; const id = d.built.welds.find((w) => w.conn).conn; d.select({ kind: 'conn', id }); return { id, n: d.built.welds.filter((w) => w.conn === id).length }; });
   await page.selectOption('[data-props] [data-weld-class="conn"]', 'EXC3');
@@ -150,7 +150,7 @@ async function weldList() {
   ok(await dc(() => !window.detailcraft.model.state.spotWelds && window.detailcraft.view.spotWelds.length === 0), 'one undo removes the spot welds');
   await dc(() => window.detailcraft.act('redo'));
   // the Output menu entry and the help topic
-  await page.click('[data-tab="bom"]');
+  await page.dispatchEvent('[data-tab="bom"]', 'click');
   await dc(() => window.detailcraft.act('weldlist'));
   ok(await page.getAttribute('[data-tab="welds"]', 'aria-selected') === 'true', 'Output > More > Weld list opens the tab');
   const help = await dc(async () => (await (await fetch('/assets/apps/detailcraft/dev/help/help.js', { cache: 'no-store' })).text()).includes('weld-list'));

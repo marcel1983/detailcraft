@@ -127,7 +127,7 @@ try {
   await page.click('[data-edge-weld-add]');
   ok((await state()).edgeWelds.length === 1 && (await status()).startsWith('That does not fit'), 'a length past the edge is refused', await status());
   await shot('03-edge-weld');
-  await page.click('[data-tab="welds"]');
+  await page.dispatchEvent('[data-tab="welds"]', 'click');
   await settle();
   const rep = await page.locator('[data-report]').textContent();
   ok(/900/.test(rep) && /Fillet/i.test(rep), 'the Welds tab lists the fillet with its length', rep.slice(0, 300));
@@ -148,7 +148,7 @@ try {
   ok(/preparation|bevel/i.test(panel.join(' ')), 'the plate panel offers edge preparation', panel.join(' ').slice(0, 200));
 
   // ---- plates on sheets ----
-  await page.click('[data-tab="nest"]');
+  await page.dispatchEvent('[data-tab="nest"]', 'click');
   await settle();
   let t = await page.locator('[data-report]').textContent();
   ok(t.includes('Plate sheets (1)') && t.includes('3000 x 1500'), 'Cut list lays the plate on one 3000 x 1500 sheet', t.slice(-600));

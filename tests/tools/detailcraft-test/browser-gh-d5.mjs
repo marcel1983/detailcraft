@@ -47,7 +47,7 @@ try {
   const ids = await dc(() => { const m = window.detailcraft.model; m.change('t', (tx) => {
     tx.addFooting({ x: 8000, y: 0, top: 0, L: 1800, B: 1800, H: 600, concrete: '4000 psi', mat: { barX: '#8', sX: 150, barY: '#8', sY: 150, cover: 75, hooks: true } });
     tx.addFooting({ x: 12000, y: 0, top: 0, L: 2000, B: 2000, H: 650, concrete: '4000 psi', mat: { barX: '#11', sX: 250, barY: '#11', sY: 250, cover: 75, hooks: true } }); }); return m.state.footings.map((f) => f.id); });
-  await page.click('[data-tab="foundation"]');
+  await page.dispatchEvent('[data-tab="foundation"]', 'click');
   await page.waitForSelector('[data-fnd-add]');
   await fill(page.locator('[data-report] .dc-props input').first(), 300);
   for (const [i, P] of [[0, 900], [1, 1000]]) {

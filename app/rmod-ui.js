@@ -56,18 +56,21 @@ export function mountRmodUi(ctx) {
   }
 
   // ---- the tool ----
-  function begin(kind, id = '') { const r = rec(id); if (!ST.view || (STEPS[kind][0] === 'own' && (!r || r.locked))) { if (r) print(tr('rm.err.locked', { name: name(r) })); return; } if (r?.hidden) change('rm.undo.show', r, { hidden: undefined }); ctx.setTool('refmodel'); job = { kind, id, pts: [] }; ctx.renderProps(); print(say()); }
+  function begin(kind, id = '') { const r = rec(id); if (!ST.view || (STEPS[kind][0] === 'own' && (!r || r.locked))) { if (r) print(tr('rm.err.locked', { name: name(r) })); return; } if (r?.hidden) change('rm.undo.show', r, { hidden: undefined }); ctx.setTool('refmodel'); job = { kind, id, pts: [] }; ask(); }
+  /** What it waits for now: in Properties, in the status bar and in the strip of a layout. */
+  const ask = () => { ctx.renderProps(); print(say()); ST.workspace?.refresh?.(); };
+  const title = () => (job ? tr(job.kind === 'points' || job.kind === 'pieces' ? 'rm.measure.' + job.kind : 'rm.move.' + job.kind) : '');
   function toolStarted(t) { job = null; layer?.cursor(); if (ST.view && t === 'refmodel') ST.view.partPick = { click, move }; else if (ST.view?.partPick?.click === click) ST.view.partPick = null; }
   const say = () => (job ? tr('rm.say.' + (job.kind === 'points' ? 'point' : STEPS[job.kind][job.pts.length]), { name: name(rec(job.id) || {}), i: Math.floor(job.pts.length / 2) + 1, n: STEPS[job.kind].length / 2 }) + (job.kind === 'points' || job.kind === 'pieces' ? ' ' + tr('rm.say.measure.' + (job.pts.length + 1)) : '') : '');
-  function back() { if (!job) return false; if (job.pts.length) { job.pts.pop(); cursor(); ctx.renderProps(); print(say()); return true; } ctx.setTool('select'); print(tr('rm.say.cancel')); return true; }
+  function back() { if (!job) return false; if (job.pts.length) { job.pts.pop(); cursor(); ask(); return true; } ctx.setTool('select'); print(tr('rm.say.cancel')); return true; }
   const cursor = (p = null) => { const l = [...job.pts, ...(p ? [p] : [])].map((q) => q.p || q); layer.cursor(l, l.length > 1 && (job.kind === 'points' ? true : 'pairs')); };
   const asking = () => (job ? { plane: null, not: STEPS[job.kind][job.pts.length] === 'any' && job.id ? job.id : null } : null);
   function pointAt(l, how, hit) { if (how === 'own') { const s = layer.snap(l.x, l.y, 16, { only: job.id }); if (s) return s.p; const h = layer.pick(l); return h?.id === job.id ? h.p : null; } const n = ST.view.nearestNode(l.x, l.y); return n ? n.p : hit ? hit.point : (ST.view.pickRef(l).point || null); }
   let last = 0; function move(l) { if (!job) return; if (!l) { cursor(); return; } const now = performance.now(); if (now - last < 30) return; last = now; const how = STEPS[job.kind][job.pts.length]; if (how === 'piece') { const h = ST.view.pickRef(l); layer.mark(h.model ? [{ id: h.model.id, i: h.model.i }] : []); return; } cursor(pointAt(l, how)); }
   function click(hit, l) {
     if (!job) return; const how = STEPS[job.kind][job.pts.length];
-    if (how === 'piece') { const p = pieceAt(hit); if (!p) { print(tr('rm.say.miss')); return; } job.pts.push({ p: hit.point, piece: p }); if (job.pts.length < 2) { print(say()); ctx.renderProps(); return; } const [a, b] = job.pts; ctx.setTool('select'); least(a.piece, b.piece); return; }
-    const p = pointAt(l, how, hit); if (!p) { print(tr('rm.say.miss')); return; } job.pts.push(p); if (job.pts.length < STEPS[job.kind].length) { cursor(); ctx.renderProps(); print(say()); return; }
+    if (how === 'piece') { const p = pieceAt(hit); if (!p) { print(tr('rm.say.miss')); return; } job.pts.push({ p: hit.point, piece: p }); if (job.pts.length < 2) { ask(); return; } const [a, b] = job.pts; ctx.setTool('select'); least(a.piece, b.piece); return; }
+    const p = pointAt(l, how, hit); if (!p) { print(tr('rm.say.miss')); return; } job.pts.push(p); if (job.pts.length < STEPS[job.kind].length) { cursor(); ask(); return; }
     const { kind, id, pts } = job; ctx.setTool('select'); if (kind === 'points') { result(pts[0], pts[1], 'rm.dist.points'); return; }
     const r = rec(id), pairs = []; for (let i = 0; i < pts.length; i += 2) pairs.push([pts[i], pts[i + 1]]); const n = byPoints(r, pairs); if (!n) { print(tr('rm.err.points')); return; }
     if (Math.max(...n.p.map(Math.abs)) > 1e7) { print(tr('rm.err.far')); return; } if (change('rm.undo.place', r, { p: n.p, q: n.q })) print(tr('rm.placed', { name: name(r) }) + (n.off.some((d) => d > 1) ? ' ' + tr('rm.placed.off', { d: n.off.map((d) => d.toFixed(1)).join(' / ') }) : ''));
@@ -157,5 +160,5 @@ export function mountRmodUi(ctx) {
     for (const p of P?.list || []) if (parts.has(p.part)) out.push([p.mesh(), '#d0021b']); for (const { r, flat } of ready().yes) { const its = new Set(l.filter((q) => q.id === r.id).map((q) => q.i)); if (its.size) { const R = refPieces(r, flat); for (let j = 0; j < R.n; j++) { const p = R.get(j); if (its.has(p.ref.i)) out.push([p.mesh(), '#1565d8']); } } }
     layer.clash(out);
   }
-  return { panel, open, pick, opened, waiting, toolStarted, back, say, asking, picked, ready, byGuid, markPieces, store, get layer() { return layer; } };
+  return { measure: () => begin('points'), panel, open, pick, opened, waiting, toolStarted, back, say, title, asking, picked, ready, byGuid, markPieces, store, get layer() { return layer; } };
 }

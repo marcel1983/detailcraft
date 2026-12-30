@@ -32,7 +32,7 @@ try {
   await page.waitForFunction(() => !!window.detailcraft && !!window.detailcraft.rc);
   // ---- 1: the rule
   const id = await dc(() => window.detailcraft.model.change('beam', (tx) => tx.addRc({ kind: 'beam', a: [0, 0, 0], b: [6000, 0, 0], w: 300, bot: { bar: '#7', n: 3 } })));
-  await page.click('[data-tab="rc"]');
+  await page.dispatchEvent('[data-tab="rc"]', 'click');
   await dc((rid) => window.detailcraft.select({ kind: 'rc', id: rid }), id);
   await page.waitForSelector('#dc-rc-bot-rule', { timeout: 8000 });
   const old = await info();
@@ -110,7 +110,7 @@ try {
   ok(/cannot go into a zone free of laps/.test(msg), 'the hint says why it stopped');
   // ---- 3: MW.1164: largest spacing, and a number at a spacing (a beam 400 wide)
   const bid = await dc(() => window.detailcraft.model.change('beam2', (tx) => tx.addRc({ kind: 'beam', a: [0, 4000, 0], b: [6000, 4000, 0], w: 400, bot: { bar: '#7', n: 3 }, top: { bar: '#6', n: 2 } })));
-  const pick = async () => { await page.click('[data-tab="rc"]'); await dc((rid) => window.detailcraft.select({ kind: 'rc', id: rid }), bid); await page.waitForSelector('#dc-rc-bot-rule', { timeout: 8000 }); };
+  const pick = async () => { await page.dispatchEvent('[data-tab="rc"]', 'click'); await dc((rid) => window.detailcraft.select({ kind: 'rc', id: rid }), bid); await page.waitForSelector('#dc-rc-bot-rule', { timeout: 8000 }); };
   const got = (role = 'bot') => dc(([rid, r]) => { const it = window.detailcraft.rcBuild.items.find((x) => x.el.id === rid), I = it.res.info[r]; return { n: I.n, spacing: I.spacing, ys: I.ys, clear: I.clear, count: it.res.groups.filter((g) => g.role === r).reduce((a, g) => a + g.count, 0), checks: it.checks.filter((c) => c.id === 'clear:' + r || c.code.startsWith('setout')).map((c) => ({ code: c.code, v: c.found && c.found.value })) }; }, [bid, role]);
   const type = async (sel, v) => { await page.fill(sel, String(v)); await page.press(sel, 'Tab'); await settle(); };
   const line = (r = 'bot') => page.locator('#dc-rc-' + r + '-result').textContent();
@@ -160,7 +160,7 @@ try {
   ok(await page.inputValue('#dc-rc-top-rule') === 'clear' && ot.n >= 2 && Math.abs(ot.ys[ot.n - 1] * 2 - (ot.n - 1) * ot.spacing) < 1e-6, 'an older beam with the smallest clear gap: as before (' + await line('top') + ')');
   // ---- 4: MW.1410: laps per layer and per bar, a 14 m beam with four top and four bottom bars, EN 1992 (the lap length follows the share)
   const lid = await dc(() => { const m = window.detailcraft.model; m.change('ec', (tx) => tx.setRcSettings({ code: 'ec2' })); return m.change('beam3', (tx) => tx.addRc({ kind: 'beam', a: [0, 8000, 0], b: [14000, 8000, 0], w: 300, ends: { top: 'straight', bot: 'straight' }, top: { bar: '#6', n: 4 }, bot: { bar: '#7', n: 4 }, lapPlan: { mode: 'at', at: [7000] } })); });
-  const open3 = async () => { await page.click('[data-tab="rc"]'); await dc((rid) => window.detailcraft.select({ kind: 'rc', id: rid }), lid); await page.waitForSelector('#dc-rc-lp-mode', { timeout: 8000 }); };
+  const open3 = async () => { await page.dispatchEvent('[data-tab="rc"]', 'click'); await dc((rid) => window.detailcraft.select({ kind: 'rc', id: rid }), lid); await page.waitForSelector('#dc-rc-lp-mode', { timeout: 8000 }); };
   const st = () => dc((rid) => { const it = window.detailcraft.rcBuild.items.find((x) => x.el.id === rid); return { bot: it.res.info.bot.centres, top: it.res.info.top.centres, plan: it.el.lapPlan, laps: it.res.laps.map((l) => ({ role: l.role, at: l.at, bars: l.bars, provided: l.provided, share: l.share })) }; }, lid);
   const table = () => page.locator('[data-rc-laps] tbody tr[data-rc-lap="bot"]').allTextContents();
   const barsText = () => page.locator('[data-rc-bars] tbody tr').allTextContents();

@@ -60,4 +60,4 @@ The forces come from the end of the member the connection is on. A shear tab is 
 
 ## The autopilot
 
-In the {{ui:Autopilot}} tab, {{ui:Count the bolts by}} {{ui:EN 1993-1-8}} gives the number of bolts from the smaller of one bolt's single shear and its bearing, class 8.8 and S355 plates. The connections it adds carry those EN values. It still sizes bolts only: check the result, which may flag the weld.
+In the {{ui:Connect all}} tab, {{ui:Count the bolts by}} {{ui:EN 1993-1-8}} gives the number of bolts from the smaller of one bolt's single shear and its bearing, class 8.8 and S355 plates. The connections it adds carry those EN values. It still sizes bolts only: check the result, which may flag the weld.

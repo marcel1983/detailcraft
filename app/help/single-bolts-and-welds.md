@@ -10,7 +10,7 @@ Most bolts and welds come from a connection. When you need one more bolt, an anc
 
 ## Place a bolt
 
-1. In the {{ui:Place}} group, open {{ui:More}} and choose {{ui:Single bolt}}.
+1. Choose {{ui:Single bolt}} in the {{ui:Place}} group.
 2. In the {{ui:Properties}} panel set the {{ui:Kind}} ({{ui:Bolt}} or {{ui:Anchor rod}}), {{ui:Diameter}}, {{ui:Length}} and {{ui:Grade}}.
 3. Choose the plane to pick on ({{ui:Draw on}}: a level, a grid line, a named plane or the [work plane](topic:work-planes)). The view turns to match. A click near a grid intersection takes it exactly; elsewhere the point is rounded to the pick step.
 4. Click where the head goes. The bolt runs along the plane's normal. Tick {{ui:Point the other way}} to run it against the normal.

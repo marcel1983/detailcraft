@@ -37,7 +37,7 @@ try {
   await page.context().addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await dc(() => window.detailcraft.act('sample'));
-  await page.click('[data-tab="erection"]');
+  await page.dispatchEvent('[data-tab="erection"]', 'click');
   ok(await page.locator('[data-erect-none]').count() === 1, 'no crane: the panel says to enter one');
   await page.click('[data-crane-add]');
   const chart = page.locator('[data-crane-chart="0"]');

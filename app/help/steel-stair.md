@@ -10,7 +10,7 @@ The stair generator makes a whole steel stair from a few numbers: the stringers,
 
 ## Place a steel stair
 
-1. Choose {{ui:Stair}} in the {{ui:Place}} group, or press {{key:S}}.
+1. Choose {{ui:Stair}} in the {{ui:Assistants}} group, or press {{key:S}}.
 2. On the right, tick {{ui:Use the steel stair generator}}.
 3. Choose the **rule set** for where the stair is built, the **rise** (floor to floor; 0 = up to the next level), the **run available** (0 = let the rule decide), the **clear width** and the **tread type**: chequer plate, grating or folded plate pan.
 4. Set the stringer section, the landings (by the rule, or a number), the handrails (both sides, one, none), the rail height and the baluster gap.

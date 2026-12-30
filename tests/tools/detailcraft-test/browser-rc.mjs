@@ -66,7 +66,7 @@ try {
   ok(await page.locator('[data-output-menu] [data-act="rc-sheets"]').count() === 1, 'Output › More › Reinforcement drawings');
   const inReg = await dc(async () => { const m = await import(new URL('input-detailcraft.js', document.querySelector('script[type=module][src*="detailcraft.js"]')?.src || location.href).href).catch(() => null); return m ? m.COMMANDS.filter((c) => /concrete|rc-sheets/.test(c.id)).map((c) => c.id).join(',') : 'n/a'; });
   ok(inReg === 'place.concrete,output.rc-sheets' || inReg === 'n/a', 'registry commands place.concrete and output.rc-sheets (menu styles, ribbons, typed CONCRETE / RCSHEETS)', inReg);
-  await page.click('[data-tab="rc"]');
+  await page.dispatchEvent('[data-tab="rc"]', 'click');
   await page.waitForSelector('[data-rc-add]');
   ok(await page.locator('[data-rc-none]').count() === 1 && await page.locator('[data-rc-settings]').count() === 1, 'the tab: Add by grid, an empty list, the design code and materials');
 
@@ -118,7 +118,7 @@ try {
   ok(drawn > 100, 'the 3D view draws the concrete and its bars (' + drawn + ' pickable pieces)');
 
   // ---- one bending schedule over the whole structure ----
-  await page.click('[data-tab="bending"]'); await settle();
+  await page.dispatchEvent('[data-tab="bending"]', 'click'); await settle();
   const sched = await dc(() => ({ rows: window.detailcraft.schedule.rows.length, rc: window.detailcraft.schedule.rcRows.length, sizes: new Set(window.detailcraft.schedule.rows.map((r) => r.bar)).size, table: document.querySelectorAll('[data-report] tbody tr').length }));
   ok(sched.rc > 5 && sched.table === sched.rows + sched.sizes + 1, 'the Bending schedule tab lists every bar mark of the structure (' + sched.rows + ' + ' + sched.sizes + ' size totals + total)', JSON.stringify(sched));
   const csv = fs.readFileSync(await download(() => dc(() => window.detailcraft.act('bending'))), 'utf8');
@@ -165,7 +165,7 @@ try {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'rc-04-imported.png') });
 
   // ---- EN 1992-1-1 ----
-  await page.click('[data-tab="rc"]'); await settle();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await settle();
   await page.selectOption('#dc-rc-code', 'ec2'); await settle();
   ok((await rc()).settings.code === 'ec2' && await page.locator('#dc-rc-gc').count() === 1, 'EN 1992-1-1 chosen: γc, γs, αct offered');
   ok(await dc(() => window.detailcraft.rcBuild.items[2].res.anchors.every((a) => /^EN 1992-1-1 8\.4\.4/.test(a.clause))), 'the beam\'s anchorage now cites EN 1992-1-1 8.4.4');

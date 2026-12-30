@@ -45,7 +45,7 @@ try {
   ok(sizes.length === 4, 'the model has four bar sizes: ' + sizes.join(' '));
 
   // ---- the Bending schedule tab ----
-  await page.click('[data-tab="bending"]'); await wait();
+  await page.dispatchEvent('[data-tab="bending"]', 'click'); await wait();
   const tab = await dc(() => ({ head: [...document.querySelectorAll('[data-report] thead th')].map((c) => c.textContent),
     body: [...document.querySelectorAll('[data-report] tbody tr')].map((r) => ({ total: r.className === 'total', c: [...r.children].map((c) => c.textContent), n: [...r.children].map((c) => c.className === 'n') })) }));
   const col = (name) => tab.head.indexOf(name);

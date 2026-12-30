@@ -21,6 +21,12 @@ Which profiles and grades the placing tools start with:
 
 US shapes is the start. {{ui:New HSS members (US steel)}} starts them in A500 Gr C or, if that is what your supplier has, in A500 Gr B. The European choice starts braces with an HEA160; for a hollow brace pick an SHS, RHS or CHS size ([Profile catalog](topic:profile-catalog)). You can still pick any profile and grade for the next piece in the {{ui:Properties}} panel while a placing tool is on. Members already in the model keep their own profile and grade.
 
+## Material shown first
+
+A column and a beam have one button for steel and for concrete. Choose {{ui:Steel}} or {{ui:Concrete}} under {{ui:Material shown first}} and the button always opens with that one, and the list of pieces in the browser of the ribbon layouts starts with it. The other stays under the arrow. {{ui:Both}}, the start, shows the one you used last.
+
+The menu styles of the classic layout keep the last one used.
+
 ## Duplicate and paste
 
 - **Offset (mm)**: x, y and z. {{ui:Duplicate}} ({{key:Mod+D}}) puts the copy this far from the original, and the {{ui:Paste by offset (mm, from the original)}} form starts with it. It starts at 6000, 0, 0: one 6 m bay along the numbered grids. Set it to your bay spacing, or to a level height in z to copy a floor up.

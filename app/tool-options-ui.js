@@ -147,7 +147,7 @@ export function mountToolOptions(ctx) {
     const typeText = Object.entries(types).map(([t, n]) => tr('app.count.type.' + t, { n })).join(tr('app.count.sep'));
     const steel = [...mem.map((m) => ST.built.byId.get(m.id)), ...conns.map((id) => ST.built.byId.get(id + '.plate'))].reduce((t, p) => t + (p ? p.weight : 0), 0);
     const dl = el('dl', { className: 'dc-props' });
-    const rows = [[tr('app.k.members'), mem.length ? mem.length + ' (' + typeText + ')' : ''], [tr('app.k.connections'), conns.length || ''], [tr('app.k.footings'), foots.length || ''], [tr('pic.k.pictures'), of('picture').length || ''], [tr('app.k.steel'), steel ? tr('app.multi.steel', { kg: ctx.kg(steel) }) : '']];
+    const rows = [[tr('app.k.members'), mem.length ? mem.length + ' (' + typeText + ')' : ''], [tr('app.k.steel'), steel ? tr('app.multi.steel', { kg: ctx.kg(steel) }) : ''], [tr('input.m.concrete'), of('rc').length || ''], [tr('app.k.connections'), conns.length || ''], [tr('app.k.footings'), foots.length || ''], [tr('pic.k.pictures'), of('picture').length || '']];
     for (const [k, v] of rows) if (v !== '') dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, String(v)));
     const copyable = mem.length + foots.length > 0;
     const cobjs = conns.map((id) => ST.model.connection(id)).filter(Boolean);
@@ -158,7 +158,7 @@ export function mountToolOptions(ctx) {
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     if (of('rcbar').length) acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => ctx.barUi.fromLoose(of('rcbar')) }, tr('rc.hand.lap.loose.make')));   // MW.1514
     const phaseRow = phasedRefs(ST.multi).length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, samePhase(ST.model.state, ST.multi)))] : [];
-    return [dl, ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
+    return [dl, ...(ST.markState?.whyBlock(mem.map((m) => m.id)) || []), ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
   }
 
   return { profileOptions, materialOptions, positionOptions, toolOptions, addByGridForm, pasteOptions, multiProps };

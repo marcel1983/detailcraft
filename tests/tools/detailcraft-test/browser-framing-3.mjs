@@ -37,7 +37,7 @@ try {
   await page.context().addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.detailcraft, null, { timeout: 15000 });
-  await page.click('[data-tab="framing"]');
+  await page.dispatchEvent('[data-tab="framing"]', 'click');
   await page.click('[data-frm-add="wall"]');
   await page.waitForSelector('[data-frame-place="0"]');
   const before = await dc(() => window.detailcraft.model.state.members.length);
@@ -55,7 +55,7 @@ try {
   ok(await dc(() => window.detailcraft.model.state.members.length) === before, 'undo takes them all back in one step');
   // place again then remove
   await dc(() => window.detailcraft.model.redo());
-  await page.click('[data-tab="framing"]');
+  await page.dispatchEvent('[data-tab="framing"]', 'click');
   await page.waitForSelector('[data-frm-unplace="0"]');
   await page.click('[data-frm-unplace="0"]');
   await page.waitForFunction((n) => window.detailcraft.model.state.members.length === n, before);

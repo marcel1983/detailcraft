@@ -41,7 +41,7 @@ try {
     for (const x of [0, 6000, 12000]) tx.addMember({ type: 'column', profile: 'W10x49', material: 'A992', position: 'middle', rotation: 0, start: [x, 0, 0], end: [x, 0, 4000], phase: 1 });
     tx.addMember({ type: 'beam', profile: 'W16x26', material: 'A992', position: 'middle', rotation: 0, start: [0, 0, 4000], end: [6000, 0, 4000], phase: 1 });
     tx.addMember({ type: 'beam', profile: 'W16x26', material: 'A992', position: 'middle', rotation: 0, start: [6000, 0, 4000], end: [12000, 0, 4000], phase: 1 }); }); });
-  await page.click('[data-tab="supply"]');
+  await page.dispatchEvent('[data-tab="supply"]', 'click');
   await page.waitForSelector('[data-supply-none]');
   ok(true, 'no file yet: the tab says so');
   const csv = 'Item,SKU,Unit,In stock,Lead time,Supplier\nW16x26 12m,A1,ea,4,2 days,North yard\nW10x49 12m,A2,ea,,3 weeks,North yard\n';

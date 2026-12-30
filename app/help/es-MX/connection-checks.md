@@ -2,7 +2,7 @@
 title: Revisar una conexión según EN 1993-1-8
 summary: Escriba las fuerzas en una placa de cortante, placa de extremo, placa base o placa de nudo atornillada y vea revisados sus pernos, placas y soldaduras, o revise todas las conexiones a la vez con las fuerzas del análisis.
 keywords: revisión de conexión, EN 1993-1-8, Eurocódigo 3, cortante en pernos, aplastamiento, desgarro en bloque, placa de cortante, placa de extremo, placa base, anclas, soldadura, JRC, resistencia, utilización, ingeniero
-from: dfa72a42
+from: a6e5e04e
 ---
 
 :::warning
@@ -59,4 +59,4 @@ Las fuerzas vienen del extremo del miembro en el que está la conexión. Una pla
 
 ## El piloto automático
 
-En la pestaña {{ui:Piloto automático}}, {{ui:Contar los pernos por}} {{ui:EN 1993-1-8}} da el número de pernos a partir del menor entre el cortante de un perno y su aplastamiento, con clase 8.8 y placas S355. Las conexiones que agrega llevan esos valores EN. Sigue dimensionando solo los pernos: revise el resultado, que puede marcar la soldadura.
+En la pestaña {{ui:Conectar todo}}, {{ui:Contar los pernos por}} {{ui:EN 1993-1-8}} da el número de pernos a partir del menor entre el cortante de un perno y su aplastamiento, con clase 8.8 y placas S355. Las conexiones que agrega llevan esos valores EN. Sigue dimensionando solo los pernos: revise el resultado, que puede marcar la soldadura.

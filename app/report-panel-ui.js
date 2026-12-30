@@ -9,6 +9,7 @@ import { dcProblems } from './problems-detailcraft.js';
 import { lazyStrings as langStrings } from './i18n.js';
 let langStringsOnce = null;
 import { el } from './ui-util.js';
+import { mountReportTabs } from './report-tabs.js';
 import { longList } from './long-list.js';
 import { t as tr } from './i18n.js';
 import { bomTables, fastenerNotes } from './marks.js';
@@ -26,10 +27,12 @@ export function mountReportPanel(ctx) {
   /** The link to the workbook with every list (lists-xlsx.js), beside each list's own CSV. */
   const excel = () => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: ctx.exportXlsx }, tr('xlsx.link')), ownReports = () => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { ownReportsOpen: '' }, title: tr('orep.menu.title'), onclick: () => ST.ownReports.open() }, tr('orep.link'));
 
+  const tabs = mountReportTabs(root, { now: () => ST.reportTab, open(id) { ST.reportTab = id; renderReport(); } });
+
   function renderReport() {
-    for (const t of root.querySelectorAll('[data-tab]')) { const on = t.dataset.tab === ST.reportTab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
-    ui.countProblems.textContent = ST.built.problems.length ? '(' + ST.built.problems.length + ')' : '';
-    { const f = ST.clashFollow?.last(), n = f ? f.count.new : ST.clashRes?.clashes.length; ui.countClashes.textContent = n ? '(' + n + ')' : ''; }
+    tabs.sync();
+    tabs.count('problems', ST.built.problems.length);
+    { const f = ST.clashFollow?.last(), n = f ? f.count.new : ST.clashRes?.clashes.length; tabs.count('clashes', n); }
     const out = [];
     if (ST.reportTab === 'problems') {
       // 0.7.1 → 0.8: with the shell's Problems panel, a line that opens it, and the problems accepted there marked here
@@ -132,5 +135,5 @@ export function mountReportPanel(ctx) {
       })))));
   }
 
-  return { renderReport, table };
+  return { renderReport, table, tabs };
 }

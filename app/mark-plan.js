@@ -2,11 +2,11 @@
 /**
  * mark-plan.js — what new mark rules (mark-rules.js) would do to a model, before anything is changed. No DOM.
  *
- *   planNumbering(state, built, marks, { rules | scheme }, { release }) →
+ *   planNumbering(state, built, marks, { rules | scheme, perPhase? }, { release }) →
  *     { numbering     what tx.setNumbering gets: a plain scheme when that says it all and every kept mark holds, else rules
  *       kept          what tx.setKeptMarks gets. Marks kept, and marks on sheets issued before marks were kept, stay as they are; with release they all go
  *       marks         the model marked that way (footingMark with it)
- *       changes       [{ of: 'part' | 'asm' | 'foot', from, to, n, what }] pieces by old and new mark; what: the profile of the first
+ *       changes       [{ of: 'part' | 'asm' | 'foot', from, to, n, what }] pieces by old and new mark; what: the profile of the first; ids: the pieces
  *       stay          how many kept marks there are (those that go, with release)
  *       issued        [{ sheet, number, from, to }] issued sheets whose own mark would change (only with release)
  *       used          marks-by-rule.js used, or null · notes [{ key, …values }] what the user should know (mrule.note.<key>) }
@@ -42,7 +42,7 @@ function stamped(state, marks) {
 const holds = (kept, was, now) => { const a = Object.fromEntries(of3(was)), b = Object.fromEntries(of3(now)); return kept.every((k) => { const of = k.id.split(':')[0]; return k.ids.every((id) => a[of].get(id) !== k.m || b[of].get(id) === k.m); }); };
 
 export function planNumbering(state, built, marks, next, { release = false } = {}) {
-  const rules = 'rules' in next ? cleanRules(next.rules) : null, said = 'rules' in next ? schemeOf(rules) : { scheme: cleanScheme(next.scheme) }, base = { perPhase: state.numbering?.perPhase !== false, ...(state.numbering?.shopBolts ? { shopBolts: true } : {}) }, pits = marks.footingPits || null;
+  const rules = 'rules' in next ? cleanRules(next.rules) : null, said = 'rules' in next ? schemeOf(rules) : { scheme: cleanScheme(next.scheme) }, base = { perPhase: (next.perPhase ?? state.numbering?.perPhase) !== false, ...(state.numbering?.shopBolts ? { shopBolts: true } : {}) }, pits = marks.footingPits || null;
   const kept = release ? [] : stamped(state, marks), notes = [];
   let numbering = null, keep = kept, now = null;
   if (said) {   // the plain way, as every build knows it, if the kept marks bear it
@@ -64,7 +64,7 @@ export function planNumbering(state, built, marks, next, { release = false } = {
   for (const [of, was] of a) for (const [id, from] of was) {
     const to = b[of].get(id); if (to === from) continue;
     const key = of + '|' + from + '|' + to, had = by.get(key);
-    if (had) had.n++; else { const f = foot.get(id); by.set(key, { of, from, to, n: 1, what: of === 'foot' ? [f?.L, f?.B, f?.H].map((v) => Math.round(v)).join(' x ') : built.byId.get(id)?.profileName || '' }); }
+    if (had) { had.n++; had.ids.push(id); } else { const f = foot.get(id); by.set(key, { of, from, to, n: 1, ids: [id], what: of === 'foot' ? [f?.L, f?.B, f?.H].map((v) => Math.round(v)).join(' x ') : built.byId.get(id)?.profileName || '' }); }
   }
   const nat = (x, y) => x.localeCompare(y, 'en', { numeric: true }), rank = { asm: 0, part: 1, foot: 2 }, changes = [...by.values()].sort((x, y) => rank[x.of] - rank[y.of] || nat(x.from, y.from) || nat(x.to, y.to));
   const issued = [], seen = new Set();
@@ -87,7 +87,7 @@ export function planNumbering(state, built, marks, next, { release = false } = {
   }
   return { numbering, kept: keep, marks: now, changes, stay: release ? (state.keptMarks || []).length : keep.length, issued, used, notes };
 }
-export function applyPlan(tx, plan) { tx.setNumbering('rules' in plan.numbering ? { rules: plan.numbering.rules } : { scheme: plan.numbering.scheme || null }); tx.setKeptMarks(plan.kept); }
+export function applyPlan(tx, plan) { const { perPhase } = plan.numbering; tx.setNumbering('rules' in plan.numbering ? { perPhase, rules: plan.numbering.rules } : { perPhase, scheme: plan.numbering.scheme || null }); tx.setKeptMarks(plan.kept); }
 
 const fromScheme = (s) => cleanRules({ v: 1, base: Object.fromEntries(['part', 'asm'].map((k) => [k, Object.fromEntries(Object.entries(s[k] || {}).map(([q, pre]) => [q, { pre, start: 1 }]))])), pad: s.pad });
 

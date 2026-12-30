@@ -68,6 +68,7 @@ import { holeSpot } from './profiles.js';
 import { hardware } from './bolt-size.js';   // the true sizes of a bolt made by the rule
 import { studPoint, STUD_HEADS } from './studs.js';
 import { shellShaded } from './shell-solid.js';   // a plate rolled, conical or twisted
+import { ConnBoxes } from './conn-boxes.js';   // a box around each connection
 import { pedSeat } from './foot-rec.js';   // the pedestals of a footing
 
 /** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
@@ -93,9 +94,9 @@ const MM = 0.001;
 const SNAP_PX = 18, SNAP_TOUCH = 34, TAP_PX = 5, TAP_TOUCH = 12, LONG_MS = 550;
 
 export class View3D {
-  constructor(canvas, { onPick = () => {}, onNode = () => {}, onHoverNode = () => {}, onWindow = () => {} } = {}) {
+  constructor(canvas, { onPick = () => {}, onNode = () => {}, onHoverNode = () => {}, onWindow = () => {}, onOpenConn = () => {} } = {}) {
     this.canvas = canvas;
-    this.onPick = onPick; this.onNode = onNode; this.onHoverNode = onHoverNode; this.onWindow = onWindow;
+    this.onPick = onPick; this.onNode = onNode; this.onHoverNode = onHoverNode; this.onWindow = onWindow; this.onOpenConn = onOpenConn;
     this._boxSelect = false;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -118,6 +119,7 @@ export class View3D {
     this.overlay = new THREE.Group();
     this.overlay.scale.setScalar(MM);
     this.scene.add(this.overlay);
+    this.connBoxes = new ConnBoxes(this, MM);
     this.mode = '3d';
     this.modeOpts = {};
     this.selection = [];
@@ -152,6 +154,7 @@ export class View3D {
     // what each button does in 3D, the wheel's direction and speed (0.5 IP.3)
     onMouse((m) => { this._mouse = m; this.applyMouse(); });
     // the wheel turned round: a copy of the event with the other sign (a pinch, ctrl+wheel, is never turned round)
+    canvas.addEventListener('dblclick', (e) => { if (e.button === 0) this.openConnAt(e); });
     canvas.addEventListener('wheel', (e) => {
       if (!this._mouse || this._mouse.wheel !== -1 || e.ctrlKey || e.ccFlipped) return;
       e.stopImmediatePropagation();
@@ -248,7 +251,7 @@ export class View3D {
     this.mats.hover = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.pick), depthTest: false, transparent: true, opacity: 0.9 });
     this.mats.pickLine = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.pick) });
     this.mats.rubber = new THREE.LineDashedMaterial({ color: new THREE.Color(this.colors.pick), dashSize: 150, gapSize: 90, depthTest: false });
-    this.styleBars(); this.cmpLayer?.themed();
+    this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
     if (this.clipPlanes) this.applyClipping();
     this.render();
   }
@@ -303,7 +306,7 @@ export class View3D {
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
     this.trueCuts.pause();
-    if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { this.connBoxes.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -570,6 +573,7 @@ export class View3D {
         byMat: new Map(this.batches.map((bm) => [bm.userData.mat, bm])), restBox, changes: 0 };
     }
     this.applySelection();
+    this.connBoxes.sync();
     this.applyClipping();
     this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync();
     if (!this.fitted && !this.box.isEmpty()) { this.fit(); this.fitted = true; }
@@ -889,7 +893,7 @@ export class View3D {
     return s;
   }
 
-  setSelection(refs) { this.selection = refs || []; this.applySelection(); if (this.endGrips || this.lapGrips) this.drawOverlay(); else this.render(); }   // the end grips follow the selection
+  setSelection(refs) { this.selection = refs || []; this.applySelection(); this.connBoxes.draw(); if (this.endGrips || this.lapGrips) this.drawOverlay(); else this.render(); }   // the end grips follow the selection
   applySelection() {
     if (!this.trueCuts.held) this.trueCuts.pause();
     const key = (r) => r && r.kind + ':' + r.id;
@@ -1560,6 +1564,13 @@ export class View3D {
       const hit = this.pickRef(l);
       this.onPick((!this.multiKey(e) && this.weldAt?.(l, hit)) || hit.ref, e, hit);
     });
+  }
+
+  /** A double click on a connection, or in its box, opens it. */
+  openConnAt(e) {
+    if (this.placing || this.partPick) return;
+    const r = this.canvas.getBoundingClientRect(), l = { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }, id = this.connBoxes.under(l, this.pickRef(l), MM);
+    if (id) { e.preventDefault(); this.onOpenConn(id); }
   }
 
   snapshot() { this.trueCuts.finish(); this.renderNow(); return this.canvas.toDataURL('image/png'); }

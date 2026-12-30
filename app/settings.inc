@@ -6,6 +6,7 @@
  * again each time the dialog opens, and resets them on "cc-settings-reset".
  *   steel    us (default): W16x26 / W12x50 / HSS6x6x1/4, A992 (plates A36) · eu: IPE300 / HEB200 / HEA160, S355 —
  *            the profile and grade the placing tools start with; members already placed keep theirs
+ *   prefer   both (default) / steel / concrete: which material's tool a button of two shows, and which the browser lists first
  *   offset   x, y, z mm (default 6000, 0, 0): how far Duplicate puts the copy, and where typed pastes start
  *   conns    copy end plates and base plates along with their members (default on)
  *   bolts    show bolts and anchor rods in the 3D view (default on)
@@ -30,6 +31,15 @@
     </select>
   </div>
   <p class="shell-hint-text"><?= Lang::e('settings.steel.hint') ?></p>
+</fieldset>
+<fieldset data-sec-group="edit" class="shell-set">
+  <legend><?= Lang::e('set.prefer.legend') ?></legend>
+  <div class="shell-seg" role="radiogroup" aria-label="<?= Lang::e('set.prefer.legend') ?>">
+    <label><input type="radio" name="dcPrefer" value="both"> <i class="bi bi-layers" aria-hidden="true"></i> <?= Lang::e('set.prefer.both') ?></label>
+    <label><input type="radio" name="dcPrefer" value="steel"> <i class="bi bi-rulers" aria-hidden="true"></i> <?= Lang::e('set.prefer.steel') ?></label>
+    <label><input type="radio" name="dcPrefer" value="concrete"> <i class="bi bi-bricks" aria-hidden="true"></i> <?= Lang::e('set.prefer.concrete') ?></label>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('set.prefer.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="edit" class="shell-set">
   <legend><?= Lang::e('settings.offset.legend') ?></legend>

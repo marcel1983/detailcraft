@@ -34,7 +34,7 @@ try {
   const ids = await dc(() => { const m = window.detailcraft.model; m.change('t', (tx) => {
     tx.addFooting({ x: 0, y: 0, top: 0, L: 6000, B: 1500, H: 300, mat: { barX: '#5', sX: 200, barY: '#5', sY: 200, cover: 75, hooks: true } });
     tx.addFooting({ x: 9000, y: 0, top: 0, L: 2000, B: 2000, H: 600 }); }); return m.state.footings.map((f) => f.id); });
-  await page.click('[data-tab="foundation"]');
+  await page.dispatchEvent('[data-tab="foundation"]', 'click');
   await page.waitForSelector('[data-fnd-add]');
   const qa = page.locator('[data-report] .dc-props input').first();
   await fill(qa, 300);
@@ -76,7 +76,7 @@ try {
   ok(await undoLen() === n0 + 1, '2: one undo step');
   await dc(() => window.detailcraft.model.undo()); await page.waitForTimeout(300);
   ok(await dc((id) => window.detailcraft.model.state.foundation.loads[id][0].wall, ids[0]) === 'concrete', '2: Undo returns to concrete');
-  await page.click('[data-tab="foundation"]'); await page.waitForSelector(sel);
+  await page.dispatchEvent('[data-tab="foundation"]', 'click'); await page.waitForSelector(sel);
   ok(/42\.3/.test((await R('flexure-y')).text), '2: bending back to 42.3');
   // 3: 150 mm off center
   const bear0 = (await R('bearing')).text;
@@ -93,7 +93,7 @@ try {
   ok(failing.length > 0 && (await fndProblems(ids[0])).length > 0, '4: a failing strip line (' + failing + ') is in Problems');
   await fill(page.locator(`[data-fnd-wall-load="${ids[0]}:0"] tbody tr`).nth(1).locator('input').nth(0), 300);
   await dc((id) => window.detailcraft.model.change('t', (tx) => tx.updateFooting(id, { H: 400 })), ids[0]);   // 300 itself passes bending but is at the edge for shear (d 201: φVc 88.7 kN/m against 89.8)
-  await page.click('[data-tab="analysis"]'); await page.click('[data-tab="foundation"]'); await page.waitForSelector(sel); await page.waitForTimeout(400);
+  await page.dispatchEvent('[data-tab="analysis"]', 'click'); await page.dispatchEvent('[data-tab="foundation"]', 'click'); await page.waitForSelector(sel); await page.waitForTimeout(400);
   const still = await page.$$eval(sel, (r) => r.filter((x) => x.dataset.status === 'fail').map((x) => x.dataset.fndCheck)), stillP = await fndProblems(ids[0]);
   ok(still.length === 0 && stillP.length === 0, '4: made deeper again, no failure and nothing in Problems (' + still + ' / ' + stillP + ')');
   // 5: a second load
@@ -110,7 +110,7 @@ try {
   // 7: save and open
   const before = await page.$$eval(sel, (r) => r.map((x) => x.textContent).join('|'));
   const saved = await dc(() => { const m = window.detailcraft.model; const j = JSON.parse(JSON.stringify(m.toJSON())); m.load(j); const l = Object.values(m.state.foundation.loads)[0] || []; return l; });
-  await page.click('[data-tab="foundation"]'); await page.waitForSelector(sel);
+  await page.dispatchEvent('[data-tab="foundation"]', 'click'); await page.waitForSelector(sel);
   const w = await dc((id) => window.detailcraft.model.state.foundation.loads[id][0], ids[0]);
   ok(w.wall === 'concrete' && w.t === 200 && w.service.P === 200 && w.strength.P === 300 && !('x' in w) && !('cx' in w), '7: the wall, its thickness and loads are back');
   ok(before === await page.$$eval(sel, (r) => r.map((x) => x.textContent).join('|')), '7: the checks are the same');

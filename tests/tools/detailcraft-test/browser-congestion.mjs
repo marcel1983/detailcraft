@@ -39,7 +39,7 @@ try {
   await dc(() => { const m = window.detailcraft.model; m.change('t', (tx) => {
     tx.addFooting({ x: 0, y: 0, top: 0, L: 1500, B: 1500, H: 500 });
     tx.addFooting({ x: 4000, y: 0, top: 0, L: 800, B: 800, H: 500, mat: { barX: '#8', sX: 50, barY: '#8', sY: 50, cover: 75, hooks: false }, starters: { on: false } }); }); });
-  await page.click('[data-tab="congestion"]');
+  await page.dispatchEvent('[data-tab="congestion"]', 'click');
   await page.waitForSelector('canvas[data-cong-map]');
   ok(await page.locator('canvas[data-cong-map]').count() === 2, 'one map per footing');
   const worst = await page.$$eval('canvas[data-cong-map]', (c) => c.map((x) => Number(x.dataset.worst)));

@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 50ee623c
+from: 8dec131d
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -34,6 +34,17 @@ Si no ocurre nada, lea la barra de estado:
 
 - "Esta viga no termina en la línea de un pilar ni a escuadra en el alma de otra viga. Las chapas de testa van ahí."
 - "Ambos extremos ya tienen uniones."
+
+## Unir un nudo a la vez
+
+Cada extremo de una viga tiene su propia unión, así que los dos pueden ser distintos. Seleccione solo la viga para ver sus dos extremos, o la viga y un pilar para ver solo el nudo donde se juntan. {{ui:Propiedades}} empieza entonces con {{ui:Uniones por nudo}}: en cada nudo, una lista con solo las uniones que aplican a esos dos perfiles y a la forma en que se juntan.
+
+1. Elija una de la lista y pulse {{ui:Unir}}. Se añade en ese nudo y en ningún otro.
+2. Un nudo que ya tiene unión muestra su nombre, con {{ui:Editar}} para sus valores, y una lista para cambiarla por otra.
+
+Un pilar solo ofrece lo que va en el pilar: una placa base en el pie, o una placa en la coronación donde una viga pasa por encima. Dos vigas o dos pilares en línea ofrecen un empalme. Los botones que no aplican a lo seleccionado quedan apagados.
+
+En la vista se dibuja una caja alrededor de cada unión. **Haga doble clic en la caja** para abrir los valores de esa unión. {{ui:Cajas de unión}}, junto a {{ui:Ajustar}}, oculta las cajas y las vuelve a mostrar.
 
 ## Cambiar la placa, los tornillos y la soldadura
 

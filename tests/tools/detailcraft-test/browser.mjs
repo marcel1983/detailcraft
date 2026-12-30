@@ -154,7 +154,7 @@ try {
   ok(true, 'Sample: 25 parts');
   const bom1 = await dc(() => window.detailcraft.marks.parts.map((p) => p.mark + ':' + p.count).join(' '));
   ok(bom1 === 'c1:2 c2:4 b1:4 br1:1 p1:8 p2:6', 'sample marks in the page: ' + bom1);
-  await page.click('[data-tab="bom"]');
+  await page.dispatchEvent('[data-tab="bom"]', 'click');
   ok(await page.locator('.dc-table').first().locator('tbody tr').count() === 7, 'BOM tab: 6 marks + total');
   await page.screenshot({ path: path.join(OUT, '02-sample-3d-paper.png') });
   // select by clicking a beam in the 3D view (midspan of A 1–2 at top of steel)
@@ -563,7 +563,7 @@ try {
   await act('sample').catch(() => {});
   await settle(); await settle();
   // DetailCraft's own markup (<main>) must fit; the shared app bar is reported separately (it is not this app's file)
-  const wide = await dc(() => [...document.querySelectorAll('main *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 0.5 && !e.closest('.dc-tools, .dc-tabs, .dc-rep'); }).map((e) => e.tagName + '.' + e.className).slice(0, 5));
+  const wide = await dc(() => [...document.querySelectorAll('main *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 0.5 && !e.closest('.dc-tools, .dc-tabgroups, .dc-tabs, .dc-rep'); }).map((e) => e.tagName + '.' + e.className).slice(0, 5));
   ok(wide.length === 0, '390 px: nothing in the app runs off the right edge (toolbar, report tabs and tables scroll inside themselves)', wide.join(', '));
   const sw = await dc(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth, Math.round(document.querySelector('.app-bar form, .app-bar .space-toggle')?.getBoundingClientRect().right || 0)]);
   if (sw[0] > sw[1]) console.log('  note: the page scrolls sideways to ' + sw[0] + ' px because of the shared app bar (its Paper/Model toggle ends at ' + sw[2] + ' px); the CadCraft lab page does the same');

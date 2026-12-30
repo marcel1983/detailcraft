@@ -64,7 +64,7 @@ try {
   await ctx.addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !!window.detailcraft && !!window.detailcraft.rc);
-  await page.click('[data-tab="rc"]');
+  await page.dispatchEvent('[data-tab="rc"]', 'click');
   await page.waitForSelector('[data-rc-add]');
   ok(await page.locator('[data-output-menu] [data-act="rc-mesh"]').count() === 1, 'Output › More › Mesh list (CSV) is in the menu');
 

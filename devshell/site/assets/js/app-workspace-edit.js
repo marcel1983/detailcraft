@@ -17,7 +17,7 @@
  * E = { F, T, el, say, lab() → bool, current() → { key, layout } | null, builtin(id), importText(text), use(key), reload(), remove(key), caps(), dataFor(kind) → the app's lists (built tools only),
  *       label(id, block), openMenu(e, items), commands() → [{ id, label }], extra(button) → [[text, fn]] (a block's own entries), root }
  */
-import { editTools, specFromData } from './app-workspace-tools.js';
+import { editTools, specFromData, heldTool } from './app-workspace-tools.js';
 
 const KINDS = { ribbon: 'ribbon', toolrows: 'toolrows', toolbox: 'toolbox' };
 const PLACE_LABEL = { top: 'Top', bottom: 'Bottom', 'left-panel': 'Left panel', 'right-panel': 'Right panel', 'stage-top': 'Over the drawing, top', 'stage-bottom': 'Over the drawing, bottom',
@@ -77,7 +77,7 @@ export function layoutEditor(E) {
   function editTool(at, change, kind) {
     const L = derive(); if (!L) return false;
     const b = blockOf(L, kind); if (!b) return false;
-    const r = editTools(specFor(L, kind, at), at, change);
+    const spec = specFor(L, kind, at), r = editTools(spec, { ...at, tool: heldTool(spec, kind === 'ribbon' ? E.dataFor(kind) : null, at) }, change);
     if (!r.changed) return false;
     b.tools = r.spec;
     return commit(L);

@@ -8,6 +8,12 @@ keywords: lasso, fence, freehand selection, drag, drag and drop, move by draggin
 
 Each of these is one undo step: one {{key:Mod+Z}} takes it all back.
 
+## See what is selected
+
+{{ui:Show selection}}, in the {{ui:View}} tab, in {{ui:Edit}} and on the right button, brings what is selected to the middle of the view. A plan or an elevation shows it only where its cut lets it be seen.
+
+In the ribbon layouts the browser lists the views too: 3D, the plan of each level and the elevation of each grid line. A click opens one.
+
 ## Select with a window
 
 - In {{ui:Plan}} and {{ui:Elevation}}, drag with the left button from an empty spot. In {{ui:3D}}, hold {{key:Shift}} and drag (a plain drag turns the model).
@@ -30,6 +36,26 @@ On a touch screen, one finger pans the plan and elevation as before; select part
 :::
 
 In {{ui:Plan}} and {{ui:Elevation}}, pan with the right or middle button while the {{ui:Select}} tool is on.
+
+### Select by typing
+
+The box at the top left of the view is always there. Click it, or press {{key:Mod+F}}, and type what you are looking for. The pieces light up in the view as you type; {{key:Enter}} selects them.
+
+| Type | Finds |
+|---|---|
+| `W16x26`, `W16` | That profile, or every W16. `*` stands for anything: `W12*` |
+| `B2` | The piece with that part or assembly mark. Capital letters count when two marks differ only in them |
+| `A992` | That material |
+| `beam`, `footing`, `base plate` | That kind of piece or connection |
+| `level 2`, `phase 2` | What is on that level or in that phase |
+| `length > 6000`, `3000-6000` | Pieces of that length, in mm. `length 6m` or `> 6 m` works too |
+
+- Put words side by side to ask for all of them: `column W12 phase 1`. Put a comma between them for any of them: `B1, B2`.
+- Under the box is what the model has that fits, with how many pieces. Choose one with {{key:Down}} and {{key:Enter}}, or click it. When a word is both a mark and a material, both are offered; `mark A36` or `material A36` says which.
+- {{ui:Select}} takes the pieces found, {{ui:Add}} puts them with what was selected, {{ui:Take away}} takes them out of it, and {{ui:Show}} brings them to the middle of the view.
+- The arrow lists your last searches. The star beside the count keeps what you typed as a favorite, in this browser.
+- The mark of a plate or an angle that belongs to a connection finds the whole connection, so the count is of connections.
+- A beam, a slab or a footing is on the level at its top; a column, a wall or a brace is on the level it starts from. Pieces of a hidden phase are left out unless you ask for that phase.
 
 ### Select by properties
 

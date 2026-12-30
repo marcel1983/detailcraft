@@ -5,7 +5,7 @@
  * Server-rendered: toolbar, panels, the 3D stage, report tabs and the status bar. detailcraft.js runs
  * the model. Models open and save on this computer; nothing here posts anywhere.
  *
- *   top     toolbar (role=toolbar, a direct child of <main>, so screen modes can hide it): File · Place · Connect ·
+ *   top     toolbar (role=toolbar, a direct child of <main>, so screen modes can hide it): File · Place · Assistants · Connect · Reinforcement ·
  *           Edit (Undo, Redo, Copy, Paste + the "More" menu: cut, copy, paste, paste in place, duplicate, delete,
  *           select all, select none — each with its key) · Output
  *   left    model name · grids · levels · phases (show/hide, names, current phase, marks per phase) · custom profiles · part marks
@@ -19,14 +19,28 @@
 $__groupMore = [
     // FX.852: plates by their outline and the tapered welded beam
     'place' => [Lang::t('tool.place.more.title'), [
+        ['rc:wall', Lang::t('rc.kind.wall'), Lang::t('page.tool.rcadd.title')],
+        ['rc:slab', Lang::t('rc.kind.slab'), Lang::t('page.tool.rcadd.title')],
+        ['rc:column', Lang::t('rc.kind.column'), Lang::t('page.tool.rcadd.title')],
+        ['rc:beam', Lang::t('rc.kind.beam'), Lang::t('page.tool.rcadd.title')],
+        ['grids', Lang::t('page.left.grids.title'), Lang::t('page.tool.grids.title')],
         ['tool:shape', Lang::t('page.tool.shape'), Lang::t('page.tool.shape.title')],
         ['tool:taper', Lang::t('page.tool.taper'), Lang::t('page.tool.taper.title')],
-        ['tool:bolt', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
         ['tool:weld', Lang::t('page.tool.weld'), Lang::t('page.tool.weld.title')],
         ['tool:handweld', Lang::t('page.tool.handweld'), Lang::t('page.tool.handweld.title')],
         ['background', Lang::t('bg.menu'), Lang::t('bg.menu.title')],   // a drawing under the model (ref-ui.js)
         ['cloud', Lang::t('pc.menu'), Lang::t('pc.menu.title')],   // a laser scan beside it (pc-ui.js)
         ['refmodel', Lang::t('rm.menu'), Lang::t('rm.menu.title')],   // another trade's 3D model beside it (rmod-ui.js)
+    ]],
+    // each opens the form of what it makes; the most used stand first
+    'assist' => [Lang::t('tool.assist.more.title'), [
+        ['gen:truss', Lang::t('gen.kind.truss'), Lang::t('page.tool.form.title')],
+        ['gen:purlins', Lang::t('gen.kind.purlins'), Lang::t('page.tool.form.title')],
+        ['plant:platform', Lang::t('plant.kind.platform'), Lang::t('page.tool.form.title')],
+        ['gen:spiral', Lang::t('gen.kind.spiral'), Lang::t('page.tool.form.title')],
+        ['plant:rack', Lang::t('plant.kind.rack'), Lang::t('page.tool.form.title')],
+        ['gen:tank', Lang::t('gen.kind.tank'), Lang::t('page.tool.form.title')],
+        ['gen:shell', Lang::t('gen.kind.shell'), Lang::t('page.tool.form.title')],
     ]],
     'connect' => [Lang::t('tool.conn.more.title'), [
         ['sheartabs', Lang::t('page.tool.sheartabs'), Lang::t('page.tool.sheartabs.title')],
@@ -48,7 +62,8 @@ $__groupMore = [
         ['ownapart', Lang::t('page.tool.ownapart'), Lang::t('page.tool.ownapart.title')],
     ]],
     'output' => [Lang::t('tool.out.more.title'), [
-        ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js
+        ['measure', Lang::t('page.tool.measure'), Lang::t('page.tool.measure.title')],   // rmod-ui.js
+        ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js: Numbering
         ['bending', Lang::t('page.tool.bending'), Lang::t('page.tool.bending.title')],
         ['rc-sheets', Lang::t('rc.menu.sheets'), Lang::t('rc.menu.sheets.title')],   // 0.9 RC.1: reinforcement shop drawings (rc-ui.js)
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV
@@ -84,18 +99,26 @@ $__tools = [
     ]],
     'place' => [Lang::t('page.group.place'), [
         ['tool:select', 'cursor', Lang::t('page.tool.select'), Lang::t('page.tool.select.title', ['key' => 'V'])],
-        ['tool:beam', 'dash-lg', Lang::t('page.tool.beam'), Lang::t('page.tool.beam.title', ['key' => 'B'])],
-        ['tool:column', 'grip-vertical', Lang::t('page.tool.column'), Lang::t('page.tool.column.title', ['key' => 'C'])],
-        ['tool:brace', 'slash-lg', Lang::t('page.tool.brace'), Lang::t('page.tool.brace.title', ['key' => 'R'])],
-        ['tool:plate', 'square', Lang::t('page.tool.plate'), Lang::t('page.tool.plate.title', ['key' => 'P'])],
-        ['tool:footing', 'bricks', Lang::t('page.tool.footing'), Lang::t('page.tool.footing.title', ['key' => 'F'])],
-        ['tool:stair', 'bar-chart-steps', Lang::t('page.tool.stair'), Lang::t('page.tool.stair.title', ['key' => 'S'])],
-        ['plant', 'diagram-3', Lang::t('page.tool.plant'), Lang::t('page.tool.plant.title')],   // 0.13 FX.745: pipe racks, platforms, guard rails, ladders
+        ['tool:column', 'dc-column', Lang::t('page.tool.column'), Lang::t('page.tool.column.title', ['key' => 'C'])],
+        ['tool:beam', 'dc-beam', Lang::t('page.tool.beam'), Lang::t('page.tool.beam.title', ['key' => 'B'])],
+        ['tool:brace', 'dc-brace', Lang::t('page.tool.brace'), Lang::t('page.tool.brace.title', ['key' => 'R'])],
+        ['tool:plate', 'dc-plate', Lang::t('page.tool.plate'), Lang::t('page.tool.plate.title', ['key' => 'P'])],
+        ['tool:bolt', 'dc-bolt', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
+        ['tool:footing', 'dc-footing', Lang::t('page.tool.footing'), Lang::t('page.tool.footing.title', ['key' => 'F'])],
+    ]],
+    'assist' => [Lang::t('page.group.assist'), [
+        ['gen:portal', 'dc-portal', Lang::t('gen.kind.portal'), Lang::t('page.tool.form.title')],
+        ['tool:stair', 'dc-stair', Lang::t('page.tool.stair'), Lang::t('page.tool.stair.title', ['key' => 'S'])],
         ['gen', 'grid-3x3-gap', Lang::t('page.tool.gen'), Lang::t('page.tool.gen.title')],   // trusses, portal frames, spiral stairs from a form
+        ['plant', 'diagram-3', Lang::t('page.tool.plant'), Lang::t('page.tool.plant.title')],   // 0.13 FX.745: pipe racks, platforms, guard rails, ladders
     ]],
     'connect' => [Lang::t('page.group.connect'), [
-        ['endplates', 'layout-sidebar-inset', Lang::t('page.tool.endplates'), Lang::t('page.tool.endplates.title')],
-        ['baseplate', 'border-bottom', Lang::t('page.tool.baseplate'), Lang::t('page.tool.baseplate.title')],
+        ['connect-node', 'dc-node', Lang::t('page.tool.connnode'), Lang::t('page.tool.connnode.title')],
+        ['endplates', 'dc-endplate', Lang::t('page.tool.endplates'), Lang::t('page.tool.endplates.title')],
+        ['baseplate', 'dc-baseplate', Lang::t('page.tool.baseplate'), Lang::t('page.tool.baseplate.title')],
+    ]],
+    'rebar' => [Lang::t('page.group.rebar'), [
+        ['tool:bar', 'dc-bar', Lang::t('rc.hand.tool'), Lang::t('rc.hand.tool.title')],
     ]],
     'edit' => [Lang::t('page.group.edit'), [
         ['undo', 'arrow-counterclockwise', Lang::t('page.tool.undo'), Lang::t('page.tool.undo.title', ['key' => 'Ctrl+Z'])],
@@ -104,13 +127,13 @@ $__tools = [
         ['paste', 'clipboard-plus', Lang::t('page.tool.paste'), Lang::t('page.tool.paste.title', ['key' => 'Ctrl+V'])],
     ]],
     'output' => [Lang::t('page.group.output'), [
-        ['ifc', 'box', Lang::t('page.tool.ifc'), Lang::t('page.tool.ifc.title')],
+        ['ifc', 'building-down', Lang::t('page.tool.ifc'), Lang::t('page.tool.ifc.title')],
         ['usd', 'box-arrow-up-right', Lang::t('usd.export.button'), Lang::t('usd.export.title')],   // 0.7 XF.8 (session usd)
         ['nc', 'gear-wide-connected', Lang::t('page.tool.nc'), Lang::t('page.tool.nc.title')],
         ['nc-send', 'send', Lang::t('ncsend.button'), Lang::t('ncsend.title')],   // 0.8 round 3 (EG.40): hidden until Studio's machine dialog is there
-        ['bom', 'list-columns', Lang::t('page.tool.bom'), Lang::t('page.tool.bom.title')],
-        ['shop', 'file-earmark-ruled', Lang::t('page.tool.shop'), Lang::t('page.tool.shop.title')],
-        ['drawings', 'files', Lang::t('page.tool.drawings'), Lang::t('page.tool.drawings.title')],
+        ['bom', 'dc-bomcsv', Lang::t('page.tool.bom'), Lang::t('page.tool.bom.title')],
+        ['shop', 'dc-shop', Lang::t('page.tool.shop'), Lang::t('page.tool.shop.title')],
+        ['drawings', 'dc-ga', Lang::t('page.tool.drawings'), Lang::t('page.tool.drawings.title')],
     ]],
 ];
 ?>
@@ -143,6 +166,10 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="split" title="<?= Lang::e('app.bar.split') ?>"><?= Lang::e('page.edit.split') ?></button>
                 <button type="button" role="menuitem" data-act="join" title="<?= Lang::e('app.bar.join') ?>"><?= Lang::e('page.edit.join') ?></button>
                 <button type="button" role="menuitem" data-act="holes-array" title="<?= Lang::e('app.bar.holes-array') ?>"><?= Lang::e('page.edit.holes-array') ?></button>
+                <button type="button" role="menuitem" data-act="profile" title="<?= Lang::e('page.edit.profile.title') ?>"><?= Lang::e('page.edit.profile') ?></button>
+                <button type="button" role="menuitem" data-act="rotate" title="<?= Lang::e('page.edit.rotate.title') ?>"><?= Lang::e('page.edit.rotate') ?></button>
+                <button type="button" role="menuitem" data-act="mirror" title="<?= Lang::e('page.edit.mirror.title') ?>"><?= Lang::e('page.edit.mirror') ?></button>
+                <button type="button" role="menuitem" data-act="array" title="<?= Lang::e('page.edit.array.title') ?>"><?= Lang::e('page.edit.array') ?></button>
                 <button type="button" role="menuitem" data-act="my-objects" title="<?= Lang::e('myobj.tool.title') ?>"><?= Lang::e('myobj.title') ?></button>   <!-- 0.12 PO.3: the person's own private Library objects -->
                 <hr>
                 <button type="button" role="menuitem" data-act="select-all"><?= Lang::e('page.edit.select-all') ?> <kbd>Ctrl+A</kbd></button>
@@ -151,6 +178,7 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="select-phase" title="<?= Lang::e('app.bar.select-phase') ?>"><?= Lang::e('page.edit.select-phase') ?></button>
                 <button type="button" role="menuitem" data-act="select-mark" title="<?= Lang::e('app.bar.select-mark') ?>"><?= Lang::e('page.edit.select-mark') ?></button>
                 <button type="button" role="menuitem" data-act="select-filter" title="<?= Lang::e('app.bar.select-filter') ?>"><?= Lang::e('page.edit.select-filter') ?></button>
+                <button type="button" role="menuitem" data-act="show-selection"><?= Lang::e('page.edit.show-selection') ?></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('page.edit.select-none') ?> <kbd>Esc</kbd></button>
                 <hr>
                 <button type="button" role="menuitem" data-act="lock" title="<?= Lang::e('app.bar.lock') ?>"><?= Lang::e('page.edit.lock') ?></button>
@@ -271,6 +299,7 @@ $__tools = [
         <button type="button" class="dc-vbtn btn-icon-cc" data-wplane-look title="<?= Lang::e('wp.look.title') ?>" hidden><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('wp.look') ?></span></button>
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="<?= Lang::e('page.view.fit.title') ?>"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.fit') ?></span></button>
+      <button type="button" class="dc-vbtn btn-icon-cc" data-act="connboxes" aria-pressed="true" title="<?= Lang::e('page.view.connboxes.title') ?>"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.connboxes') ?></span></button>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="<?= Lang::e('page.stage.canvas') ?>"></canvas>
     <div class="dc-hint" data-hint>
@@ -297,31 +326,40 @@ $__tools = [
 
   <section class="dc-reports" aria-label="<?= Lang::e('page.rep.label') ?>">
     <div class="dc-reports-split" data-reports-split role="separator" aria-orientation="horizontal" tabindex="0"></div>
-    <div class="dc-tabs" role="tablist" aria-label="<?= Lang::e('page.rep.label') ?>">
-      <button type="button" role="tab" class="dc-tab" aria-selected="true" aria-controls="dc-rep" data-tab="problems"><?= Lang::e('page.rep.problems') ?> <span data-count-problems></span></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="bom" tabindex="-1"><?= Lang::e('page.rep.bom') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="bending" tabindex="-1"><?= Lang::e('page.rep.bending') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="rc" tabindex="-1"><?= Lang::e('rc.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="phases" tabindex="-1"><?= Lang::e('rep.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="welds" tabindex="-1"><?= Lang::e('weld.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="nest" tabindex="-1"><?= Lang::e('nest.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="pnest" tabindex="-1"><?= Lang::e('pnest.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clashes" tabindex="-1"><?= Lang::e('clash.tab') ?> <span data-count-clashes></span></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="analysis" tabindex="-1"><?= Lang::e('frame.ui.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="erection" tabindex="-1"><?= Lang::e('erect.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="autopilot" tabindex="-1"><?= Lang::e('auto.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" tabindex="-1"><?= Lang::e('cong.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="foundation" tabindex="-1"><?= Lang::e('fnd.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="corbel" tabindex="-1"><?= Lang::e('corbel.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="dapped" tabindex="-1"><?= Lang::e('dapped.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="framing" tabindex="-1"><?= Lang::e('frm.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" tabindex="-1"><?= Lang::e('rm.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clouds" tabindex="-1"><?= Lang::e('pc.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="topics" tabindex="-1"><?= Lang::e('bcf.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="prod" tabindex="-1"><?= Lang::e('prod.tab') ?></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="compare" tabindex="-1"><?= Lang::e('cmp.tab') ?></button>
+    <?php /* the stages of the work, then the tabs of the stage that is open (report-tabs.js). data-of is the stage of a tab */ ?>
+    <div class="dc-tabgroups" role="tablist" aria-label="<?= Lang::e('page.rep.groups') ?>">
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="model" tabindex="-1"><?= Lang::e('page.rep.group.model') ?></button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="joints" tabindex="-1"><?= Lang::e('page.rep.group.joints') ?></button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="true" aria-controls="dc-tabs" data-tab-group="check"><?= Lang::e('page.rep.group.check') ?> <span data-count></span></button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="lists" tabindex="-1"><?= Lang::e('page.rep.group.lists') ?></button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="make" tabindex="-1"><?= Lang::e('page.rep.group.make') ?></button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="site" tabindex="-1"><?= Lang::e('page.rep.group.site') ?></button>
+    </div>
+    <div class="dc-tabs" id="dc-tabs" role="tablist" aria-label="<?= Lang::e('page.rep.label') ?>">
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="rc" data-of="model" tabindex="-1"><?= Lang::e('rc.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="framing" data-of="model" tabindex="-1"><?= Lang::e('frm.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" data-of="model" tabindex="-1"><?= Lang::e('bg.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" data-of="model" tabindex="-1"><?= Lang::e('rm.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="clouds" data-of="model" tabindex="-1"><?= Lang::e('pc.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="autopilot" data-of="joints" tabindex="-1"><?= Lang::e('auto.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="welds" data-of="joints" tabindex="-1"><?= Lang::e('weld.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="true" aria-controls="dc-rep" data-tab="problems" data-of="check"><?= Lang::e('page.rep.problems') ?> <span data-count data-count-problems></span></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clashes" data-of="check" tabindex="-1"><?= Lang::e('clash.tab') ?> <span data-count data-count-clashes></span></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="analysis" data-of="check" tabindex="-1"><?= Lang::e('frame.ui.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="foundation" data-of="check" tabindex="-1"><?= Lang::e('fnd.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="corbel" data-of="check" tabindex="-1"><?= Lang::e('corbel.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="dapped" data-of="check" tabindex="-1"><?= Lang::e('dapped.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" data-of="check" tabindex="-1"><?= Lang::e('cong.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bom" data-of="lists" tabindex="-1"><?= Lang::e('page.rep.bom') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="phases" data-of="lists" tabindex="-1"><?= Lang::e('rep.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bending" data-of="lists" tabindex="-1"><?= Lang::e('page.rep.bending') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="nest" data-of="make" tabindex="-1"><?= Lang::e('nest.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="pnest" data-of="make" tabindex="-1"><?= Lang::e('pnest.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="supply" data-of="make" tabindex="-1"><?= Lang::e('supply.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="prod" data-of="make" tabindex="-1"><?= Lang::e('prod.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="erection" data-of="site" tabindex="-1"><?= Lang::e('erect.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="topics" data-of="site" tabindex="-1"><?= Lang::e('bcf.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="compare" data-of="site" tabindex="-1"><?= Lang::e('cmp.tab') ?></button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>
