@@ -8,14 +8,16 @@
  *       A gross and a net are to the liter, as they are written, so a table adds up.
  *   volumeTables(v, phases, phaseTitle)  → { order, list, notes, numeric: { order, list } }      what to order by strength (and phase), then each element; rows of texts, header first
  *   volumeNote(state, built, marks)      → (id) → the line of an element's own sheet, '' for one that has no volume here
+ *   ringPieces(ring)                 → [ring]      the convex pieces, flat, of the outline of a wall or a slab (rc/outline.js): a wall's top has no low point, so its outline is one piece; a slab with an inner corner is cut in triangles
  *   strengthOf(footing)              → { key, text }   the strength as its text says it. One that says none of the ways concreteOf (foot-rec.js) reads stays as it is written: nothing is taken for it
  */
 import { t, locale } from './i18n.js';
 import { dimStyle } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
-import { solid, prism, shares } from './rc/volume.js';
+import { solid, prism, box, cutAway, shares } from './rc/volume.js';
 import { placedOf } from './placed-rc.js';
 import { rcLabels, cleanSettingsRc } from './rc-detail.js';
+import { planeTriangulate } from './ifc/geo-tri.js';
 import { pedSeat, concreteOf } from './foot-rec.js';
 import { build2 } from './steelstair/stair-make.js';
 import { getProfile } from './profiles.js';
@@ -34,7 +36,19 @@ function footingPieces(f, pockets = []) {
 export function elementPieces(el, placed = null) {
   const B = bodyOf(el, placed), more = (B.solids || []).filter((q) => q.part !== 'pad').map(prism);
   if (B.profile) return more;
-  return [...more, ...solid({ body: B, holes: (B.openings || []).map(([u0, v0, u1, v1]) => ({ ...B, o: [0, 1, 2].map((k) => B.o[k] + B.ex[k] * u0 + B.ey[k] * v0 - B.ez[k]), size: [u1 - u0, v1 - v0, B.size[2] + 2] })) })];
+  const holes = (B.openings || []).map(([u0, v0, u1, v1]) => ({ ...B, o: [0, 1, 2].map((k) => B.o[k] + B.ex[k] * u0 + B.ey[k] * v0 - B.ez[k]), size: [u1 - u0, v1 - v0, B.size[2] + 2] }));
+  if (!B.ring) return [...more, ...solid({ body: B, holes })];
+  const width = B.size[2], o = B.o.map((v, k) => v + B.ez[k] * width / 2);   // a sloped wall or a slab by points: from the middle of its thickness
+  return holes.reduce((l, h) => cutAway(l, box(h)), ringPieces(B.ring).map((pts) => prism({ o, u: B.ex, v: B.ey, w: B.ez, width, pts })));
+}
+
+/** The outline of a wall or a slab in convex pieces, each round the same way. */
+export function ringPieces(ring) {
+  const n = ring.length, left = (i) => { const a = ring[i], b = ring[(i + 1) % n], c = ring[(i + 2) % n]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) > 0; };
+  if (ring.every((_, i) => left(i))) return [ring];
+  const t = planeTriangulate([ring.map(([u, v]) => [u, v, 0])]), out = [];
+  for (let i = 0; i < t.length; i += 3) out.push([ring[t[i]], ring[t[i + 1]], ring[t[i + 2]]]);
+  return out;
 }
 
 export function strengthOf(f) {

@@ -50,6 +50,7 @@ import { usesMore } from './foot-rec.js';
 import { slotsUp } from './connections.js';
 import { withoutBars2 } from './bars2.js';
 import { placedOf } from './placed-rc.js';
+import { shaped } from './rc/outline.js';
 
 export function olderModel(model, { built, marks }) {
   if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
@@ -67,6 +68,7 @@ export function olderModel(model, { built, marks }) {
   { const n = conns.filter(usesStiffHaunch).length; if (n) return { why: t('file.older.stiff-haunch', { n }) }; }
   const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   { const s = model.state, on = [...placedOf(s).values()], n = (s.rc?.placed?.length || 0) + (s.rc?.loose || []).filter((b) => b.radii).length + (s.edgeWelds?.length || 0) + on.reduce((q, p) => q + p.daps.length + p.corbels.length, 0) + conns.filter(slotsUp).length; if (n) return { why: t('file.older.hand', { n }) }; }   // what came with 0.17: without it the bars, the welds or the holes would be others
+  { const n = (model.state.rc?.elements || []).filter(shaped).length; if (n) return { why: t('file.older.shapes', { n }) }; }   // a level wall and a rectangle would be other concrete
   const bars = withoutBars2(model.state); if (bars?.why) return { why: bars.why };
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;

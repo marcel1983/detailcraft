@@ -31,6 +31,9 @@ export function boxSegs(o, x, u, v, [x0, x1], [u0, u1], [v0, v1]) {
   return EDGES.map(([i, j]) => [k[i], k[j]]);
 }
 
+/** The edges of a wall with a sloped top or a slab by points, from its frame (panelFrame): its ring (rc/outline.js) on both faces, and through it at each corner. */
+export const ringSegs = (o, x, u, v, ring, t) => prismSegs({ o: corner(o, x, u, v, 0, 0, t / 2), u: x, v: u, w: v, width: t, pts: ring });
+
 /** The edges of a prism of a concrete body (rc/placed.js): an outline in u and v, half its width to each side. */
 function prismSegs(q) {
   const ring = (k) => q.pts.map(([x, y]) => corner(q.o, q.u, q.v, q.w, x, y, k * q.width / 2)), a = ring(-1), b = ring(1);
@@ -66,11 +69,12 @@ export function selectionItems(state, built, hiddenPhases = null, off = null) {
     const top = f.starters?.on ? f.top + (Number(f.starters.projection) || 0) : f.top;
     push({ kind: 'footing', id: f.id }, boxSegs([f.x, f.y, 0], x, u, [0, 0, 1], [-f.L / 2, f.L / 2], [-f.B / 2, f.B / 2], [f.top - f.H, top]).concat(...boxes));
   }
-  // concrete elements: the box, or the prisms of a beam with a dapped end; a column's corbels with it. Openings do not count, as in steel
+  // concrete elements: the box, or the outline of a sloped wall or a slab by points, or the prisms of a beam with a dapped end; a column's corbels with it. Openings do not count, as in steel
   for (const { el, res } of built.rc?.items || []) {
     if (!shown(el.phase) || off?.('rc:' + el.id)) continue;
     const B = res.body, segs = (B.solids || []).flatMap(prismSegs);
-    if (!B.profile) segs.push(...boxSegs(B.o, B.ex, B.ey, B.ez, ...B.size.map((s) => [0, s])));
+    if (B.ring) segs.push(...ringSegs(B.o, B.ex, B.ey, B.ez, B.ring, B.size[2]));
+    else if (!B.profile) segs.push(...boxSegs(B.o, B.ex, B.ey, B.ez, ...B.size.map((s) => [0, s])));
     push({ kind: 'rc', id: el.id }, segs);
   }
   // MW.1513: bars placed by hand, by their centre lines

@@ -24,7 +24,7 @@ import { onPlane } from './work-plane.js';
 import { shellCenter, shellLines } from './shell-part.js';   // a plate rolled, conical or twisted
 import { worldMesh } from './shell-mesh.js';
 import { panelFrame } from './rc/elements.js';   // a concrete wall or slab
-import { boxSegs } from './winsel.js';
+import { boxSegs, ringSegs } from './winsel.js';
 
 export const SNAP_KINDS = ['grid', 'end', 'mid', 'cross', 'perp', 'corner', 'edge', 'line'];
 const NEAR = 24, MEET = 5;   // so many pieces under the pointer are looked at; two lines this near (mm) meet
@@ -34,7 +34,8 @@ const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 }
 function edgesOf(part) {
   if (part.panel) {
     const F = part.panel;
-    if (Math.abs(F.en[2]) > 0.5) { const q = [[0, 0], [F.U, 0], [F.U, F.V], [0, F.V]].map(([u, v]) => add(add(add(F.O, mul(F.eu, u)), mul(F.ev, v)), mul(F.en, F.t))); return q.map((a, i) => [a, q[(i + 1) % 4]]); }   // a slab is drawn and stood on at its top: its underside is a few pixels away, and a wall from there would be a storey too low
+    if (Math.abs(F.en[2]) > 0.5) { const q = (F.ring || [[0, 0], [F.U, 0], [F.U, F.V], [0, F.V]]).map(([u, v]) => add(add(add(F.O, mul(F.eu, u)), mul(F.ev, v)), mul(F.en, F.t))); return q.map((a, i) => [a, q[(i + 1) % q.length]]); }   // a slab is drawn and stood on at its top: its underside is a few pixels away, and a wall from there would be a storey too low
+    if (F.ring) return ringSegs(F.O, F.eu, F.ev, F.en, F.ring, F.t);
     return boxSegs(F.O, F.eu, F.ev, F.en, [0, F.U], [0, F.V], [0, F.t]);
   }
   if (part.shell) return shellLines(part).filter((l) => /^[01]/.test(l.tag)).map((l) => [l.line[0], l.line[l.line.length - 1]].map(([x, u, v]) => toWorld(part.shellFrame, x, u, v)));   // the straight edges at its seams
@@ -50,6 +51,13 @@ function edgesOf(part) {
   const ends = [0, part.length].map((x) => real.map(([u, v]) => toWorld(f, x, u, v, vo))), out = real.map((_, i) => [ends[0][i], ends[1][i]]);
   if (real.length === 4) for (const e of ends) for (let i = 0; i < 4; i++) out.push([e[i], e[(i + 1) % 4]]);
   return out;
+}
+
+/** The center lines of a wall: at its foot, and along its top, in two where it has a higher point. */
+function wallLines(e, F) {
+  const foot = [[...e.a, e.z0], [...e.b, e.z0]]; if (!e.tops) return [foot, [[...e.a, e.z1], [...e.b, e.z1]]];
+  const [h0, h1, at, peak] = e.tops, a = [...e.a, e.z0 + h0], b = [...e.b, e.z0 + h1]; if (at === undefined) return [foot, [a, b]];
+  const p = [e.a[0] + F.eu[0] * at, e.a[1] + F.eu[1] * at, e.z0 + peak]; return [foot, [a, p], [p, b]];
 }
 
 export function sourcesOf(state, built, { hidden = new Set(), off = null, concrete = false } = {}) {
@@ -70,7 +78,7 @@ export function sourcesOf(state, built, { hidden = new Set(), off = null, concre
     if ((e.kind !== 'wall' && e.kind !== 'slab') || hidden.has(e.phase || 1) || off?.('rc:' + e.id)) continue;
     const F = panelFrame(e); rc.add(e.id);
     solids.push({ part: { rc: e.id, panel: F }, c: add(add(add(F.O, mul(F.eu, F.U / 2)), mul(F.ev, F.V / 2)), mul(F.en, F.t / 2)), r: Math.hypot(F.U, F.V, F.t) / 2 + 1, e: null });
-    if (e.kind === 'wall') for (const z of [e.z0, e.z1]) { const a = [...e.a, z], b = [...e.b, z]; lines.push({ id: e.id, a, b, mid: mul(add(a, b), 0.5), bent: false }); }
+    if (e.kind === 'wall') for (const [a, b] of wallLines(e, F)) lines.push({ id: e.id, a, b, mid: mul(add(a, b), 0.5), bent: false });
   }
   return { lines, solids, rc };
 }

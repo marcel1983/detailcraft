@@ -13,11 +13,13 @@
  *
  * Columns and walls: thick and hatched, whether they stand on the level or hold it from below. Slabs: a line, with a cross in each opening. Beams: a line, dashed where a slab lies over them.
  * What another hides is left out: beams inside columns, walls and one another, and all of it under steel that stands higher. One of which nothing is left is named in the note.
+ * A wall with a sloped top hides a beam only where it is higher than the beam's underside all over the place where the two meet: a beam that follows its slope lies on it, and is drawn.
  */
 import { t } from './i18n.js';
 import { crc32 } from './zip.js';
 import { lenText } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
+import { topAt, ringPoint } from './rc/outline.js';
 import { rcLabels } from './rc-detail.js';
 import { bandNote } from './sheet-dir.js';
 import { textWidth } from './pdf.js';
@@ -34,7 +36,7 @@ const sizeOf = (el) => (el.kind === 'beam' ? lenText(el.w) + ' x ' + lenText(el.
 
 export function rcPrints(state) {
   const count = {}, num = (v) => (Array.isArray(v) ? v.map(num) : typeof v === 'number' ? r1(v) : v);
-  const shows = (el) => (el.kind === 'beam' ? [el.a, el.b, el.w, el.h] : el.kind === 'column' ? [el.x, el.y, el.z0, el.z1, el.w, el.d, el.rot] : el.kind === 'slab' ? [el.x, el.y, el.z, el.L, el.B, el.t, el.rot, el.open.map((o) => [o.x, o.y, o.w, o.h])] : [el.a, el.b, el.z0, el.z1, el.t, el.open.map((o) => [o.at, o.sill, o.w, o.h])]);
+  const shows = (el) => (el.kind === 'beam' ? [el.a, el.b, el.w, el.h] : el.kind === 'column' ? [el.x, el.y, el.z0, el.z1, el.w, el.d, el.rot] : el.kind === 'slab' ? [el.x, el.y, el.z, el.L, el.B, el.t, el.rot, el.open.map((o) => [o.x, o.y, o.w, o.h]), ...(el.outline ? [el.outline] : [])] : [el.a, el.b, el.z0, el.z1, el.t, el.open.map((o) => [o.at, o.sill, o.w, o.h]), ...(el.tops ? [el.tops] : [])]);
   return new Map((state.rc?.elements || []).map((el) => { const n = count[el.kind] = (count[el.kind] || 0) + 1; return [RC_ON + '.' + el.id, print([el.kind, el.name || n, ...num(shows(el))])]; }));
 }
 
@@ -49,9 +51,9 @@ export function planConcrete(state, view, z, kit) {
     const B = bodyOf(el), [a, b, c] = B.size, at = (i, j, k) => [0, 1, 2].map((q) => B.o[q] + B.ex[q] * i + B.ey[q] * j + B.ez[q] * k), corners = [0, a].flatMap((i) => [0, b].flatMap((j) => [0, c].map((k) => at(i, j, k)))), hs = corners.map((p) => dot(p, view.N)), z0 = Math.min(...hs), z1 = Math.max(...hs);
     if (z1 < view.lo || z0 > view.hi) continue;
     const q = { el, z0, z1, name: names.get(el.id), up: el.kind === 'column' || el.kind === 'wall', open: [] };
-    if (el.kind === 'beam') { q.pts = [at(0, 0, c), at(a, 0, c), at(a, b, c), at(0, b, c)].map(P); q.along = [P(at(0, b / 2, c)), P(at(a, b / 2, c))]; }
+    if (el.kind === 'beam') { q.pts = [at(0, 0, c), at(a, 0, c), at(a, b, c), at(0, b, c)].map(P); q.along = [P(at(0, b / 2, c)), P(at(a, b / 2, c))]; q.under = [at(0, b / 2, 0), at(a, b / 2, 0)].map((p) => [...P(p), dot(p, view.N)]); }
     else if (el.kind === 'column') q.pts = [at(0, 0, 0), at(a, 0, 0), at(a, b, 0), at(0, b, 0)].map(P);
-    else if (el.kind === 'slab') { q.pts = [at(0, 0, 0), at(a, 0, 0), at(a, b, 0), at(0, b, 0)].map(P); q.open = B.openings.map(([u0, v0, u1, v1]) => [at(u0, v0, 0), at(u1, v0, 0), at(u1, v1, 0), at(u0, v1, 0)].map(P)); q.spot = (u, v) => P(at(a * u, b * v, 0)); }
+    else if (el.kind === 'slab') { q.pts = (B.ring || [[0, 0], [a, 0], [a, b], [0, b]]).map(([u, v]) => P(at(u, v, 0))); if (B.ring) q.mid = P(at(...ringPoint(B.ring), 0)); q.open = B.openings.map(([u0, v0, u1, v1]) => [at(u0, v0, 0), at(u1, v0, 0), at(u1, v1, 0), at(u0, v1, 0)].map(P)); q.spot = (u, v) => P(at(a * u, b * v, 0)); }
     else {   // a wall that goes on over the level is cut as high as the plan looks up; an opening there is a gap in it
       const cut = z1 > z + 1 ? Math.min(view.hi, z1 - 1) - z0 : -1, strip = (u0, u1) => [at(u0, 0, 0), at(u1, 0, 0), at(u1, 0, c), at(u0, 0, c)].map(P);
       q.pts = strip(0, a); q.along = [P(at(0, 0, c / 2)), P(at(a, 0, c / 2))]; const gaps = B.openings.filter(([, v0, , v1]) => v0 < cut && v1 > cut).sort((x, y) => x[0] - y[0]);
@@ -88,7 +90,7 @@ export function planConcrete(state, view, z, kit) {
         const gone = [...ups.filter((u) => meet(u.box, q.box)).map((u) => u.poly), ...over(q)]; line(q, q.poly, true, EDGE, gone);
         for (const h of q.holes) { line(q, h, true, EDGE, gone); line(q, [h[0], h[2]], false, FINE, gone); line(q, [h[1], h[3]], false, FINE, gone); }
       }
-      for (const q of beams) line(q, q.poly, true, BEAM, [...[...ups, ...beams].filter((o) => o !== q && meet(o.box, q.box) && o.z0 < q.z1 - 1 && o.z1 > q.z0 + 1).map((o) => o.poly), ...over(q)], slabs.filter((u) => u.z1 >= q.z1 - 1 && meet(u.box, q.box)));
+      for (const q of beams) line(q, q.poly, true, BEAM, [...[...ups, ...beams].filter((o) => o !== q && meet(o.box, q.box) && o.z0 < q.z1 - 1 && o.z1 > q.z0 + 1 && (!o.el.tops || higher(o, q))).map((o) => o.poly), ...over(q)], slabs.filter((u) => u.z1 >= q.z1 - 1 && meet(u.box, q.box)));
       ups.forEach((q, i) => {
         const before = ups.slice(0, i).filter((u) => meet(u.box, q.box)), above = over(q), first = before.find((u) => q.el.kind === u.el.kind && same(u.poly, q.poly));
         if (first) { q.from = first.from; q.with = first; return; }   // the column over or under another of its size: drawn once
@@ -130,6 +132,10 @@ export function planConcrete(state, view, z, kit) {
     }
     if (q.el.kind === 'column') return { cands: [[b.x1 + 1, b.y1 + 0.8, {}], [b.x0 - 1, b.y1 + 0.8, { align: 'right' }], [b.x1 + 1, b.y0 - 2.6, {}], [b.x0 - 1, b.y0 - 2.6, { align: 'right' }], [b.x1 + 1, b.y1 + 4, {}], [b.x0 - 1, b.y1 + 4, { align: 'right' }], [b.x1 + 1, b.y0 - 5.8, {}], [b.x0 - 1, b.y0 - 5.8, { align: 'right' }]], ats: [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]] };
     const free = [0.5, 0.38, 0.62, 0.27, 0.73, 0.16, 0.84].flatMap((v) => [0.5, 0.35, 0.65, 0.22, 0.78].map((u) => map(q.spot(u, v)))).filter((p) => !q.holes.some((h) => inside(p, h)));
+    if (q.mid) {   // by points: only in its concrete, and first where the whole of the name is
+      const w = textWidth(text, H) / 2, mid = map(q.mid), on = (x, y) => inside([x, y], q.poly) && !q.holes.some((h) => inside([x, y], h)), own = [mid, ...free].filter(([x, y]) => on(x, y)), fits = ([x, y]) => on(x - w, y) && on(x + w, y), l = own.length ? [...own.filter(fits), ...own.filter((p) => !fits(p))] : [mid];
+      return { cands: l.map(([x, y]) => [x, y - 0.36 * H, { align: 'center' }]), ats: l.slice(0, 12) };
+    }
     return { cands: free.map(([x, y]) => [x, y - 0.36 * H, { align: 'center' }]), ats: free.length ? free.slice(0, 12) : [map(q.spot(0.5, 0.5))] };
   }
   function note(S) {
@@ -143,6 +149,19 @@ export function planConcrete(state, view, z, kit) {
   return { alone: list.some((q) => !q.up || on(q.z0) || on(q.z1)), pts: list.map((q) => q.pts), draw, names: write, note };
 }
 
+/** Is a wall with a sloped top higher than the underside of a beam at every place where the two lie over one another. The top has no low point and the underside is straight, so the corners of that place say it. */
+function higher(wall, beam) {
+  const along = ([a, b], p) => { const x = b[0] - a[0], y = b[1] - a[1]; return ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y); }, [a, b] = beam.under, U = Math.hypot(wall.along[1][0] - wall.along[0][0], wall.along[1][1] - wall.along[0][1]);
+  return shared(beam.pts, wall.pts).every((p) => wall.z0 + topAt(wall.el, along(wall.along, p) * U) > a[2] + (b[2] - a[2]) * along([a, b], p) + 1);
+}
+/** What two outlines without inner corners have in common: its corners. */
+function shared(p, by) {
+  const way = Math.sign(by.reduce((s, a, i) => { const b = by[(i + 1) % by.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0));
+  return by.reduce((l, a, i) => {
+    const b = by[(i + 1) % by.length], off = (q) => way * ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]));
+    return l.flatMap((q, k) => { const r = l[(k + 1) % l.length], d = off(q), e = off(r), x = d / (d - e); return [...(d >= 0 ? [q] : []), ...((d >= 0) !== (e >= 0) ? [[q[0] + (r[0] - q[0]) * x, q[1] + (r[1] - q[1]) * x]] : [])]; });
+  }, p);
+}
 const area = (p) => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2;
 const same = (p, q) => p.length === q.length && p.every((a) => q.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05));
 const whole = (run, pts, closed) => run.length === pts.length + (closed ? 1 : 0) && run.every((p, i) => Math.hypot(p[0] - pts[i % pts.length][0], p[1] - pts[i % pts.length][1]) < 1e-9);

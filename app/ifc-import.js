@@ -436,7 +436,7 @@ function convert(W, api, mid, fallbackName) {
       if (def.record && handRecs.length < 20000) handRecs.push(def.record);
       continue;
     }
-    if (!def || def.format !== 'detailcraft-rc' || !def.element) continue;
+    if (!def || (def.format !== 'detailcraft-rc' && def.format !== 'detailcraft-rc-shape') || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points (ifc.js)
     for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.placed) rcPlaced.set(ref(o), def.placed); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
   const hostIds = new Set();

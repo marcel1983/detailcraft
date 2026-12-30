@@ -134,7 +134,7 @@ import { cleanSetup as cleanErection } from './erection.js';   // 0.8 EG.72: the
 import { cleanAcceptedDc } from './problems-detailcraft.js';
 import { cleanIdsRecord, cleanIdsRef, idsHash, idsTextStore } from './ids/record.js';   // 0.7.1 71.25 (cc-ids, lib/ids synced)
 import { cleanPicture, readPictures, MAX_PICTURES } from './picture.js';   // 0.8 D8.15: reference pictures (a copied area of a sheet)
-import { cleanRc, cleanOne, mergeInto, cleanSettingsRc, MAX_ELEMENTS, ctxOf, barOf } from './rc-detail.js';
+import { cleanRc, cleanOne, errText, shapeClash, mergeInto, cleanSettingsRc, MAX_ELEMENTS, ctxOf, barOf } from './rc-detail.js';
 import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concrete detailing
 import { cleanSlot } from './slot.js';
 import { t } from './i18n.js';
@@ -155,6 +155,7 @@ import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from '.
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanPlaced, placedGroups, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { elementBars } from './rc/elements.js';
+import { usesShapes } from './rc/outline.js';   // walls with a sloped top, slabs by points
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
 import { cleanJoist } from './joist-shape.js';
@@ -252,7 +253,8 @@ export const VERSION_ENDWALLS = 57;   // written only when portal frames of a fo
 export const VERSION_TRUSSES = 58;   // written only when a building of a form has trusses on its columns (gen-kinds.js usesTrussFrames): an older build would make rafters of them. It says it cannot read the file
 export const VERSION_LONG = 59;   // written only when a building of a form has roof struts, bars through its webs, moment frames along its walls or canopies (gen-kinds.js usesLongFrames). An older build says it cannot read the file
 export const VERSION_JOISTS = 60;   // written only when a building of a form has joists on beams that run over its columns, or a member is a bought joist (gen-kinds.js usesJoists). An older build says it cannot read the file
-export const VERSION_LAST = VERSION_JOISTS, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_SLOPED = 61;   // written only when a concrete wall has a sloped top or a slab was drawn by points (rc/outline.js usesShapes): an older build would make a level wall and a rectangle of them without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_SLOPED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -601,7 +603,8 @@ export class Model {
     if (usesEndWalls(this.state)) out.version = VERSION_ENDWALLS;
     if (usesTrussFrames(this.state)) out.version = VERSION_TRUSSES;
     if (usesLongFrames(this.state)) out.version = VERSION_LONG;
-    if (usesJoists(this.state)) out.version = VERSION_JOISTS;   // the highest last
+    if (usesJoists(this.state)) out.version = VERSION_JOISTS;
+    if (usesShapes(this.state)) out.version = VERSION_SLOPED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1376,7 +1379,8 @@ class Tx {
     if (i < 0) throw new Error(t('rc.err.gone'));
     const { innerDropped, ...cur } = rc.elements[i];
     if (innerDropped && patch.ties?.inner === undefined && patch.crossTies === undefined) cur.innerDropped = innerDropped;   // said until somebody chooses those ties again (rc/inner-ties.js)
-    const el = cleanOne(mergeInto(cur, patch));
+    const el = cleanOne(mergeInto(cur, patch), (r) => (cur.kind === 'wall' && r.code === 'opening-fit' && r.vars.n && patch.tops && !patch.open ? t('rc.draw.err.slope-open', r.vars) : errText(r)));
+    const no = shapeClash(cur, el); if (no) throw new Error(t('rc.draw.err.' + no));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);

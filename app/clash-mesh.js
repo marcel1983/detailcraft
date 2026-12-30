@@ -45,7 +45,7 @@ const boxOf = (pos) => { const lo = [Infinity, Infinity, Infinity], hi = [-Infin
 const volume = ({ pos, idx }) => tidyBody(pos, idx)?.vol || loose({ pos, idx });
 const loose = ({ pos: p, idx }) => { let v = 0; for (let i = 0; i < idx.length; i += 3) { const a = 3 * idx[i], b = 3 * idx[i + 1], c = 3 * idx[i + 2]; v += p[a] * (p[b + 1] * p[c + 2] - p[b + 2] * p[c + 1]) - p[a + 1] * (p[b] * p[c + 2] - p[b + 2] * p[c]) + p[a + 2] * (p[b] * p[c + 1] - p[b + 1] * p[c]); } return Math.abs(v) / 6; };
 const obb = ({ c, ax, h }) => { const e = [0, 1, 2].map((k) => Math.abs(ax[0][k]) * h[0] + Math.abs(ax[1][k]) * h[1] + Math.abs(ax[2][k]) * h[2]); return { lo: c.map((v, k) => v - e[k]), hi: c.map((v, k) => v + e[k]) }; };
-const boxFaces = ({ o, ex, ey, ez, size: [a, b, c], openings }) => { const at = (x, y, z) => add(o, add(mul(ex, x), add(mul(ey, y), mul(ez, z)))), ring = (r, z) => r.map(([x, y]) => at(x, y, z)), rings = [[[0, 0], [a, 0], [a, b], [0, b]], ...(openings || []).map(([x0, y0, x1, y1]) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0]])]; return extrude(rings.map((r) => ring(r, 0)), rings.map((r) => ring(r, c))).faces; };
+const boxFaces = ({ o, ex, ey, ez, size: [a, b, c], openings, ring: own }) => { const at = (x, y, z) => add(o, add(mul(ex, x), add(mul(ey, y), mul(ez, z)))), ring = (r, z) => r.map(([x, y]) => at(x, y, z)), rings = [own || [[0, 0], [a, 0], [a, b], [0, b]], ...(openings || []).map(([x0, y0, x1, y1]) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0]])]; return extrude(rings.map((r) => ring(r, 0)), rings.map((r) => ring(r, c))).faces; };
 
 export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   const list = [], base = guidSeed(state), keep = (ph) => !phases || phases.has(ph || 1);

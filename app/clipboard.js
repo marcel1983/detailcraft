@@ -34,9 +34,11 @@ import { mapPicked } from './stair-model.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
 import { carryHeld, bringHeld } from './analysis-held.js';   // the supports of the analysis on its members, and which are left out of it
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
+import { shaped } from './rc/outline.js';
 
 export const CLIP_FORMAT = 'detailcraft-clip';
-export const CLIP_VERSION = 1;
+export const CLIP_VERSION = 1, CLIP_SHAPED = 2;   // 2: with a wall with a sloped top or a slab by points, which a build before them would paste level and square: it says it cannot
+const versionOf = (rc) => (rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const MAX = { rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: 5000, supports: 5000, leave: 20000, gens: 500, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
 
@@ -66,7 +68,7 @@ export function copyClip(state, refs, { connections = true } = {}) {
   const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z]), ...rc.flatMap(rcPoints), ...hand.flatMap((b) => (b.set ? b.set.path : [b.frame.o]))];
   const base = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k])));
   const clip = {
-    format: CLIP_FORMAT, version: CLIP_VERSION,
+    format: CLIP_FORMAT, version: versionOf(rc),
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
     from: state.name, base,
     members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}), ...(gens.length ? { gens } : {}), ...(bolts.length ? { bolts: copy(bolts) } : {}), ...copy(carryHeld(state.analysis, mIds)),
@@ -96,7 +98,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_VERSION) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_SHAPED) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));
@@ -116,7 +118,7 @@ export function readClip(obj) {
   const rc = state.rc?.elements || [], hand = state.rc?.placed || [];
   if (!state.members.length && !state.footings.length && !state.stairs.length && !rc.length && !hand.length) throw new Error(t('clip.err.empty'));
   return {
-    format: CLIP_FORMAT, version: CLIP_VERSION,
+    format: CLIP_FORMAT, version: versionOf(rc),
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
     from: String(j.from ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80),
     base, ...held, members: state.members, connections: state.connections, footings: state.footings, stairs: state.stairs, profiles: state.profiles, ...(state.welds ? { welds: state.welds } : {}), ...(state.gens ? { gens: state.gens.map((g) => { const h = j.gens.find((x) => x?.id === g.id)?.hand; return Array.isArray(h) ? { ...g, hand: h.slice(0, 20000).filter((k) => typeof k === 'string' && k.length < 50) } : g; }) } : {}), ...(state.bolts?.length ? { bolts: state.bolts } : {}), ...(state.ownConns ? { ownConns: state.ownConns } : {}), warnings,

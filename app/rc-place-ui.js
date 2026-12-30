@@ -23,6 +23,7 @@ import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { gridTurnAt, straightLines } from './grids.js';
 import { panelFrame } from './rc/elements.js';
+import { slabBox } from './rc/outline.js';
 import { MIN_WALL, OPEN_MIN, TO_HEIGHT, KINDS, wallFrom, baseTop, wallOutline, slabFromCorners, wallAt, openingAt, openingRect, gripsOf, dragOpening, cutAt, splitWall, placeOn, CUT_WORD } from './rc-place.js';
 
 const CLOSE = 12, CLOSE_TOUCH = 24, REACH = 8, CATCH = 10, OFF = 40, OVER = 100;   // pixels: the first point again, beside a wall in plan, what the cut catches, how far from its wall the cut still follows; mm: the line of the cut past the faces
@@ -150,7 +151,8 @@ export function mountRcPlace(ctx) {
   const inHole = (l) => (ST.model.state.rc?.elements || []).some((e) => {
     if (!e.open?.length || plan() && e.kind === 'wall' || away('rc:' + e.id, e)) return false;
     const F = panelFrame(e), p = ST.view.rayPlane(l, F.en, F.O), q = p && placeOn(e, p);
-    return !!q && e.open.some((o) => { const at = e.kind === 'wall' ? [o.at, o.sill] : [F.U / 2 + o.x - o.w / 2, F.V / 2 + o.y - o.h / 2]; return q.u > at[0] && q.u < at[0] + o.w && q.v > at[1] && q.v < at[1] + o.h; });
+    const B = e.kind === 'slab' && slabBox(e);
+    return !!q && e.open.some((o) => { const at = B ? [o.x - o.w / 2 - B.u0, o.y - o.h / 2 - B.v0] : [o.at, o.sill]; return q.u > at[0] && q.u < at[0] + o.w && q.v > at[1] && q.v < at[1] + o.h; });
   });
   function openClick(l) {
     const at = under(l), r = at ? openingOf(at) : { why: inHole(l) ? 'overlap' : 'what' };
@@ -197,7 +199,7 @@ export function mountRcPlace(ctx) {
   function startCut(id) {
     const e = rec(id); if (!e) { print(tr('rc.err.gone')); return; }
     const r = ST.view ? splitWall(e, panelFrame(e).U / 2) : { ok: true };   // a wall that can be divided nowhere says so now
-    if (r.why && r.why !== 'opening') { print(tr('rc.draw.err.' + CUT_WORD[r.why], r.vars || {})); return; }
+    if (r.why && r.why !== 'opening' && r.why !== 'peak') { print(tr('rc.draw.err.' + CUT_WORD[r.why], r.vars || {})); return; }
     next = id; ctx.setTool('wallcut');
   }
 

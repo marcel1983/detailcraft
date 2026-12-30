@@ -521,7 +521,7 @@ export class View3D {
           concrete(new THREE.Shape(q.pts.map(([x, y]) => new THREE.Vector2(x, y))), q.width, basis, q.ref ? { kind: 'rc', id: el.id, tab: q.ref.tab, rec: q.ref.id } : { kind: 'rc', id: el.id });
         }
         if (!B.profile) {
-          const shp = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(a, 0), new THREE.Vector2(a, b), new THREE.Vector2(0, b)]);
+          const shp = new THREE.Shape((B.ring || [[0, 0], [a, 0], [a, b], [0, b]]).map(([u, v]) => new THREE.Vector2(u, v)));   // ring: a wall with a sloped top or a slab by points
           for (const [u0, v0, u1, v1] of B.openings || []) shp.holes.push(new THREE.Path([new THREE.Vector2(u0, v0), new THREE.Vector2(u0, v1), new THREE.Vector2(u1, v1), new THREE.Vector2(u1, v0)]));
           const basis = new THREE.Matrix4().makeBasis(v3(B.ex), v3(B.ey), v3(B.ez));
           basis.setPosition(new THREE.Vector3(...B.o));

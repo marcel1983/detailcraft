@@ -21,6 +21,7 @@ import { cleanElement, cleanSettings, elementBars, checkElement, sharesIn, bodyO
 import { placedOf, placedChecks } from './placed-rc.js';   // MW.1506: dapped ends and corbels placed on members
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
+import { shaped, ringPoint } from './rc/outline.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { cleanPlaced, placedGroups, formOf, bendOf, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { outDims, centerLength } from './rc/bars.js';
@@ -56,11 +57,20 @@ export function mergeInto(obj, patch) {
   return out;
 }
 
+const SAID = new Set(['top-low', 'peak-at', 'peak-low', 'steep', 'many', 'crosses', 'small']);   // of a sloped top and an outline: why, where there are words for it
 /** The words of an element's refusal (rc.err.<code>). */
-export const errText = (r) => t('rc.err.' + r.code, r.vars || {});
+export const errText = (r) => t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars || {});
 
-/** One element, checked (throws the refusal in words). */
-export function cleanOne(e) { const r = cleanElement(e, barsMap); if (!r.ok) throw new Error(errText(r)); return r.element; }
+/** One element, checked (throws the refusal in words: say(refusal)). */
+export function cleanOne(e, say = errText) { const r = cleanElement(e, barsMap); if (!r.ok) throw new Error(say(r)); return r.element; }
+/** What an edit of a wall or a slab must not bring together: → its word (rc.draw.err.<word>) or null. What was together before it stays so, and can be edited: two people may each have made half of it. */
+export function shapeClash(was, now) {
+  if (!shaped(now)) return null;
+  const made = (has) => has(now) && !(shaped(was) && has(was));
+  if (made((e) => !!e.mesh)) return now.kind === 'wall' ? 'slope-mesh' : 'outline-mesh';
+  if (now.kind === 'wall' && made((e) => e.top === 'splice')) return 'slope-splice';
+  return now.kind === 'wall' && made((e) => e.bars === 'imported') ? 'slope-imported' : null;
+}
 
 export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (!j || typeof j !== 'object') return null;
@@ -272,6 +282,6 @@ export function rcAnchor(state, ref) {
   if (ref.kind !== 'rc') return null;
   const el = state.rc.elements.find((x) => x.id === ref.id);
   if (!el) return null;
-  const B = bodyOf(el), [a, b, c] = B.size;
-  return [0, 1, 2].map((i) => B.o[i] + B.ex[i] * a / 2 + B.ey[i] * b / 2 + B.ez[i] * c);
+  const B = bodyOf(el), [a, b, c] = B.size, [u, v] = el.kind === 'slab' && B.ring ? ringPoint(B.ring) : [a / 2, b / 2];   // the middle of an L may be outside it; half the highest height of a sloped wall never is
+  return [0, 1, 2].map((i) => B.o[i] + B.ex[i] * u + B.ey[i] * v + B.ez[i] * c);
 }

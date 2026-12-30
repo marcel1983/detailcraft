@@ -15,15 +15,17 @@
  *   openingRect(el, o, { plan })             → its 4 corners, halfway through a wall or on top of a slab; plan: across a wall's thickness, on its top
  *   gripsOf(el, { plan })                    → [{ rc: true, id, i, part: 'mid' | 'c0'..'c3' | 'l' | 'r', p, n }]   n square to the plane it is dragged in
  *   dragOpening(el, i, part, p)              → as fitOpening, or { why: 'gone' }              a corner or a side moves and the one across from it stays
- *   cutAt(el, p, { lines, reach })           → { s, snapped: 'mid' | 'line' | null }          lines: [{ a, b }] in plan (grids.js straightLines)
- *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'kind' | 'imported' }
+ *   cutAt(el, p, { lines, reach })           → { s, snapped: 'mid' | 'peak' | 'line' | null }          lines: [{ a, b }] in plan (grids.js straightLines)
+ *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'peak' (min) | 'kind' | 'imported' }
  *       splice = how far its upright bars go on over its top, db = their diameter; first and second are records without id and phase; filled: fewer than 2 of a
- *       number of upright bars at a spacing fell in a piece, and it has the usual rule at that spacing instead
+ *       number of upright bars at a spacing fell in a piece, and it has the usual rule at that spacing instead. A sloped top goes on as it was over both; it is
+ *       not cut near its higher point ('peak'), only right at it, and there each piece has one slope
  *   crossesCut(el, s, pts)                   → does a bar's line go through the concrete where the wall is cut at s
  *
  * An opening is the model's own record: { at, sill, w, h } in a wall, { x, y, w, h } in a slab (rc/elements.js, which also has the limits kept here).
  */
 import { panelFrame, DEFAULTS } from './rc/elements.js';
+import { slabBox, topAt, minusLine, AT_PEAK, PEAK_OFF } from './rc/outline.js';
 import { cleanLapPlan, TOL } from './rc/laps.js';
 import { setOut } from './rc/setout.js';
 import { BARS } from './rebar.js';
@@ -32,7 +34,7 @@ export const MIN_WALL = 300, STEP = 10, OPEN_MOST = 50, OPEN_MIN = 50, TO_HEIGHT
 /** What an opening starts with; which of them it was is not kept. */
 export const KINDS = Object.freeze({ door: Object.freeze({ w: 900, h: 2100, sill: 0 }), window: Object.freeze({ w: 1200, h: 1200, sill: 900 }), hole: Object.freeze({ w: 600, h: 600, sill: 900 }) });
 /** The word (rc.draw.err.<word>) of each refusal of splitWall. */
-export const CUT_WORD = Object.freeze({ short: 'cut-short', opening: 'cut-open', kind: 'what', imported: 'cut-imported' });
+export const CUT_WORD = Object.freeze({ short: 'cut-short', opening: 'cut-open', peak: 'cut-peak', kind: 'what', imported: 'cut-imported' });
 
 const NEAR = 0.01;   // a limit missed by less than this is met: what is left over from rounding
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r6 = (v) => Math.round(v * 1e6) / 1e6 + 0, step = (v) => Math.round(v / STEP) * STEP + 0;
@@ -98,7 +100,7 @@ export function wallAt(elements, p, { level = 0, reach = 0, hidden = null } = {}
 }
 
 export function cutAt(el, p, { lines = [], reach = 100 } = {}) {
-  const F = panelFrame(el), { u } = placeOn(el, p), to = [{ s: F.U / 2, snapped: 'mid' }];
+  const F = panelFrame(el), { u } = placeOn(el, p), to = [{ s: F.U / 2, snapped: 'mid' }, ...(el.tops?.length === 4 ? [{ s: el.tops[2], snapped: 'peak' }] : [])];
   for (const l of lines) {
     const a = l.a || l[0], b = l.b || l[1], x = b[0] - a[0], y = b[1] - a[1], D = F.eu[0] * y - F.eu[1] * x;
     if (Math.abs(D) < 1e-6 * Math.hypot(x, y) || !(Math.hypot(x, y) > 0)) continue;   // along the wall
@@ -111,13 +113,14 @@ export function cutAt(el, p, { lines = [], reach = 100 } = {}) {
 
 // ---------------------------------------------------------------- openings
 
-/** Where the openings of an element may be, on its panel: the length and the height, as cleanElement measures them, and the cover kept at the edges. A wall's go down to its foot. */
+/** Where the openings of an element may be, on its panel: the length and the height, as cleanElement measures them, and the cover kept at the edges. A wall's go down to its foot.
+ *  Of a sloped wall or a slab by points it is the box round it: whether an opening is under the slope or inside the outline is said by the model (cleanElement). at: the middle of a slab's box from its x, y. */
 function roomOf(el) {
-  if (el.kind === 'slab') return { U: el.L, V: el.B, c: el.cover.bot, foot: el.cover.bot };
+  if (el.kind === 'slab') { const { u0, v0 } = slabBox(el), c = el.outline ? Math.max(el.cover.bot, el.cover.top) : el.cover.bot; return { U: el.L, V: el.B, c, foot: c, at: [u0 + el.L / 2, v0 + el.B / 2] }; }
   return { U: flat(el.a, el.b), V: el.z1 - el.z0, c: el.cover, foot: 0 };
 }
-const boxOf = (el, o) => (el.kind === 'slab' ? [el.L / 2 + o.x - o.w / 2, el.B / 2 + o.y - o.h / 2, el.L / 2 + o.x + o.w / 2, el.B / 2 + o.y + o.h / 2] : [o.at, o.sill, o.at + o.w, o.sill + o.h]);
-const openOf = (el, u, v, w, h) => (el.kind === 'slab' ? { x: r3(u + w / 2 - el.L / 2), y: r3(v + h / 2 - el.B / 2), w, h } : { at: r3(u), sill: r3(v), w, h });
+const boxOf = (el, o) => { if (el.kind !== 'slab') return [o.at, o.sill, o.at + o.w, o.sill + o.h]; const { u0, v0 } = slabBox(el); return [-u0 + o.x - o.w / 2, -v0 + o.y - o.h / 2, -u0 + o.x + o.w / 2, -v0 + o.y + o.h / 2]; };
+const openOf = (el, u, v, w, h) => { if (el.kind !== 'slab') return { at: r3(u), sill: r3(v), w, h }; const { u0, v0 } = slabBox(el); return { x: r3(u + w / 2 + u0), y: r3(v + h / 2 + v0), w, h }; };
 
 export function fitOpening(el, o, skip = -1) {
   if (!isPanel(el)) return { why: 'what' };
@@ -127,8 +130,8 @@ export function fitOpening(el, o, skip = -1) {
   if (!(R.c + w <= R.U - R.c) || !(R.foot + h <= R.V - R.c)) return { why: 'large', vars: { w: Math.max(0, Math.floor(R.U - 2 * R.c)), h: Math.max(0, Math.floor(R.V - R.c - R.foot)) } };
   let open, pushed = false;
   if (slab) {
-    const one = (x, size, whole) => { const m = whole / 2 - R.c - size / 2, q = Math.max(-m, Math.min(m, x)); if (q === x) return x; pushed = true; let y = r3(q); if (Math.abs(y) + size / 2 > whole / 2 - R.c) y = r3(y - Math.sign(y) * 0.001); return y; };
-    open = { x: one(o.x, w, R.U), y: one(o.y, h, R.V), w, h };
+    const one = (x, size, whole, at) => { const m = whole / 2 - R.c - size / 2, q = Math.max(at - m, Math.min(at + m, x)); if (q === x) return x; pushed = true; let y = r3(q); if (Math.abs(y - at) + size / 2 > whole / 2 - R.c) y = r3(y - Math.sign(y - at) * 0.001); return y; };
+    open = { x: one(o.x, w, R.U, R.at[0]), y: one(o.y, h, R.V, R.at[1]), w, h };
   } else {
     const one = (x, size, lo, hi) => { if (x < lo) { pushed ||= lo > 0; return lo; } if (x + size <= hi) return x; pushed = true; let y = r3(hi - size); if (y + size > hi) y = r3(y - 0.001); return Math.max(lo, y); };
     open = { at: one(o.at, w, R.c, R.U - R.c), sill: one(o.sill, h, 0, R.V - R.c), w, h };
@@ -143,7 +146,7 @@ export function openingAt(el, p, { kind = 'hole', w, h, sill, inPlan = false } =
   const slab = el.kind === 'slab', D = KINDS[kind] || KINDS.hole, hole = D === KINDS.hole, or = (v, d) => (Number.isFinite(v) ? v : d);
   if (slab && !hole) return { why: 'door-slab' };
   const W = Math.max(OPEN_MIN, or(w, D.w)), H = Math.max(OPEN_MIN, or(h, D.h)), { u, v } = placeOn(el, p);
-  if (slab) return fitOpening(el, { x: step(u - el.L / 2), y: step(v - el.B / 2), w: W, h: H });
+  if (slab) { const { u0, v0 } = slabBox(el); return fitOpening(el, { x: step(u + u0), y: step(v + v0), w: W, h: H }); }
   return fitOpening(el, { at: step(u - W / 2), sill: hole && !inPlan ? step(v - H / 2) : or(sill, D.sill), w: W, h: H });
 }
 
@@ -170,7 +173,8 @@ export function dragOpening(el, i, part, p) {
   const o = isPanel(el) && el.open?.[i];
   if (!o) return { why: 'gone' };
   const { u, v } = placeOn(el, p), R = roomOf(el), to = (want, was) => (Math.abs(want - was) < 0.5 ? was : step(want));   // what is hardly moved stays, also off the 10 mm
-  if (part === 'mid') return fitOpening(el, el.kind === 'slab' ? { ...o, x: to(u - el.L / 2, o.x), y: to(v - el.B / 2, o.y) } : { ...o, at: to(u - o.w / 2, o.at), sill: to(v - o.h / 2, o.sill) }, i);
+  const S = el.kind === 'slab' && slabBox(el);
+  if (part === 'mid') return fitOpening(el, S ? { ...o, x: to(u + S.u0, o.x), y: to(v + S.v0, o.y) } : { ...o, at: to(u - o.w / 2, o.at), sill: to(v - o.h / 2, o.sill) }, i);
   const box = boxOf(el, o), left = part === 'l' || part === 'c0' || part === 'c3', low = part === 'c0' || part === 'c1';
   let pushed = false;
   /** One side moved to x, the other stays: → [start, size]. */
@@ -222,7 +226,10 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
   if (el?.kind !== 'wall') return { why: 'kind' };
   if (el.bars === 'imported') return { why: 'imported' };   // its bars are loose ones and would not follow
   const F = panelFrame(el), c = el.cover, short = { why: 'short', vars: { min: MIN_WALL } };
+  const peak = el.tops?.[2];   // of a sloped top with a higher point: where that is
+  if (Math.abs(s - peak) <= AT_PEAK) s = peak;   // right at it, or the short part of its slope would be steeper than the rest
   if (!(s >= MIN_WALL - NEAR && F.U - s >= MIN_WALL - NEAR)) return short;
+  if (s !== peak && Math.abs(s - peak) < PEAK_OFF - NEAR) return { why: 'peak', vars: { min: PEAK_OFF } };
   let cut, L;
   for (const by of [0, s < F.U / 2 ? 0.002 : -0.002]) {   // on the limit, a slanting wall's piece can come out a hair under it
     cut = [0, 1].map((i) => r6(el.a[i] + F.eu[i] * (s + by))); L = [flat(el.a, cut), flat(cut, el.b)];
@@ -234,6 +241,7 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
 
   const { id, phase, ...rest } = el, first = structuredClone(rest), second = structuredClone(rest), lost = { mesh: false, laps: false, filled: false };
   first.b = [...cut]; second.a = [...cut]; second.name = '';
+  if (el.tops) [first.tops, second.tops] = minusLine(el.tops, s, F.U);   // one that comes out level is saved level (cleanElement)
   first.open = first.open.filter((o) => o.at < s).map((o) => snug(o, L[0], c));
   second.open = second.open.filter((o) => o.at >= s).map((o) => snug({ ...o, at: o.at - s }, L[1], c));
 
@@ -266,6 +274,6 @@ export function crossesCut(el, s, pts) {
     const a = at(pts[i - 1]), b = at(p);
     if (!(Math.min(a[0], b[0]) < s - 1 && Math.max(a[0], b[0]) > s + 1)) return false;
     const f = (s - a[0]) / (b[0] - a[0]), v = a[1] + (b[1] - a[1]) * f, n = a[2] + (b[2] - a[2]) * f;
-    return v > -1 && v < F.V + 1 && n > -1 && n < F.t + 1;
+    return v > -1 && v < topAt(el, s) + 1 && n > -1 && n < F.t + 1;
   });
 }
