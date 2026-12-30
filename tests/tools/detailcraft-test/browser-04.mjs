@@ -460,7 +460,7 @@ try {
     await settle();
     const ph = await dc(() => ({ m: window.detailcraft.model.state.members.filter((x) => x.phase === 2).length, f: window.detailcraft.model.state.footings.filter((x) => x.phase === 2).length }));
     ok(ph.m === (k.column || 0) + (k.beam || 0) + (k.brace || 0) && ph.m === 6 && await dc(() => window.detailcraft.model.undoStack.length) === undo0 + 1, 'window round grid A → Phase 2 in Properties: its 6 members (and ' + ph.f + ' footings) in phase 2, one undo step', JSON.stringify({ k, ph }));
-    await page.click('[data-tab="bom"]');
+    await page.dispatchEvent('[data-tab="bom"]', 'click');
     const bom = await dc(() => [...document.querySelectorAll('.dc-table')[0].querySelectorAll('tbody tr td:first-child')].map((td) => td.textContent));
     ok(bom.includes('1-b1') && bom.includes('2-b1') && bom.includes('2-br1'), 'BOM: marks numbered per phase (1-b1, 2-b1, 2-br1 …)', bom.join(' '));
     await page.screenshot({ path: path.join(OUT, 'd13-01-phases.png') });
@@ -524,7 +524,7 @@ try {
   if (run('d15')) {
     console.log('\nD15 — clash check');
     await freshSample('3d');
-    await page.click('[data-tab="clashes"]');
+    await page.dispatchEvent('[data-tab="clashes"]', 'click');
     await settle();
     ok(/Check now looks at the phases shown/.test(await page.textContent('[data-report]')), 'Clashes tab: says what it checks before the first run');
     await page.click('[data-clash-run]');
@@ -748,7 +748,7 @@ try {
     await page.check('input[name="dcBarNames"][value="metric"]');
     await page.screenshot({ path: path.join(OUT, 'd9-01-settings.png') });
     await page.keyboard.press('Escape');
-    await page.click('[data-tab="bending"]');
+    await page.dispatchEvent('[data-tab="bending"]', 'click');
     await settle();
     const rows = await dc(() => [...document.querySelectorAll('[data-report] .dc-table tbody tr')].map((tr) => [...tr.children].slice(0, 3).map((td) => td.textContent)));
     ok(rows.some((r) => r[1] === '#16' && r[2] === '21'), 'Bending schedule tab: the sample\'s #5 mat bars named #16, shape code 21 (BS 8666)', JSON.stringify(rows.slice(0, 3)));
@@ -835,7 +835,7 @@ try {
     const st = await dc(() => ({ g: window.detailcraft.model.state.connections.filter((c) => c.type === 'gusset').length, head: document.querySelector('[data-props-h]').textContent }));
     ok(st.g === 2 && st.head === 'Brace gusset', 'Gusset on the sample brace: 2 gussets, Properties "Brace gusset"', JSON.stringify(st));
     ok(/2 gussets added/.test(await page.textContent('[data-status]')), 'status: 2 gussets added');
-    await page.click('[data-tab="clashes"]');
+    await page.dispatchEvent('[data-tab="clashes"]', 'click');
     await settle();
     await page.click('[data-clash-run]');
     await settle();
@@ -919,7 +919,7 @@ try {
   if (run('d24')) {
     console.log('\nD24 — cut list');
     await freshSample('3d');
-    await page.click('[data-tab="nest"]');
+    await page.dispatchEvent('[data-tab="nest"]', 'click');
     await settle();
     const h1 = await page.textContent('[data-report] h3');
     ok(/^Cut list — \d+ bars to buy, [\d.]+ % waste$/.test(h1), 'Cut list tab: "' + h1 + '"');

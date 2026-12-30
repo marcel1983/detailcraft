@@ -25,7 +25,7 @@ watch(page);
 const dc = (fn, arg) => page.evaluate(fn, arg);
 const wait = (ms = 350) => page.waitForTimeout(ms);
 const shot = (n) => page.screenshot({ path: path.join(SHOTS, n + '.png') });
-const tab = async (t) => { await page.click(`[data-tab="${t}"]`); await wait(); };
+const tab = async (t) => { await page.dispatchEvent(`[data-tab="${t}"]`, 'click'); await wait(); };
 const type = async (attr, key, v) => { const i = page.locator(`[data-${attr}-in="${key}"]`).first(); await i.fill(String(v)); await i.press('Tab'); await wait(250); };
 const state = () => dc(() => JSON.parse(window.detailcraft.model.toJSON()));
 const info = () => dc(() => {

@@ -116,7 +116,7 @@ try {
       tx.s.analysis = a;
     });
   });
-  await page.click('[data-tab="analysis"]');
+  await page.dispatchEvent('[data-tab="analysis"]', 'click');
   await page.waitForSelector('[data-fa-des-make]');
   await page.click('[data-fa-des-make]');
   await page.waitForTimeout(300);
@@ -157,7 +157,7 @@ try {
     ok(rk.members > 20 && rk.conns > 10, 'the pipe rack is placed and connected: ' + rk.members + ' members, ' + rk.conns + ' connections');
     ok(rk.design === 'en' && rk.params === '8.8', 'the project designs to EN, so the autopilot gave the connections EN values (class ' + rk.params + ')');
     await pg.evaluate(() => window.detailcraft.act('select'));
-    await pg.click('[data-tab="analysis"]');
+    await pg.dispatchEvent('[data-tab="analysis"]', 'click');
     await pg.waitForSelector('[data-fa-des-make]');
     await pg.click('[data-fa-des-make]');
     await pg.waitForTimeout(500);

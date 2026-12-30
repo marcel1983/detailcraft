@@ -570,5 +570,7 @@ export function mountRc(app) {
     fill();
     sel.focus();
   }
-  return { panel, props, openSheets, sheets, meshCsv, get dialog() { return dlg; } };
+  /** The form of a new element, ready for this kind (Place > Wall, Slab …). The caller draws the tab. */
+  const startAdd = (kind) => { add.kind = kind; add.w = add.h = add.t = 0; };
+  return { panel, props, startAdd, openSheets, sheets, meshCsv, get dialog() { return dlg; } };
 }

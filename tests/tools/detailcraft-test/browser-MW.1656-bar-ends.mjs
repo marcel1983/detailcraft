@@ -53,7 +53,7 @@ const fitted = () => dc(() => window.detailcraft.view.fitBodies);
 try {
   await ctx.addCookies(labCookie());
   await load();
-  await page.click('[data-tab="rc"]'); await wait();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await wait();
   // place a straight bar with the tool, then work it in Properties
   await dc(() => window.detailcraft.setTool('bar')); await wait(600);
   await pick('#dc-hand-bar', 'H16'); await pick('#dc-hand-shape', 'S'); await set('#dc-hand-A', 3000);
@@ -129,7 +129,7 @@ try {
   ok(await fitted() === 1, 'a sleeve in 3D', String(await fitted()));
   const sch = await dc(() => ({ f: window.detailcraft.schedule.fittings, rows: window.detailcraft.schedule.rows.length }));
   ok(sch.f.length === 1 && sch.f[0].kind === 'coupler' && sch.f[0].length === 90 && sch.f[0].dia === 30 && sch.rows === 1, 'a fitting row in the schedule', JSON.stringify(sch));
-  await page.click('[data-tab="bending"]'); await wait();
+  await page.dispatchEvent('[data-tab="bending"]', 'click'); await wait();
   const tab = await page.locator('[data-report]').innerText();
   ok(/Coupler 90 long, 30 dia/.test(tab), 'the Bar schedule tab lists the coupler', tab.slice(0, 600));
   await shot('4-schedule');
@@ -159,7 +159,7 @@ try {
 
   // a set of 10 bars with laps, split at bar 6
   await load();
-  await page.click('[data-tab="rc"]'); await wait();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await wait();
   const sid = await addBar({ bar: 'H16', shape: 'S', dims: { A: 20000 }, frame: { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0] }, set: { path: [[0, 0, 0], [0, 1800, 0]], rule: { kind: 'max', s: 200 }, startOff: 0, endOff: 0, side: 1 }, lapPlan: { mode: 'equal', half: true } });
   await select(sid); await view('plan');
   const whole = (await pointsOf(sid)).map((p) => JSON.stringify(p.map((q) => q.map(Math.round)))).sort();
@@ -187,7 +187,7 @@ try {
 
   // a lapped set with a hook, a head and a crank: sheets and IFC
   await load();
-  await page.click('[data-tab="rc"]'); await wait();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await wait();
   await set('#dc-rc-stock', 6000);
   const hid = await addBar({ bar: 'H16', shape: 'S', dims: { A: 15000 }, frame: { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0] }, set: { path: [[0, 0, 0], [0, 600, 0]], rule: { kind: 'fixed', n: 3 }, startOff: 0, endOff: 0, side: 1 }, lapPlan: { mode: 'equal' }, ends: [{ kind: 'hook', angle: 90 }, { kind: 'headed', side: 50, thick: 12 }], cranks: [{ at: 2000, offset: 30, length: 250, side: 1 }] });
   await select(hid); await view('plan');
@@ -202,7 +202,7 @@ try {
 
   // a crank at a lap: the piece before it joggles, the next stays on the line
   await load();
-  await page.click('[data-tab="rc"]'); await wait();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await wait();
   const cid = await addBar({ bar: 'H16', shape: 'S', dims: { A: 20000 }, frame: { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0] }, lapPlan: { mode: 'at', at: [6000] }, cranks: [{ at: 4400, offset: 16, length: 200, side: 1 }] });
   await select(cid); await view('plan');
   await click('#dc-hp-cranklap0');
@@ -212,7 +212,7 @@ try {
 
   // flip side on a set of L bars
   await load();
-  await page.click('[data-tab="rc"]'); await wait();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await wait();
   const lid = await addBar({ bar: 'H16', shape: 'L', dims: { A: 1500, B: 600 }, frame: { o: [0, 0, 0], x: [1, 0, 0], y: [0, 1, 0] }, set: { path: [[0, 0, 0], [0, 0, 1200]], rule: { kind: 'fixed', n: 5 }, startOff: 0, endOff: 0, side: 1 } });
   await select(lid); await view('3d');
   const legs = async () => { const l = (await pointsOf(lid))[0], o = l[0], e = l[l.length - 1], c = l[1]; return [e[0] - c[0], e[1] - c[1], e[2] - c[2]].map(Math.round); };

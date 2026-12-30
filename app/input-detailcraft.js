@@ -13,7 +13,7 @@
  * Labels are text keys `input.cmd.<id>` in lang/en.json.
  *
  * STYLES: DetailCraft (today's toolbar), Drafting classic (a small ribbon and a command line of typed words: DetailCraft has
- * no command line of its own), Steel ribbon (tabs the way steel detailing programs arrange them: Modeling, Detailing, Edit,
+ * no command line of its own), Steel ribbon (tabs the way steel detailing programs arrange them: Home, Modeling, Assistants, Detailing, Edit,
  * Drawings, Fabrication, View). Named for a way of working, never for a product.
  */
 
@@ -42,17 +42,37 @@ export const COMMANDS = [
   C('place.plate', 'place', 'bi-square', T('tool:plate'), { defKeys: ['P'] }),
   C('place.shape', 'place', 'bi-pentagon', M('data-place-menu', 'tool:shape')),   // FX.852: a plate by its outline
   C('place.taper', 'place', 'bi-triangle-half', M('data-place-menu', 'tool:taper')),   // FX.852: tapered welded I-beam
-  C('place.bolt', 'place', 'bi-record-circle', M('data-place-menu', 'tool:bolt')),   // FX.852: one bolt placed freely
+  C('place.bolt', 'place', 'bi-record-circle', T('tool:bolt')),   // FX.852: one bolt placed freely
   C('place.weld', 'place', 'bi-lightning-charge', M('data-place-menu', 'tool:weld')),   // FX.852: one spot weld placed freely
   C('place.handweld', 'place', 'bi-fire', M('data-place-menu', 'tool:handweld')),   // a weld along an edge of two parts (hand-weld-ui.js)
   C('place.background', 'place', 'bi-layers', M('data-place-menu', 'background')),   // a drawing under the model (ref-ui.js)
   C('place.cloud', 'place', 'bi-cloud-haze2', M('data-place-menu', 'cloud')),   // a laser scan beside it (pc-ui.js)
   C('place.refmodel', 'place', 'bi-boxes', M('data-place-menu', 'refmodel')),   // another trade's 3D model beside it (rmod-ui.js)
-  C('place.footing', 'place', 'bi-bricks', T('tool:footing'), { defKeys: ['F'] }),
-  C('place.stair', 'place', 'bi-bar-chart-steps', T('tool:stair'), { defKeys: ['S'] }),
-  C('place.plant', 'place', 'bi-diagram-3', T('plant')),   // 0.13 FX.745: Plant steel (pipe racks, platforms, guard rails, ladders)
-  C('place.gen', 'place', 'bi-grid-3x3-gap', T('gen')),   // trusses, portal frames and spiral stairs from a form (gen-ui.js)
-  C('place.concrete', 'place', 'bi-grid-1x2', '[data-tab="rc"]'),   // 0.9 RC.1: the Concrete tab (beams, columns, slabs, walls and their bars)
+  C('place.footing', 'place', 'bi-align-bottom', T('tool:footing'), { defKeys: ['F'] }),
+  C('place.wall', 'place', 'bi-bricks', M('data-place-menu', 'rc:wall'), { label: 'rc.kind.wall' }),   // the Concrete tab, ready to add one by the grid lines (rc-ui.js startAdd)
+  C('place.slab', 'place', 'bi-layers-half', M('data-place-menu', 'rc:slab'), { label: 'rc.kind.slab' }),
+  C('place.rccolumn', 'place', 'bi-grip-vertical', M('data-place-menu', 'rc:column'), { label: 'rc.kind.column' }),
+  C('place.rcbeam', 'place', 'bi-dash-lg', M('data-place-menu', 'rc:beam'), { label: 'rc.kind.beam' }),
+  C('place.grids', 'place', 'bi-grid-3x3', M('data-place-menu', 'grids'), { label: 'page.left.grids.title' }),
+  C('place.stair', 'assist', 'bi-bar-chart-steps', T('tool:stair'), { defKeys: ['S'] }),
+  C('place.plant', 'assist', 'bi-diagram-3', T('plant')),   // 0.13 FX.745: Plant steel (pipe racks, platforms, guard rails, ladders)
+  C('place.gen', 'assist', 'bi-grid-3x3-gap', T('gen')),   // trusses, portal frames and spiral stairs from a form (gen-ui.js)
+  // the assistants one by one: each opens the form of what it makes (gen-ui.js, plant-ui.js)
+  C('assist.portal', 'assist', 'bi-house', T('gen:portal'), { label: 'gen.kind.portal' }),
+  C('assist.truss', 'assist', 'bi-triangle', M('data-assist-menu', 'gen:truss'), { label: 'gen.kind.truss' }),
+  C('assist.purlins', 'assist', 'bi-hdd-stack', M('data-assist-menu', 'gen:purlins'), { label: 'gen.kind.purlins' }),
+  C('assist.platform', 'assist', 'bi-table', M('data-assist-menu', 'plant:platform'), { label: 'plant.kind.platform' }),
+  C('assist.rack', 'assist', 'bi-ladder', M('data-assist-menu', 'plant:rack'), { label: 'plant.kind.rack' }),
+  C('assist.spiral', 'assist', 'bi-tornado', M('data-assist-menu', 'gen:spiral'), { label: 'gen.kind.spiral' }),
+  C('assist.tank', 'assist', 'bi-database', M('data-assist-menu', 'gen:tank'), { label: 'gen.kind.tank' }),
+  C('assist.shell', 'assist', 'bi-arrow-repeat', M('data-assist-menu', 'gen:shell'), { label: 'gen.kind.shell' }),
+
+  // reinforcement of concrete: a bar by hand and the tabs of the bottom panel
+  C('rebar.bar', 'rebar', 'bi-bezier2', T('tool:bar'), { label: 'rc.hand.tool' }),
+  C('rebar.dapped', 'rebar', 'bi-box-arrow-in-down-right', '[data-tab="dapped"]', { label: 'dapped.tab' }),
+  C('rebar.corbel', 'rebar', 'bi-bookshelf', '[data-tab="corbel"]', { label: 'corbel.tab' }),
+  C('rebar.congestion', 'rebar', 'bi-grid-3x3-gap', '[data-tab="congestion"]', { label: 'cong.tab' }),
+  C('place.concrete', 'rebar', 'bi-grid-1x2', '[data-tab="rc"]'),   // 0.9 RC.1: the Concrete tab (beams, columns, slabs, walls and their bars)
 
   C('connect.endplates', 'connect', 'bi-layout-sidebar-inset', T('endplates')),
   C('connect.baseplate', 'connect', 'bi-border-bottom', T('baseplate')),
@@ -71,6 +91,7 @@ export const COMMANDS = [
   C('connect.mitre', 'connect', 'bi-chevron-bar-right', M('data-connect-menu', 'mitre')),   // 0.7.1 71.20
   ...offeredKinds().map((k) => C('connect.' + k.type, 'connect', k.offer.icon, M('data-connect-menu', 'conn:' + k.type))),
   C('connect.similar', 'connect', 'bi-files', M('data-connect-menu', 'similar')),
+  C('connect.autopilot', 'connect', 'bi-magic', '[data-tab="autopilot"]', { label: 'auto.tab' }),
   C('connect.ownlist', 'connect', 'bi-collection', M('data-connect-menu', 'ownlist')),   // the user's own connections (own-ui.js)
   C('connect.ownsave', 'connect', 'bi-node-plus', M('data-connect-menu', 'ownsave')),
   C('connect.ownapart', 'connect', 'bi-boxes', M('data-connect-menu', 'ownapart')),
@@ -108,6 +129,8 @@ export const COMMANDS = [
   C('output.production', 'output', 'bi-list-check', M('data-output-menu', 'production')),   // prod-ui.js
   C('output.send', 'output', 'bi-send-check', M('data-output-menu', 'send')),   // send-ui.js
   C('output.loads', 'output', 'bi-truck', M('data-output-menu', 'loads')),   // loads-ui.js
+  C('output.pnest', 'output', 'bi-bounding-box', M('data-output-menu', 'pnest'), { label: 'pnest.menu' }),   // pnest-ui.js
+  C('output.sitebolts', 'output', 'bi-nut', M('data-output-menu', 'sitebolts'), { label: 'sbolt.menu' }),   // site-bolts-ui.js
   C('output.bom', 'output', 'bi-list-columns', T('bom')),
   C('output.shop', 'output', 'bi-file-earmark-ruled', T('shop')),
   C('output.drawings', 'output', 'bi-files', T('drawings')),
@@ -118,10 +141,10 @@ export const COMMANDS = [
   C('output.weldreport', 'output', 'bi-file-earmark-text', M('data-output-menu', 'weldreport')),   // weld-report-ui.js
   C('output.report', 'output', 'bi-clipboard-data', M('data-output-menu', 'report')),
   C('output.xlsx', 'output', 'bi-file-earmark-spreadsheet', M('data-output-menu', 'xlsx')),
-  C('output.ownreports', 'output', 'bi-table', M('data-output-menu', 'ownreports')),   // orep-ui.js
+  C('output.ownreports', 'output', 'bi-table', M('data-output-menu', 'ownreports'), { label: 'orep.menu' }),   // orep-ui.js
   C('output.kiss', 'output', 'bi-file-earmark-arrow-down', M('data-output-menu', 'kiss')),
-  C('output.exchange', 'output', 'bi-box-arrow-up-right', M('data-output-menu', 'exchange')),   // xch-ui.js
-  C('output.bcf', 'output', 'bi-chat-square-text', M('data-output-menu', 'bcf')),   // bcf-ui.js
+  C('output.exchange', 'output', 'bi-box-arrow-up-right', M('data-output-menu', 'exchange'), { label: 'xch.menu' }),   // xch-ui.js
+  C('output.bcf', 'output', 'bi-chat-square-text', M('data-output-menu', 'bcf'), { label: 'bcf.menu' }),   // bcf-ui.js
   C('output.nc-check', 'output', 'bi-ui-checks', M('data-output-menu', 'nc-check')),   // nc-ui.js
   C('output.cutdxf', 'output', 'bi-scissors', M('data-output-menu', 'cutdxf')),   // FX.852
 
@@ -137,7 +160,7 @@ export const COMMANDS = [
   C('app.help', 'app', 'bi-question-circle', '[data-help-open]', { defKeys: ['F1'], keyOnly: true }),
   C('app.about', 'app', 'bi-info-circle', '[data-about-open]', { keyOnly: true }),   // ABT.1: opens the shell's About dialog
 ];
-export const GROUPS = ['file', 'place', 'connect', 'edit', 'output', 'view', 'app'];
+export const GROUPS = ['file', 'place', 'assist', 'connect', 'rebar', 'edit', 'output', 'view', 'app'];
 
 const DEFAULT_KEYS = Object.fromEntries(COMMANDS.filter((c) => c.defKeys.length && !c.fixed).map((c) => [c.id, c.defKeys.slice()]));
 const CTRL_KEYS = Object.fromEntries(Object.entries(DEFAULT_KEYS).filter(([, k]) => k.every((x) => /^(Ctrl|F\d)/.test(x))));
@@ -145,8 +168,16 @@ const CTRL_KEYS = Object.fromEntries(Object.entries(DEFAULT_KEYS).filter(([, k])
 const m = (label, items) => ({ label: 'input.m.' + label, items });
 // A panel is [name, items, more?]: items are ids or { id, size: 'lg' | 'sm' } / { split: [ids] } (0.7 RIBBON-COMPACT, docs/apps/app-input.md); `more` = the group's extra tools (its arrow).
 const tab = (label, panels) => ({ label: 'input.m.' + label, panels: panels.map(([l, items, more]) => ({ label: 'input.m.' + l, items, ...(more ? { more } : {}) })) });
-const sm = (id) => ({ id, size: 'sm' });
+const sm = (id) => ({ id, size: 'sm' }), lg = (id) => ({ id, size: 'lg' });
 
+// The first tools of a group are the ones a person who models or edits by hand reaches for most: column, beam, plate, bolt, footing, wall, slab, grids. What a form makes stands apart, in Assistants.
+const ASSIST = [['structures', ['assist.portal', 'assist.truss', 'assist.purlins']], ['access', ['place.stair', 'assist.platform', 'assist.spiral', 'assist.rack']], ['tanks', ['assist.tank', 'assist.shell']], ['forms', ['place.gen', 'place.plant']]];
+const REBAR = ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion'];
+const APPLY = ['connect.similar', 'connect.autopilot', 'connect.boltlengths'];
+// Home: what a day's work asks for most, from modeling to drawings, so nobody has to change tabs. Each is in the tab of its own kind too. A person changes it on the screen: the right button on a tool (app-workspace-edit.js).
+const HOME = [['select', [lg('place.select')]], ['modeling', [lg('place.column'), lg('place.beam'), lg('place.plate'), lg('place.bolt'), sm('place.footing'), sm('place.wall'), sm('place.slab'), sm('place.brace'), sm('place.grids')]],
+  ['detailing', [lg('connect.endplates'), sm('connect.baseplate'), sm('connect.sheartabs'), sm('connect.splice'), lg('rebar.bar')]],
+  ['edit', [lg('edit.move'), lg('edit.duplicate'), sm('edit.trim'), sm('edit.split'), sm('edit.delete')]], ['drawings', [lg('output.drawings'), sm('output.shop'), sm('output.rc-sheets'), sm('output.bom')]]];
 const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'place.refmodel', 'place.cloud', 'file.sample', 'file.sample-tank', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
 
 export const STYLES = {
@@ -161,19 +192,21 @@ export const STYLES = {
     quick: ['file.new', 'file.open', 'file.save', 'output.drawings', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('home', [
-        ['draw', ['place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.concrete', 'place.plant', 'place.gen', 'place.background', 'place.refmodel', 'place.cloud']],
+        ['draw', ['place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.background', 'place.refmodel', 'place.cloud']],
         ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array', 'edit.delete']],
-        ['connections', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
+        ['connections', [...connectOrder().map((k) => 'connect.' + k), ...APPLY, 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
+        ['rebar', REBAR],
         ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.lock', 'edit.unlock']],
       ]),
+      tab('assist', ASSIST),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit']]]),
-      tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx']]]),
+      tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
     ],
     labels: { 'output.drawings': 'input.lbl.drafting.drawings' },
     keys: { ...CTRL_KEYS },
     typed: {
       'place.select': ['SELECT'], 'place.beam': ['BEAM', 'BM'], 'place.column': ['COLUMN', 'COL'], 'place.brace': ['BRACE', 'BR'],
-      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.refmodel': ['REFMODEL', 'RM'], 'place.cloud': ['POINTCLOUD', 'PCLOUD'], 'place.footing': ['FOOTING', 'FTG'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
+      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.refmodel': ['REFMODEL', 'RM'], 'place.cloud': ['POINTCLOUD', 'PCLOUD'], 'place.footing': ['FOOTING', 'FTG'], 'place.wall': ['WALL'], 'place.slab': ['SLAB'], 'place.grids': ['GRID', 'GRIDS'], 'rebar.bar': ['REBAR'], 'assist.portal': ['PORTALFRAME'], 'assist.truss': ['TRUSS'], 'assist.platform': ['PLATFORM'], 'connect.autopilot': ['AUTOPILOT'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
       'connect.endplates': ['ENDPLATE', 'EP'], 'connect.baseplate': ['BASEPLATE', 'BP'], 'connect.sheartabs': ['SHEARTAB', 'ST'], 'connect.clipangles': ['CLIPANGLE', 'CA'], 'connect.purlins': ['PURLINCLEAT', 'PC'], 'connect.moments': ['FLANGEPLATES', 'FP'],
       'connect.splice': ['SPLICE'], 'connect.gusset': ['GUSSET'], 'connect.slots': ['TUBESLOTS'], 'connect.tierod': ['TIEROD', 'CLEVIS'], 'connect.thruplates': ['THROUGHPLATE'], 'connect.tiefootings': ['TIEFOOTINGS'], 'connect.boltlengths': ['BOLTLENGTHS'], 'connect.weldflanges': ['WELDFLANGES'], 'connect.mitre': ['MITRE', 'MITER'], 'connect.similar': ['SIMILAR', 'MATCH'], 'connect.ownlist': ['MYCONN'], 'connect.ownsave': ['SAVECONN'], 'connect.ownapart': ['TAKEAPART'], ...Object.fromEntries(offeredKinds().map((k) => ['connect.' + k.type, k.offer.words || []])),
       'edit.undo': ['U', 'UNDO'], 'edit.redo': ['REDO'], 'edit.copy': ['COPYCLIP', 'CP'], 'edit.paste': ['PASTECLIP'], 'edit.cut': ['CUTCLIP'],
@@ -193,14 +226,16 @@ export const STYLES = {
     menus: [m('file', FILE_MENU)],
     quick: ['file.open', 'file.save', 'edit.undo', 'edit.redo'],
     tabs: [
-      tab('modeling', [['select', ['place.select']], ['members', ['place.beam', sm('place.column'), sm('place.brace'), sm('place.plate')]], ['plates', ['place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld']], ['background', ['place.background', 'place.refmodel', 'place.cloud']], ['concrete', ['place.footing', 'place.concrete']], ['stairs', ['place.stair', 'place.plant', 'place.gen']]]),
-      tab('detailing', [['connections', ['connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', ['connect.similar']], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]]]),
-      tab('edit', [['clipboard', ['edit.paste', sm('edit.cut'), sm('edit.copy'), sm('edit.delete')], ['edit.paste-in-place', 'edit.duplicate']], ['transform', ['edit.move', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array']], ['selection', ['edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects', 'edit.lock', 'edit.unlock']]]),
-      tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx']]]),
-      tab('fabrication', [['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
+      tab('home', HOME),
+      tab('modeling', [['select', ['place.select']], ['members', [lg('place.column'), lg('place.beam'), sm('place.brace'), sm('place.taper')]], ['plates', [lg('place.plate'), lg('place.bolt'), sm('place.shape'), sm('place.weld'), sm('place.handweld')]], ['concrete', [lg('place.footing'), lg('place.wall'), lg('place.slab'), sm('place.rccolumn'), sm('place.rcbeam')]], ['grids', [lg('place.grids')]], ['background', [sm('place.background'), sm('place.refmodel'), sm('place.cloud')]]]),
+      tab('assist', ASSIST),
+      tab('detailing', [['connections', ['connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', APPLY.map((id, i) => (i ? sm(id) : lg(id)))], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]], ['rebar', REBAR.map((id, i) => (i < 2 ? lg(id) : sm(id)))]]),
+      tab('edit', [['transform', [lg('edit.move'), lg('edit.duplicate'), lg('edit.trim'), lg('edit.split'), sm('edit.join'), sm('edit.holes-array'), sm('edit.delete')]], ['clipboard', [lg('edit.copy'), lg('edit.paste'), sm('edit.cut'), sm('edit.paste-in-place')]], ['selection', ['edit.select-similar', 'edit.select-all', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects', 'edit.lock', 'edit.unlock']]]),
+      tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
+      tab('fabrication', [['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit']]]),
     ],
-    labels: { 'place.select': 'input.lbl.steel.select' },
+    labels: { 'place.select': 'input.lbl.steel.select', 'place.concrete': 'input.lbl.steel.rebar', 'place.gen': 'page.tool.gen' },
     keys: { ...DEFAULT_KEYS },
     // steel detailing programs: the middle button pans everywhere, the right button is left for menus
     mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle'], orbit3d: { left: 'orbit', middle: 'pan', right: 'none' } },

@@ -83,7 +83,7 @@ try {
   if (await pdfBtn.count()) { f = await download(() => pdfBtn.click()); ok(/\.pdf$/.test(f.name) && fs.readFileSync(f.path).subarray(0, 4).toString() === '%PDF', 'report PDF downloaded: ' + f.name); }
   else ok(false, 'a PDF button in the Report tab');
   // the cut list (nestPanel + exportNest)
-  await page.locator('[data-tab="nest"]').click();
+  await page.locator('[data-tab="nest"]').dispatchEvent('click');
   await settle();
   const nestBtn = page.locator('[data-nest-csv]').first();
   if (await nestBtn.count()) { f = await download(() => nestBtn.click()); ok(/\.csv$/.test(f.name), 'cut list CSV downloaded: ' + f.name); }

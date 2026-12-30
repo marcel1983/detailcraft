@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 2b6eb9b9
+from: 3867bf0b
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -13,7 +13,7 @@ DetailCraft detalla las barras que usted le da. No las diseña. Cada resultado d
 
 ## Abrir la pestaña Hormigón
 
-Elija la pestaña {{ui:Hormigón}} bajo la vista. En una disposición con cinta, {{ui:Hormigón}} está en la pestaña {{ui:Modelado}}, junto a {{ui:Zapata}}. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
+Elija la pestaña {{ui:Hormigón}} bajo la vista. En una disposición con cinta, {{ui:Muro}}, {{ui:Losa}}, {{ui:Pilar de hormigón}} y {{ui:Viga de hormigón}}, en la pestaña {{ui:Modelado}}, la abren lista para añadir ese elemento, y {{ui:Barras de un elemento}}, en la pestaña {{ui:Detallado}}, la abre para las barras. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
 
 ## Añadir un elemento por rejilla
 

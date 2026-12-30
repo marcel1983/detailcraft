@@ -37,7 +37,7 @@ try {
   await page.context().addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await dc(() => { const m = window.detailcraft.model; m.change('t', (tx) => { tx.addFooting({ x: 0, y: 0, top: 0, L: 4000, B: 4000, H: 600 }); }); });
-  await page.click('[data-tab="foundation"]');
+  await page.dispatchEvent('[data-tab="foundation"]', 'click');
   await page.waitForSelector('[data-fnd-add]');
   await page.click('[data-fnd-add]');
   await page.waitForSelector('[data-fnd-loads] tbody tr');

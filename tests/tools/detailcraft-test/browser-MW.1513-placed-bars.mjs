@@ -36,7 +36,7 @@ const clickAt = async (p) => { const s = await at(p); await page.mouse.click(s.x
 const act = async (a) => { await dc((x) => window.detailcraft.act(x), a); await wait(450); };
 const modUrl = (file) => dc((f) => performance.getEntriesByType('resource').map((e) => e.name).find((n) => new URL(n).pathname.endsWith('/' + f)), file);
 const select = async (id) => { await dc((i) => { window.detailcraft.setTool('select'); window.detailcraft.setSelection([{ kind: 'rchand', id: i }]); }, id); await wait(); };
-const barButton = async () => { await page.click('[data-tab="rc"]'); await page.click('[data-rc-place-bar]'); await wait(); };
+const barButton = async () => { await page.dispatchEvent('[data-tab="rc"]', 'click'); await page.click('[data-rc-place-bar]'); await wait(); };
 
 try {
   await ctx.addCookies(labCookie());
@@ -149,7 +149,7 @@ try {
   ok(mine.length === 2 && mine.every((r) => Math.abs(r.mass - 0.888) < 0.001), 'the schedule lists both at 0.888 kg per m', JSON.stringify(mine));
   const sum = mine.reduce((s, r) => s + r.w, 0), now = await total();
   ok(Math.abs(now - base - sum) < 0.001 && Math.abs(sum - 0.8878 * (752 + 19 * 1000) / 1000) < 0.05, 'the model’s bar weight rose by exactly their sum ' + sum.toFixed(2) + ' kg', (now - base).toFixed(3));
-  await page.click('[data-tab="bending"]'); await wait();
+  await page.dispatchEvent('[data-tab="bending"]', 'click'); await wait();
   const tab = await page.locator('[data-report]').innerText();
   ok(mine.every((r) => tab.includes(r.mark)) && /Set along a path/.test(tab), 'the Bar schedule tab shows both marks');
 

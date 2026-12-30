@@ -37,7 +37,7 @@ try {
   await page.context().addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await dc(() => { const m = window.detailcraft.model; m.change('t', (tx) => { for (const x of [0, 6000]) tx.addMember({ type: 'column', profile: 'W10x49', start: [x, 0, 0], end: [x, 0, 4000] }); tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 0, 4000] }); }); });
-  await page.click('[data-tab="autopilot"]');
+  await page.dispatchEvent('[data-tab="autopilot"]', 'click');
   await page.waitForSelector('[data-auto-table] tbody tr');
   ok(await page.locator('[data-auto-table] tbody tr').count() === 4, 'four proposals: two base plates, two shear tabs');
   const n0 = await dc(() => window.detailcraft.model.state.connections.length);

@@ -35,12 +35,12 @@ try {
   const before = await dc(() => window.detailcraft.model.toJSON());
   ok(!before.includes('"corbels"'), 'a model with no corbel: no corbels key in the saved text');
   // 7: the Foundation tab as before
-  await page.click('[data-tab="foundation"]');
+  await page.dispatchEvent('[data-tab="foundation"]', 'click');
   await page.waitForSelector('[data-fnd-none], [data-fnd-add]');
   const fndText = await page.locator('[data-report]').innerText();
   ok(/Foundation checks/.test(fndText) && !/corbel/i.test(fndText), 'Foundation tab reads as before, no corbel in it');
   // 1: add, type the goal's figures
-  await page.click('[data-tab="corbel"]');
+  await page.dispatchEvent('[data-tab="corbel"]', 'click');
   await page.waitForSelector('[data-corbel-add]');
   ok(await page.locator('[data-corbel-none]').count() === 1, 'Corbels: no corbel yet, said');
   await page.click('[data-corbel-add]');
@@ -97,10 +97,10 @@ try {
   const sj = JSON.parse(saved);
   ok(sj.corbels?.length === 1 && sj.corbels[0].Vu === 300 && sj.corbels[0].mainN === 3, 'saved text holds the corbel');
   await dc((t) => window.detailcraft.model.load(t), before);   // close: the empty model (the app's own New asks first)
-  await page.click('[data-tab="problems"]'); await page.waitForTimeout(300);
+  await page.dispatchEvent('[data-tab="problems"]', 'click'); await page.waitForTimeout(300);
   ok(await dc(() => !window.detailcraft.model.state.corbels), 'closed: no corbel in the model');
   await dc((t) => window.detailcraft.model.load(t), saved);
-  await page.click('[data-tab="problems"]'); await page.click('[data-tab="corbel"]');
+  await page.dispatchEvent('[data-tab="problems"]', 'click'); await page.dispatchEvent('[data-tab="corbel"]', 'click');
   await page.waitForSelector('[data-corbel-checks]');
   r = await rows();
   ok(r.find((x) => x.id === 'main-steel')?.st === 'ok' && /644 mm² required/.test(r.find((x) => x.id === 'main-steel').text), 'opened again: the corbel and its checks are back');

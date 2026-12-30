@@ -30,7 +30,7 @@ try {
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !!window.detailcraft && !!window.detailcraft.rc);
   const id = await dc(() => window.detailcraft.model.change('beam', (tx) => tx.addRc({ kind: 'beam', a: [0, 0, 0], b: [20000, 0, 0], ends: { top: 'straight', bot: 'straight' }, bot: { bar: '#7', n: 4 } })));
-  await page.click('[data-tab="rc"]');
+  await page.dispatchEvent('[data-tab="rc"]', 'click');
   await dc((rid) => window.detailcraft.select({ kind: 'rc', id: rid }), id);
   await page.waitForSelector('#dc-rc-lp-mode', { timeout: 8000 });
   let r = await item();

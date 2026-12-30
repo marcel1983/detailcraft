@@ -122,7 +122,7 @@ try {
   if (want('1099')) {
     await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' }); await page.waitForFunction(() => window.detailcraft && window.detailcraft.model);   // a clean page
     await dc(() => window.detailcraft.act('sample'));
-    await page.click('[data-tab="erection"]');
+    await page.dispatchEvent('[data-tab="erection"]', 'click');
     await page.click('[data-crane-add]');
     const chart = page.locator('[data-crane-chart="0"]'); await chart.waitFor();
     await chart.fill('6 8000\n10 5000\n14 3000\n20 1500'); await chart.press('Tab');
@@ -133,7 +133,7 @@ try {
     await page.waitForSelector('#dc-no-lift');
     await page.check('#dc-no-lift');
     await page.waitForTimeout(700);
-    await page.click('[data-tab="erection"]');
+    await page.dispatchEvent('[data-tab="erection"]', 'click');
     await page.waitForSelector('[data-erect-table] tbody tr');
     const n1 = await lifts();
     ok(n1 === n0 - 1, 'FX.1099: ticking "Leave out of the erection plan" on a column drops one lift (' + n0 + ' to ' + n1 + ')');
@@ -141,7 +141,7 @@ try {
     await shot('fx1099.png');
     await dc((id) => window.detailcraft.select({ kind: 'member', id }), mid);
     await page.waitForSelector('#dc-no-lift'); await page.uncheck('#dc-no-lift'); await page.waitForTimeout(700);
-    await page.click('[data-tab="erection"]'); await page.waitForSelector('[data-erect-table] tbody tr');
+    await page.dispatchEvent('[data-tab="erection"]', 'click'); await page.waitForSelector('[data-erect-table] tbody tr');
     ok((await lifts()) === n0, 'FX.1099: unticked, the lift is back (' + await lifts() + ')');
   }
   // FX.1100: end plates and shear tabs on the ring-beam corners of a twelve-sided frame (not square to the column)
@@ -175,7 +175,7 @@ try {
   // FX.1098: the Erection tab's cranes are drawn in 3D, and the movie plays in the view
   if (want('1098')) {
     await dc(() => window.detailcraft.act('sample'));
-    await page.click('[data-tab="erection"]');
+    await page.dispatchEvent('[data-tab="erection"]', 'click');
     for (let i = 0; i < 2; i++) {
       await page.click('[data-crane-add]');
       const chart = page.locator(`[data-crane-chart="${i}"]`);
@@ -191,7 +191,7 @@ try {
     await page.click('[data-view-mode="3d"], [data-mode="3d"], button:has-text("3D")').catch(() => {});
     await page.waitForTimeout(500);
     await shot('fx1098-cranes.png');
-    await page.click('[data-tab="erection"]');
+    await page.dispatchEvent('[data-tab="erection"]', 'click');
     await page.click('[data-erect-play]');
     await page.waitForTimeout(2500);
     const mv = await dc(() => { const m = window.detailcraft.view.movie; return m ? { n: m.segs.length, T: m.T } : null; });

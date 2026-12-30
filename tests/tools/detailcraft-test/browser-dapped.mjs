@@ -38,7 +38,7 @@ try {
   ok(!before.includes('"dappedEnds"'), 'a model with no dapped end saves no dapped data');
   const tabs = await page.$$eval('.dc-tabs [data-tab]', (t) => t.map((x) => x.dataset.tab));
   ok(tabs.indexOf('dapped') === tabs.indexOf('corbel') + 1, 'Dapped ends tab sits after Corbels');
-  await page.click('[data-tab="dapped"]');
+  await page.dispatchEvent('[data-tab="dapped"]', 'click');
   await page.waitForSelector('[data-dapped-add]');
   ok(await page.locator('[data-dapped-none]').count() === 1, 'no dapped end yet, said');
   await page.click('[data-dapped-add]');
@@ -69,7 +69,7 @@ try {
   const p = await probs();
   ok(p.length === 1 && p[0].code === 'dapped.hanger', 'Problems lists it ' + JSON.stringify(p));
   // click the problem from another tab
-  await page.click('[data-tab="bom"]'); await page.waitForTimeout(200);
+  await page.dispatchEvent('[data-tab="bom"]', 'click'); await page.waitForTimeout(200);
   await dc(() => window.ccProblems.open()); await page.waitForTimeout(400);
   await page.click(`[data-problem="${p[0]?.id}"] [data-problem-show]`); await page.waitForTimeout(500);
   ok(await page.locator('[data-tab="dapped"]').getAttribute('aria-selected') === 'true' && await page.locator('[data-dapped-checks]').count() === 1, 'click on the problem opens the tab on that end');
@@ -87,13 +87,13 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.detailcraft, null, { timeout: 20000 });
   await dc((t) => window.detailcraft.model.load(t), saved);
-  await page.click('[data-tab="problems"]'); await page.click('[data-tab="dapped"]');
+  await page.dispatchEvent('[data-tab="problems"]', 'click'); await page.dispatchEvent('[data-tab="dapped"]', 'click');
   await page.waitForSelector('[data-dapped-checks]');
   ok(await val('hanN') === '7' && await val('Vu') === '500', 'reload and open: the end is there');
   await page.click('[data-dapped-del]'); await page.waitForTimeout(250);
   ok(!(await dc(() => window.detailcraft.model.toJSON())).includes('"dappedEnds"'), 'deleted: no dapped data saved');
   // Corbels as before
-  await page.click('[data-tab="corbel"]'); await page.click('[data-corbel-add]');
+  await page.dispatchEvent('[data-tab="corbel"]', 'click'); await page.click('[data-corbel-add]');
   await page.waitForSelector('[data-corbel-checks]');
   const c = await page.$$eval('[data-corbel-checks] tbody tr', (x) => x.map((y) => y.dataset.status));
   ok(c.length > 8 && !c.includes('fail') && await page.locator('[data-corbel-fig] svg').count() === 1, 'Corbels tab: add, checks and section as before');

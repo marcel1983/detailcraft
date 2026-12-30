@@ -327,11 +327,11 @@
                       <button type="button" class="dc-tool" data-act="tool:select" title="Select (V)" aria-pressed="false">
               <i class="bi bi-cursor" aria-hidden="true"></i><span>Select</span>
             </button>
-                      <button type="button" class="dc-tool" data-act="tool:beam" title="Place a beam: click two grid intersections (B)" aria-pressed="false">
-              <i class="bi bi-dash-lg" aria-hidden="true"></i><span>Beam</span>
-            </button>
                       <button type="button" class="dc-tool" data-act="tool:column" title="Place a column: click a grid intersection (C)" aria-pressed="false">
               <i class="bi bi-grip-vertical" aria-hidden="true"></i><span>Column</span>
+            </button>
+                      <button type="button" class="dc-tool" data-act="tool:beam" title="Place a beam: click two grid intersections (B)" aria-pressed="false">
+              <i class="bi bi-dash-lg" aria-hidden="true"></i><span>Beam</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:brace" title="Place a brace: click two grid intersections (R)" aria-pressed="false">
               <i class="bi bi-slash-lg" aria-hidden="true"></i><span>Brace</span>
@@ -339,29 +339,56 @@
                       <button type="button" class="dc-tool" data-act="tool:plate" title="Place a plate: click two grid intersections (P)" aria-pressed="false">
               <i class="bi bi-square" aria-hidden="true"></i><span>Plate</span>
             </button>
+                      <button type="button" class="dc-tool" data-act="tool:bolt" title="Place one bolt or anchor rod anywhere: click a point in the view or type its coordinates" aria-pressed="false">
+              <i class="bi bi-record-circle" aria-hidden="true"></i><span>Single bolt</span>
+            </button>
                       <button type="button" class="dc-tool" data-act="tool:footing" title="Place a pad footing with rebar: click a grid intersection (F)" aria-pressed="false">
-              <i class="bi bi-bricks" aria-hidden="true"></i><span>Footing</span>
-            </button>
-                      <button type="button" class="dc-tool" data-act="tool:stair" title="Place a straight steel stair: click a grid intersection for the foot of its first riser (S)" aria-pressed="false">
-              <i class="bi bi-bar-chart-steps" aria-hidden="true"></i><span>Stair</span>
-            </button>
-                      <button type="button" class="dc-tool" data-act="plant" title="Pipe racks, platforms, guard rails and fixed ladders as parametric steel. With a rack member selected, edit its rack.">
-              <i class="bi bi-diagram-3" aria-hidden="true"></i><span>Plant steel</span>
-            </button>
-                      <button type="button" class="dc-tool" data-act="gen" title="Trusses, portal frames with their roof and spiral stairs, made from a form as ordinary steel. With a member of one selected, opens its form.">
-              <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>From a form</span>
+              <i class="bi bi-align-bottom" aria-hidden="true"></i><span>Footing</span>
             </button>
                                           <details class="dc-menu" data-place-menu>
-              <summary class="dc-tool" title="More to place: a plate by its outline, a tapered welded beam, a single bolt or weld" aria-label="More to place: a plate by its outline, a tapered welded beam, a single bolt or weld"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
+              <summary class="dc-tool" title="More to place: walls, slabs, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld" aria-label="More to place: walls, slabs, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
               <div class="dc-menu-list" role="menu">
+                                  <button type="button" role="menuitem" data-act="rc:wall" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Wall</button>
+                                  <button type="button" role="menuitem" data-act="rc:slab" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Slab</button>
+                                  <button type="button" role="menuitem" data-act="rc:column" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete column</button>
+                                  <button type="button" role="menuitem" data-act="rc:beam" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete beam</button>
+                                  <button type="button" role="menuitem" data-act="grids" title="The grid lines and their spacings, in the panel on the left">Grids</button>
                                   <button type="button" role="menuitem" data-act="tool:shape" title="Draw a plate of any shape by picking or typing its corners">Plate by outline</button>
                                   <button type="button" role="menuitem" data-act="tool:taper" title="Place a welded I-beam whose web depth changes along it: a web and two flange plates">Tapered beam</button>
-                                  <button type="button" role="menuitem" data-act="tool:bolt" title="Place one bolt or anchor rod anywhere: click a point in the view or type its coordinates">Single bolt</button>
                                   <button type="button" role="menuitem" data-act="tool:weld" title="Place one spot weld on a plate face: click a point near the plate or type its coordinates">Single weld</button>
                                   <button type="button" role="menuitem" data-act="tool:handweld" title="Weld two parts together along an edge or a line: click one part, then the other, then the line">Weld on two parts</button>
                                   <button type="button" role="menuitem" data-act="background" title="Lay a DXF, DWG or PDF drawing under the model, to trace it, to snap to it and to compare revisions">Drawing as a background…</button>
                                   <button type="button" role="menuitem" data-act="cloud" title="Shows a laser scan (LAS, LAZ, PLY, E57 or text) beside the steel, to measure to it, model over it and check the steel against it">Point cloud of a laser scan…</button>
                                   <button type="button" role="menuitem" data-act="refmodel" title="Shows an IFC, STEP, OBJ or STL model beside the steel, to see it, measure to it and check it for clashes">3D model of another trade…</button>
+                              </div>
+            </details>
+                  </div>
+      </div>
+          <div class="dc-tool-group" role="group" aria-label="Assistants">
+        <span class="dc-tool-label" aria-hidden="true">Assistants</span>
+        <div class="dc-tool-row">
+                      <button type="button" class="dc-tool" data-act="gen:portal" title="Opens its form: fill it in, see the steel and make it in one step">
+              <i class="bi bi-house" aria-hidden="true"></i><span>Portal frame</span>
+            </button>
+                      <button type="button" class="dc-tool" data-act="tool:stair" title="Place a straight steel stair: click a grid intersection for the foot of its first riser (S)" aria-pressed="false">
+              <i class="bi bi-bar-chart-steps" aria-hidden="true"></i><span>Stair</span>
+            </button>
+                      <button type="button" class="dc-tool" data-act="gen" title="Trusses, portal frames with their roof and spiral stairs, made from a form as ordinary steel. With a member of one selected, opens its form.">
+              <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>From a form</span>
+            </button>
+                      <button type="button" class="dc-tool" data-act="plant" title="Pipe racks, platforms, guard rails and fixed ladders as parametric steel. With a rack member selected, edit its rack.">
+              <i class="bi bi-diagram-3" aria-hidden="true"></i><span>Plant steel</span>
+            </button>
+                                          <details class="dc-menu" data-assist-menu>
+              <summary class="dc-tool" title="More assistants: a truss, purlins, a platform, a pipe rack, a tank" aria-label="More assistants: a truss, purlins, a platform, a pipe rack, a tank"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
+              <div class="dc-menu-list" role="menu">
+                                  <button type="button" role="menuitem" data-act="gen:truss" title="Opens its form: fill it in, see the steel and make it in one step">Truss</button>
+                                  <button type="button" role="menuitem" data-act="gen:purlins" title="Opens its form: fill it in, see the steel and make it in one step">Purlins and girts</button>
+                                  <button type="button" role="menuitem" data-act="plant:platform" title="Opens its form: fill it in, see the steel and make it in one step">Platform</button>
+                                  <button type="button" role="menuitem" data-act="gen:spiral" title="Opens its form: fill it in, see the steel and make it in one step">Spiral stair</button>
+                                  <button type="button" role="menuitem" data-act="plant:rack" title="Opens its form: fill it in, see the steel and make it in one step">Pipe rack</button>
+                                  <button type="button" role="menuitem" data-act="gen:tank" title="Opens its form: fill it in, see the steel and make it in one step">Tank</button>
+                                  <button type="button" role="menuitem" data-act="gen:shell" title="Opens its form: fill it in, see the steel and make it in one step">Rolled or twisted plate</button>
                               </div>
             </details>
                   </div>
@@ -396,6 +423,14 @@
                                   <button type="button" role="menuitem" data-act="ownapart" title="Turn a joint made with a connection of your own into loose plates, bolts and welds that can be changed by hand">Take apart…</button>
                               </div>
             </details>
+                  </div>
+      </div>
+          <div class="dc-tool-group" role="group" aria-label="Reinforcement">
+        <span class="dc-tool-label" aria-hidden="true">Reinforcement</span>
+        <div class="dc-tool-row">
+                      <button type="button" class="dc-tool" data-act="tool:bar" title="Place one reinforcing bar in the 3D view; a set along a path is made from a placed bar" aria-pressed="false">
+              <i class="bi bi-bezier2" aria-hidden="true"></i><span>Place bar</span>
+            </button>
                   </div>
       </div>
           <div class="dc-tool-group" role="group" aria-label="Output">
@@ -574,31 +609,39 @@
 
   <section class="dc-reports" aria-label="Reports">
     <div class="dc-reports-split" data-reports-split role="separator" aria-orientation="horizontal" tabindex="0"></div>
-    <div class="dc-tabs" role="tablist" aria-label="Reports">
-      <button type="button" role="tab" class="dc-tab" aria-selected="true" aria-controls="dc-rep" data-tab="problems">Problems <span data-count-problems></span></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="bom" tabindex="-1">Bill of materials</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="bending" tabindex="-1">Bending schedule</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="rc" tabindex="-1">Concrete</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="phases" tabindex="-1">By phase</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="welds" tabindex="-1">Welds</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="nest" tabindex="-1">Cut list</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="pnest" tabindex="-1">Plate nesting</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clashes" tabindex="-1">Clashes <span data-count-clashes></span></button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="analysis" tabindex="-1">Analysis</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="erection" tabindex="-1">Erection</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="autopilot" tabindex="-1">Autopilot</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" tabindex="-1">Congestion</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="foundation" tabindex="-1">Foundation</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="corbel" tabindex="-1">Corbels</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="dapped" tabindex="-1">Dapped ends</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="framing" tabindex="-1">Framing</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="supply" tabindex="-1">Supply</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" tabindex="-1">Backgrounds</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" tabindex="-1">Reference models</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clouds" tabindex="-1">Point clouds</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="topics" tabindex="-1">Coordination</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="prod" tabindex="-1">Production</button>
-      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="compare" tabindex="-1">Compare</button>
+    <div class="dc-tabgroups" role="tablist" aria-label="Stages of the work">
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="model" tabindex="-1">Model</button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="joints" tabindex="-1">Connections</button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="true" aria-controls="dc-tabs" data-tab-group="check">Check <span data-count></span></button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="lists" tabindex="-1">Lists</button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="make" tabindex="-1">Fabrication</button>
+      <button type="button" role="tab" class="dc-tabgroup" aria-selected="false" aria-controls="dc-tabs" data-tab-group="site" tabindex="-1">Erection and coordination</button>
+    </div>
+    <div class="dc-tabs" id="dc-tabs" role="tablist" aria-label="Reports">
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="rc" data-of="model" tabindex="-1">Concrete</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="framing" data-of="model" tabindex="-1">Framing</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" data-of="model" tabindex="-1">Backgrounds</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" data-of="model" tabindex="-1">Reference models</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="clouds" data-of="model" tabindex="-1">Point clouds</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="autopilot" data-of="joints" tabindex="-1">Autopilot</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="welds" data-of="joints" tabindex="-1">Welds</button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="true" aria-controls="dc-rep" data-tab="problems" data-of="check">Problems <span data-count data-count-problems></span></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clashes" data-of="check" tabindex="-1">Clashes <span data-count data-count-clashes></span></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="analysis" data-of="check" tabindex="-1">Analysis</button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="foundation" data-of="check" tabindex="-1">Foundation</button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="corbel" data-of="check" tabindex="-1">Corbels</button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="dapped" data-of="check" tabindex="-1">Dapped ends</button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" data-of="check" tabindex="-1">Congestion</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bom" data-of="lists" tabindex="-1">Bill of materials</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="phases" data-of="lists" tabindex="-1">By phase</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bending" data-of="lists" tabindex="-1">Bending schedule</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="nest" data-of="make" tabindex="-1">Cut list</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="pnest" data-of="make" tabindex="-1">Plate nesting</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="supply" data-of="make" tabindex="-1">Supply</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="prod" data-of="make" tabindex="-1">Production</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="erection" data-of="site" tabindex="-1">Erection</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="topics" data-of="site" tabindex="-1">Coordination</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="compare" data-of="site" tabindex="-1">Compare</button>
     </div>
     <div class="dc-rep" id="dc-rep" role="tabpanel" tabindex="0" data-report></div>
   </section>

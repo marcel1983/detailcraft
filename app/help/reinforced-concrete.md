@@ -14,7 +14,7 @@ DetailCraft details the bars you give it. It does not design them. Every result 
 
 ## Open the Concrete tab
 
-Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Concrete}} is in the {{ui:Modeling}} tab beside {{ui:Footing}}. With the drafting style's command line, type {{cmd:CONCRETE}}.
+Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Wall}}, {{ui:Slab}}, {{ui:Concrete column}} and {{ui:Concrete beam}} in the {{ui:Modeling}} tab open it ready to add that element, and {{ui:Bars of an element}} in the {{ui:Detailing}} tab opens it for the bars. With the drafting style's command line, type {{cmd:CONCRETE}}.
 
 ## Add an element by grid
 

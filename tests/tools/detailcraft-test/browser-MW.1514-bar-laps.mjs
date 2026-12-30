@@ -46,7 +46,7 @@ try {
   await ctx.addCookies(labCookie());
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => window.detailcraft, null, { timeout: 30000 });
-  await page.click('[data-tab="rc"]'); await wait();
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await wait();
   await set('#dc-rc-stock', 6000);
   ok(await page.inputValue('#dc-rc-lapclear') === '5', 'the settings show 5 bar diameters clear of a bend beside the stock length');
 
@@ -90,13 +90,13 @@ try {
   ok(i.bars[0].at.length >= 2 && !i.issues.length && zonesClear(i) && i.bars[0].at.every((c) => c + i.L / 2 < sh[0] || c - i.L / 2 > sh[1]), '(c) the laps avoid the 0.4 m straight', JSON.stringify(i.bars[0]));
   await set('#dc-rc-stock', 6000).catch(() => {});
   await set('#dc-hp-pts', '0, 0\n900, 0\n900, 900\n1300, 900\n1300, 2000');
-  await page.click('[data-tab="rc"]'); await set('#dc-rc-stock', 3000); await select(k);
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await set('#dc-rc-stock', 3000); await select(k);
   const refusal = await page.locator('[data-hand-lap-issue="lap-straight"]').textContent().catch(() => '');
   ok(/straight \d is \d+ mm long/.test(refusal) && (await groups(k)).length === 1, '(c) no lap fits: the refusal names the straight', refusal);
   await shot('3-refusal');
   await pick('#dc-hp-lapmode', 'none'); await pick('#dc-hp-lapmode', 'equal');
   ok((await placed()).find((q) => q.id === k).lapPlan.mode === 'none' && /straight \d is/.test(await log()), 'asking for laps on it is refused in words');
-  await page.click('[data-tab="rc"]'); await set('#dc-rc-stock', 6000);
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await set('#dc-rc-stock', 6000);
 
   // (d) a set of 10, half lapped at one section
   const s = await addBar({ shape: 'S', dims: { A: 14000 }, frame: { o: [0, -4000, 0], x: [1, 0, 0], y: [0, 1, 0] }, set: { path: [[0, -4000, 0], [0, -4000, 1800]], rule: { kind: 'fixed', n: 10 }, startOff: 0, endOff: 0, side: 1 } });
@@ -113,7 +113,7 @@ try {
   ok(new Set(marks).size === marks.length && marks.some((m) => /a$/.test(m)) && marks.some((m) => /c$/.test(m)), '(f) each piece is a line with its letter', marks.join());
   const len = rows.reduce((t, r) => t + r.len * r.count, 0), w = rows.reduce((t, r) => t + r.w, 0);
   ok(rows.every((r) => Math.abs(r.mass - 1.578) < 0.001) && Math.abs(w - len / 1000 * rows[0].mass) < 0.001, '(f) total weight = length × 1.578 kg/m: ' + w.toFixed(3) + ' kg for ' + (len / 1000).toFixed(3) + ' m');
-  await page.click('[data-tab="bending"]'); await wait();
+  await page.dispatchEvent('[data-tab="bending"]', 'click'); await wait();
   const tab = await page.locator('[data-report]').innerText();
   ok(marks.every((m) => tab.includes(m)), 'the Bar schedule tab lists them');
   const csvDl = page.waitForEvent('download', { timeout: 30000 });
@@ -173,7 +173,7 @@ try {
   await open(one, () => window.detailcraft.model.state.rc?.loose?.length === 1);
   const lid = await dc(() => window.detailcraft.model.state.rc.loose[0].id);
   await dc(() => window.detailcraft.act('fit')); await wait(600);
-  await page.click('[data-tab="rc"]'); await set('#dc-rc-stock', 6000);
+  await page.dispatchEvent('[data-tab="rc"]', 'click'); await set('#dc-rc-stock', 6000);
   await dc((x) => { window.detailcraft.setTool('select'); window.detailcraft.setSelection([{ kind: 'rcbar', id: x }]); }, lid); await wait();
   await page.click('[data-rc-make-placed]'); await wait(700);
   let p = await placed();

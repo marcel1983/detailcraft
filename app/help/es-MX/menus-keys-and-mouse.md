@@ -2,7 +2,7 @@
 title: Menús, teclas y ratón
 summary: Elija un estilo de menú que coincida con su forma de trabajar, asigne su propia tecla a cualquier comando, mueva comandos entre pestañas de la cinta y configure qué hacen la rueda y los botones del ratón.
 keywords: estilo de menú, menús, cinta, barra de herramientas, línea de comandos, atajos de teclado, teclas de acceso rápido, teclas, personalizar, reasignar, ratón, rueda, invertir, dirección del zoom, botón central, botón derecho, encuadrar, orbitar, exportar, importar, cambiar, familiar, dibujo clásico, cinta de acero
-from: 356b40e7
+from: fc0c71e7
 ---
 
 Los comandos de DetailCraft son los mismos sin importar cómo llegue a ellos. Un **estilo de menú** solo decide dónde aparecen en pantalla, cómo se llaman allí y con qué teclas se ejecutan. Elija uno en {{ui:Configuración}} ({{key:Mod+,}}) › {{ui:DetailCraft}} › {{ui:Menús, teclas y ratón}}; el cambio se aplica de inmediato, y este navegador lo recuerda.
@@ -13,7 +13,7 @@ Los comandos de DetailCraft son los mismos sin importar cómo llegue a ellos. Un
 |---|---|
 | {{ui:DetailCraft}} | La barra de herramientas propia de DetailCraft ({{ui:Archivo}}, {{ui:Edición}}, Colocar, {{ui:Conectar}}, {{ui:Salida}}) y sus teclas de una sola letra: {{key:V}} seleccionar, {{key:B}} viga, {{key:C}} columna, {{key:R}} contraviento, {{key:P}} placa, {{key:F}} zapata, {{key:S}} escalera. El inicial. |
 | {{ui:Dibujo clásico}} | Para quienes escriben comandos: una pequeña cinta ({{ui:Inicio}}, {{ui:Vista}}, {{ui:Salida}}) y una línea de comandos. Escriba BEAM, COLUMN, BRACE, PLATE, FOOTING, STAIR, ENDPLATE, BASEPLATE, SHEARTAB, SPLICE, GUSSET, U (deshacer), ZOOM, PLAN, 3D, DRAWINGS, NC o HELP y pulse {{key:Enter}}; {{key:Enter}} sin nada repite el último comando, y {{key:Esc}} lo borra. Comience a escribir en cualquier parte y las letras van a la línea de comandos. El botón central encuadra; en 3D, {{key:Shift}} y el botón central orbitan, y arrastrar con el botón izquierdo o derecho no hace nada. |
-| {{ui:Cinta de acero}} | Pestañas como las de los programas de detallado de acero: {{ui:Modelado}} (miembros, concreto, escaleras), {{ui:Detallado}} (conexiones), {{ui:Edición}}, {{ui:Planos}} (planos e informes), {{ui:Fabricación}} (archivos NC, IFC) y {{ui:Vista}}, con un menú {{ui:Archivo}} y botones rápidos a la derecha. Las teclas de una sola letra se mantienen. El botón central encuadra; en 3D, el botón izquierdo orbita. |
+| {{ui:Cinta de acero}} | Pestañas como las de los programas de detallado de acero, después de {{ui:Inicio}}, que tiene las herramientas más usadas de todas: {{ui:Modelado}} (miembros, placas, pernos, concreto, ejes), {{ui:Asistentes}} (lo que hace un formulario: marcos rígidos, armaduras, escaleras, plataformas, tanques), {{ui:Detallado}} (conexiones y refuerzo de concreto), {{ui:Edición}}, {{ui:Planos}} (planos e informes), {{ui:Fabricación}} (archivos NC, IFC) y {{ui:Vista}}, con un menú {{ui:Archivo}} y botones rápidos a la derecha. Con el botón derecho del ratón sobre una herramienta de la cinta puede quitarla, moverla o agregar otra a su lado, en cualquier pestaña: así se crea una disposición propia. Las teclas de una sola letra se mantienen. El botón central encuadra; en 3D, el botón izquierdo orbita. |
 
 Todos los estilos conservan {{key:Mod+Z}}, {{key:Mod+Y}}, {{key:Mod+S}}, {{key:Mod+O}}, {{key:Mod+C}}, {{key:Mod+X}}, {{key:Mod+V}}, {{key:Mod+Shift+V}}, {{key:Mod+D}} y {{key:Mod+A}}. Las cintas también contienen los botones de la barra de vista {{ui:3D}}, {{ui:Planta}}, {{ui:Elevación}} y {{ui:Ajustar}}.
 

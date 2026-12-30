@@ -198,7 +198,7 @@ async function start(root) {
     vlevel: $('[data-vlevel]'), vgrid: $('[data-vgrid]'), vdepth: $('[data-vdepth]'), vdepthBox: $('[data-vdepth-box]'),   // DC.132
     edepthForm: $('[data-edepth-form]'), edepth: $('[data-edepth]'), edepthList: $('[data-edepth-list]'),
     propsH: $('[data-props-h]'), props: $('[data-props]'),
-    report: $('[data-report]'), countProblems: $('[data-count-problems]'), countClashes: $('[data-count-clashes]'),
+    report: $('[data-report]'),
     shop: $('[data-shop]'), shopH: $('[data-shop-h]'), shopCanvas: $('[data-shop-canvas]'), shopNote: $('[data-shop-note]'), shopPdf: $('[data-shop-pdf]'), shopAll: $('[data-shop-all]'), shopSheet: $('[data-shop-sheet]'), shopClose: $('[data-shop-close]'),
     node: $('[data-node]'), status: $('[data-status]'), counts: $('[data-counts]'),
     dwg: $('[data-dwg]'), dwgSheet: $('[data-dwg-sheet]'), dwgCanvas: $('[data-dwg-canvas]'), dwgNote: $('[data-dwg-note]'),
@@ -862,6 +862,9 @@ async function start(root) {
   function act(a) {
     if (a.startsWith('tool:')) return setTool(a.slice(5));
     if (a.startsWith('conn:')) return addOffered(kindOfType(a.slice(5)));
+    if (a.startsWith('gen:')) return openGen({ kind: a.slice(4) });   // one of the assistants, at its own form
+    if (a.startsWith('plant:')) return openPlant({ kind: a.slice(6) });
+    if (a.startsWith('rc:')) { setTool('select'); ST.reportTab = 'rc'; ST.rcUi.startAdd(a.slice(3)); renderReport(); (ui.report.querySelector('#dc-rc-add-x1') || ui.report).focus(); print(tr('rc.add.how', { kind: tr('rc.kind.' + a.slice(3)) })); return; }
     switch (a) {
       case 'new': return newModel();
       case 'close': return newModel(true);   // 0.12 FX.666 (m-1711): close = back to an empty model (asks about unsaved changes)
@@ -933,6 +936,7 @@ async function start(root) {
       case 'bending': return exportBending();
       case 'rc-mesh': return ST.rcUi.meshCsv();   // MW.407: the mesh list as CSV
       case 'rc-sheets': return ST.rcUi.openSheets(null);   // 0.9 RC.1: reinforcement shop drawings and bending sheets
+      case 'grids': { const f = root.querySelector('[data-grid-form]'); f.closest('details').open = true; ST.workspace?.showModelPanel?.(); f.scrollIntoView({ block: 'nearest' }); f.querySelector('[data-gx]').focus(); return; }   // the grid lines, in the left panel
       case 'rc-tab': ST.reportTab = 'rc'; renderReport(); ui.report.focus(); print(tr('rc.tab.opened')); return;
       case 'shop': return openShop();
       case 'drawings': return openDrawings();
@@ -1569,7 +1573,7 @@ async function start(root) {
     for (const s of r.found) by.set(s.conn.type, (by.get(s.conn.type) || 0) + 1);
     if (edit(tr('rec.undo'), (tx) => applyJoints(tx, r))) print(tr('rec.done', { n, list: [...by].map(([k, c]) => c + ' × ' + tr('app.props.' + k).toLowerCase()).join(', ') }));
   }
-  const { renderReport, table } = mountReportPanel({
+  const { renderReport, table, tabs } = mountReportPanel({
     ST, ui, setTool, select, refForPart, nestPanel, root,
     get exportBom() { return exportBom; },
     get clashPanel() { return clashPanel; },
@@ -1619,13 +1623,6 @@ async function start(root) {
   ST.autopilot = mountAutopilot({ getModel: () => ST.model, edit, print, selected, rerender: renderReport, label: (id) => ST.marks?.partMark.get(id) || ST.model.member(id)?.name || id, setProblems: (list) => { ST.autoProblems = list; ST.autoSet?.(list); } });
   ST.analysis = mountAnalysis({ getModel: () => ST.model, getMarks: () => ST.marks, getDims: () => ST.inForce?.dims, getView: () => ST.view, edit, selected, select, selectMany: setSelection, print, download, safeName, rerender: renderReport, setFrameProblems: (list) => { ST.frameProblems = list; ST.frameProblemsSet?.(list); }, setBreakProblems: (list) => { ST.breakProblems = list; ST.breakSet?.(list); } });
   mountReportsSplitter(root.querySelector('.dc-reports'), { label: tr('page.rep.resize') });
-  root.querySelector('.dc-tabs').addEventListener('click', (e) => { const t = e.target.closest('[data-tab]'); if (t) { ST.reportTab = t.dataset.tab; renderReport(); } });
-  root.querySelector('.dc-tabs').addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const tabs = [...root.querySelectorAll('[data-tab]')], i = tabs.findIndex((t) => t.dataset.tab === ST.reportTab);
-    const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
-    ST.reportTab = n.dataset.tab; renderReport(); n.focus();
-  });
 
   // ---- files ----
   function safeName() { return (ST.model.state.name || 'model').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim().slice(0, 80) || 'model'; }
@@ -1880,6 +1877,7 @@ async function start(root) {
     nc: (part) => ncOf(part), sendMake: { drawings: (s, m) => makeDrawings(undefined, null, s, m), shop: (s, m) => makeShop(s, m) },
   });
   ST.nestUi = mountNesting({ ST, root, print, edit, ask, renderReport, download, safeName, kit: ST.prodUi.kit, pickFile: ST.prodUi.kit.pickFile, sheetInfo: ST.prodUi.kit.sheetInfo });
+  ST.reportTab = tabs.restore() || ST.reportTab;   // the tab open the last time, now that every tab has its panel
 
   /** Cut list (D24): the linear parts nested into stock lengths; the stock, kerf, trim and keep length are settings. */
   function nestResult(o = ST.inForce.nest, { built, marks } = ST) {

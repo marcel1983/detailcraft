@@ -5,7 +5,7 @@
 .dc {
   display: grid;
   grid-template-columns: 16rem minmax(0, 1fr) 19rem;
-  grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, 13rem) auto;
+  grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, 14.5rem) auto;
   grid-template-areas:
     "tools tools tools"
     "left stage right"
@@ -59,7 +59,7 @@
 .dc-set-lines { display: grid; gap: .25rem; }
 .dc-set-text { width: 100%; min-width: 0; box-sizing: border-box; }
 
-body.app-shell .sp-tab { bottom: 15rem; }
+body.app-shell .sp-tab { bottom: 16.5rem; }
 
 /* ---- Panels ---- */
 .dc-panel { overflow-y: auto; min-height: 0; background: var(--sheet-2); }
@@ -138,9 +138,16 @@ body.app-shell .sp-tab { bottom: 15rem; }
 @media (max-width: 48rem) { .dc-reports-split { display: none; } }
 /* 0.11 UI.17: on a window under 900 px tall the reports row gives the drawing more room (13rem left the 3D view 18 % of a 1280 x 800 window in the
    Toolbox layout); the tabs and three or four rows still show and the table scrolls */
-@media (max-height: 56.25rem) and (min-width: 48.0625rem) { .dc { grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, 9rem) auto; } }
+@media (max-height: 56.25rem) and (min-width: 48.0625rem) { .dc { grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, 10.5rem) auto; } }
+/* the stages of the work, over the tabs of the one that is open (report-tabs.js) */
+.dc-tabgroups { display: flex; gap: .125rem; padding: .2rem .5rem 0; overflow-x: auto; flex: 0 0 auto; }
+.dc-tabgroup { font: inherit; font-size: .75rem; font-weight: 600; line-height: 1.25; color: var(--ink-2); background: transparent; border: 0; border-radius: var(--radius); padding: .15rem .75rem; white-space: nowrap; cursor: pointer; }
+.dc-tabgroup:hover { color: var(--ink); }
+.dc-tabgroup[aria-selected="true"] { color: var(--ink); background: color-mix(in srgb, var(--action) 16%, transparent); }
+.dc-tabgroup:focus-visible { outline: var(--pen-2) solid var(--action); outline-offset: -2px; }
 .dc-tabs { display: flex; gap: 0; padding: 0 .5rem; border-bottom: var(--pen-1) solid var(--line); overflow-x: auto; flex: 0 0 auto; }
 .dc-tab { font: inherit; font-size: .8125rem; font-weight: 600; color: var(--ink-2); background: transparent; border: 0; border-bottom: var(--pen-3) solid transparent; padding: .35rem .75rem .25rem; white-space: nowrap; cursor: pointer; }
+.dc-tab.is-off { display: none; }   /* of another stage. Not [hidden]: the shell would turn off the command that presses it */
 .dc-tab:hover { color: var(--ink); }
 .dc-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--action); }
 .dc-tab:focus-visible { outline: var(--pen-2) solid var(--action); outline-offset: -2px; }
@@ -264,7 +271,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
   .dc-tool { min-height: 2.75rem; min-width: 2.75rem; }
   .dc-menu-list [role="menuitem"] { min-height: 2.75rem; }
   .dc-input, .dc-select { min-height: 2.5rem; }
-  .dc-vbtn, .dc-tab { min-height: 2.5rem; }
+  .dc-vbtn, .dc-tab, .dc-tabgroup { min-height: 2.5rem; }
   .dc-phases input[type="checkbox"], .dc-props input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
   .dc-linkbtn { min-height: 2.25rem; }
 }

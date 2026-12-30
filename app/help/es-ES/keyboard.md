@@ -2,7 +2,7 @@
 title: Acciones de teclas y ratón
 summary: Todos los atajos de teclado y las acciones de ratón, trackpad y pantalla táctil de DetailCraft, a partir del código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 061f5341
+from: c25eb2b7
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Comando; en los demás equipos es Ctrl.
@@ -59,7 +59,7 @@ Ninguna de estas teclas hace nada mientras esté abierto un cuadro de diálogo (
 |---|---|
 | {{key:Enter}} o {{key:Tab}} | Aplica un valor escrito (cada cambio es un paso de deshacer) |
 | {{key:Enter}} en un campo de {{ui:Rejillas}}, {{ui:Niveles}}, {{ui:Perfil a medida}}, de agujero o de recorte | Lo mismo que pulsar el botón de ese formulario |
-| {{key:Left}} {{key:Right}} | Se mueve entre las pestañas {{ui:Problemas}}, {{ui:Lista de materiales}} y {{ui:Tabla de doblado}} cuando una pestaña tiene el foco |
+| {{key:Left}} {{key:Right}} | Se mueve entre las etapas, o entre las pestañas de la etapa abierta, en el panel inferior cuando una tiene el foco |
 | {{key:Esc}} | Cierra la vista previa del plano de taller o un cuadro de diálogo de pregunta (igual que {{ui:Cancelar}}) |
 
 ## Pantalla y ayuda

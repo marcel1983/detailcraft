@@ -199,7 +199,7 @@ try {
   await shot('03-tapered-beam');
 
   // ---- cut list, drawings, files ----
-  await page.click('[data-tab="nest"], [data-tab="cut"]').catch(async () => { await page.locator('.dc-tabs [data-tab]', { hasText: 'Cut list' }).click(); });
+  await page.dispatchEvent('[data-tab="nest"]', 'click');
   await settle();
   ok((await page.locator('[data-report]').textContent()).includes('Plates to cut') && (await page.locator('[data-report]').textContent()).includes('Shaped'), 'Cut list tab lists the plates, the web as Shaped');
   await dc((id) => window.detailcraft.setSelection([{ kind: 'member', id }]), web);

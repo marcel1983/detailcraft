@@ -60,7 +60,7 @@ try {
   await ctx.addCookies([{ name: lab[0], value: lab.slice(1).join('='), domain: 'getcadcraft.com', path: '/', secure: true, httpOnly: true, sameSite: 'Lax' }]);
   await page.goto(`${BASE}/lab/detailcraft?space=paper`, { waitUntil: 'networkidle' });
   await page.waitForFunction(() => !!window.detailcraft && !!window.detailcraft.rc);
-  await page.click('[data-tab="rc"]');
+  await page.dispatchEvent('[data-tab="rc"]', 'click');
   await page.waitForSelector('[data-rc-add]');
   const info = (i) => dc((i) => { const r = window.detailcraft.rcBuild.items[i].res; return { layers: r.info.layers?.map((l) => ({ face: l.face, u: { n: l.dirs.u.n, s: l.dirs.u.spacing, clear: l.dirs.u.clear }, v: { n: l.dirs.v.n, s: l.dirs.v.spacing } })), st: r.info.stations, trueS: r.info.trueS }; }, i);
   const checks = (i) => dc((i) => window.detailcraft.rcBuild.items[i].checks.map((c) => ({ id: c.id, status: c.status, found: c.found?.value })), i);

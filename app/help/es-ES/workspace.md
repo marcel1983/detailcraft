@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 492468f9
+from: b01e065c
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -22,7 +22,9 @@ La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Editar}} van 
 | Grupo | Botones | Qué hacen |
 |---|---|---|
 | {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Guardar para 0.10}}, {{ui:Cerrar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` más antiguo) o un archivo IFC, guardan uno (o una copia para la versión 0.10 y anteriores), lo cierran o abren el marco de ejemplo |
-| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Viga}}, {{ui:Pilar}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Zapata}}, {{ui:Escalera}}, {{ui:Estructura de planta}}, y en {{ui:Más}}: {{ui:Chapa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Tornillo individual}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. {{ui:Estructura de planta}} abre una ventana para racks de tuberías, plataformas, barandillas y escalas |
+| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Pilar}}, {{ui:Viga}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Tornillo individual}}, {{ui:Zapata}}, y en {{ui:Más}}: {{ui:Muro}}, {{ui:Losa}}, {{ui:Pilar de hormigón}}, {{ui:Viga de hormigón}}, {{ui:Rejillas}}, {{ui:Chapa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. Las de hormigón abren la pestaña {{ui:Hormigón}} lista para añadir ese elemento por líneas de rejilla y niveles; {{ui:Rejillas}} va a las rejillas en el panel izquierdo |
+| {{ui:Asistentes}} | {{ui:Pórtico}}, {{ui:Escalera}}, {{ui:Desde un formulario}}, {{ui:Estructura de planta}}, y en {{ui:Más}}: {{ui:Celosía}}, {{ui:Correas de cubierta y fachada}}, {{ui:Plataforma}}, {{ui:Escalera de caracol}}, {{ui:Bastidor de tuberías}}, {{ui:Tanque}}, {{ui:Placa curvada o torcida}} | Hace una parte completa de la estructura con un formulario. Los primeros son los más usados. {{ui:Desde un formulario}} y {{ui:Estructura de planta}} también listan lo que ya está en el modelo |
+| {{ui:Armado}} | {{ui:Colocar barra}} | Una barra en el hormigón, a mano. Las barras de un elemento completo están en la pestaña {{ui:Hormigón}} |
 | {{ui:Conectar}} | {{ui:Chapas de testa}}, {{ui:Placa de base}}, y en {{ui:Más}}: {{ui:Cartelas de cortante}}, {{ui:Ángulos de alma}}, {{ui:Chapas de ala}}, {{ui:Soldar alas de viga}}, {{ui:Placas de correa}}, {{ui:Empalme}}, {{ui:Cartela}}, {{ui:Unir placas de base a zapatas}}, {{ui:Inglete}}, {{ui:Placas de momento sobre jácena}}, {{ui:Similares}} | Añaden una conexión a los elementos seleccionados, o copian la conexión seleccionada a cada unión similar |
 | {{ui:Editar}} | {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Más}} | Retroceden y avanzan por las ediciones; copian la selección y la pegan. {{ui:Más}} abre un menú con {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Mover}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla; [Mis objetos](topic:my-objects); {{ui:Recortar o extender…}}, {{ui:Dividir…}}, {{ui:Unir en uno}} y {{ui:Matriz de taladros…}}; {{ui:Seleccionar similares}}, la selección por material, fase o conjunto y {{ui:Seleccionar por propiedades…}}; y {{ui:Bloquear}} y {{ui:Desbloquear}} |
 | {{ui:Salida}} | {{ui:IFC}}, {{ui:USD}}, {{ui:Archivos NC}}, {{ui:Lista}}, {{ui:Plano de taller}}, {{ui:Planos}}, y en {{ui:Más}}: {{ui:Doblado}}, {{ui:Planos de armado}}, {{ui:Lista de malla (CSV)}}, {{ui:Lista de soldaduras y soldaduras por puntos}}, {{ui:Informe de pesos por fase}}, {{ui:Archivo KISS para software de fabricación}}, {{ui:Revisar archivos NC…}}, {{ui:Archivos de corte (DXF)}}, {{ui:Comprobar con IDS…}} | Descargan una exportación, abren las hojas de planos o comprueban el modelo con un IDS |
@@ -70,11 +72,26 @@ Los campos numéricos se aplican al pulsar {{key:Enter}} o al salir del campo. C
 
 ## Las pestañas de informes (abajo)
 
+El panel inferior tiene dos filas de pestañas. La primera tiene las etapas del trabajo; la segunda, las pestañas de la etapa abierta.
+
+| Etapa | Pestañas | Para qué sirven |
+|---|---|---|
+| {{ui:Modelo}} | {{ui:Hormigón}}, {{ui:Entramado}}, {{ui:Fondos}}, {{ui:Modelos de referencia}}, {{ui:Nubes de puntos}} | El hormigón y sus armaduras, los paneles de pared y forjado, y los dibujos, modelos y escaneos sobre los que trabaja |
+| {{ui:Uniones}} | {{ui:Piloto automático}}, {{ui:Soldaduras}} | Las conexiones propuestas para las uniones que no tienen, y la lista de soldaduras |
+| {{ui:Revisar}} | {{ui:Problemas}}, {{ui:Interferencias}}, {{ui:Análisis}}, {{ui:Cimentación}}, {{ui:Ménsulas}}, {{ui:Extremos rebajados}}, {{ui:Congestión}} | Lo que está mal o conviene ver, las piezas que chocan entre sí, y las comprobaciones de pórticos de acero y de hormigón |
+| {{ui:Listas}} | {{ui:Lista de materiales}}, {{ui:Por fase}}, {{ui:Tabla de doblado}} | Materiales, pesos y armaduras, para leer o descargar |
+| {{ui:Fabricar}} | {{ui:Lista de corte}}, {{ui:Anidado de chapas}}, {{ui:Suministro}}, {{ui:Producción}} | Qué comprar y cortar, y en qué paso del taller está cada conjunto |
+| {{ui:Montaje y coordinación}} | {{ui:Montaje}}, {{ui:Coordinación}}, {{ui:Comparar}} | El orden de montaje, las incidencias compartidas con otras personas y lo que cambió entre versiones |
+
+Una etapa se abre en la última pestaña que usó en ella, y DetailCraft se abre en la pestaña que tenía abierta la última vez. {{ui:Revisar}} muestra entre paréntesis cuántos problemas e interferencias hay en total, para que los vea desde cualquier etapa; cuando hace el seguimiento de las interferencias con reglas, solo cuentan las nuevas.
+
+Las tres pestañas más usadas:
+
 - {{ui:Problemas}}: todo lo que DetailCraft no pudo construir o le pide revisar, con un botón {{ui:Seleccionar}} en cada línea. El panel de la señal de aviso en la barra de la aplicación los agrupa por lo que está mal. La pestaña muestra el número entre corchetes.
 - {{ui:Lista de materiales}}: piezas, conjuntos, tornillos y barras de anclaje, con pesos y un enlace {{ui:Descargar CSV}}. Haga clic en una marca de pieza para seleccionar esa pieza.
 - {{ui:Tabla de doblado}}: cada marca de barra de cada zapata, con un enlace {{ui:Descargar CSV}}.
 
-Con una pestaña enfocada, {{key:Left}} y {{key:Right}} se mueven entre pestañas.
+Con una pestaña enfocada, {{key:Left}} y {{key:Right}} se mueven entre las pestañas de su fila.
 
 ## La barra de estado
 

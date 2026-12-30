@@ -52,7 +52,7 @@ try {
       tx.s.analysis = a;
     });
   });
-  await page.click('[data-tab="analysis"]');
+  await page.dispatchEvent('[data-tab="analysis"]', 'click');
   await page.waitForSelector('[data-fa-des-make]');
   await page.click('[data-fa-des-make]');
   await page.waitForTimeout(300);
@@ -74,7 +74,7 @@ try {
   await page.waitForTimeout(200);
   ok(await dc(() => window.detailcraft.analysis.break) === null, 'after an edit the findings are stale');
   // live: tick it, change the model, the analysis comes back by itself
-  await page.click('[data-tab="analysis"]');
+  await page.dispatchEvent('[data-tab="analysis"]', 'click');
   await page.waitForSelector('[data-fa-live]');
   await page.check('[data-fa-live]');
   const before = await dc(() => window.detailcraft.analysis.result && window.detailcraft.analysis.result.version);

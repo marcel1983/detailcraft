@@ -7,7 +7,7 @@
  *
  *   ribbon     the person's menu style when it is a ribbon (Drafting classic or Steel ribbon, or their own copy of one), else the
  *              Steel ribbon (tabs named for steel work: Modeling, Detailing, Edit, Drawings, Fabrication, View)
- *   toolbox    Place · Connect · Edit · Output (the placing tools, every connection, the edits that move parts, the outputs)
+ *   toolbox    Place · Assistants · Connect · Reinforcement · Edit · Output (the placing tools, every connection, the edits that move parts, the outputs)
  *   views      3D, a plan per level and an elevation per lettered grid line ('open' tabs or 'all' tabs); the view bar of classic
  *              (3D / Plan / Elevation, level, grid line, Fit) is the view tabs' and slots' job in a layout
  *   slots      level (the view: 3D / Plan / Elevation with the plan level and elevation grid pickers), document (the model's name),
@@ -32,9 +32,11 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.delete']],
   ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
-  ['place',['place.select', 'place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.plant', 'place.gen', 'place.concrete']],
-  ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
-  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.cutdxf']],
+  ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
+  ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
+  ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
+  ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
+  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
 ];
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];
 const CONN_KINDS = kindTypes();
@@ -291,5 +293,10 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
   engine = mountWorkspaces(window.ccState?.adapt ? window.ccState.adapt(adapter) : adapter);   // 0.11 UI.25: kinds, mode, view, problems into ccState
   window.detailcraftWorkspace = Object.freeze({ engine, inspect: () => engine.inspect() });   // for tests and the console
   engine.refresh();
-  return { refresh: soon };
+  /** The left panel's own sections in front: in a layout with palettes they are behind one of its tabs. */
+  const showModelPanel = () => {
+    window.ccShellPanels?.show?.('left'); if (!ctx?.has('palettes')) return;
+    const name = tr('page.left.model'); [...document.querySelectorAll('.dc-left [role="tab"], .dc-right [role="tab"]')].find((b) => b.textContent.trim() === name)?.click();
+  };
+  return { refresh: soon, showModelPanel };
 }
