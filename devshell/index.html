@@ -305,6 +305,10 @@
                 <button type="button" role="menuitem" data-act="split" title="Cut the selected members into pieces">Split…</button>
                 <button type="button" role="menuitem" data-act="join" title="Make one member of the selected ones that lie end to end">Join into one</button>
                 <button type="button" role="menuitem" data-act="holes-array" title="Add a pattern of holes to every selected member and plate">Array of holes…</button>
+                <button type="button" role="menuitem" data-act="profile" title="Give the selected members another profile">Change profile…</button>
+                <button type="button" role="menuitem" data-act="rotate" title="Rotate the selection in plan, or a copy of it">Rotate…</button>
+                <button type="button" role="menuitem" data-act="mirror" title="Mirror the selection in a grid line, a level or a plane, or a copy of it">Mirror…</button>
+                <button type="button" role="menuitem" data-act="array" title="Copies of the selection in a row, in two directions, around a point or along a member">Repeat…</button>
                 <button type="button" role="menuitem" data-act="my-objects" title="Your own private Library objects: keep a file, place one as a reference picture">My objects</button>   <!-- 0.12 PO.3: the person's own private Library objects -->
                 <hr>
                 <button type="button" role="menuitem" data-act="select-all">Select all <kbd>Ctrl+A</kbd></button>
@@ -328,22 +332,22 @@
               <i class="bi bi-cursor" aria-hidden="true"></i><span>Select</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:column" title="Place a column: click a grid intersection (C)" aria-pressed="false">
-              <i class="bi bi-grip-vertical" aria-hidden="true"></i><span>Column</span>
+              <i class="bi bi-dc-column" aria-hidden="true"></i><span>Column</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:beam" title="Place a beam: click two grid intersections (B)" aria-pressed="false">
-              <i class="bi bi-dash-lg" aria-hidden="true"></i><span>Beam</span>
+              <i class="bi bi-dc-beam" aria-hidden="true"></i><span>Beam</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:brace" title="Place a brace: click two grid intersections (R)" aria-pressed="false">
-              <i class="bi bi-slash-lg" aria-hidden="true"></i><span>Brace</span>
+              <i class="bi bi-dc-brace" aria-hidden="true"></i><span>Brace</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:plate" title="Place a plate: click two grid intersections (P)" aria-pressed="false">
-              <i class="bi bi-square" aria-hidden="true"></i><span>Plate</span>
+              <i class="bi bi-dc-plate" aria-hidden="true"></i><span>Plate</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:bolt" title="Place one bolt or anchor rod anywhere: click a point in the view or type its coordinates" aria-pressed="false">
-              <i class="bi bi-record-circle" aria-hidden="true"></i><span>Single bolt</span>
+              <i class="bi bi-dc-bolt" aria-hidden="true"></i><span>Single bolt</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:footing" title="Place a pad footing with rebar: click a grid intersection (F)" aria-pressed="false">
-              <i class="bi bi-align-bottom" aria-hidden="true"></i><span>Footing</span>
+              <i class="bi bi-dc-footing" aria-hidden="true"></i><span>Footing</span>
             </button>
                                           <details class="dc-menu" data-place-menu>
               <summary class="dc-tool" title="More to place: walls, slabs, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld" aria-label="More to place: walls, slabs, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
@@ -368,10 +372,10 @@
         <span class="dc-tool-label" aria-hidden="true">Assistants</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="gen:portal" title="Opens its form: fill it in, see the steel and make it in one step">
-              <i class="bi bi-house" aria-hidden="true"></i><span>Portal frame</span>
+              <i class="bi bi-dc-portal" aria-hidden="true"></i><span>Portal frame</span>
             </button>
                       <button type="button" class="dc-tool" data-act="tool:stair" title="Place a straight steel stair: click a grid intersection for the foot of its first riser (S)" aria-pressed="false">
-              <i class="bi bi-bar-chart-steps" aria-hidden="true"></i><span>Stair</span>
+              <i class="bi bi-dc-stair" aria-hidden="true"></i><span>Stair</span>
             </button>
                       <button type="button" class="dc-tool" data-act="gen" title="Trusses, portal frames with their roof and spiral stairs, made from a form as ordinary steel. With a member of one selected, opens its form.">
               <i class="bi bi-grid-3x3-gap" aria-hidden="true"></i><span>From a form</span>
@@ -397,13 +401,13 @@
         <span class="dc-tool-label" aria-hidden="true">Connect</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="connect-node" title="Shows the nodes of the selected pieces, and at each one only the connections that fit there">
-              <i class="bi bi-diagram-2" aria-hidden="true"></i><span>Connect at the node</span>
+              <i class="bi bi-dc-node" aria-hidden="true"></i><span>Connect at the node</span>
             </button>
                       <button type="button" class="dc-tool" data-act="endplates" title="Bolted end plates where the selected beam meets columns, and on the web alone where it meets another beam&#039;s web">
-              <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i><span>End plates</span>
+              <i class="bi bi-dc-endplate" aria-hidden="true"></i><span>End plates</span>
             </button>
                       <button type="button" class="dc-tool" data-act="baseplate" title="A base plate with anchor rods under the selected column">
-              <i class="bi bi-border-bottom" aria-hidden="true"></i><span>Base plate</span>
+              <i class="bi bi-dc-baseplate" aria-hidden="true"></i><span>Base plate</span>
             </button>
                                           <details class="dc-menu" data-connect-menu>
               <summary class="dc-tool" title="More connections: shear tabs" aria-label="More connections: shear tabs"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
@@ -432,7 +436,7 @@
         <span class="dc-tool-label" aria-hidden="true">Reinforcement</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="tool:bar" title="Place one reinforcing bar in the 3D view; a set along a path is made from a placed bar" aria-pressed="false">
-              <i class="bi bi-bezier2" aria-hidden="true"></i><span>Place bar</span>
+              <i class="bi bi-dc-bar" aria-hidden="true"></i><span>Place bar</span>
             </button>
                   </div>
       </div>
@@ -440,7 +444,7 @@
         <span class="dc-tool-label" aria-hidden="true">Output</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="ifc" title="Export IFC4">
-              <i class="bi bi-box" aria-hidden="true"></i><span>IFC</span>
+              <i class="bi bi-building-down" aria-hidden="true"></i><span>IFC</span>
             </button>
                       <button type="button" class="dc-tool" data-act="usd" title="Export the model as USD (.usda, .usdc, .usdz) for other 3D programs and scene assembly">
               <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span>USD</span>
@@ -452,18 +456,19 @@
               <i class="bi bi-send" aria-hidden="true"></i><span>Send NC</span>
             </button>
                       <button type="button" class="dc-tool" data-act="bom" title="Bill of materials as CSV">
-              <i class="bi bi-list-columns" aria-hidden="true"></i><span>BOM</span>
+              <i class="bi bi-dc-bomcsv" aria-hidden="true"></i><span>BOM</span>
             </button>
                       <button type="button" class="dc-tool" data-act="shop" title="Shop drawing of the selected part (PDF)">
-              <i class="bi bi-file-earmark-ruled" aria-hidden="true"></i><span>Shop drawing</span>
+              <i class="bi bi-dc-shop" aria-hidden="true"></i><span>Shop drawing</span>
             </button>
                       <button type="button" class="dc-tool" data-act="drawings" title="General-arrangement plans and elevations and one assembly drawing per assembly mark (PDF)">
-              <i class="bi bi-files" aria-hidden="true"></i><span>Drawings</span>
+              <i class="bi bi-dc-ga" aria-hidden="true"></i><span>Drawings</span>
             </button>
                                           <details class="dc-menu" data-output-menu>
               <summary class="dc-tool" title="More output: the material and weight report by phase, the KISS file" aria-label="More output: the material and weight report by phase, the KISS file"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
               <div class="dc-menu-list" role="menu">
-                                  <button type="button" role="menuitem" data-act="markrules" title="Set how parts and assemblies are numbered, and see the old and new marks first">Mark rules…</button>
+                                  <button type="button" role="menuitem" data-act="measure" title="Click two points in the view: the distance between them is told, in all and in x, y and z">Measure</button>
+                                  <button type="button" role="menuitem" data-act="markrules" title="Choose how parts and assemblies are numbered, see the old and new marks first, and fix them">Numbering…</button>
                                   <button type="button" role="menuitem" data-act="bending" title="Bending schedule as CSV">Bending</button>
                                   <button type="button" role="menuitem" data-act="rc-sheets" title="Shop drawings of each concrete element (elevation, section, bar marks) and bar-bending sheets over the whole structure, made again after every change">Reinforcement drawings</button>
                                   <button type="button" role="menuitem" data-act="rc-mesh" title="The welded mesh sheets of the whole structure, full sheets and cut pieces by size with number, area and weight, as a spreadsheet file">Mesh list (CSV)</button>
@@ -627,7 +632,7 @@
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="backgrounds" data-of="model" tabindex="-1">Backgrounds</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="refmodels" data-of="model" tabindex="-1">Reference models</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="clouds" data-of="model" tabindex="-1">Point clouds</button>
-      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="autopilot" data-of="joints" tabindex="-1">Autopilot</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="autopilot" data-of="joints" tabindex="-1">Connect all</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="welds" data-of="joints" tabindex="-1">Welds</button>
       <button type="button" role="tab" class="dc-tab" aria-selected="true" aria-controls="dc-rep" data-tab="problems" data-of="check">Problems <span data-count data-count-problems></span></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clashes" data-of="check" tabindex="-1">Clashes <span data-count data-count-clashes></span></button>

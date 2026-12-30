@@ -157,5 +157,5 @@ export function mountRmodUi(ctx) {
     for (const p of P?.list || []) if (parts.has(p.part)) out.push([p.mesh(), '#d0021b']); for (const { r, flat } of ready().yes) { const its = new Set(l.filter((q) => q.id === r.id).map((q) => q.i)); if (its.size) { const R = refPieces(r, flat); for (let j = 0; j < R.n; j++) { const p = R.get(j); if (its.has(p.ref.i)) out.push([p.mesh(), '#1565d8']); } } }
     layer.clash(out);
   }
-  return { panel, open, pick, opened, waiting, toolStarted, back, say, asking, picked, ready, byGuid, markPieces, store, get layer() { return layer; } };
+  return { measure: () => begin('points'), panel, open, pick, opened, waiting, toolStarted, back, say, asking, picked, ready, byGuid, markPieces, store, get layer() { return layer; } };
 }

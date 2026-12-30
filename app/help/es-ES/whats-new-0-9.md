@@ -2,7 +2,7 @@
 title: Novedades de la versión 0.9 (anteriores)
 summary: Tamaños de acero del Reino Unido y ángulos desiguales, planos de taller de cada pieza en un único juego de PDF, Mis perfiles para secciones personalizadas, P-Delta y frecuencias naturales, cargas de viento según ASCE 7, emplazamiento sísmico y combinaciones, y cursores en vivo con Seguir.
 keywords: novedades 0.9, versión anterior, novedades, qué hay de nuevo, notas de la versión, registro de cambios, 0.9, acero del Reino Unido, Blue Book, ub, uc, pfc, shs, rhs, chs, ángulo desigual, plano de taller, planos de taller, juego de hojas, marca de pieza, pdf, mis perfiles, perfil personalizado, p-delta, segundo orden, frecuencia natural, elementos finitos, masa modal, carga de viento, asce 7, sísmica, emplazamiento sísmico, usgs, combinaciones de carga, lrfd, asd, en vivo, cursores, seguir, personas, descripciones emergentes, novedades, cambios, 0.8, 0.8.1, versión, nuevas funciones, montaje, grúa, tabla de cargas, película, piloto automático, uniones, armadura, congestión, cimentación, zapata, asentamiento, entramado, madera, entramado ligero de acero, lista de corte, constructibilidad, acceso para soldar, proveedor, existencias, plazo de entrega, qué falla primero, hormigón, sísmica, losa, idiomas, asistente
-from: ab4fb96a
+from: 18a35c6e
 ---
 
 Estos son los cambios de DetailCraft 0.9 respecto a la 0.8.1. La 0.9 incorpora los tamaños de acero del Reino Unido, un plano de taller para cada pieza de una vez, una pestaña {{ui:Análisis}} más grande para pórticos y una vista de los cursores de los demás cuando trabajan juntos.
@@ -59,7 +59,7 @@ Estos son los cambios de DetailCraft 0.8 (1 de noviembre de 2026) y 0.8.1 (2 de 
 
 **Uniones**
 
-- **Piloto automático de uniones.** La pestaña {{ui:Piloto automático}} revisa cada nudo que no tiene unión y propone una a partir de las formas: placas de base, placas de cortante, placas de testa para las vigas que marque como vigas de momento, empalmes y cartelas. Indique una carga uniforme o un cortante en un extremo, y el número de tornillos sigue la resistencia de cálculo del tornillo. {{ui:Añadirlas todas}} añade las propuestas como un único paso de deshacer. Son valores iniciales que hay que revisar, no un diseño de unión.
+- **Piloto automático de uniones.** La pestaña {{ui:Conectar todo}} revisa cada nudo que no tiene unión y propone una a partir de las formas: placas de base, placas de cortante, placas de testa para las vigas que marque como vigas de momento, empalmes y cartelas. Indique una carga uniforme o un cortante en un extremo, y el número de tornillos sigue la resistencia de cálculo del tornillo. {{ui:Añadirlas todas}} añade las propuestas como un único paso de deshacer. Son valores iniciales que hay que revisar, no un diseño de unión.
 - **Comprobaciones de constructibilidad.** {{ui:Problemas}} avisa de un tornillo que una llave no alcanza, de tornillos demasiado juntos para el vaso, de cordones de soldadura en ángulo fuera de sus límites de tamaño y de perfiles huecos que retienen agua. El acceso para soldar es nuevo: una soldadura en ángulo perimetral que la antorcha del soldador no alcanza aparece listada con la pieza que estorba y la parte de la soldadura afectada. Véase [Comprobaciones de constructibilidad](topic:constructability).
 
 **Cimentaciones y armadura**

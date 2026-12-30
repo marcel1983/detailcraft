@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 1b110c43
+from: 8a62bf65
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -29,6 +29,25 @@ En una pantalla táctil, un dedo encuadra la planta y la elevación como antes; 
 :::
 
 En {{ui:Planta}} y {{ui:Elevación}}, encuadre la vista con el botón derecho o el central mientras la herramienta {{ui:Seleccionar}} esté activa.
+
+### Seleccionar escribiendo
+
+La casilla de la esquina superior izquierda de la vista siempre está ahí. Haga clic en ella, o presione {{key:Mod+F}}, y escriba lo que busca. Las piezas se iluminan en la vista mientras escribe; {{key:Enter}} las selecciona.
+
+| Escriba | Encuentra |
+|---|---|
+| `W16x26`, `W16` | Ese perfil, o todos los W16. `*` vale por cualquier texto: `W12*` |
+| `B2` | La pieza con esa marca de pieza o de ensamble. Las mayúsculas cuentan cuando dos marcas solo se distinguen por ellas |
+| `A992` | Ese material |
+| `viga`, `zapata`, `placa base` | Ese tipo de pieza o de conexión |
+| `nivel 2`, `fase 2` | Lo que está en ese nivel o en esa fase |
+| `largo > 6000`, `3000-6000` | Las piezas de esa longitud, en mm. También sirve `6m` |
+
+- Escriba las palabras juntas para pedir todas a la vez: `columna W12 fase 1`. Sepárelas con una coma para pedir cualquiera de ellas: `B1, B2`.
+- Debajo de la casilla aparece lo que hay en el modelo que coincide, con el número de piezas. Elija con {{key:Down}} y {{key:Enter}}, o con un clic. Si una palabra es a la vez una marca y un material, se ofrecen las dos; `marca A36` o `material A36` dice cuál.
+- {{ui:Seleccionar}} toma las piezas encontradas, {{ui:Agregar}} las suma a lo que estaba seleccionado, {{ui:Quitar}} las saca de ahí y {{ui:Ver}} las lleva al centro de la vista.
+- La flecha muestra sus últimas búsquedas. La estrella guarda una como favorita, en este navegador.
+- Una viga, una losa o una zapata está en el nivel de su cara superior; una columna, un muro o un contraviento, en el nivel donde empieza. Las piezas de una fase oculta no se incluyen, salvo que pida esa fase.
 
 ### Seleccionar por propiedades
 

@@ -21,7 +21,7 @@ import { trimMembers, splitMembers, joinMembers, addHoleArray, askedGen, faceMid
 import { filterMembers, combine, MODES } from './select-filter.js';
 
 export function mountEdit(ctx) {
-  const { ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName } = ctx;
+  const { ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions } = ctx;
   const forms = {
     trim: { conn: 'stop', to: 'click:face', end: 'near', gap: 0, fit: false },
     split: { how: 'start', x: 1000, n: 2, gap: 0, p: [0, 0, 0] },
@@ -154,21 +154,31 @@ export function mountEdit(ctx) {
       ...field(tr('app.holes.a'), selectIn([['0', tr('app.holes.a.along')], ['90', tr('app.holes.a.across')]], String(o.a), (v) => { o.a = Number(v); }, { id: 'dc-ed-a' })),
       go(tr('edit.holes.go'))], () => holes(ids));
   }
+  /** Another profile for several members at once; one member has it in its own properties. */
+  function profileForm(ids) {
+    const list = ids.map((id) => ST.model.member(id)).filter((m) => m && m.type !== 'plate' && !m.builtup && !m.joist); if (list.length < 2) return [];
+    let to = list[0].profile;
+    return [form('editProfile', tr('page.edit.profile'), [...wide(tr('app.f.profile'), selectIn(profileOptions(), to, (v) => { to = v; }, { id: 'dc-ed-profile' })), go(tr('edit.profile.go', { n: list.length }))], () => {
+      const n = run(tr('app.undo.profile'), list.map((m) => m.id), (tx) => { const change = list.filter((m) => m.profile !== to); for (const m of change) { if (m.gen) tx.detachMember(m.id); tx.updateMember(m.id, { profile: to }); } return change.length; });
+      if (n !== null) print(tr('edit.profile.done', { n, profile: to }) + ' ' + tr('xf.undo.hint'));
+    })];
+  }
   function editBlock(list) {
     const ids = list.filter((r) => r.kind === 'member').map((r) => r.id);
     if (!ids.length || (ids.length === 1 && ST.model.state.members.find((m) => m.id === ids[0])?.shell)) return [];   // a plate rolled, conical or twisted: its form has its sizes
-    return [el('div', { className: 'dc-block', dataset: { editMembers: '' } }, el('p', { className: 'dc-sub' }, tr('edit.title')), trimForm(ids), splitForm(ids),
+    return [el('div', { className: 'dc-block', dataset: { editMembers: '' } }, el('p', { className: 'dc-sub' }, tr('edit.title')), ...profileForm(ids), trimForm(ids), splitForm(ids),
       ...(ids.length > 1 ? [form('editJoin', tr('edit.join.sub'), [el('p', { className: 'dc-note span' }, tr('edit.join.how')), go(tr('edit.join.go'))], join)] : []),
       holesForm(ids), el('p', { className: 'dc-note' }, tr('edit.note')))];
   }
-  /** Edit › More: the form for it in the Properties panel, ready to type in. */
+  /** Edit › More: the form for it in the Properties panel, ready to type in. `which`: trim, split, holes, profile, or one of xf-ui.js: rotate, mirror, array. */
   function focusForm(which) {
     if (ST.tool !== 'select') setTool('select');
-    const f = root.querySelector('[data-edit-' + which + ']');
+    if (which === 'profile') { const own = root.querySelector('#dc-member-profile'); if (own) { for (let d = own.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true; own.scrollIntoView?.({ block: 'center' }); own.focus(); return undefined; } }
+    const f = root.querySelector('[data-edit-' + which + '], [data-xf-' + which + ']');
     if (!f) return print(tr('edit.err.none'));
     for (let d = f.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
     f.scrollIntoView?.({ block: 'nearest' });
-    f.querySelector('select')?.focus();
+    f.querySelector('select, input')?.focus();
   }
 
   // ---- Select by properties ----

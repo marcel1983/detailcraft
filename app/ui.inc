@@ -62,7 +62,8 @@ $__groupMore = [
         ['ownapart', Lang::t('page.tool.ownapart'), Lang::t('page.tool.ownapart.title')],
     ]],
     'output' => [Lang::t('tool.out.more.title'), [
-        ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js
+        ['measure', Lang::t('page.tool.measure'), Lang::t('page.tool.measure.title')],   // rmod-ui.js
+        ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js: Numbering
         ['bending', Lang::t('page.tool.bending'), Lang::t('page.tool.bending.title')],
         ['rc-sheets', Lang::t('rc.menu.sheets'), Lang::t('rc.menu.sheets.title')],   // 0.9 RC.1: reinforcement shop drawings (rc-ui.js)
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV
@@ -98,26 +99,26 @@ $__tools = [
     ]],
     'place' => [Lang::t('page.group.place'), [
         ['tool:select', 'cursor', Lang::t('page.tool.select'), Lang::t('page.tool.select.title', ['key' => 'V'])],
-        ['tool:column', 'grip-vertical', Lang::t('page.tool.column'), Lang::t('page.tool.column.title', ['key' => 'C'])],
-        ['tool:beam', 'dash-lg', Lang::t('page.tool.beam'), Lang::t('page.tool.beam.title', ['key' => 'B'])],
-        ['tool:brace', 'slash-lg', Lang::t('page.tool.brace'), Lang::t('page.tool.brace.title', ['key' => 'R'])],
-        ['tool:plate', 'square', Lang::t('page.tool.plate'), Lang::t('page.tool.plate.title', ['key' => 'P'])],
-        ['tool:bolt', 'record-circle', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
-        ['tool:footing', 'align-bottom', Lang::t('page.tool.footing'), Lang::t('page.tool.footing.title', ['key' => 'F'])],
+        ['tool:column', 'dc-column', Lang::t('page.tool.column'), Lang::t('page.tool.column.title', ['key' => 'C'])],
+        ['tool:beam', 'dc-beam', Lang::t('page.tool.beam'), Lang::t('page.tool.beam.title', ['key' => 'B'])],
+        ['tool:brace', 'dc-brace', Lang::t('page.tool.brace'), Lang::t('page.tool.brace.title', ['key' => 'R'])],
+        ['tool:plate', 'dc-plate', Lang::t('page.tool.plate'), Lang::t('page.tool.plate.title', ['key' => 'P'])],
+        ['tool:bolt', 'dc-bolt', Lang::t('page.tool.bolt'), Lang::t('page.tool.bolt.title')],
+        ['tool:footing', 'dc-footing', Lang::t('page.tool.footing'), Lang::t('page.tool.footing.title', ['key' => 'F'])],
     ]],
     'assist' => [Lang::t('page.group.assist'), [
-        ['gen:portal', 'house', Lang::t('gen.kind.portal'), Lang::t('page.tool.form.title')],
-        ['tool:stair', 'bar-chart-steps', Lang::t('page.tool.stair'), Lang::t('page.tool.stair.title', ['key' => 'S'])],
+        ['gen:portal', 'dc-portal', Lang::t('gen.kind.portal'), Lang::t('page.tool.form.title')],
+        ['tool:stair', 'dc-stair', Lang::t('page.tool.stair'), Lang::t('page.tool.stair.title', ['key' => 'S'])],
         ['gen', 'grid-3x3-gap', Lang::t('page.tool.gen'), Lang::t('page.tool.gen.title')],   // trusses, portal frames, spiral stairs from a form
         ['plant', 'diagram-3', Lang::t('page.tool.plant'), Lang::t('page.tool.plant.title')],   // 0.13 FX.745: pipe racks, platforms, guard rails, ladders
     ]],
     'connect' => [Lang::t('page.group.connect'), [
-        ['connect-node', 'diagram-2', Lang::t('page.tool.connnode'), Lang::t('page.tool.connnode.title')],
-        ['endplates', 'layout-sidebar-inset', Lang::t('page.tool.endplates'), Lang::t('page.tool.endplates.title')],
-        ['baseplate', 'border-bottom', Lang::t('page.tool.baseplate'), Lang::t('page.tool.baseplate.title')],
+        ['connect-node', 'dc-node', Lang::t('page.tool.connnode'), Lang::t('page.tool.connnode.title')],
+        ['endplates', 'dc-endplate', Lang::t('page.tool.endplates'), Lang::t('page.tool.endplates.title')],
+        ['baseplate', 'dc-baseplate', Lang::t('page.tool.baseplate'), Lang::t('page.tool.baseplate.title')],
     ]],
     'rebar' => [Lang::t('page.group.rebar'), [
-        ['tool:bar', 'bezier2', Lang::t('rc.hand.tool'), Lang::t('rc.hand.tool.title')],
+        ['tool:bar', 'dc-bar', Lang::t('rc.hand.tool'), Lang::t('rc.hand.tool.title')],
     ]],
     'edit' => [Lang::t('page.group.edit'), [
         ['undo', 'arrow-counterclockwise', Lang::t('page.tool.undo'), Lang::t('page.tool.undo.title', ['key' => 'Ctrl+Z'])],
@@ -126,13 +127,13 @@ $__tools = [
         ['paste', 'clipboard-plus', Lang::t('page.tool.paste'), Lang::t('page.tool.paste.title', ['key' => 'Ctrl+V'])],
     ]],
     'output' => [Lang::t('page.group.output'), [
-        ['ifc', 'box', Lang::t('page.tool.ifc'), Lang::t('page.tool.ifc.title')],
+        ['ifc', 'building-down', Lang::t('page.tool.ifc'), Lang::t('page.tool.ifc.title')],
         ['usd', 'box-arrow-up-right', Lang::t('usd.export.button'), Lang::t('usd.export.title')],   // 0.7 XF.8 (session usd)
         ['nc', 'gear-wide-connected', Lang::t('page.tool.nc'), Lang::t('page.tool.nc.title')],
         ['nc-send', 'send', Lang::t('ncsend.button'), Lang::t('ncsend.title')],   // 0.8 round 3 (EG.40): hidden until Studio's machine dialog is there
-        ['bom', 'list-columns', Lang::t('page.tool.bom'), Lang::t('page.tool.bom.title')],
-        ['shop', 'file-earmark-ruled', Lang::t('page.tool.shop'), Lang::t('page.tool.shop.title')],
-        ['drawings', 'files', Lang::t('page.tool.drawings'), Lang::t('page.tool.drawings.title')],
+        ['bom', 'dc-bomcsv', Lang::t('page.tool.bom'), Lang::t('page.tool.bom.title')],
+        ['shop', 'dc-shop', Lang::t('page.tool.shop'), Lang::t('page.tool.shop.title')],
+        ['drawings', 'dc-ga', Lang::t('page.tool.drawings'), Lang::t('page.tool.drawings.title')],
     ]],
 ];
 ?>
@@ -165,6 +166,10 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="split" title="<?= Lang::e('app.bar.split') ?>"><?= Lang::e('page.edit.split') ?></button>
                 <button type="button" role="menuitem" data-act="join" title="<?= Lang::e('app.bar.join') ?>"><?= Lang::e('page.edit.join') ?></button>
                 <button type="button" role="menuitem" data-act="holes-array" title="<?= Lang::e('app.bar.holes-array') ?>"><?= Lang::e('page.edit.holes-array') ?></button>
+                <button type="button" role="menuitem" data-act="profile" title="<?= Lang::e('page.edit.profile.title') ?>"><?= Lang::e('page.edit.profile') ?></button>
+                <button type="button" role="menuitem" data-act="rotate" title="<?= Lang::e('page.edit.rotate.title') ?>"><?= Lang::e('page.edit.rotate') ?></button>
+                <button type="button" role="menuitem" data-act="mirror" title="<?= Lang::e('page.edit.mirror.title') ?>"><?= Lang::e('page.edit.mirror') ?></button>
+                <button type="button" role="menuitem" data-act="array" title="<?= Lang::e('page.edit.array.title') ?>"><?= Lang::e('page.edit.array') ?></button>
                 <button type="button" role="menuitem" data-act="my-objects" title="<?= Lang::e('myobj.tool.title') ?>"><?= Lang::e('myobj.title') ?></button>   <!-- 0.12 PO.3: the person's own private Library objects -->
                 <hr>
                 <button type="button" role="menuitem" data-act="select-all"><?= Lang::e('page.edit.select-all') ?> <kbd>Ctrl+A</kbd></button>

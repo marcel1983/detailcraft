@@ -68,6 +68,7 @@ import { makeChange } from './dim-rules.js';
 import { markOpts, cleanRules, badRules } from './mark-rules.js';
 import { planNumbering, applyPlan } from './mark-plan.js';
 import { mountMarkRules } from './mark-rules-ui.js';
+import { mountMarkState } from './mark-state-ui.js';   // provisional, fixed, issued, in the shop
 import { mountBoltLengths } from './bolt-change-ui.js';
 import { openTieRod } from './conn-tierod-ui.js';
 import { newSetup } from './sheet-says.js';
@@ -143,6 +144,7 @@ import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach } from './xf-ui.js';
 import { mountEdit } from './edit-ui.js';
+import { mountFindBox } from './find-box-ui.js';   // the selection box over the drawing
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
 import { mountTitleBlocks } from './title-block-ui.js';
@@ -922,7 +924,8 @@ async function start(root) {
       case 'lock': return lockSelection(true);   // lock.js
       case 'unlock': return lockSelection(false);
       case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
-      case 'trim': case 'split': return editUi.focusForm(a);
+      case 'trim': case 'split': case 'profile': case 'rotate': case 'mirror': case 'array': return editUi.focusForm(a);
+      case 'measure': return ST.rmUi.measure();
       case 'holes-array': return editUi.focusForm('holes');
       case 'join': return editUi.join();
       case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
@@ -990,6 +993,8 @@ async function start(root) {
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
     for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0, tr('app.bar.' + a), tr('app.bar.members.why'));
+    setEdit('profile', lk.some((m) => m.type !== 'plate'), tr('page.edit.profile.title'), tr('app.bar.members.why'));
+    for (const a of ['rotate', 'mirror', 'array']) setEdit(a, copyable, tr('page.edit.' + a + '.title'), needCopy);
     setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
     setEdit('lock', lk.some((m) => !m.locked), tr('app.bar.lock'), tr('app.bar.lock.why'));
     setEdit('unlock', lk.some((m) => m.locked || ST.model.member(m.attach)?.locked), tr('app.bar.unlock'), tr('app.bar.unlock.why'));
@@ -1517,7 +1522,9 @@ async function start(root) {
     get settings() { return ST.settings; },
   });
 
-  const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName });
+  const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions });
+  const findBox = mountFindBox({ ST, stage: root.querySelector('[data-stage]'), selected, setSelection, setTool, print, hiddenPhases });
+  selListeners.add(() => findBox.refresh());
 
   const { openGen } = mountGen({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus, download, safeName, selected });
   const { openPlant } = mountPlant({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });   // 0.13 FX.745
@@ -1616,7 +1623,8 @@ async function start(root) {
     get settings() { return ST.inForce; },
   });
   // ---- reports ----
-  ST.markRules = mountMarkRules({ ST, root, edit, print, ask, restoreFocus });
+  ST.pickedRefs = selected; ST.markState = mountMarkState({ ST, edit, print });
+  ST.markRules = mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refForPart });
   ST.boltLengths = mountBoltLengths({ ST, root, edit, print, restoreFocus });
   ST.welds = mountWelds({ ST, handUi, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), renderProps: () => renderProps(), selected, describe: (r) => describeRef(r) });   // MW.659, MW.705
   ST.siteBolts = mountSiteBolts({ ST, print, edit, download, safeName });
@@ -1962,7 +1970,7 @@ async function start(root) {
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
   ST.ownReports = mountReports({ ST, print, edit, ask, download, safeName, toPdf, fileHost: () => fileHost, drawList: (c, l) => drawList(c, l), nest: () => nestResult() });
-  const { sheetGen, refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ issuedNow: (list) => ST.compareUi?.issued(list),
+  const { sheetGen, refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ markState: () => ST.markState, issuedNow: (list) => ST.compareUi?.issued(list),
     ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
     office: officeOf,
     splices: (state, set) => { const o = state || set ? drawOptions(state || ST.model.state, set || ST.settings).nest : ST.inForce.nest; return o.splice ? memberSplices(nestResult(o), ST.marks, o.spliceGap || 0) : null; },
@@ -2043,6 +2051,7 @@ async function start(root) {
       }
       if (k === 's') { e.preventDefault(); void saveModel(); return; }
       if (k === 'o') { e.preventDefault(); act('open'); return; }
+      if (k === 'f') { e.preventDefault(); findBox.focus(); return; }   // find-box-ui.js
       if (typing) return;
       if (k === 'z') { e.preventDefault(); act('undo'); }
       else if (k === 'y') { e.preventDefault(); act('redo'); }

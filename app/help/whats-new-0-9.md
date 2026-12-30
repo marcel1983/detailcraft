@@ -60,7 +60,7 @@ This is what changed in DetailCraft 0.8 (1 November 2026) and 0.8.1 (2 November 
 
 **Connections**
 
-- **Connection autopilot.** The {{ui:Autopilot}} tab looks at every joint that has no connection and proposes one from the shapes: base plates, shear tabs, end plates for the beams you mark as moment beams, splices and gussets. Give a uniform load or one end shear and the bolt count follows the bolt's design strength. {{ui:Add them all}} adds the proposals as one undo step. They are starting values to review, not a connection design.
+- **Connection autopilot.** The {{ui:Connect all}} tab looks at every joint that has no connection and proposes one from the shapes: base plates, shear tabs, end plates for the beams you mark as moment beams, splices and gussets. Give a uniform load or one end shear and the bolt count follows the bolt's design strength. {{ui:Add them all}} adds the proposals as one undo step. They are starting values to review, not a connection design.
 - **Constructability checks.** {{ui:Problems}} for a bolt a wrench cannot reach, bolts too close for the socket, fillet welds outside their size limits and hollow sections that hold water. Weld access is new: an all-round fillet weld that a welder's torch cannot reach is listed with the part in the way and the share of the weld affected. See [Constructability checks](topic:constructability).
 
 **Foundations and rebar**

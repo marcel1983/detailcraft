@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: b01e065c
+from: a80fc051
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -77,7 +77,7 @@ El panel inferior tiene dos filas de pestañas. La primera tiene las etapas del 
 | Etapa | Pestañas | Para qué sirven |
 |---|---|---|
 | {{ui:Modelo}} | {{ui:Concreto}}, {{ui:Armazón}}, {{ui:Fondos}}, {{ui:Modelos de referencia}}, {{ui:Nubes de puntos}} | El concreto y sus varillas, los paneles de muro y piso, y los dibujos, modelos y escaneos sobre los que trabaja |
-| {{ui:Uniones}} | {{ui:Piloto automático}}, {{ui:Soldaduras}} | Las conexiones propuestas para las juntas que no tienen, y la lista de soldaduras |
+| {{ui:Uniones}} | {{ui:Conectar todo}}, {{ui:Soldaduras}} | Las conexiones propuestas para las juntas que no tienen, y la lista de soldaduras |
 | {{ui:Revisar}} | {{ui:Problemas}}, {{ui:Interferencias}}, {{ui:Análisis}}, {{ui:Cimentación}}, {{ui:Ménsulas}}, {{ui:Extremos rebajados}}, {{ui:Congestión}} | Lo que está mal o conviene ver, las piezas que chocan entre sí, y las revisiones de marcos de acero y de concreto |
 | {{ui:Listas}} | {{ui:Lista de materiales}}, {{ui:Por fase}}, {{ui:Tabla de doblado}} | Materiales, pesos y varillas, para leer o descargar |
 | {{ui:Fabricar}} | {{ui:Lista de corte}}, {{ui:Anidado de placas}}, {{ui:Suministro}}, {{ui:Producción}} | Qué comprar y cortar, y en qué paso del taller va cada ensamble |

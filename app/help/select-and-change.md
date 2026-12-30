@@ -31,6 +31,25 @@ On a touch screen, one finger pans the plan and elevation as before; select part
 
 In {{ui:Plan}} and {{ui:Elevation}}, pan with the right or middle button while the {{ui:Select}} tool is on.
 
+### Select by typing
+
+The box at the top left of the view is always there. Click it, or press {{key:Mod+F}}, and type what you are looking for. The pieces light up in the view as you type; {{key:Enter}} selects them.
+
+| Type | Finds |
+|---|---|
+| `W16x26`, `W16` | That profile, or every W16. `*` stands for anything: `W12*` |
+| `B2` | The piece with that part or assembly mark. Capital letters count when two marks differ only in them |
+| `A992` | That material |
+| `beam`, `footing`, `base plate` | That kind of piece or connection |
+| `level 2`, `phase 2` | What is on that level or in that phase |
+| `length > 6000`, `3000-6000` | Pieces of that length, in mm. `6m` works too |
+
+- Put words side by side to ask for all of them: `column W12 phase 1`. Put a comma between them for any of them: `B1, B2`.
+- Under the box is what the model has that fits, with how many pieces. Choose one with {{key:Down}} and {{key:Enter}}, or click it. When a word is both a mark and a material, both are offered; `mark A36` or `material A36` says which.
+- {{ui:Select}} takes the pieces found, {{ui:Add}} puts them with what was selected, {{ui:Take away}} takes them out of it, and {{ui:Show}} brings them to the middle of the view.
+- The arrow lists your last searches. The star keeps one as a favorite, in this browser.
+- A beam, a slab or a footing is on the level at its top; a column, a wall or a brace is on the level it starts from. Pieces of a hidden phase are left out unless you ask for that phase.
+
 ### Select by properties
 
 Choose {{ui:Select by properties…}} in the {{ui:Edit}} › {{ui:More}} menu to select members by type, profile, material, phase, part or assembly mark, length, whether they are locked, and whether they have a connection, camber or shear studs.

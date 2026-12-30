@@ -78,7 +78,7 @@ The bottom panel has two rows of tabs. The first row has the stages of the work;
 | Stage | Tabs | What they are for |
 |---|---|---|
 | {{ui:Model}} | {{ui:Concrete}}, {{ui:Framing}}, {{ui:Backgrounds}}, {{ui:Reference models}}, {{ui:Point clouds}} | Concrete and its bars, wall and floor panels, and the drawings, models and scans you work over |
-| {{ui:Connections}} | {{ui:Autopilot}}, {{ui:Welds}} | Connections proposed for the joints that have none, and the list of welds |
+| {{ui:Connections}} | {{ui:Connect all}}, {{ui:Welds}} | Connections proposed for the joints that have none, and the list of welds |
 | {{ui:Check}} | {{ui:Problems}}, {{ui:Clashes}}, {{ui:Analysis}}, {{ui:Foundation}}, {{ui:Corbels}}, {{ui:Dapped ends}}, {{ui:Congestion}} | What is wrong or needs a look, parts that run into each other, and the checks of steel frames and concrete |
 | {{ui:Lists}} | {{ui:Bill of materials}}, {{ui:By phase}}, {{ui:Bending schedule}} | Materials, weights and bars, to read or download |
 | {{ui:Fabrication}} | {{ui:Cut list}}, {{ui:Plate nesting}}, {{ui:Supply}}, {{ui:Production}} | What to buy and cut, and where each assembly is in the shop |

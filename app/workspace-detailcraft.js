@@ -6,7 +6,8 @@
  * (input-detailcraft.js: the app's own button is clicked), so a layout never has a second code path.
  *
  *   ribbon     the person's menu style when it is a ribbon (Drafting classic or Steel ribbon, or their own copy of one), else the
- *              Steel ribbon (tabs named for steel work: Modeling, Detailing, Edit, Drawings, Fabrication, View)
+ *              Steel ribbon (tabs named for the work: Home, Modeling, Assistants, Detailing, Modify, Drawings, Review, Fabrication, View).
+ *              A button for two tools (a column of steel or of concrete) shows the last one used and keeps it on this computer
  *   toolbox    Place · Assistants · Connect · Reinforcement · Edit · Output (the placing tools, every connection, the edits that move parts, the outputs)
  *   views      3D, a plan per level and an elevation per lettered grid line ('open' tabs or 'all' tabs); the view bar of classic
  *              (3D / Plan / Elevation, level, grid line, Fit) is the view tabs' and slots' job in a layout
@@ -26,21 +27,22 @@ import { createViewports } from './viewports-detailcraft.js';   // 0.12 FX.306
 import { connKind, kindTypes, connectOrder } from './conn-kinds.js';
 import './conn-all.js';
 import { mainKey } from './stair-model.js';
+import { TAB_IDS } from './input-detailcraft.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
 const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, then the tools
   ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
-  ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.delete']],
+  ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.trim', 'edit.split', 'edit.profile', 'edit.delete']],
   ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
   ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
   ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
-  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
+  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
 ];
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];
 const CONN_KINDS = kindTypes();
-const VIEW_ICON = { '3d': 'bi-box', plan: 'bi-grid-3x3', elevation: 'bi-building' };
+const VIEW_ICON = { '3d': 'bi-box', plan: 'bi-dc-plan', elevation: 'bi-dc-elevation' };
 
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
@@ -70,16 +72,24 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     const now = I.current?.();
     return now && now.layout === 'ribbon' && Array.isArray(now.tabs) && now.tabs.length ? now : I.styles.steel || Object.values(I.styles).find((p) => p?.layout === 'ribbon');
   }
+  // a button for a few tools that are one thing in two materials: the last one used is its face
+  const FACES = 'detailcraft.ribbon.faces', SMALL = 4; let faces = {}; try { const f = JSON.parse(localStorage.getItem(FACES) || '{}'); if (f && typeof f === 'object' && !Array.isArray(f)) faces = f; } catch { /* this page only */ }
+  const pairs = () => (ribbonStyle()?.tabs || []).flatMap((t) => (t.panels || []).flatMap((p) => (p.items || []).filter((x) => Array.isArray(x?.split) && x.split.length <= SMALL).map((x) => x.split)));
+  const faceOf = (ids) => (ids.includes(faces[ids[0]]) ? faces[ids[0]] : ids[0]);
+  function used(id) { const p = pairs().find((x) => x.includes(id)); if (!p || faceOf(p) === id) return; faces = { ...faces, [p[0]]: id }; try { localStorage.setItem(FACES, JSON.stringify(faces)); } catch { /* this page only */ } soon(); }
   function ribbon() {
     const style = ribbonStyle(); if (!style) return [];
+    const own = TAB_IDS[style.id];
+    const tabId = (tab, i) => (own ? own[String(tab.label).slice(8)] ?? String(tab.label).slice(8) : i);
     const sid = String(style.id || 'ribbon').replace(/[^a-z0-9-]/gi, '');
     return (style.tabs || []).map((tab, ti) => ({
-      tab: sid + '-' + ti, label: tx(tab.label),
+      tab: sid + '-' + tabId(tab, ti), label: tx(tab.label),
       groups: (tab.panels || []).map((pn, pi) => {
-        const large = [], stacks = [], rest = []; let stack = null;
+        const large = [], stacks = [], rest = [], splits = {}; let stack = null;
         for (const it of panelLayout(pn)) {
-          const id = it.kind === 'cmd' ? it.id : it.kind === 'split' ? it.ids[0] : null;
-          if (it.kind === 'split') rest.push(...it.ids.slice(1));
+          const few = it.kind === 'split' && it.ids.length <= SMALL ? it.ids.filter((x) => byId.has(x)) : null, id = it.kind === 'cmd' ? it.id : few ? faceOf(few) : it.kind === 'split' ? it.ids[0] : null;
+          if (few) for (const x of few) splits[x] = few;   // under each: a layout a person changed names the one that was the face then
+          else if (it.kind === 'split') rest.push(...it.ids.slice(1));
           if (!id || !byId.has(id)) continue;
           if (it.size === 'sm') { if (!stack || stack.length === 3) { stack = []; stacks.push(stack); } stack.push(id); }
           else { large.push(id); stack = null; }
@@ -87,7 +97,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
         // FX.750: the rest of a split and the panel's own `more` list sit under the group's arrow, so the ribbon carries every command
         const shown = new Set([...large, ...stacks.flat()]);
         const more = [...new Set([...rest, ...(pn.more || []).flatMap((x) => (typeof x === 'string' ? [x] : Array.isArray(x?.split) ? x.split : x?.id ? [x.id] : []))])].filter((id) => byId.has(id) && !shown.has(id));
-        return { id: sid + '-' + ti + '-' + pi, label: tx(pn.label), large, stacks, ...(more.length ? { more } : {}) };
+        return { id: sid + '-' + tabId(tab, ti) + '-' + pi, label: tx(pn.label), large, stacks, ...(more.length ? { more } : {}), ...(Object.keys(splits).length ? { splits } : {}) };
       }).filter((g) => g.large.length || g.stacks.length || g.more?.length),
     })).filter((t) => t.groups.length);
   }
@@ -224,6 +234,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     hide: ['.dc-viewbar'],
     fill: '.dc-canvas',
     ribbon,
+    ribbonKey: () => JSON.stringify([ribbonStyle()?.id, faces]),
     rowsMore: true,   // FX.750
     // FX.750: the registry's other commands of a group are the group's More list (Edit › Paste in place, Connect › Gusset …)
     toolbox: () => {
@@ -233,7 +244,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     },
     tool(id, block) { const t = base.tool(id, block); return { ...t, label: label(MAP[id] || id) }; },
     run(id, block, button) {
-      const cid = MAP[id] || id;
+      const cid = MAP[id] || id; used(cid);
       // a view command in a layout with view tabs opens that view's tab (classic and 'all' tabs: the app's own button)
       if (viewtabs() === 'open' && /^view\.(3d|plan|elevation)$/.test(cid)) { const v = viewFor(cid.slice(5)); if (v) { ctx.open(v); return; } }
       return base.run(id, block, button);

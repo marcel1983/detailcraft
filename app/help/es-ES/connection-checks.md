@@ -2,7 +2,7 @@
 title: Comprobar una unión según EN 1993-1-8
 summary: Escriba los esfuerzos en una cartela de cortante, chapa de testa, placa base o cartela atornillada y vea comprobados sus tornillos, placas y soldaduras, o compruebe todas las uniones a la vez con los esfuerzos del análisis.
 keywords: comprobación de unión, EN 1993-1-8, Eurocódigo 3, cortante en tornillos, aplastamiento, desgarro en bloque, cartela de cortante, chapa de testa, placa base, barras de anclaje, soldadura, JRC, resistencia, aprovechamiento, ingeniero
-from: dfa72a42
+from: a6e5e04e
 ---
 
 :::warning
@@ -59,4 +59,4 @@ Los esfuerzos vienen del extremo del elemento en el que está la unión. Una car
 
 ## El piloto automático
 
-En la pestaña {{ui:Piloto automático}}, {{ui:Contar los tornillos según}} {{ui:EN 1993-1-8}} da el número de tornillos a partir del menor entre el cortante de un tornillo y su aplastamiento, con clase 8.8 y placas S355. Las uniones que añade llevan esos valores EN. Sigue dimensionando solo los tornillos: compruebe el resultado, que puede marcar la soldadura.
+En la pestaña {{ui:Conectar todo}}, {{ui:Contar los tornillos según}} {{ui:EN 1993-1-8}} da el número de tornillos a partir del menor entre el cortante de un tornillo y su aplastamiento, con clase 8.8 y placas S355. Las uniones que añade llevan esos valores EN. Sigue dimensionando solo los tornillos: compruebe el resultado, que puede marcar la soldadura.

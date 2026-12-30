@@ -6,9 +6,40 @@ order: 101
 keywords: mark rules, numbering, prefix, start number, series, digits, renumber, assembly position, galvanized, finish, same mark, main part
 ---
 
-DetailCraft numbers the model by its [usual rules](topic:mark-rules). When an office or a client asks for something else, set it once for the project: open {{ui:Mark rules…}} at the top of the {{ui:Bill of materials}} tab, or in {{ui:Output}} › More.
+DetailCraft numbers the model by its [usual rules](topic:mark-rules). When an office or a client asks for something else, set it once for the project: open {{ui:Numbering…}} at the top of the {{ui:Bill of materials}} tab, or in {{ui:Output}} › More.
 
 The right side of the window always shows which marks would change, old and new. Nothing changes until you choose {{ui:Apply}}, and one undo brings the old marks back.
+
+## Choose a way of numbering
+
+The window has three steps.
+
+1. Choose how to number. Each choice shows how a piece of your own model would be called.
+   - {{ui:Usual marks}}: assembly B1 with its beam b1 and plate p1. A project has these until you change them.
+   - {{ui:Simple}}: beam and assembly are both B-01, and the plates are P-01, P-02.
+   - {{ui:By phase}}: the same, and each phase counts on its own, such as 2-B-01.
+   - {{ui:By place}}: the numbers go up level by level and along the grid lines, and the drawings say where each piece goes.
+   - {{ui:Each piece on site}}: five equal beams are B-05/1 to B-05/5 on site. The shop still makes five B-05.
+   - {{ui:My own way}}: starts from the one you had chosen and opens every option below.
+2. Look at what changes. {{ui:Show}} on a row makes room and lights up its pieces in the view; {{ui:Back to numbering}} returns.
+3. Fix the marks. Tick {{ui:Fix all the marks when I apply}} when nobody should see another number from then on. New pieces take new numbers.
+
+## How firm a mark is
+
+{{ui:Properties}} says it beside each mark, and the [selection box](topic:select-and-change) finds pieces by it: type `provisional`, `fixed` or `issued`.
+
+| It says | It means |
+|---|---|
+| {{ui:Provisional}} | It can still change when the model changes |
+| {{ui:Fixed}} | It stays |
+| {{ui:Issued}} | A drawing with this mark was issued |
+| {{ui:In the shop}} | It was sent to production |
+
+The {{ui:Drawings}} window says how many marks can still change, with {{ui:Fix them now}}.
+
+## Why two pieces have different marks
+
+Select the two pieces. {{ui:Properties}} answers under {{ui:Why not the same mark?}}: another length, other holes, a plate welded to one of them, and so on, with the figures of each.
 
 ## Numbers
 

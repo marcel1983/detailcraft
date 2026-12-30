@@ -71,7 +71,7 @@ if (SH) await page.screenshot({ path: path.join(SH, 'detailcraft-docked-drawing.
 await page.evaluate(() => document.querySelector('[data-dwg-close]').click());
 await page.waitForTimeout(300);
 // views: the ribbon's View › Plan opens the plan as a tab; a tab shows its view
-await page.click('[data-ws-tab]:has-text("View")');
+await page.click('[data-ws-tab]:text-is("View")');
 await page.click('.ws-ribbon [data-ws-command="view.plan"]');
 await page.waitForTimeout(700);
 const v = await page.evaluate(() => ({ mode: window.detailcraft.viewMode, tabs: [...document.querySelectorAll('[data-ws-drawing]')].map((b) => b.dataset.wsDrawing), active: document.querySelector('[data-ws-drawing][aria-selected="true"]')?.dataset.wsDrawing }));
