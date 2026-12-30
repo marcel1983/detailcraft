@@ -3,7 +3,7 @@
  * follow-lines-ui.js: the question that is asked when a level or a grid line with steel on it is moved: does the steel go with it? What would move and what would stay is said first, and can be
  * seen in the model (follow-lines.js works it out). Line and steel are one undo step.
  *
- *   mountFollow({ ST, root, edit, print, refForPart, restoreFocus }) → {
+ *   mountFollow({ ST, root, edit, refForPart, restoreFocus }) → {
  *       run({ undo, what: 'grid' | 'levels', make }) → Promise of { r: what the change gave } or null: cancelled, or refused (it was said)
  *            make() → { change(tx), shifts, unknown, turned }, from what was typed; called again when the model changed meanwhile
  *       opened() another project is open }
@@ -16,16 +16,17 @@ import { tried } from './model.js';
 
 const SHOWN = 300, LINES = 12, FAR = 2000;
 
-export function mountFollow({ ST, root, edit, print, refForPart, restoreFocus }) {
+export function mountFollow({ ST, root, edit, refForPart, restoreFocus }) {
   let dlg = null, F = null, timer = 0;
   const icon = (name) => el('i', { className: 'bi ' + name, 'aria-hidden': 'true' }), mm = (v) => String(Math.round(v * 10) / 10 + 0), opts = () => ({ marks: ST.marks, built: ST.built, tol: F.near, made: F.made });
 
+  const now = () => ({ m: ST.model, v: ST.model.version });
   async function run(o) {
-    if (dlg) return null;
-    const alone = (d) => { const r = edit(o.undo, d.change); return r === null ? null : { r }; }, d = o.make(), s = ST.model.state;
+    if (dlg) { if (!F.peek) return null; F.peek = null; end(null); }   // asked anew from the panel while the model is looked at
+    const alone = (d) => { const r = edit(o.undo, d.change); return r === null ? null : { r, said: d.turned ? tr('follow.turned') : '' }; }, d = o.make(), s = ST.model.state, at = now();
     try { tried(s, d.change); } catch { return alone(d); }   // it cannot be done at all: the edit says why
-    const first = planFollow(s, d.shifts, { marks: ST.marks }); if (!first.n && !first.stays.length) { const res = alone(d); if (res && d.turned) print(tr('follow.turned')); return res; }
-    return new Promise((done) => { F = { o, d, done, near: 0, made: false, back: document.activeElement }; open(); });
+    const first = planFollow(s, d.shifts, { marks: ST.marks }); if (!first.n && !first.stays.length) return alone(d);
+    return new Promise((done) => { F = { o, d, at, done, near: 0, made: false, back: document.activeElement }; open(); });
   }
 
   function open() {
@@ -49,10 +50,10 @@ export function mountFollow({ ST, root, edit, print, refForPart, restoreFocus })
       ...(F.d.unknown?.length ? [el('p', { className: 'dc-note' }, tr('follow.unknown', { list: F.d.unknown.join(', ') }))] : [])),
     el('fieldset', { className: 'dc-mrule-sec' }, el('legend', {}, tr('follow.which')), el('p', { className: 'dc-note' }, tr('follow.rule')), el('label', { className: 'dc-mrule-f' }, el('span', {}, tr('follow.near')), near), F.madeBox));
   }
-  function later(ms = 200) { clearTimeout(timer); F.go.disabled = F.only.disabled = true; F.say.textContent = tr('follow.busy'); timer = setTimeout(() => { if (dlg) show(); }, ms); }
+  function later(ms = 200) { clearTimeout(timer); F.go.disabled = F.only.disabled = true; F.say.textContent = tr('follow.busy'); timer = setTimeout(() => { if (!dlg || F.peek) return; if (moved()) again(); else show(); }, ms); }
 
   function show() {
-    const s = ST.model.state; F.at = { m: ST.model, v: ST.model.version };
+    const s = ST.model.state;
     try { F.res = tryFollow(s, F.d.change, F.d.shifts, opts()); } catch (e) { F.res = null; F.only.disabled = false; F.say.textContent = String(e.message || e); F.view.replaceChildren(); return; }
     const { plan, problems, sent } = F.res, by = new Map(s.members.map((m) => [m.id, m])), foot = new Map(s.footings.map((f) => [f.id, f])), M = ST.marks, name = (r) => (r.kind === 'footing' ? [M.footingMark?.get(r.id) || r.id, tr('tout.w.foot')] : [M.partMark.get(r.id) || r.id, by.get(r.id)?.profile || '']);
     const len = new Map(plan.stretch.map((q) => [q.id, q.len])), holes = plan.stretch.filter((q) => q.holes).length, madeN = plan.stays.filter((x) => x.why === 'made').length, whole = plan.moves.length - plan.stretch.length;
@@ -78,7 +79,11 @@ export function mountFollow({ ST, root, edit, print, refForPart, restoreFocus })
   }
   function back() { F.peek = null; unpeek(); dlg.showModal(); if (moved()) again(); F.view.querySelector('[data-follow="see"]')?.focus(); }
   const moved = () => F.at.m !== ST.model || F.at.v !== ST.model.version;
-  function again() { F.d = F.o.make(); form(); show(); F.say.textContent = tr('follow.changed'); }
+  /** What was typed, put to the model as it is now. */
+  function again() {
+    const at = now(); try { F.d = F.o.make(); } catch (e) { F.res = null; F.go.disabled = F.only.disabled = true; F.view.replaceChildren(); F.say.textContent = String(e.message || e); return; }
+    F.at = at; form(); show(); if (!F.say.textContent) F.say.textContent = tr('follow.changed');
+  }
 
   function apply(steel) {
     if (moved()) { again(); return; }   // a colleague's edit came in

@@ -1080,7 +1080,7 @@ async function start(root) {
     const lv = ui.vlevel.value, gv = ui.vgrid.value;
     ui.vlevel.replaceChildren(...s.levels.map((l) => el('option', { value: l.name }, l.name)));
     ui.vgrid.replaceChildren(...planesUi.lines().map((g) => el('optgroup', { label: g.group }, ...g.items.map(([value, label]) => el('option', { value }, label)))));
-    if (s.levels.some((l) => l.name === lv)) ui.vlevel.value = lv;
+    { const l = s.levels.find((q) => q.name === lv) || (ST.view && ST.viewMode === 'plan' && s.levels.find((q) => q.z === ST.view.modeOpts.level?.z)); if (l) ui.vlevel.value = l.name; }   // one named anew is known by its height
     const there = [...ui.vgrid.options].some((o) => o.value === gv); if (there) ui.vgrid.value = gv;
     syncDepth();
     { const n = -(s.sheetSetup?.north || 0) * Math.PI / 180; if (ST.viewCube && ST.northShown !== n) ST.viewCube.setNorth(ST.northShown = n); }   // true north, after any change of the model: an edit, an undo, a colleague's, another file
@@ -1434,8 +1434,11 @@ async function start(root) {
     try { g = gridsFromSpacings(ui.gx.value, ui.gxs.value, ui.gy.value, ui.gys.value); }
     catch (err) { print(err.message); return; }
     // the form counts from the first line, which need not be at 0 in the model
-    const make = () => { const now = ST.model.state.grids, { x, y, ...rest } = gridForm(shown || now, g, now); said = rest; return { ...gridShifts(ST.model.state, '', { x, y }), get shifts() { return this.list; }, change: (tx) => tx.setGrids({ x, y }), two: [[x, 'model.grids.numbered'], [y, 'model.grids.lettered']].find(([l]) => new Set(l.map((q) => q.label)).size < l.length) }; };
-    const { two } = make(); if (two) { print(tr('model.err.grid-labels', { which: tr(two[1]) })); return; }
+    const make = () => {
+      const now = ST.model.state.grids, { x, y, ...rest } = gridForm(shown || now, g, now), two = [[x, 'model.grids.numbered'], [y, 'model.grids.lettered']].find(([l]) => new Set(l.map((q) => q.label)).size < l.length); if (two) throw new Error(tr('model.err.grid-labels', { which: tr(two[1]) })); said = rest;
+      return { ...gridShifts(ST.model.state, '', { x, y }), get shifts() { return this.list; }, change: (tx) => tx.setGrids({ x, y }) };
+    };
+    try { make(); } catch (err) { print(err.message); return; }
     const res = await ST.followUi.run({ undo: tr('app.undo.grids'), what: 'grid', make }); if (!res) return;
     if (said.kept.length || said.over.length) fillGrids(ST.model.state); else gridsShown = structuredClone(ST.model.state.grids);
     print([formSaid('app.grids.done', said), res.said].filter(Boolean).join(' ')); if (ST.view) { ST.view.fitted = false; ST.view.fit(); }
@@ -1646,7 +1649,7 @@ async function start(root) {
   });
   // ---- reports ----
   ST.pickedRefs = selected; ST.markState = mountMarkState({ ST, edit, print });
-  ST.followUi = mountFollow({ ST, root, edit, print, refForPart, restoreFocus });
+  ST.followUi = mountFollow({ ST, root, edit, refForPart, restoreFocus });
   ST.markRules = mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refForPart });
   ST.boltLengths = mountBoltLengths({ ST, root, edit, print, restoreFocus });
   ST.welds = mountWelds({ ST, handUi, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), renderProps: () => renderProps(), selected, describe: (r) => describeRef(r) });   // MW.659, MW.705

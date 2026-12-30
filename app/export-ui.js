@@ -230,8 +230,8 @@ export function mountExports(ctx) {
   /** The drawings of the job that show a part of it (a lot, or what the window "Take out information" is asked for), in one PDF. */
   async function exportSheets(part, { stem: file = stem(part), name = part.name } = {}) {
     const sheets = sheetsOfScope(part, ctx.drawings(), ctx.shopDrawings()); if (!sheets.length) { print(tr('app.dwg.empty')); return; }
-    const { bytes, missing } = await toPdf(sheets, { title: safeName() + ' ' + name });
-    if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(tr('prod.lot.did.dwg', { name, n: sheets.length }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
+    const { bytes, missing } = await toPdf(sheets, { title: [safeName(), name].filter(Boolean).join(' ') });
+    if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(tr('prod.lot.did.dwg', { name: name || safeName(), n: sheets.length }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
   }
 
   return { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };

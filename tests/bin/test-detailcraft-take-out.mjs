@@ -59,6 +59,7 @@ const whole = ifc(w), some = levels.map(ifc); ok(whole.size > 0, 'ids in the fil
 // drawings
 const sheets = [...S.levels.map((l) => ({ id: 'plan:' + l.name, kind: 'plan' })), ...[...new Set(w.marks.asmMark.values())].map((m) => ({ id: 'assembly:' + m, kind: 'assembly' }))], got = sheetsOfScope(low, sheets, []).map((s) => s.id);
 ok(got.includes('plan:' + low.name) && got.filter((id) => id.startsWith('plan:')).length === 1, 'the plan of that level and no other'); ok(!sheetsOfScope(one, sheets, []).some((s) => s.kind === 'plan'), 'no plan for a selection');
+const st = [{ id: 'stair:s1', kind: 'stair' }, { id: 'assembly:B1', kind: 'assembly' }], every = { ...w, state: { ...S, stairs: [{ id: 's1' }] }, scope: { k: 'all' }, name: '' }; ok(sheetsOfScope(every, st, []).some((s) => s.kind === 'stair'), 'everything has the stair drawings too'); ok(!sheetsOfScope({ ...every, scope: undefined }, st, []).some((s) => s.kind === 'stair'), 'a lot is as it was');
 ok(partOf(w, one.picks.ids, w.homes).state.footings.length === 0 && Array.isArray(sheetsOfPart(one, sheets, [])), 'lots stay as they were');
 
 eq(JSON.stringify(S), before, 'the model is not changed'); ok(typeof mountExports === 'function' && DIM_DEFAULTS, 'the exporters load');

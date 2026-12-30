@@ -19,7 +19,6 @@ import { partOf, sheetsOfPart, jointsAcross } from './prod-part.js';
 import { pickedPieces } from './prod-state.js';
 import { barPlaces, placeRows } from './bar-rows.js';
 import { meshList } from './rc/mesh.js';
-import { rcAnchor } from './rc-detail.js';
 import { NO_BARS } from './rc-phases.js';
 
 export function picksOf(w, scope) {
@@ -27,17 +26,26 @@ export function picksOf(w, scope) {
   const by = (piece, foot, el, hand, loose) => ({ ids: w.pieces.filter(piece).map((p) => p.id), feet: ids(S.footings, foot), rc: ids(rc.elements, el), hand: ids(rc.placed, hand), loose: ids(rc.loose, loose) });
   if (scope.k === 'phase') { const on = (x) => (x.phase || 1) === scope.n; return by(on, on, on, on, (b) => b.phase === scope.n); }
   if (scope.k === 'level') {
-    const level = new Map(w.index.pieces.map((p) => [p.ref.kind + ':' + p.ref.id, p.level])), at = (kind) => (x) => level.get(kind + ':' + x.id) === scope.name, bar = (kind) => (x) => { const p = rcAnchor(S, { kind, id: x.id }); return !!p && w.index.levelAt(p[2]) === scope.name; };
+    const level = new Map(w.index.pieces.map((p) => [p.ref.kind + ':' + p.ref.id, p.level])), at = (kind) => (x) => level.get(kind + ':' + x.id) === scope.name, bar = (p) => !!p && w.index.levelAt(p[2]) === scope.name;   // the place rc-detail.js rcAnchor gives, without looking each one up
     const piece = (p) => { const q = w.built.byId.get(p.id), k = q?.member ? 'member:' + q.member : q?.conn ? 'conn:' + q.conn : q?.stair ? 'stair:' + q.stair : 'member:' + p.id; return (level.get(k) ?? w.index.levelAt(p.at[2])) === scope.name; };
-    return by(piece, at('footing'), at('rc'), bar('rchand'), bar('rcbar'));
+    return by(piece, at('footing'), at('rc'), (b) => bar(b.set ? b.set.path[0] : b.frame.o), (b) => bar(b.pts[Math.floor(b.pts.length / 2)]));
   }
   if (scope.k === 'picked') {
     const has = (kind) => { const s = new Set(scope.refs.filter((r) => r.kind === kind).map((r) => r.id)); return (x) => s.has(x.id); }, some = new Set(pickedPieces(w.built, w.marks, w.pieces, scope.refs).map((p) => p.id));
     const loosePlates = w.pieces.filter((p) => p.conn && !some.has(p.id));   // a plate under a column that is welded to nothing goes with the piece its connection carries
     if (loosePlates.length) { const home = homeOf(w.pieces), conns = new Map(S.connections.map((c) => [c.id, c])); for (const p of loosePlates) { const c = conns.get(p.conn), first = c && [...(kindAsk(c, 'carried', S, c) || []).map((q) => q[0]), ...membersOf(c)].map((m) => home.get(m)).find(Boolean); if (some.has(first)) some.add(p.id); } }
-    return by((p) => some.has(p.id), has('footing'), has('rc'), has('rchand'), has('rcbar'));
+    const decks = decksOf(w, scope.refs); for (const p of decks.in) some.add(p.id);
+    return { decks: decks.out, ...by((p) => some.has(p.id), has('footing'), has('rc'), has('rchand'), has('rcbar')) };
   }
   const all = () => true; return by(all, all, all, all, all);
+}
+/** The deck, guard rails and ladders of a platform cannot be picked by themselves: they are in when all of its steel is, and are counted as left out (out) when only some of it is. */
+function decksOf(w, refs) {
+  const got = { in: [], out: 0 }, mine = w.pieces.filter((p) => w.built.byId.get(p.id)?.plant); if (!mine.length) return got;
+  const picked = new Set(refs.filter((r) => r.kind === 'member').map((r) => r.id)), host = new Map((w.state.plant || []).map((p) => [p.id, p.rec?.host?.plant || p.id])), of = new Map();
+  for (const m of w.state.members) if (m.gen) { const id = m.gen.split(':')[0], q = of.get(id) || of.set(id, { n: 0, has: 0 }).get(id); q.n++; if (picked.has(m.id)) q.has++; }
+  for (const p of mine) { const id = w.built.byId.get(p.id).plant, q = of.get(host.get(id) || id); if (q?.has && q.has === q.n) got.in.push(p); else if (q?.has) got.out++; }
+  return got;
 }
 const homeOf = (pieces) => new Map(pieces.flatMap((p) => p.parts.map((id) => [id, p.id])));
 
@@ -82,11 +90,11 @@ function scheduleOf(w, state, picks, cut) {
 
 export function notesOf(w, part) {
   const want = new Set(part.picks.ids), marks = (l) => l.map((id) => w.marks.asmMark.get(id)), inIt = (id) => want.has(w.marks.asmOf.get(id));
-  return { joints: jointsAcross(w.state, homeOf(w.pieces), want).map((q) => ({ id: q.id, in: marks(q.in), out: marks(q.out) })), welds: part.built.welds.filter((x) => !x.between.every(inIt)).length };
+  return { joints: jointsAcross(w.state, homeOf(w.pieces), want).map((q) => ({ id: q.id, in: marks(q.in), out: marks(q.out) })), welds: part.built.welds.filter((x) => !x.between.every(inIt)).length, decks: part.picks.decks || 0 };
 }
 
 export function sheetsOfScope(part, drawings, shopDrawings) {
-  const own = sheetsOfPart(part, drawings, shopDrawings); if (!part.picks) return own;
+  const own = sheetsOfPart(part, drawings, shopDrawings); if (!part.scope) return own;   // a lot
   const of = (s, id) => s.id === id || s.id.startsWith(id + ':'), plan = part.scope.k === 'level' ? drawings.filter((s) => of(s, 'plan:' + part.scope.name)) : [];
   return [...plan, ...own, ...drawings.filter((s) => s.kind === 'stair' && part.state.stairs?.some((st) => of(s, 'stair:' + st.id)))];
 }

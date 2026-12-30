@@ -12187,6 +12187,7 @@
   "tout.joints": "Connections with one side left out: {n}. {list}",
   "tout.joints.rule": "Each plate goes with the piece it is welded to, and the bolts with the piece that is carried.",
   "tout.welds": "Welds shared with pieces that stay out: {n}. They are counted again when you take those pieces out.",
+  "tout.decks": "Deck, guard rail or ladder pieces left out: {n}. Select the whole platform and they go in.",
   "tout.g.lists": "Lists",
   "tout.g.drawings": "Drawings",
   "tout.g.shop": "Fabrication",

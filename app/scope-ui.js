@@ -31,7 +31,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
   const some = (P) => P.built.parts.length > 0, bars = (P) => P.schedule?.rows?.length > 0;
   const OUT = [
     ['lists', [['xlsx', 'xlsx.menu', 'bi-table', hasLists, X.exportXlsx], ['report', 'tout.o.report', 'bi-file-earmark-bar-graph', (P) => hasLists(P), X.exportReportPdf], ['bom', 'tout.o.bom', 'bi-list-ul', some, X.exportBom], ['cut', 'tout.o.cut', 'bi-scissors', some, X.exportNest], ['bending', 'tout.o.bending', 'bi-bezier2', bars, X.exportBending]]],
-    ['drawings', [['sheets', 'tout.o.sheets', 'bi-file-earmark-pdf', some, (part) => X.exportSheets(part || { ...whole(world()), picks: null, scope: { k: 'all' }, name: state().name })]]],
+    ['drawings', [['sheets', 'tout.o.sheets', 'bi-file-earmark-pdf', some, (part) => X.exportSheets(part || { ...whole(world()), scope: { k: 'all' } })]]],
     ['shop', [['nc', 'page.tool.nc', 'bi-gear-wide-connected', some, X.exportNc], ['cutdxf', 'page.tool.cutdxf', 'bi-vector-pen', some, X.exportCutDxf], ['kiss', 'tool.kiss', 'bi-file-earmark-code', some, X.exportKiss]]],
     ['model', [['ifc', 'page.tool.ifc', 'bi-box', (P) => hasSolid({ built: P.built, model: { state: P.state }, rcb: P.rcb }), (part) => X.exportIfc({ part })]]],
   ];
@@ -69,7 +69,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
   async function save(key, make) {
     if (F.busy) return; const f = F; F.busy = true; F.say.textContent = tr('prod.lot.busy'); for (const b of F.out.querySelectorAll('button')) b.disabled = true; await wait(20);
     try { if (F === f) { const part = scopeOf(world(), scope()); await make(part || undefined); } } catch (e) { if (F === f) F.say.textContent = tr('prod.failed', { error: String(e.message || e) }); }
-    if (F !== f) return; F.busy = false; if (F.say.textContent === tr('prod.lot.busy')) F.say.textContent = ''; outputs(F.P); F.out.querySelector('[data-tout-make="' + key + '"]')?.focus();
+    if (F !== f) return; F.busy = false; if (F.say.textContent === tr('prod.lot.busy')) F.say.textContent = ''; clearTimeout(timer); show(); F.out.querySelector('[data-tout-make="' + key + '"]')?.focus();
   }
 
   // ---- 2. what goes in ----
@@ -81,7 +81,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
     const steel = [...rows.values()].sort((a, b) => compare(a.mark, b.mark)); rows.clear();
     for (const f of P.state.footings) add(w.marks.footingMark?.get(f.id) || f.id, tr('tout.w.foot'));
     for (const e of P.state.rc?.elements || []) add(w.rcb?.labels?.get(e.id) || e.name || e.id, tr('rc.kind.' + e.kind));
-    const all = [...steel, ...rows.values()], els = P.state.rc?.elements?.length || 0, kgBars = (P.schedule?.rows || []).reduce((s, r) => s + r.totalWeight, 0), N = part ? notesOf(w, part) : { joints: [], welds: 0 };
+    const all = [...steel, ...rows.values()], els = P.state.rc?.elements?.length || 0, kgBars = (P.schedule?.rows || []).reduce((s, r) => s + r.totalWeight, 0), N = part ? notesOf(w, part) : { joints: [], welds: 0, decks: 0 };
     const sums = [pieces.length && tr('tout.sum.steel', { n: pieces.length, kg: kit.kg(pieces.reduce((s, p) => s + p.kg, 0)) }), P.built.bolts.length && tr('tout.sum.bolts', { n: P.built.bolts.length }), P.state.footings.length && tr('tout.sum.feet', { n: P.state.footings.length }), els && tr('tout.sum.rc', { n: els }), kgBars > 0 && tr('tout.sum.bars', { kg: kit.kg(kgBars) })].filter(Boolean);
     const pairs = new Map(); for (const q of N.joints) { const k = q.in.join(', ') + ' – ' + q.out.join(', '); pairs.set(k, (pairs.get(k) || 0) + 1); }   // the same two marks are told once
     const joints = [...pairs].sort((a, b) => compare(a[0], b[0])).map(([k, n]) => (n > 1 ? k + ' (' + n + ')' : k));
@@ -89,6 +89,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
       ...(part && all.length ? [el('p', { className: 'dc-note' }, tr('tout.marks'))] : []),
       ...(N.joints.length ? [el('div', { className: 'dc-mrule-warn', dataset: { toutJoints: String(N.joints.length) } }, el('p', {}, tr('tout.joints', { n: N.joints.length, list: joints.slice(0, 6).join('; ') + (joints.length > 6 ? ' …' : '') })), el('p', { className: 'dc-note' }, tr('tout.joints.rule')))] : []),
       ...(N.welds ? [el('p', { className: 'dc-note', dataset: { toutWelds: String(N.welds) } }, tr('tout.welds', { n: N.welds }))] : []),
+      ...(N.decks ? [el('p', { className: 'dc-mrule-warn', dataset: { toutDecks: String(N.decks) } }, tr('tout.decks', { n: N.decks }))] : []),
       ...(all.length ? [el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tout: 'show' }, onclick: () => find(P, pieces) }, icon('bi-eye'), ' ', tr('prod.show')),
         el('div', { className: 'dc-mrule-scroll', tabIndex: 0 }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, tr('prod.col.mark')), el('th', { scope: 'col' }, tr('prod.col.what')), el('th', { scope: 'col', className: 'n' }, tr('prod.col.qty')), el('th', { scope: 'col', className: 'n' }, tr('app.k.weight')))), el('tbody', {}, ...all.slice(0, SHOWN).map((r) => el('tr', {}, el('td', {}, r.mark), el('td', {}, r.name), el('td', { className: 'n' }, String(r.n)), el('td', { className: 'n' }, r.kg ? kit.kg(r.kg) : '')))))),
         ...(all.length > SHOWN ? [el('p', { className: 'dc-note' }, tr('tout.more', { n: all.length - SHOWN }))] : [])] : []));

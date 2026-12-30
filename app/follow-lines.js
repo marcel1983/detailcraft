@@ -14,7 +14,7 @@
  *   newLines(state, plan) → [[a, b]] of what moves, at its new place
  *
  * An END of a member goes when it is on the line or level as it was, within `tol`: both ends alike, the member is moved; else it gets longer, shorter or another slope. So a column that runs
- * through a level without an end there stays, and a beam between two lines stays. All is judged on the model before the change, so two levels that trade places move each end once.
+ * through a level without an end there stays, and a beam between two lines stays. Purlins and joists go up or down as much as what they rest on does under them. All is judged on the model before the change, so two levels that trade places move each end once.
  */
 import { add, sub, mul, dot, len, norm, dist } from './geom.js';
 import { gridsOf, gridPoint, gridLocal, gridWays } from './grids.js';
@@ -25,6 +25,7 @@ import { changedIn } from './send-guard.js';
 import { membersOf } from './conn-kinds.js';
 import { purlinCrossings } from './purlin.js';
 import { getProfile } from './profiles.js';
+import { seatAt } from './foot-rec.js';
 import { isPartCut } from './part-cuts.js';
 import { bindPoints } from './analysis.js';
 import { restretch, heldFromEnd, MIN_PIECE } from './edit-members.js';
@@ -87,25 +88,27 @@ export function planFollow(state, shifts, { marks = null, tol = ON, made = false
   tol = Math.max(ON, tol);
   const by = new Map(state.members.map((m) => [m.id, m])), kids = new Map(), locked = lockedIds(state), sent = frozenIds(state).asm, at = (p) => shiftAt(state, shifts, p, tol) || NONE;
   for (const m of state.members) if (m.attach && by.has(m.attach)) (kids.get(m.attach) || kids.set(m.attach, []).get(m.attach)).push(m);
-  const want = new Map(), borne = new Map(), stays = (id, why, said) => { want.delete(id); out.stays.push({ ref: { kind: 'member', id }, why, ...(said ? { said } : {}) }); };
+  const want = new Map(), borne = new Map(), gone = new Set(), stays = (id, why, said) => { want.delete(id); gone.add(id); out.stays.push({ ref: { kind: 'member', id }, why, ...(said ? { said } : {}) }); };
   for (const m of state.members) if (!by.has(m.attach)) { const a = at(m.start), b = at(m.end); if (moves(a) || moves(b)) want.set(m.id, { a, b }); }
 
-  // purlins and joists go up and down with what they rest on
-  if ([...want.values()].some((w) => w.a[2] || w.b[2])) {
-    const on = new Map(), rest = (id, s) => (on.get(id) || on.set(id, new Set()).get(id)).add(s);
+  // purlins and joists go up and down with what they rest on: as much as the line of it does where they cross it, so also when a rafter gets another slope
+  if ([...want].some(([id, w]) => w.a[2] || w.b[2] || (!same(w.a, w.b) && Math.abs(by.get(id).start[2] - by.get(id).end[2]) > ON))) {
+    const on = new Map(), rest = (id, s) => { if (by.has(id) && by.has(s)) (on.get(id) || on.set(id, new Set()).get(id)).add(s); };
     for (const c of purlinCrossings(state)) rest(c.purlin, c.support); for (const c of state.connections) if (c.type === 'joistseat') rest(c.joist, c.support);
-    const uneven = new Set();
-    for (let k = 0; k < 3; k++) {
-      let more = false;
+    /** The height of the line s→e where the line p→q crosses it in plan, and how far along: null when they run side by side. */
+    const cross = (s, e, p, q) => { const d = sub(e, s), g = sub(q, p), n = d[0] * g[1] - d[1] * g[0]; if (Math.abs(n) < 1e-3 * Math.hypot(d[0], d[1]) * Math.hypot(g[0], g[1]) || !n) return null; const k = ((p[0] - s[0]) * g[1] - (p[1] - s[1]) * g[0]) / n; return { k, z: s[2] + k * d[2] }; };
+    /** How far a support goes up or down under a purlin; NaN: it is not under it any more. */
+    const rise = (m, S) => { const w = want.get(S.id), o = want.get(m.id) || { a: NONE, b: NONE }; if (!w) return 0; const u = cross(S.start, S.end, m.start, m.end), v = cross(add(S.start, w.a), add(S.end, w.b), add(m.start, o.a), add(m.end, o.b)); return !u || !v ? (same(w.a, w.b) ? w.a[2] : NaN) : v.k < Math.min(0, u.k) - 0.02 || v.k > Math.max(1, u.k) + 0.02 ? NaN : v.z - u.z; };
+    const lifts = (id, under) => [...under].map((s) => rise(by.get(id), by.get(s))), even = (l) => l.every((z) => Math.abs(z - l[0]) < ON), done = new Set();
+    for (let k = 0, more = true; k < 4 && more; k++) {   // one may rest on another
+      more = false;
       for (const [id, under] of on) {
-        const m = by.get(id), w = want.get(id); if (!m || uneven.has(id) || (w && (w.a[2] || w.b[2])) || by.has(m.attach)) continue;
-        const l = [...under].map((s) => want.get(s)), up = l.filter((q) => q && (q.a[2] || q.b[2])); if (!up.length) continue;
-        const z = up[0].a[2]; if (up.length < l.length || up.some((q) => q.a[2] !== z || q.b[2] !== z)) { if (k === 2 || up.length === l.length) uneven.add(id); continue; }
-        want.set(id, { a: [w?.a[0] || 0, w?.a[1] || 0, z], b: [w?.b[0] || 0, w?.b[1] || 0, z] }); borne.set(id, under); more = true;
+        const w = want.get(id); if (done.has(id) || by.has(by.get(id).attach)) continue; if (w && (w.a[2] || w.b[2])) { borne.set(id, under); done.add(id); continue; }   // on the level itself
+        const l = lifts(id, under), z = R3(l[0]); if (!even(l) || Math.abs(z) < SHIFT) continue;
+        want.set(id, { a: [w?.a[0] || 0, w?.a[1] || 0, z], b: [w?.b[0] || 0, w?.b[1] || 0, z] }); borne.set(id, under); done.add(id); more = true;
       }
-      if (!more && k < 2) k = 1;
     }
-    for (const id of uneven) stays(id, 'supports');
+    for (const [id, under] of on) if (!done.has(id) && !by.has(by.get(id).attach) && lifts(id, under).some((z) => !(Math.abs(z) < SHIFT))) stays(id, 'supports');
   }
 
   // what cannot go, and why
@@ -116,7 +119,7 @@ export function planFollow(state, shifts, { marks = null, tol = ON, made = false
     if (without.has(id)) { const why = without.get(id); stays(id, why.why || why, why.said); continue; }
     if (same(w.a, w.b)) continue;
     const s = add(m.start, w.a), e = add(m.end, w.b), was = sub(m.end, m.start), is = sub(e, s), d = norm(was), up = (v) => Math.abs(norm(v)[2]) > 0.999999;
-    if (m.curve?.kind || m.bends?.length || m.outline || m.shell || m.builtup || m.role) stays(id, 'shape');
+    if (m.type === 'plate' || m.curve?.kind || m.bends?.length || m.outline || m.shell || m.builtup || m.role) stays(id, 'shape');
     else if (len(is) < MIN_PIECE || dot(is, was) <= 0 || up(was) !== up(is)) stays(id, 'short');
     else if (kids.has(id) && len(sub(norm(is), d)) > 1e-7) stays(id, 'welded');
   }
@@ -126,7 +129,7 @@ export function planFollow(state, shifts, { marks = null, tol = ON, made = false
   for (const id of loose) { const top = by.has(by.get(id).attach) ? by.get(id).attach : id; if (!want.has(top)) continue; if (made) out.detach.push(id); else stays(top, 'made'); }
 
   // what goes up with its supports stays when one of them does
-  for (let again = true; again;) { again = false; for (const [id, under] of borne) if (want.has(id) && [...under].some((q) => !want.has(q))) { stays(id, 'supports'); out.detach = out.detach.filter((q) => q !== id); again = true; } }
+  for (let again = true; again;) { again = false; for (const [id, under] of borne) if (want.has(id) && [...under].some((q) => gone.has(q))) { stays(id, 'supports'); out.detach = out.detach.filter((q) => q !== id); again = true; } }
 
   out.whole = groups();
   const depth = (m) => { const p = getProfile(m.profile, state.profiles); return p ? Math.max(p.depth, p.width) : 0; };
@@ -134,17 +137,20 @@ export function planFollow(state, shifts, { marks = null, tol = ON, made = false
     out.moves.push(id); if (same(w.a, w.b)) continue;
     const m = by.get(id), start = add(m.start, w.a).map(R3), end = add(m.end, w.b).map(R3), L = dist(m.start, m.end), now = dist(start, end), x = norm(sub(m.end, m.start));
     out.stretch.push({ id, start, end, len: [L, now], by: moves(w.a) && !moves(w.b) ? now - L : 0, holes: !!(m.holes?.length || m.studs || m.cuts?.some(isPartCut)) });
-    for (const q of kids.get(id) || []) {   // welded to it near an end that moves: it goes with that end
-      const k = dot(sub(mul(add(q.start, q.end), 0.5), m.start), x), v = k < L / 2 ? w.a : w.b; if (!moves(v) || Math.min(k, L - k) > depth(m)) continue;
+    for (const q of kids.get(id) || []) {   // welded to it near an end: it goes with that end
+      const k = dot(sub(mul(add(q.start, q.end), 0.5), m.start), x), end = k < L / 2 ? w.a : w.b, v = Math.min(k, L - k) <= depth(m) ? end : sub(w.a, mul(x, dot(w.a, x))).map(R3); if (!moves(v)) continue;   // away from the ends: only what the whole line moved sideways
       const g = out.whole.find((y) => same(y.v, v)) || out.whole[out.whole.push({ v, refs: [] }) - 1]; g.refs.push({ kind: 'member', id: q.id });
     }
   }
 
   // footings: with the column whose base plate is tied to it, else by their own place
   const tied = new Map(); for (const c of state.connections) if (c.type === 'baseplate' && c.extra?.footing) (tied.get(c.extra.footing) || tied.set(c.extra.footing, []).get(c.extra.footing)).push(c.column);
+  const shafts = state.footings.length ? state.members.filter((m) => m.type === 'column').map((m) => ({ id: m.id, p: m.start[2] <= m.end[2] ? m.start : m.end })) : [];
+  /** The columns whose foot is on it, when no base plate says so. */
+  const standing = (f) => { const r = (f.rotation || 0) * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return shafts.filter(({ p }) => { const x = p[0] - f.x, y = p[1] - f.y; return Math.abs(x * c + y * s) <= f.L / 2 && Math.abs(y * c - x * s) <= f.B / 2 && Math.abs(p[2] - seatAt(f, p[0], p[1]).top) < 300; }).map((q) => q.id); };
   for (const f of state.footings) {
-    let v = at([f.x, f.y, f.top]); const cols = tied.get(f.id);
-    if (cols) { const l = cols.map((id) => { const m = by.get(id), w = want.get(id); return m && w ? (m.start[2] <= m.end[2] ? w.a : w.b) : NONE; }); if (l.some((q) => !same(q, l[0]))) { out.stays.push({ ref: { kind: 'footing', id: f.id }, why: 'supports' }); continue; } v = l[0]; }
+    let v = at([f.x, f.y, f.top]); const own = v, cols = tied.get(f.id) || standing(f);
+    if (cols.length) { const l = cols.map((id) => { const m = by.get(id), w = want.get(id); return m && w ? (m.start[2] <= m.end[2] ? w.a : w.b) : NONE; }); if (l.some((q) => !same(q, l[0])) || (cols.some((id) => gone.has(id)) && moves(own))) { out.stays.push({ ref: { kind: 'footing', id: f.id }, why: 'supports' }); continue; } v = l[0]; }
     if (moves(v)) out.feet.push({ id: f.id, v });
   }
   for (const f of out.feet) { const g = out.whole.find((y) => same(y.v, f.v)) || out.whole[out.whole.push({ v: f.v, refs: [] }) - 1]; g.refs.push({ kind: 'footing', id: f.id }); }
@@ -160,7 +166,7 @@ export function applyFollow(tx, plan, { onFail = null } = {}) {
   for (const g of plan.whole) if (g.refs.length) transformRefs(tx, tx.s, g.refs, moveXf(...g.v));
   for (const q of plan.stretch) {
     const m = tx.s.members.find((x) => x.id === q.id);
-    try { tx.updateMember(q.id, { start: q.start, end: q.end, ...(q.by ? heldFromEnd(m, q.by) : {}) }); if (q.by) restretch(tx, q.id, q.by); } catch (e) { if (!onFail) throw e; onFail(q.id, e); }
+    try { tx.updateMember(q.id, { start: q.start, end: q.end, ...(q.by ? heldFromEnd(m, q.by) : {}) }); restretch(tx, q.id, q.by); } catch (e) { if (!onFail) throw e; onFail(q.id, e); }
   }
   return { moved: plan.n };
 }
