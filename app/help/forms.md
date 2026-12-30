@@ -79,6 +79,13 @@ With {{ui:Members}} set to beams over the columns, with joists, a beam goes over
 
 There is a joist at every column, bolted, with a stabilizer plate for its bottom chord, as OSHA 1926.757 asks. The exception is a ridge over an inside column with the beams across: there is a joist on each side of the column, bolted, with no plate, and the form says so. The form says what else it asks: bolts in bays of 40 ft or more, bridging, and joists over 60 ft.
 
+{{ui:Rows of bridging between the joists}} says how many lines of angles keep the joists upright:
+
+- **By the joist and its span.** SJI 100, Table 5.5-1, gives the rows from the designation and the span. For a joist made in the shop, write the designation it is equal to; without one, the rows are only spaced so that the top chord is held, and your engineer has to say if they will do.
+- **As many as you say.** The form compares them with the table and says so when there are fewer. Write 0 when the supplier sends the bridging.
+
+The rows are level angles, top and bottom, welded on site. From the spans in OSHA 1926.757, Tables A and B, the row by midspan is crossed angles with bolts, and over 60 ft all of them are. At each end, the last two joists are tied together with crossed angles and a horizontal truss, which anchor the lines. For wind uplift there is also a line at the bottom chord near each end of the joists, as SJI 100 asks. **The strength of the bridging and of its anchors is not checked.**
+
 **The strength of these beams, columns and joists is not checked.** The supplier or your engineer designs the joists.
 
 ## Portal frames: only model, or check the strength

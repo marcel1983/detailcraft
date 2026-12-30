@@ -43,6 +43,7 @@ import { shellGap, shellLines, otherFace, closesOnItself } from './shell-part.js
 import { worldMesh } from './shell-mesh.js';
 import { boxOf, farFrom } from './shell-near.js';
 import { shellOf } from './shell.js';
+import { TWIN } from './double-angle.js';
 import { elementAt } from './weld-thick.js';
 import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
 import { t } from './i18n.js';
@@ -457,7 +458,7 @@ export function bare(m, profiles) {
 }
 /** The line of a stored weld in the model, or null when it has no place now. byId: the parts of a build, as far as they are there. */
 export function lineIn(w, state, byId = null) {
-  const m = state.members.find((x) => x.id === w.at.part), part = byId?.get(w.at.part) || (m && bare(m, state.profiles)), P = part && placeOf(part, w.at, m || null);
+  const m = state.members.find((x) => x.id === w.at.part), of = m || state.members.find((x) => x.id + TWIN === w.at.part), part = byId?.get(w.at.part) || (m && bare(m, state.profiles)), P = part && placeOf(part, w.at, of || null);   // of: a line on the second angle of a pair is measured from the member's start too
   return P?.near || null;
 }
 /** The `at` of the same world line on another member (a piece of the one it was on, or the one that has taken it in), with the face it is on. */

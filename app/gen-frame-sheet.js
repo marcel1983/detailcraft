@@ -18,6 +18,13 @@ import { buildOpts } from './gen-opts.js';
 import { table, wrap, steps, warnings } from './gen-sheet-more.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
+/** Where the rows of bridging are, by their kind: once where they are the same in every bay, else bay by bay (or span by span). */
+function bridgeWords(lay, bay) {
+  const list = (lay.bridged || []).filter((q) => q.rows.length), of = (q) => ['level', 'cross', 'up'].flatMap((k) => { const l = q.rows.filter((r) => r.kind === k); return l.length ? [t('sheet.gen.portal.bridging.' + k, { list: l.map((r) => lenText(r.s)).join('; ') })] : []; }), seen = new Map();
+  for (const q of list) { const at = q.b === undefined ? t('sheet.gen.portal.bridging.span', { n: q.q + 1 }) : t('sheet.gen.portal.bridging.bay', { at: bay(q.b) }); if (!seen.has(at)) seen.set(at, of(q)); }
+  const all = [...seen.values()].map((l) => l.join('|')); if (!list.length) return [];
+  return [t('sheet.gen.portal.bridging.from'), ...(new Set(all).size === 1 ? [...seen.values()][0] : [...seen].map(([at, l]) => at + ' ' + l.join('. ')))];
+}
 export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   const rec = g.rec, l = r.lines, lay = r.stats.layout, frames = r.stats.work.frame, X0 = l.x[0], X1 = l.x[l.x.length - 1], W = SHEET.w, H = SHEET.h, len = l.y[l.y.length - 1], names = gridNames(state, rec, l), up = (z) => (z > 0 ? '+' : '') + lenText(Math.round(z * 10) / 10);
   const named = !!names?.frames.every(Boolean), frameName = (i) => (named ? names.frames[i] : String(i + 1) + (names?.frames[i] ? ' (' + names.frames[i] + ')' : ''));
@@ -62,6 +69,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   const slopes = [...new Set(lay.rows.map((q) => q.q))], purl = slopes.map((q) => lay.rows.filter((v) => v.q === q)), say = [t(rec.kind === 'purlins' ? 'sheet.gen.portal.heights.rows' : rec.build === 'joist' ? 'sheet.gen.portal.heights.joist' : 'sheet.gen.portal.heights')], own = rec.kind === 'purlins', st = own ? purlinsState(rec, buildOpts(state, rec)) : portalState(rec, (n) => getProfile(n, state.profiles)), kind = st?.status || 'model', strength = t('sheet.gen.portal.strength.' + (own && (kind === 'ok' || kind === 'model') ? kind + '.rows' : kind));
   const joists = rec.build === 'joist'; if (lay.joists) part(t('sheet.gen.portal.joists'), [t('sheet.gen.portal.joists.along'), steps(lay.joists)]);
   part(t(joists ? 'sheet.gen.portal.joists' : 'sheet.gen.portal.purlins'), slopes.length ? [t(joists ? 'sheet.gen.portal.joists.from' : 'sheet.gen.portal.purlins.from'), ...(purl.every((a) => steps(a.map((v) => v.s)) === steps(purl[0].map((v) => v.s))) ? [t('sheet.gen.portal.slope.each', { list: steps(purl[0].map((v) => v.s)) })] : purl.map((a, i) => t('sheet.gen.portal.slope', { n: i + 1, list: steps(a.map((v) => v.s)) })))] : []);
+  part(t('sheet.gen.portal.bridging'), bridgeWords(lay, (b) => frameName(b) + '\u2013' + frameName(b + 1)));
   part(t('sheet.gen.portal.girts'), ['L', 'R'].filter((w) => lay.girts[w].length).map((w) => t('sheet.gen.portal.wall', { wall: w, list: steps(lay.girts[w]) })));
   if (E) part(t('sheet.gen.portal.ends'), [t('sheet.gen.portal.ends.posts', { list: E.xs.map((x) => lenText(x - l.x[0])).join('; ') }), ...(E.heights?.length ? [t('sheet.gen.portal.ends.girts', { list: steps(E.heights) })] : []), t('sheet.gen.portal.ends.note')]);
   if (lay.sag.length) part(t('sheet.gen.portal.sag'), [...(lay.sag.some((q) => !q.wall && !q.diag) ? [t('sheet.gen.portal.sag.roof', { n: rec.sag + 1 })] : []), ...(lay.sag.some((q) => q.wall) ? [t('sheet.gen.portal.sag.walls', { n: rec.sagW + 1 })] : []), ...(lay.sag.some((q) => q.diag) ? [t('sheet.gen.portal.sag.diag', { n: lay.sag.filter((q) => q.diag).length })] : []), t('sheet.gen.portal.sag.side')]);

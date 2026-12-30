@@ -105,7 +105,7 @@ export function buildPortal(rec, { profileOf: secs }) {
   if (truss) { B.top = K.sec(rec.ttop); B.truss = trusses(B); if (!B.truss) return { ...K.done(), lines: null }; B.hostAt = B.truss.hostAt; }
   const J = joist ? (cross ? crossSteel : joistSteel)(B, B.joist) : null; if (joist && !J) return { ...K.done(), lines: null }; if (cross) rec = { ...rec, ends: '', rb: '', strut: '' }; if (joist) B.rec = { ...rec, can: 0, over: 0 };   // how far the roof goes past the walls is in the beams and the joists already
   const ends = !!rec.ends, roof = roofAndWalls(ends ? { ...B, rec: { ...rec, doors: splitDoors(rec.doors).sides, ...(joist ? { can: 0, over: 0 } : {}) } } : B), wall = ends && !hard() ? endWalls(joist ? { ...B, rec: { ...rec, over: 0 } } : B, rec.girt && rec.girts ? K.sec(rec.girt) : null) : null;
-  if (J) Object.assign(roof.layout, { rows: J.rows, ...(J.lines ? { joists: J.lines } : {}) });
+  if (J) Object.assign(roof.layout, { rows: J.rows, bridged: J.bridged, ...(J.lines ? { joists: J.lines } : {}) });
   const out = K.done({ frames: Y.length, spans: ns, ridge: r3(Math.max(...pieces.flatMap((q) => [Z(q.x0 + 1e-6), Z(q.x1 - 1e-6)]))), clear: r3(B.truss ? B.truss.clear : joist ? B.joist.clear : foot), ...(J ? { joists: J.count } : {}), purlins: roof.purlins, girts: roof.girts, layout: roof.layout, ...(wall ? { ends: wall } : {}), work: { frame: pieces.map((q) => [topAt(q.x0 + 1e-6), topAt(q.x1 - 1e-6)]), cols: edges, ...(B.truss ? { truss: B.truss.work } : {}) } });
   return { ...out, profiles: profiles.filter((p) => !secs(p.name)), lines: { x: G, y: Y } };
 }

@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 43a31c84
+from: 168c236f
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -77,6 +77,13 @@ Si en {{ui:Barras}} elige vigas continuas con viguetas de celosía, una viga pas
 {{ui:Las viguetas son}} compradas o fabricadas en el taller. Una vigueta **comprada** es una sola pieza en las listas, con su designación; sus angulares y redondos se dibujan para ver el espacio que ocupa, y no lleva plano de taller. Escriba su peso si el proveedor se lo dio. Una vigueta **fabricada en el taller** tiene cada angular, redondo y soldadura.
 
 En cada pilar hay una vigueta atornillada, con una chapa estabilizadora para su cordón inferior, como pide OSHA 1926.757. La excepción es una cumbrera sobre un pilar interior con las vigas a lo ancho: hay una vigueta atornillada a cada lado del pilar, sin chapa, y el formulario lo avisa. El formulario avisa de lo demás que pide: tornillos en vanos de 12,2 m o más, arriostramiento entre viguetas, y viguetas de más de 18,3 m.
+
+{{ui:Arriostramiento entre viguetas: número de filas}} dice cuántas líneas de angulares mantienen derechas las viguetas:
+
+- **Según la vigueta y la luz.** La tabla 5.5-1 de SJI 100 da las filas según la designación y la luz. Si la vigueta se hace en el taller, escriba la designación a la que equivale; sin ella, las filas solo se separan para sujetar el cordón superior, y su ingeniero debe decir si bastan.
+- **Las que usted diga.** El formulario las compara con la tabla y avisa si son menos. Ponga 0 si el proveedor envía el arriostramiento.
+
+Las filas son angulares horizontales, arriba y abajo, soldados en obra. Desde las luces de las tablas A y B de OSHA 1926.757, la fila cercana al centro de la luz es de angulares en cruz con tornillos, y con más de 18,3 m lo son todas. En cada extremo, las dos últimas viguetas se unen con angulares en cruz y una celosía horizontal, que anclan las líneas. Para la succión del viento hay además una línea en el cordón inferior cerca de cada extremo de las viguetas, como pide SJI 100. **No se comprueba la resistencia del arriostramiento ni la de sus anclajes.**
 
 **La resistencia de estas vigas, pilares y viguetas no se comprueba.** Las viguetas las diseña el proveedor o su ingeniero.
 

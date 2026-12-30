@@ -12,7 +12,8 @@ import { frame } from './geom.js';
 import { r3, mm, ceil5 } from './gen-kit.js';
 import { capSizes } from './conn-capplate.js';
 import { seatAngle } from './conn-joistseat.js';
-import { joistOf, oneJoist, bridging, sayJoists, bearingOf, spliceFit, stabT, webRun, SPLICE_HALF, PLUMB, TORCH, BELOW, PLATE, LONGEST, FAR } from './gen-portal-joist.js';
+import { bridging } from './gen-joist-bridge.js';
+import { joistOf, oneJoist, sayJoists, bearingOf, spliceFit, stabT, webRun, SPLICE_HALF, PLUMB, TORCH, BELOW, PLATE, LONGEST, FAR } from './gen-portal-joist.js';
 
 export function crossPlan(B) {
   const { rec, K, P, cols, pieces, Z, Y } = B, base = joistOf(B); if (!base) return null;
@@ -81,7 +82,7 @@ export function crossSteel(B, J) {
     Y.forEach((y, f) => K.conn('f' + (f + 1) + '.' + C.key + '.cap', { type: 'capplate', column: '#' + hosts[f].col[C.c].main, beam: '#' + keyAt(C, y), params: { ...J.cap.get(C), ...own, cpT: rec.jct, boltD: d, hole: d + 2, weld: rec.weld } }));
   }
   // ---- the joists ----
-  const T = J.seat, g0 = Math.max(10, rec.pgap), edge = raf.bf / 2, bridge = rec.jbr ? K.sec(rec.jbs) : null; if (rec.jbr && !bridge) return null;
+  const T = J.seat, g0 = Math.max(10, rec.pgap), edge = raf.bf / 2, some = rec.jbk !== 'own' || rec.jbr > 0, bridge = some ? K.sec(rec.jbs) : null, bridged = []; if (some && !bridge) return null;
   if (bridge && bridge.kind !== 'L') { K.say('joist-bridge', { name: bridge.name }, true); return null; }
   bearingOf(B, J, g0);
   const beyond = (w, C) => Math.max(edge, rec.can > 0 && (rec.cans === 'both' || rec.cans === w) ? rec.can + C.p.d / 2 : 0); let count = 0;
@@ -97,13 +98,13 @@ export function crossSteel(B, J) {
       for (const [C, e] of [[q.A, '.s'], [q.C, '.e']]) K.conn(key + e, { type: 'joistseat', joist: '#' + key, support: '#' + keyAt(C, row.y), params: bolted || row.f !== undefined ? { jsJoin: 0 } : { jsJoin: 1 } });
       list.push({ key, L, no: i + 1, at: row.y, p: at });
     });
-    if (bridge) bridging(B, J, bridge, 'B' + (q.s + 1), list, { len: q.len, along: [0, 1, 0], up });
+    if (bridge) bridged.push({ q: q.s, rows: bridging(B, J, bridge, 'B' + (q.s + 1), list, { len: q.len, from: -a0, along: [0, 1, 0], up }) });
   });
   if (K.problems.some((p) => p.hard)) return null; if (rec.jstab) stabs(B, J);
   if (rec.ends) K.say('joist-ends', {}); if (rec.rb || rec.strut) K.say('joist-no-rafter', {});
   if (beyond('left', cols[0]) > edge || beyond('right', cols[cols.length - 1]) > edge) K.say('joist-ext', {});
   sayJoists(B, J, { bays: lens, bolted }); K.say('joist-side', {});
-  return { rows: [], lines: rows.map((q) => q.y), count };
+  return { rows: [], lines: rows.map((q) => q.y), bridged, count };
 }
 
 /** The plates on a column's flanges, or on the beam's web where the chord is up there, that hold the bottom chords of the joists at its frame. */
