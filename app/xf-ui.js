@@ -21,6 +21,9 @@ export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many',
 /** A crossing of the grids in plan, on whatever level its grid stands. */
 const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx, l.name), null);
 
+/** Whether something of a selection can be moved, turned, mirrored or repeated: concrete elements and bars of a file stay where they are. */
+export const canMove = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rchand'].includes(r.kind));
+
 export function mountXf(ctx) {
   const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, awaitMember } = ctx;
 
@@ -202,7 +205,7 @@ export function mountXf(ctx) {
     const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc }), hand && tr('what.hand', { n: hand })].filter(Boolean);
     return [out.slice(0, -1).join(tr('app.count.sep')), ...out.slice(-1)].filter(Boolean).join(tr('what.and'));
   }
-  const moves = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rchand'].includes(r.kind));
+  const moves = canMove;
   /** The selected concrete elements and bars read from a file stay where they are: told, never left out in silence. */
   const staysText = (refs) => { const n = refs.filter((r) => r.kind === 'rc' || r.kind === 'rcbar').length; return n ? ' ' + tr('xf.note.concrete', { n }) : ''; };
 

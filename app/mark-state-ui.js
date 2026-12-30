@@ -26,10 +26,10 @@ export function mountMarkState({ ST, edit, print }) {
   function whyBlock(ids) {
     if (ids.length !== 2 || !ST.built.byId.has(ids[0]) || !ST.built.byId.has(ids[1])) return [];
     const M = ST.marks, r = whyApart({ state: ST.model.state, built: ST.built, marks: M }, ...ids); if (!r) return [];
-    const [a, b] = ids.map((id) => M.asmMark.get(M.asmOf.get(id)) || ''), [p, q] = ids.map((id) => M.partMark.get(id) || ''), two = r.same.asm && !r.same.part ? [p, q] : [a, b];
+    const [a, b] = ids.map((id) => M.asmMark.get(M.asmOf.get(id)) || ''), [p, q] = ids.map((id) => M.partMark.get(id) || ''), main = ids.every((id) => M.asmOf.get(id) === id), two = !r.same.part && (r.same.asm || !main) ? [p, q] : [a, b];
     const box = el('div', { className: 'dc-props dc-block', dataset: { markWhy: '' } }, el('p', { className: 'dc-sub' }, tr(r.why.length ? 'mstyle.why' : 'mstyle.why.same')));
-    if (!r.why.length) { box.append(el('p', { className: 'dc-note span' }, tr('mstyle.why.same.note', { mark: a }))); return [box]; }
-    if (r.same.part) box.append(el('p', { className: 'dc-note span' }, tr('mstyle.why.part', { mark: p })));
+    if (!r.why.length) { box.append(el('p', { className: 'dc-note span' }, tr('mstyle.why.same.note', { mark: main ? a : p }))); return [box]; }
+    if (r.same.part) box.append(el('p', { className: 'dc-note span' }, tr(main ? 'mstyle.why.part' : 'mstyle.why.on', { mark: p })));
     box.append(el('table', { className: 'dc-table span' }, el('thead', {}, el('tr', {}, el('td', {}), el('th', { scope: 'col' }, two[0]), el('th', { scope: 'col' }, two[1]))),
       el('tbody', {}, ...r.why.map((w) => (w.a === '' && w.b === '' ? el('tr', {}, el('td', { colSpan: 3 }, tr('mstyle.why.' + w.key))) : el('tr', {}, el('th', { scope: 'row' }, tr('mstyle.why.' + w.key)), el('td', {}, shown(w.key, w.a)), el('td', {}, shown(w.key, w.b))))))));
     return [box];

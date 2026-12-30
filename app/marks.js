@@ -84,6 +84,16 @@ function turnHole(h, v, L) {
   const mirrored = rev !== (face === 'web' ? fv : fu);   // turned in its own face a slot keeps its slope; seen from behind the slope is the other way
   return { face, x, y, d: h.d, slot: h.slot && mirrored ? { run: h.slot.run, a: (180 - h.slot.a) % 180 } : h.slot, wall: h.wall && fu ? -h.wall : h.wall, cone };
 }
+/** Whether two parts have their holes in the same places, however each is turned over; true too where that cannot be told (plates of different outlines, formed ones). */
+export function holesAlike(p, q, tol = 1) {
+  if (p.shell || q.shell || !p.outline !== !q.outline) return true;
+  if (p.outline) {   // a shaped plate can be drawn from any corner: by how far each hole is from every corner
+    const far = (s, l) => l.map((h) => s.outline.map((c) => Math.hypot(h[0] - c[0], h[1] - c[1])).sort((a, b) => a - b)), pair = (A, B) => { const left = [...B]; return A.length === B.length && A.every((a) => { const i = left.findIndex((b) => a.length === b.length && a.every((v, k) => Math.abs(v - b[k]) <= tol)); if (i < 0) return false; left.splice(i, 1); return true; }); };
+    return !pair(far(p, p.outline), far(q, q.outline)) || pair(far(p, p.holes.map((h) => [h.x, h.y])), far(q, q.holes.map((h) => [h.x, h.y])));
+  }
+  const form = (s) => { const c = straight(s); return variantsFor(s.profile, s.joist).map((v) => JSON.stringify(c.holes.map((h) => turnHole(h, v, c.length)).map((h) => [h.face, r(h.x, tol), r(h.y, tol)]).sort(cmpArr))).sort()[0]; };
+  return form(p) === form(q);
+}
 function turnCut(c, v) {
   const [rev, , fv] = FLIPS[v];
   return { ...c, end: rev ? (c.end === 'start' ? 'end' : 'start') : c.end, side: fv ? (c.side === 'top' ? 'bottom' : 'top') : c.side };

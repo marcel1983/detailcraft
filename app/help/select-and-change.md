@@ -42,12 +42,13 @@ The box at the top left of the view is always there. Click it, or press {{key:Mo
 | `A992` | That material |
 | `beam`, `footing`, `base plate` | That kind of piece or connection |
 | `level 2`, `phase 2` | What is on that level or in that phase |
-| `length > 6000`, `3000-6000` | Pieces of that length, in mm. `6m` works too |
+| `length > 6000`, `3000-6000` | Pieces of that length, in mm. `length 6m` or `> 6 m` works too |
 
 - Put words side by side to ask for all of them: `column W12 phase 1`. Put a comma between them for any of them: `B1, B2`.
 - Under the box is what the model has that fits, with how many pieces. Choose one with {{key:Down}} and {{key:Enter}}, or click it. When a word is both a mark and a material, both are offered; `mark A36` or `material A36` says which.
 - {{ui:Select}} takes the pieces found, {{ui:Add}} puts them with what was selected, {{ui:Take away}} takes them out of it, and {{ui:Show}} brings them to the middle of the view.
-- The arrow lists your last searches. The star keeps one as a favorite, in this browser.
+- The arrow lists your last searches. The star beside the count keeps what you typed as a favorite, in this browser.
+- The mark of a plate or an angle that belongs to a connection finds the whole connection, so the count is of connections.
 - A beam, a slab or a footing is on the level at its top; a column, a wall or a brace is on the level it starts from. Pieces of a hidden phase are left out unless you ask for that phase.
 
 ### Select by properties

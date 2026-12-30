@@ -213,7 +213,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     if (got) soon();
     return !!got;
   }
-  const toolLabel = (t) => (t === 'select' ? '' : byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'paste' ? label('edit.paste') : t);
+  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
   const vp3 = createViewports({ stage, getView: () => dc.view, getCanvas: () => stage.querySelector('.dc-canvas'), t: tr });
   window.detailcraftViewports = vp3;   // tests: layout, views (1 or 4), active
   // 0.14 FX.993 (as CivilCraft's FX.971): with Properties in the left panel's palette the right panel holds nothing and steps aside, but an add-on's panel
@@ -261,7 +261,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     endTool() { if (dc.tool && dc.tool !== 'select') dc.setTool('select'); },
     options(s) {
       const running = s.tool && s.tool !== 'select';
-      const how = running ? tr('app.tool.how.' + s.tool) : '';
+      const how = s.tool === 'refmodel' && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
       return { title: running ? s.toolLabel : tr('ws.opt.title'),
         text: running ? (how && how !== 'app.tool.how.' + s.tool ? how : tr('ws.opt.tool')) : s.selection.length ? tr('ws.opt.sel', { n: s.selection.length }) : tr('tool.select.how') };
     },

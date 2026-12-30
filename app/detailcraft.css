@@ -1032,9 +1032,7 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 .dc-mstyle em { margin-left: .5rem; padding: 0 .35rem; font-style: normal; font-size: .75rem; border: 1px solid currentColor; color: var(--action); }
 .dc-mstyle code { font-size: .875rem; font-weight: 600; white-space: nowrap; color: var(--ink); background: none; }
 .dc-mrule-view h3:not(:first-child) { margin-top: 1rem; }
-.dc-mrule-bar { display: flex; align-items: center; gap: 1rem; padding: .6rem 1rem; }
-.dc-mrule-bar[hidden], .dc-mrule.is-peek .dc-dlg > :not(.dc-mrule-bar) { display: none; }
-.dc-mrule.is-peek { position: fixed; inset: auto 0 3rem; margin: 0 auto; width: max-content; max-width: calc(100vw - 2rem); z-index: 60; box-shadow: 0 6px 22px rgb(0 0 0 / .3); }
+.dc-mrule-bar { position: fixed; inset: auto 0 3rem; margin: 0 auto; width: max-content; max-width: calc(100vw - 2rem); z-index: 60; display: flex; align-items: center; gap: 1rem; padding: .6rem 1rem; background: var(--sheet); color: var(--ink); border: 1px solid var(--ink); box-shadow: 0 6px 22px rgb(0 0 0 / .3); }
 .dc-mstate { display: inline-block; margin-left: .45rem; padding: 0 .35rem; font-size: .75rem; border: 1px solid var(--ink-2); color: var(--ink-2); white-space: nowrap; }
 .dc-mstate.is-free { border-style: dashed; }
 .dc-mstate:is(.is-issued, .is-shop) { background: var(--ink-2); color: var(--sheet); }

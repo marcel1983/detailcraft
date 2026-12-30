@@ -35,14 +35,17 @@ function ribbonGroup(lg, base) {
   const bigIds = new Set(base ? base.large : []);
   const n = Number.isInteger(lg.visible) ? lg.visible : lg.tools.length;
   const shown = lg.tools.slice(0, n), more = lg.tools.slice(n);
-  const big = (id) => (lg.size === 'large' ? true : lg.size === 'small' ? false : bigIds.has(id));
-  const large = shown.filter(big);
-  const small = shown.filter((id) => !big(id));
+  // a split is one tool: it is large when the app draws any of its tools large, and its face is the one the app shows now, not the one it had when the layout was changed
+  const drawn = new Set(base ? [...base.large, ...base.stacks.flat()] : []), sizes = new Map(shown.map((id) => [id, bigIds.has(id) || (base?.splits?.[id] || []).some((x) => bigIds.has(x))]));
+  const face = (id) => (drawn.has(id) ? id : (base?.splits?.[id] || []).find((x) => drawn.has(x) && !lg.tools.includes(x)) || id);
+  const big = (id) => (lg.size === 'large' ? true : lg.size === 'small' ? false : sizes.get(id));
+  const large = shown.filter(big).map(face);
+  const small = shown.filter((id) => !big(id)).map(face);
   const stacks = [];
   for (let i = 0; i < small.length; i += SMALL_STACK) stacks.push(small.slice(i, i + SMALL_STACK));
   // 2026-12-14: a split the app draws (one tool with a caret listing its others) stays one when the layout shows its first tool; without this a
   // layout with its own tool list ("My Ribbon…" after removing one tool) lost every tool that only lived in a split
-  const splits = Object.fromEntries(Object.entries(base?.splits || {}).filter(([id]) => shown.includes(id)));
+  const splits = Object.fromEntries(Object.entries(base?.splits || {}).filter(([id]) => large.includes(id) || small.includes(id)));
   const menus = Object.fromEntries(Object.entries(base?.menus || {}).filter(([id]) => id in splits));
   return { id: lg.id, label: lg.name || base?.label || lg.id, large, stacks, ...(more.length ? { more } : {}), ...(Object.keys(splits).length ? { splits } : {}), ...(Object.keys(menus).length ? { menus } : {}) };
 }
@@ -167,8 +170,17 @@ const slug = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(PART
 /** A spec of the shape the block takes ({ tabs } for the ribbon, { groups } for the rest) made from what the app shows now, so an edit starts from what a person sees. */
 export function specFromData(kind, data) {
   if (kind === 'ribbon') return { tabs: data.filter((t) => !t.context).map((t) => ({ id: t.tab, ...(t.label ? { name: t.label } : {}),
-    groups: t.groups.map((g) => ({ id: g.id, ...(g.label ? { name: g.label } : {}), tools: [...g.large, ...g.stacks.flat(), ...(g.more || [])] })) })) };
+    groups: t.groups.map((g) => ({ id: g.id, ...(g.label ? { name: g.label } : {}), tools: [...g.large, ...g.stacks.flat(), ...(g.more || [])],
+      ...(g.more?.length ? { visible: Math.min(48, Math.max(1, g.large.length + g.stacks.flat().length)) } : {}) })) })) };   // what sits under the group's ▾ stays there
   return { groups: data.map((g) => ({ id: g.id, ...(g.label ? { name: g.label } : {}), tools: g.tools.slice() })) };
+}
+
+/** The tool of a group that `tool` stands for: itself, or the one of its split that the layout names (the face of a split changes with use). */
+export function heldTool(spec, data, at) {
+  const inTab = (l, key) => l.filter((t) => !at.tab || t[key] === at.tab).flatMap((t) => t.groups).find((g) => g.id === at.group);
+  if (!spec?.tabs || !at?.tool) return at?.tool;
+  const g = inTab(spec.tabs, 'id'), base = inTab(data || [], 'tab'); if (!g || g.tools.includes(at.tool)) return at.tool;
+  return (base?.splits?.[at.tool] || []).find((x) => g.tools.includes(x)) || at.tool;
 }
 
 const groupsOf = (spec) => (spec.tabs ? spec.tabs.flatMap((t) => t.groups) : spec.groups);
@@ -193,16 +205,20 @@ export function editTools(spec, at, change) {
   const g = (at.tab && s.tabs ? (s.tabs.find((t) => t.id === at.tab)?.groups || []).find((x) => x.id === at.group) : null)
     || all.find((x) => x.id === at.group && (!at.tool || x.tools.includes(at.tool))) || all.find((x) => x.id === at.group);
   const none = { spec, changed: false };
+  // a group that shows its first n tools: a tool that leaves the shown ones makes room for none, one that comes in is shown
+  const out = (x, i) => { x.tools.splice(i, 1); if (Number.isInteger(x.visible) && i < x.visible) { if (x.visible > 1) x.visible--; else if (!x.tools.length) delete x.visible; } };
+  const into = (x, tool, i) => { const n = Number.isInteger(x.visible) ? x.visible : null, k = i ?? n ?? x.tools.length; x.tools.splice(k, 0, tool); if (n !== null && k <= n) x.visible = Math.min(48, n + 1); };
   switch (change.op) {
-    case 'remove': { if (!g) return none; const i = g.tools.indexOf(at.tool); if (i < 0) return none; g.tools.splice(i, 1); return { spec: s, changed: true }; }
+    case 'remove': { if (!g) return none; const i = g.tools.indexOf(at.tool); if (i < 0) return none; out(g, i); return { spec: s, changed: true }; }
     case 'add': {
-      if (!g || !change.tool || all.some((x) => x.tools.includes(change.tool) && x === g)) return none;
-      const i = at.tool ? g.tools.indexOf(at.tool) : -1;
-      if (i >= 0) g.tools.splice(i + 1, 0, change.tool); else g.tools.push(change.tool);
+      if (!g || !change.tool) return none;
+      const was = g.tools.indexOf(change.tool); if (was >= 0) { if (!Number.isInteger(g.visible) || was < g.visible) return none; g.tools.splice(was, 1); }   // from under the ▾ into the group
+      const i = at.tool && at.tool !== change.tool ? g.tools.indexOf(at.tool) : -1;
+      if (i >= 0) into(g, change.tool, i + 1); else into(g, change.tool);
       return { spec: s, changed: true };
     }
     case 'move': { if (!g) return none; const i = g.tools.indexOf(at.tool), j = i + (change.by < 0 ? -1 : 1); if (i < 0 || j < 0 || j >= g.tools.length) return none; [g.tools[i], g.tools[j]] = [g.tools[j], g.tools[i]]; return { spec: s, changed: true }; }
-    case 'to': { const to = all.find((x) => x.id === change.group); if (!g || !to || to === g) return none; const i = g.tools.indexOf(at.tool); if (i < 0) return none; g.tools.splice(i, 1); to.tools.push(at.tool); return { spec: s, changed: true }; }
+    case 'to': { const to = all.find((x) => x.id === change.group); if (!g || !to || to === g) return none; const i = g.tools.indexOf(at.tool); if (i < 0) return none; out(g, i); into(to, at.tool); return { spec: s, changed: true }; }
     case 'group': {
       const ids = new Set(all.map((x) => x.id)); let id = slug(change.name), n = 2; while (ids.has(id)) id = slug(change.name).slice(0, 20) + '-' + n++;
       const ng = { id, ...(change.name ? { name: String(change.name).slice(0, 32) } : {}), tools: [] };

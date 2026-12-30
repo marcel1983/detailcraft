@@ -40,19 +40,22 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refFo
   const said = (d) => cleanRules({ v: 1, ...d, rows: filledRows(d.rows).rows.map((q) => ({ ...q, kinds: q.kinds?.length ? q.kinds : undefined })) });
 
   function open() {
-    if (dlg) return;
+    if (dlg) { if (F.peek) back(); return; }
     const now = styleOf(ST.model.state.numbering);
-    F = { d: draftOf(ST.model.state.numbering), per: ST.model.state.numbering?.perPhase !== false, style: now, now, keep: false, release: false, bad: new Map() }; plan = null;
+    F = { m: ST.model, d: draftOf(ST.model.state.numbering), per: ST.model.state.numbering?.perPhase !== false, style: now, now, keep: false, release: false, bad: new Map() }; plan = null;
     const button = (key, onclick, main = false) => el('button', { type: 'button', className: (main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', dataset: { mrule: key }, onclick }, tr('mrule.' + key));
     F.pick = el('fieldset', { className: 'dc-mrule-sec dc-mstyles' }); F.form = el('div', { className: 'dc-mrule-form' }); F.view = el('div', { className: 'dc-mrule-view', 'aria-live': 'polite' }); F.say = el('span', { className: 'dc-note', role: 'status' }); F.go = button('apply', apply, true);
     dlg = el('dialog', { className: 'dc-dialog dc-mrule', 'aria-labelledby': 'dc-mrule-h' }, el('div', { className: 'dc-dlg' },
       el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-mrule-h' }, tr('mrule.title')), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('page.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))),
-      el('div', { className: 'dc-mrule-body' }, el('div', {}, F.pick, F.form), F.view), F.bar = el('div', { className: 'dc-mrule-bar', hidden: true }),
+      el('div', { className: 'dc-mrule-body' }, el('div', {}, F.pick, F.form), F.view), 
       el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, F.say, button('reset', () => choose('usual')), button('cancel', () => dlg.close()), F.go)));
-    dlg.addEventListener('close', () => { if (dlg.open) return; clearTimeout(timer); clearTimeout(F.samples); if (F.peek) ST.view?.setSelection(ST.pickedRefs?.() || []); dlg.remove(); dlg = null; F = null; restoreFocus(); });
-    dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape' && F?.peek) { e.preventDefault(); e.stopPropagation(); back(); } });
+    dlg.addEventListener('close', () => { if (!dlg || dlg.open || F.peek) return; end(); restoreFocus(); });   // while a row is shown the window is only put away
     cards(); fill(); samples(); root.append(dlg); ST.lastFocus = document.activeElement; dlg.showModal(); later(0);
   }
+
+  function end() { clearTimeout(timer); clearTimeout(F.samples); unpeek(); dlg.remove(); dlg = null; F = null; plan = null; }
+  /** Another project is open: what the window says is of the one before. */
+  function opened() { if (dlg) { F.peek = null; end(); } }
 
   // ---- 1. the way of numbering ----
   function cards() {
@@ -60,11 +63,12 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refFo
     F.pick.replaceChildren(el('legend', {}, tr('mstyle.step1')), ...list.map((id) => {
       const i = el('input', { type: 'radio', name: 'dc-mstyle', value: id, checked: F.style === id, dataset: { mstyle: id } }); i.addEventListener('change', () => choose(id));
       const tags = [...(F.now === id ? [tr('mstyle.now')] : []), ...(id === 'simple' && fresh ? [tr('mstyle.good')] : [])];
-      return el('label', { className: 'dc-mstyle' }, i, el('span', {}, el('b', {}, tr('mstyle.' + id)), ...tags.map((x) => el('em', {}, x)), el('small', {}, tr('mstyle.' + id + '.hint') + (id === 'phase' && phases < 2 ? ' ' + tr('mstyle.phase.one') : ''))), el('code', { dataset: { sample: id } }, id === 'own' ? '' : F.said?.[id] || SAID[id]));
+      return el('label', { className: 'dc-mstyle' }, i, el('span', {}, el('b', {}, tr('mstyle.' + id)), ...tags.map((x) => el('em', {}, x)), el('small', {}, tr('mstyle.' + id + '.hint' + (id === 'own' && F.now === 'own' ? '.now' : '')) + (id === 'phase' && phases < 2 ? ' ' + tr('mstyle.phase.one') : ''))), el('code', { dataset: { sample: id } }, id === 'own' ? '' : F.said?.[id] || SAID[id]));
     }));
   }
   function choose(id) {
-    if (id !== 'own') { const n = nextOf(id); F.d = draftOf({ rules: n.rules }); if (n.perPhase !== undefined) F.per = n.perPhase; }
+    if (F.now === 'own' && F.style === 'own' && id !== 'own') F.mine = { d: F.d, per: F.per };   // the project's own way is there again when it is chosen again
+    if (id !== 'own') { const n = nextOf(id); F.d = draftOf({ rules: n.rules }); F.per = n.perPhase ?? (ST.model.state.numbering?.perPhase !== false); } else if (F.mine && F.style !== 'own') { F.d = F.mine.d; F.per = F.mine.per; }
     F.style = id; F.bad.clear(); F.pick.querySelector('[data-mstyle="' + id + '"]').checked = true; fill(); later(0);
   }
   /** What each way would call a piece of this model and one that is welded to it: one after the other, so that the window opens at once. */
@@ -127,24 +131,27 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refFo
       ...plan.notes.map((q) => el('p', { className: 'dc-mrule-warn' }, tr('mrule.note.' + q.key, q.key === 'unused' ? { n: rows.at[q.n - 1] } : q))),
       el('p', { dataset: { mruleCount: String(c.length) } }, c.length ? tr('mrule.changes', { n: c.length, pieces: n }) : tr('mrule.nochange')),
       ...(c.length ? [el('div', { className: 'dc-mrule-scroll', tabIndex: 0, role: 'region', 'aria-label': tr('mrule.view') }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['of', 'old', 'new', 'n', 'what'].map((k) => el('th', { scope: 'col' }, tr('mrule.vcol.' + k))), el('td', {}))),
-        el('tbody', {}, ...c.slice(0, SHOWN).map((q) => el('tr', {}, el('td', {}, tr('mrule.of.' + q.of)), el('td', {}, q.from), el('td', {}, el('b', {}, q.to)), el('td', { className: 'n' }, String(q.n)), el('td', {}, q.what), el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', 'aria-label': tr('mstyle.see') + ' ' + q.from, dataset: { mruleSee: q.from }, onclick: () => peek(q) }, tr('mstyle.see')))))))),
+        el('tbody', {}, ...c.slice(0, SHOWN).map((q) => el('tr', {}, el('td', {}, tr('mrule.of.' + q.of)), el('td', {}, q.from), el('td', {}, el('b', {}, q.to)), el('td', { className: 'n' }, String(q.n)), el('td', {}, q.what), el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', 'aria-label': tr('mstyle.see') + ' ' + q.from, dataset: { mruleSee: q.from, mruleRow: rowKey(q) }, onclick: () => peek(q) }, tr('mstyle.see')))))))),
         ...(c.length > SHOWN ? [el('p', { className: 'dc-note' }, tr('mrule.more', { n: c.length - SHOWN }))] : [])] : []),
       el('h3', {}, tr('mstyle.step3')), el('p', { className: 'dc-note', dataset: { markStates: '' } }, tr('mstyle.states', { list: ST.markState?.summary() || '' })), fix);
     if (held) F.view.querySelector('[data-mrule="' + held + '"]')?.focus();
   }
   // ---- one row in the model: the window makes room, and comes back as it was ----
+  const rowKey = (q) => [q.of, q.from, q.to].join('|'), escape = (e) => { if (e.key !== 'Escape' || e.target?.closest?.('input, textarea, select, dialog')) return; e.preventDefault(); e.stopImmediatePropagation(); back(); };
+  function unpeek() { if (!F.bar) return; F.bar.remove(); F.bar = null; root.ownerDocument.defaultView.removeEventListener('keydown', escape, true); ST.view?.setSelection(ST.pickedRefs?.() || []); }
   function peek(q) {
-    const refs = q.ids.map((id) => (q.of === 'foot' ? { kind: 'footing', id } : refForPart(id))).filter(Boolean), lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], feet = new Map((ST.model.state.footings || []).map((f) => [f.id, [f.x, f.y, f.top || 0]]));
+    const part = (id) => { const stair = ST.built.byId.get(id)?.stair; return refForPart(id) || (stair ? { kind: 'stair', id: stair } : null); }, refs = [...new Map(q.ids.map((id) => (q.of === 'foot' ? { kind: 'footing', id } : part(id))).filter(Boolean).map((r) => [r.kind + ':' + r.id, r])).values()], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], feet = new Map((ST.model.state.footings || []).map((f) => [f.id, [f.x, f.y, f.top || 0]]));
     for (const id of q.ids) for (const p of q.of === 'foot' ? [feet.get(id)] : [ST.built.byId.get(id)?.start, ST.built.byId.get(id)?.end]) if (p) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); }
-    F.peek = q; F.top = F.view.querySelector('.dc-mrule-scroll')?.scrollTop || 0; dlg.close(); dlg.classList.add('is-peek'); F.bar.hidden = false;
+    F.peek = q; F.top = F.view.querySelector('.dc-mrule-scroll')?.scrollTop || 0; dlg.close();
     const b = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { mruleBack: '' }, onclick: back }, tr('mstyle.back'));
-    F.bar.replaceChildren(el('span', {}, el('b', {}, q.from + ' → ' + q.to), ' · ' + tr(q.n === 1 ? 'find.n.one' : 'find.n', { n: q.n }) + (q.what ? ' · ' + q.what : '')), b); dlg.show(); b.focus();
+    F.bar = el('div', { className: 'dc-mrule-bar', role: 'region', 'aria-label': tr('mrule.title') }, el('span', {}, el('b', {}, q.from + ' → ' + q.to), ' · ' + tr(q.n === 1 ? 'find.n.one' : 'find.n', { n: q.n }) + (q.what ? ' · ' + q.what : '')), b); root.append(F.bar); root.ownerDocument.defaultView.addEventListener('keydown', escape, true); b.focus();
     ST.view?.setSelection(refs); if (Number.isFinite(lo[0])) ST.view?.focusPoint(lo.map((v, k) => (v + hi[k]) / 2), Math.max(3500, 1.6 * Math.hypot(...lo.map((v, k) => hi[k] - v))));
   }
   function back() {
-    const q = F.peek; F.peek = null; dlg.close(); dlg.classList.remove('is-peek'); F.bar.hidden = true; dlg.showModal(); ST.view?.setSelection(ST.pickedRefs?.() || []);
+    if (ST.model !== F.m) { opened(); return; }
+    const q = F.peek; F.peek = null; unpeek(); dlg.showModal();
     if (at.m !== ST.model || at.v !== ST.model.version) show();
-    const box = F.view.querySelector('.dc-mrule-scroll'); if (box) box.scrollTop = F.top; [...F.view.querySelectorAll('[data-mrule-see]')].find((x) => x.dataset.mruleSee === q.from)?.focus({ preventScroll: true });
+    const box = F.view.querySelector('.dc-mrule-scroll'); if (box) box.scrollTop = F.top; [...F.view.querySelectorAll('[data-mrule-see]')].find((x) => x.dataset.mruleRow === rowKey(q))?.focus({ preventScroll: true });
   }
   const issuedText = (p) => tr('mrule.issued', { n: p.issued.length, list: p.issued.slice(0, 12).map((x) => x.number + ' → ' + x.to).join('; ') + (p.issued.length > 12 ? ' …' : '') });
 
@@ -162,5 +169,5 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refFo
     print(p.changes.length ? tr('mrule.done', { n: p.changes.length }) + (p.stay && !p.issued.length ? ' ' + tr('mrule.stay', { n: p.stay }) : '') : tr('mrule.done.none'));
     if (keep) print(tr('marks.kept.done.keep'));
   }
-  return { open };
+  return { open, opened };
 }

@@ -113,6 +113,8 @@ export function iconCss() {
   return `i.bi[class*="bi-dc-"]{position:relative;display:inline-block;width:1.25em;height:auto;aspect-ratio:1;vertical-align:-.25em}
 i.bi[class*="bi-dc-"]::before,i.bi[class*="bi-dc-"]::after{content:"";position:absolute;inset:0;width:100%;height:100%;margin:0;background:var(--ink,currentColor);-webkit-mask:var(--dc-i) center/contain no-repeat;mask:var(--dc-i) center/contain no-repeat}
 i.bi[class*="bi-dc-"]::after{background:var(--layer-blue,#1e48c8);-webkit-mask-image:var(--dc-b);mask-image:var(--dc-b)}
+:is(.cc-in-tool[aria-pressed="true"],.cc-in-menu>summary:hover,.cc-in-menu[open]>summary) i.bi[class*="bi-dc-"]::before{background:currentColor}
+:is(.cc-in-tool[aria-pressed="true"],.cc-in-menu>summary:hover,.cc-in-menu[open]>summary) i.bi[class*="bi-dc-"]::after{background:color-mix(in srgb,currentColor 55%,var(--layer-blue,#1e48c8))}
 :is(:disabled,[aria-disabled="true"],.is-disabled)>i.bi[class*="bi-dc-"]{opacity:.4}
 .ws-tool>i.ws-icon-bi[class*="bi-dc-"]{display:block;font-size:1.375rem;width:1.75rem}
 :is(.ws-stack .ws-tool,.ws-tool.ws-compact)>i.ws-icon-bi[class*="bi-dc-"]{width:1.25rem}

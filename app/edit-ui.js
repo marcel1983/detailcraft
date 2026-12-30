@@ -20,6 +20,9 @@ import { MEMBER_TYPES } from './model.js';
 import { trimMembers, splitMembers, joinMembers, addHoleArray, askedGen, faceMiddle, MAX_GAP } from './edit-members.js';
 import { filterMembers, combine, MODES } from './select-filter.js';
 
+/** Whether another profile can be given to a member together with others. */
+export const takesProfile = (m) => !!m && m.type !== 'plate' && !m.builtup && !m.joist;
+
 export function mountEdit(ctx) {
   const { ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions } = ctx;
   const forms = {
@@ -156,7 +159,7 @@ export function mountEdit(ctx) {
   }
   /** Another profile for several members at once; one member has it in its own properties. */
   function profileForm(ids) {
-    const list = ids.map((id) => ST.model.member(id)).filter((m) => m && m.type !== 'plate' && !m.builtup && !m.joist); if (list.length < 2) return [];
+    const list = ids.map((id) => ST.model.member(id)).filter(takesProfile); if (list.length < (selected().length > 1 ? 1 : 2)) return [];
     let to = list[0].profile;
     return [form('editProfile', tr('page.edit.profile'), [...wide(tr('app.f.profile'), selectIn(profileOptions(), to, (v) => { to = v; }, { id: 'dc-ed-profile' })), go(tr('edit.profile.go', { n: list.length }))], () => {
       const n = run(tr('app.undo.profile'), list.map((m) => m.id), (tx) => { const change = list.filter((m) => m.profile !== to); for (const m of change) { if (m.gen) tx.detachMember(m.id); tx.updateMember(m.id, { profile: to }); } return change.length; });
