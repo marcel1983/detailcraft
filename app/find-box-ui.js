@@ -57,18 +57,18 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
       if (!s.facet) { const is = kept.star.includes(s.text); li.append(el('button', { type: 'button', className: 'dc-find-b', tabIndex: -1, 'aria-pressed': String(is), title: tr(is ? 'find.unstar' : 'find.star'), 'aria-label': tr(is ? 'find.unstar' : 'find.star'), onclick: () => { star(s.text); history(); if (on && !on.empty) tell(); } }, icon(is ? 'star-fill' : 'star'))); }
       return li; }));
   }
-  function history() { const all = [...kept.star, ...kept.last.filter((x) => !kept.star.includes(x))]; draw(all.length ? all.map((x) => ({ text: x, label: x })) : suggest(index(), '', { hidden: hiddenPhases, limit: 10 })); more.setAttribute('aria-expanded', String(open)); }
+  function history() { const all = [...kept.star, ...kept.last.filter((x) => !kept.star.includes(x))]; draw(all.length ? all.map((x) => ({ text: x, label: x })) : suggest(index(), '', { hidden: hiddenPhases, off: ST.hidden.off, limit: 10 })); more.setAttribute('aria-expanded', String(open)); }
   function mark(i) { at = (i + list.length) % list.length; [...box.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === at))); box.children[at]?.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', 'dc-find-o' + at); }
   function take(i) { const s = list[i]; if (!s) return; input.value = s.text; input.focus(); update(false); }
 
-  const hides = () => [...hiddenPhases].sort().join(), seek = (text) => ({ ...find(index(), text, { hidden: hiddenPhases }), hides: hides() }), keysOf = () => selected().map(same).join('|');
+  const hides = () => [...hiddenPhases].sort().join() + '|' + ST.hidden.version, seek = (text) => ({ ...find(index(), text, { hidden: hiddenPhases, off: ST.hidden.off }), hides: hides() }), keysOf = () => selected().map(same).join('|');
   /** `before` counts only while the selection is still the one this box made, and never with a piece that is hidden now. */
-  function sure() { if (!before) return; if (keysOf() !== mine) { before = null; return; } if (hiddenPhases.size) { const at = new Map(index().pieces.map((p) => [same(p.ref), p.phase])); before = before.filter((r) => !hiddenPhases.has(at.get(same(r)))); } }
+  function sure() { if (!before) return; if (keysOf() !== mine) { before = null; return; } if (ST.hidden.size) before = before.filter((r) => !ST.hidden.has(same(r))); if (hiddenPhases.size) { const at = new Map(index().pieces.map((p) => [same(p.ref), p.phase])); before = before.filter((r) => !hiddenPhases.has(at.get(same(r)))); } }
   function update(offer = true, light = true) {
     clearTimeout(timer); timer = 0; sure(); const text = input.value; clearB.hidden = !text; on = seek(text);
-    if (on.empty) { foot.hidden = true; look(null); if (offer && text) draw(suggest(index(), text, { hidden: hiddenPhases })); else shut(); return; }
+    if (on.empty) { foot.hidden = true; look(null); if (offer && text) draw(suggest(index(), text, { hidden: hiddenPhases, off: ST.hidden.off })); else shut(); return; }
     foot.hidden = false; tell(); look(on.n && light ? on.refs : null);
-    if (offer) draw(suggest(index(), text, { hidden: hiddenPhases }).filter((s) => s.text.trim() !== text.trim())); else shut();
+    if (offer) draw(suggest(index(), text, { hidden: hiddenPhases, off: ST.hidden.off }).filter((s) => s.text.trim() !== text.trim())); else shut();
   }
   function tell() {
     said.textContent = (on.n || !on.bad.length ? tr(on.n === 1 ? 'find.n.one' : 'find.n', { n: on.n }) : '') + (on.bad.length ? (on.n ? ' · ' : '') + tr('find.bad', { word: on.bad[0] }) : '');

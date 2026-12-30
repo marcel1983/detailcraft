@@ -301,6 +301,23 @@ $__tools = [
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="<?= Lang::e('page.view.fit.title') ?>"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.fit') ?></span></button>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="connboxes" aria-pressed="true" title="<?= Lang::e('page.view.connboxes.title') ?>"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.connboxes') ?></span></button>
+      <details class="dc-menu dc-look" data-look-menu><!-- view-hidden.js, view-look.js -->
+        <summary class="dc-vbtn btn-icon-cc" title="<?= Lang::e('page.view.show-menu') ?>"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.show-menu') ?></span></summary>
+        <div class="dc-menu-list">
+          <button type="button" data-act="isolate" title="<?= Lang::e('page.view.isolate') ?>"><i class="bi bi-bullseye" aria-hidden="true"></i><span><?= Lang::e('page.view.isolate') ?></span></button>
+          <button type="button" data-act="hide-selection" title="<?= Lang::e('page.view.hide') ?>"><i class="bi bi-eye-slash" aria-hidden="true"></i><span><?= Lang::e('page.view.hide') ?></span></button>
+          <button type="button" data-act="show-all" title="<?= Lang::e('page.view.showall') ?>"><i class="bi bi-eye" aria-hidden="true"></i><span><?= Lang::e('page.view.showall') ?></span></button>
+          <button type="button" data-act="invert-shown" title="<?= Lang::e('page.view.invert') ?>"><i class="bi bi-circle-half" aria-hidden="true"></i><span><?= Lang::e('page.view.invert') ?></span></button>
+          <hr>
+          <button type="button" data-act="look:steel:fill" aria-pressed="false" title="<?= Lang::e('page.view.steel-fill') ?>"><i class="bi bi-dc-steelfill" aria-hidden="true"></i><span><?= Lang::e('page.view.steel-fill') ?></span></button>
+          <button type="button" data-act="look:steel:xray" aria-pressed="false" title="<?= Lang::e('page.view.steel-xray') ?>"><i class="bi bi-dc-steelxray" aria-hidden="true"></i><span><?= Lang::e('page.view.steel-xray') ?></span></button>
+          <button type="button" data-act="look:steel:wire" aria-pressed="false" title="<?= Lang::e('page.view.steel-wire') ?>"><i class="bi bi-dc-steelwire" aria-hidden="true"></i><span><?= Lang::e('page.view.steel-wire') ?></span></button>
+          <hr>
+          <button type="button" data-act="look:concrete:fill" aria-pressed="false" title="<?= Lang::e('page.view.concrete-fill') ?>"><i class="bi bi-dc-concretefill" aria-hidden="true"></i><span><?= Lang::e('page.view.concrete-fill') ?></span></button>
+          <button type="button" data-act="look:concrete:xray" aria-pressed="false" title="<?= Lang::e('page.view.concrete-xray') ?>"><i class="bi bi-dc-concretexray" aria-hidden="true"></i><span><?= Lang::e('page.view.concrete-xray') ?></span></button>
+          <button type="button" data-act="look:concrete:wire" aria-pressed="false" title="<?= Lang::e('page.view.concrete-wire') ?>"><i class="bi bi-dc-concretewire" aria-hidden="true"></i><span><?= Lang::e('page.view.concrete-wire') ?></span></button>
+        </div>
+      </details>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="<?= Lang::e('page.stage.canvas') ?>"></canvas>
     <div class="dc-hint" data-hint>

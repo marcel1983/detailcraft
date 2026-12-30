@@ -14,6 +14,7 @@
  * On a work plane a thing is caught where it falls on the plane, so the point is always under the pointer.
  * Points come before places on a line; of several, the nearest to the pointer, a grid crossing or an end first when they are together.
  */
+import { pieceKey } from './view-hidden.js';
 import { add, sub, mul, dot, len, toWorld } from './geom.js';
 import { worldLoops } from './plate.js';
 import { rolledPoint, stations } from './curve.js';
@@ -43,10 +44,10 @@ function edgesOf(part) {
   return out;
 }
 
-export function sourcesOf(state, built, { hidden = new Set() } = {}) {
+export function sourcesOf(state, built, { hidden = new Set(), off = null } = {}) {
   const lines = [], solids = [], drawn = new Map(state.members.map((m) => [m.id, m]));
   for (const p of built?.parts || []) {
-    if (hidden.has(p.phase || 1)) continue;
+    if (hidden.has(p.phase || 1) || off?.(pieceKey(p))) continue;
     if (p.shell) { const c = shellCenter(p), m = worldMesh(p); solids.push({ part: p, c, r: Math.max(...m.P.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]))) + 1, e: null }); const d = p.member && drawn.get(p.member); if (d && !d.attach) { drawn.delete(d.id); lines.push({ id: d.id, a: d.start, b: d.end, mid: mul(add(d.start, d.end), 0.5), bent: false }); } continue; }
     const a = toWorld(p.frame, 0, 0, 0, p.voff || 0), b = toWorld(p.frame, p.length, 0, 0, p.voff || 0), c = mul(add(a, b), 0.5);
     solids.push({ part: p, c, r: p.curve || p.outline || p.bends ? p.length + p.profile.width : Math.hypot(p.length, p.profile.width, p.profile.depth) / 2 + 1, e: null });

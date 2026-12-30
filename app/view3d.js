@@ -41,6 +41,8 @@
  *     catches while a point is asked for (snap-ui.js); without it, a grid crossing. v.dragSpots() → [point]: the ends a drag within a plane catches too.
  * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
  */
+import { pieceKey, boltKey } from './view-hidden.js';
+import { applyLook } from './view-look.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
 import { tessellate as tessellateOutline, arcStep } from './plate.js';
@@ -141,6 +143,8 @@ export class View3D {
     this.showBolts = true;
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
+    this.off = null;   // view-hidden.js: (key) → a piece hidden by itself, or null while none is
+    this.look = { steel: 'fill', concrete: 'fill' };   // view-look.js
     try { if (localStorage.getItem('detailcraft.nobatch') === '1') this.batchParts = false; } catch (e) { /* no storage: batched */ }   // a switch for telling a drawing problem from a batching one (0.10 PERF.36)
     this.trueCuts = new TrueView(this);
     this.hoverNode = null;
@@ -252,7 +256,7 @@ export class View3D {
     this.mats.hover = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.pick), depthTest: false, transparent: true, opacity: 0.9 });
     this.mats.pickLine = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.pick) });
     this.mats.rubber = new THREE.LineDashedMaterial({ color: new THREE.Color(this.colors.pick), dashSize: 150, gapSize: 90, depthTest: false });
-    this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
+    applyLook(this.mats, this.look); this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
     if (this.clipPlanes) this.applyClipping();
     this.render();
   }
@@ -260,7 +264,13 @@ export class View3D {
   /** The material of a part: by what it is, or the color something else gives it (partColor(part) → '#rrggbb' | '' : prod-ui.js, by its stage in the shop); paintKey says when those colors change. */
   matOf(p) {
     const c = this.partColor?.(p); if (!c) return p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
-    const k = 'paint' + c; if (!this.mats[k]) this.mats[k] = new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); return k;
+    const k = 'paint' + c; if (!this.mats[k]) { this.mats[k] = new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); applyLook(this.mats, this.look, [k]); } return k;
+  }
+
+  /** Filled, X-ray or wireframe, for steel and for concrete (view-look.js). An open comparison has the steel its own way, and gives it back when it closes. */
+  setLook(look) {
+    this.look = { ...look }; const cmp = this.cmpLayer?.on ? this.cmpLayer : null;
+    cmp?.fade(false); applyLook(this.mats, this.look); cmp?.fade(true); this.render();
   }
 
   /** FX.1116: the bars' material by display mode (the bar lines and lap marks are made again from it). */
@@ -362,7 +372,7 @@ export class View3D {
     const recs = [], edgeChunks = [], partBox = new THREE.Box3();
     this.picked = []; this.batches = [];
     for (const p of built.parts) {
-      if (!shown(p.phase)) continue;
+      if (!shown(p.phase) || this.off?.(pieceKey(p))) continue;
       const ent = this.partEntry(p), geo = ent.geo;   // 0.10 PERF.36: one geometry (and its edges) per profile, length and cuts, shared by the parts that are alike and kept between rebuilds
       const matKey = this.matOf(p);
       const f = p.frame;
@@ -396,7 +406,7 @@ export class View3D {
       this.root.add(holeMesh);
     }
     // bolts and rods
-    const bolts = built.bolts.filter((b) => shown(b.phase)), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+    const bolts = built.bolts.filter((b) => shown(b.phase) && !this.off?.(boltKey(b))), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
     g.translate(0, 0.5, 0);               // from the head along +y
     this.zones = null;
     if (batch) {
@@ -415,7 +425,7 @@ export class View3D {
     // footings and bars
     for (const ft of built.footings) {
       const f = ft.f;
-      if (!shown(f.phase)) continue;
+      if (!shown(f.phase) || this.off?.('footing:' + f.id)) continue;
       const geo = new THREE.BoxGeometry(f.L, f.B, f.H);
       const m = new THREE.Mesh(geo, this.mats.concrete);
       m.position.set(f.x, f.y, f.top - f.H / 2);
@@ -486,7 +496,7 @@ export class View3D {
       this.fitBodies = 0;
       for (const it of rcb.items) {
         const el = it.el;
-        if (!shown(el.phase)) continue;
+        if (!shown(el.phase) || this.off?.('rc:' + el.id)) continue;
         const B = it.res.body, [a, b, c] = B.size;
         const concrete = (shp, depth, basis, ref) => {
           const geo = new THREE.ExtrudeGeometry(shp, { depth, bevelEnabled: false });
@@ -541,7 +551,7 @@ export class View3D {
         }
       }
       for (const g of rcb.hand || []) {   // MW.1513: bars placed by hand pick as their bar or set
-        if (!shown(g.phase)) continue;
+        if (!shown(g.phase) || this.off?.('rchand:' + g.recId)) continue;
         const bar = rcBarOf(g.bar);
         g.polys.forEach((pts) => drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rchand', id: g.recId }, !!g.draw));
         for (const f of g.fits || []) for (const pts of g.polys) drawFit(pts, f, bar.db, { kind: 'rchand', id: g.recId });   // MW.1656
@@ -555,8 +565,9 @@ export class View3D {
       }
       for (const g of rcb.loose) {
         const bar = rcBarOf(g.bar);
-        g.polys.forEach((pts, i) => drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rcbar', id: g.ids[i] }));
-        for (const pts of g.polys) for (const p of pts) this.box.expandByPoint(v3(p));
+        const seen = this.off ? g.polys.map((_, i) => !this.off('rcbar:' + g.ids[i])) : null;
+        g.polys.forEach((pts, i) => { if (!seen || seen[i]) drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rcbar', id: g.ids[i] }); });
+        for (const pts of seen ? g.polys.filter((_, i) => seen[i]) : g.polys) for (const p of pts) this.box.expandByPoint(v3(p));
       }
     }
     const edgeLines = recs.length ? this.addBatches(recs, edgeChunks, batch) : null;
@@ -618,7 +629,7 @@ export class View3D {
    * replaces, { text, meshes }: kept as it is when no stud changed. Picking a stud picks its beam. They are shown and hidden with the bolts.
    */
   studMeshes(built, old = null) {
-    const list = [...(built.studs || [])].filter(([, q]) => !this.hiddenPhases.has(q.phase));
+    const list = [...(built.studs || [])].filter(([, q]) => !this.hiddenPhases.has(q.phase) && !this.off?.('member:' + q.member));
     const text = list.map(([id, q]) => { const p = built.byId.get(id), f = p.frame; return [id, q.member, q.spec.d, q.spec.length, q.side, f.o, f.x, f.v, p.voff, q.at.map((a) => a.x + ',' + a.u).join(' ')].join('|'); }).join(';');
     if (old && old.text === text) return old;
     for (const m of old?.meshes || []) { this.root.remove(m); const i = this.pickables.indexOf(m); if (i >= 0) this.pickables.splice(i, 1); m.geometry.dispose(); m.dispose(); }
@@ -637,8 +648,10 @@ export class View3D {
 
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
+    // hidden steel is left to updateParts; hidden concrete is made anew
+    const gone = this.off ? [['footing', state.footings], ['rc', state.rc?.elements], ['rchand', state.rc?.placed], ['rcbar', state.rc?.loose]].flatMap(([kind, l]) => (l || []).map((x) => kind + ':' + x.id)).filter(this.off) : [];
     return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, state.rc ? [state.dappedEnds || null, state.corbels || null] : null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
-      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : [])]);
+      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : []), ...(gone.length ? [gone] : [])]);
   }
 
   /**
@@ -655,7 +668,7 @@ export class View3D {
     if (!inc || this.batchParts === false || !built || inc.mats !== this.mats || inc.key !== this.staticKey(state, built)) return false;
     const shown = (ph) => !this.hiddenPhases.has(ph || 1);
     const now = [];
-    for (const p of built.parts) if (shown(p.phase)) now.push(p);
+    for (const p of built.parts) if (shown(p.phase) && !this.off?.(pieceKey(p))) now.push(p);
     const keep = new Set();
     const add = [];
     for (const p of now) { if (inc.parts.has(p)) keep.add(p); else add.push(p); }
@@ -686,7 +699,7 @@ export class View3D {
     }
     const usedE = inc.edgeLines.geometry.userData.used;
     if (usedE + edgeNeed > arr.length) return false;
-    const bolts = built.bolts.filter((b) => shown(b.phase));
+    const bolts = built.bolts.filter((b) => shown(b.phase) && !this.off?.(boltKey(b)));
     // the bytes that go to the GPU: one range per part changed (a part that went sits anywhere in the buffer; one range from it to the end would send nearly all of it)
     const eR = [];
     const touchE = (a, b) => eR.push([a, b - a]);

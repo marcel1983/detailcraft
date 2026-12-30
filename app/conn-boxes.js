@@ -4,6 +4,7 @@
  * A connection with nothing to draw (a mitre cut plain, flanges welded to a column) has a small box at its node. The box of a
  * selected connection, and of those of a selected member, is drawn strong and over the steel. A double click in a box opens it.
  */
+import { pieceKey } from './view-hidden.js';
 import * as THREE from 'three';
 import { membersOf, endAt } from './conn-kinds.js';
 
@@ -45,9 +46,9 @@ export class ConnBoxes {
   /** Another model, or other phases shown. */
   sync() {
     const v = this.view, M = new THREE.Matrix4(), W = new THREE.Vector3();
-    const partBox = (p) => { if (v.hiddenPhases.has(p.phase || 1)) return null; const f = p.frame, c = v.partEntry(p).bbox.clone(); M.makeBasis(new THREE.Vector3(...f.u), new THREE.Vector3(...f.v), new THREE.Vector3(...f.x)); M.setPosition(W.set(...f.o).addScaledVector(new THREE.Vector3(...f.v), p.voff || 0)); c.applyMatrix4(M); return [c.min.toArray(), c.max.toArray()]; };
+    const partBox = (p) => { if (v.hiddenPhases.has(p.phase || 1) || v.off?.(pieceKey(p))) return null; const f = p.frame, c = v.partEntry(p).bbox.clone(); M.makeBasis(new THREE.Vector3(...f.u), new THREE.Vector3(...f.v), new THREE.Vector3(...f.x)); M.setPosition(W.set(...f.o).addScaledVector(new THREE.Vector3(...f.v), p.voff || 0)); c.applyMatrix4(M); return [c.min.toArray(), c.max.toArray()]; };
     const hidden = new Set(v.hiddenPhases.size ? v.state.members.filter((m) => v.hiddenPhases.has(m.phase || 1)).map((m) => m.id) : []);
-    this.list = this.on ? connectionBoxes(v.state, v.built, partBox).filter((b) => !b.members.every((id) => hidden.has(id))) : [];
+    this.list = this.on ? connectionBoxes(v.state, v.built, partBox).filter((b) => !b.members.every((id) => hidden.has(id)) && !v.off?.('conn:' + b.id)) : [];
     this.draw();
   }
   draw() {

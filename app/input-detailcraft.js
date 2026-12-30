@@ -173,6 +173,16 @@ export const COMMANDS = [
   C('view.fit', 'view', 'bi-arrows-fullscreen', '.dc-viewbar [data-act="fit"]'),
   C('view.selection', 'view', 'bi-crosshair', M('data-edit-menu', 'show-selection')),   // show-refs.js
   C('view.connboxes', 'view', 'bi-bounding-box-circles', '.dc-viewbar [data-act="connboxes"]', { label: 'page.view.connboxes' }),   // conn-boxes.js
+  C('view.isolate', 'view', 'bi-bullseye', '.dc-viewbar [data-act="isolate"]', { label: 'page.view.isolate' }),   // view-hidden.js
+  C('view.hide', 'view', 'bi-eye-slash', '.dc-viewbar [data-act="hide-selection"]', { label: 'page.view.hide' }),
+  C('view.showall', 'view', 'bi-eye', '.dc-viewbar [data-act="show-all"]', { label: 'page.view.showall' }),
+  C('view.invert', 'view', 'bi-circle-half', '.dc-viewbar [data-act="invert-shown"]', { label: 'page.view.invert' }),
+  C('view.steel-fill', 'view', 'bi-dc-steelfill', '.dc-viewbar [data-act="look:steel:fill"]', { label: 'page.view.steel-fill' }),   // view-look.js
+  C('view.steel-xray', 'view', 'bi-dc-steelxray', '.dc-viewbar [data-act="look:steel:xray"]', { label: 'page.view.steel-xray' }),
+  C('view.steel-wire', 'view', 'bi-dc-steelwire', '.dc-viewbar [data-act="look:steel:wire"]', { label: 'page.view.steel-wire' }),
+  C('view.concrete-fill', 'view', 'bi-dc-concretefill', '.dc-viewbar [data-act="look:concrete:fill"]', { label: 'page.view.concrete-fill' }),
+  C('view.concrete-xray', 'view', 'bi-dc-concretexray', '.dc-viewbar [data-act="look:concrete:xray"]', { label: 'page.view.concrete-xray' }),
+  C('view.concrete-wire', 'view', 'bi-dc-concretewire', '.dc-viewbar [data-act="look:concrete:wire"]', { label: 'page.view.concrete-wire' }),
   C('view.problems', 'view', 'bi-exclamation-triangle', '[data-problems-open]', { defKeys: ['Ctrl+Shift+M'], keyOnly: true, optional: true }),   // 0.7.1: the shell's Problems panel (rebindable; docs/0.8-PROBLEMS-SPEC.md)
 
   C('app.settings', 'app', 'bi-gear', '[data-settings-open]', { defKeys: ['Ctrl+,'], keyOnly: true }),
@@ -230,7 +240,7 @@ export const STYLES = {
         ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.lock', 'edit.unlock']],
       ]),
       tab('assist', ASSIST),
-      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit', 'view.selection', 'view.connboxes']]]),
+      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit', 'view.selection', 'view.connboxes']], ['visible', ['view.isolate', 'view.hide', 'view.showall', 'view.invert']], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]]),
       tab('review', [['check', ['review.problems', 'review.clashes', 'review.measure']]]),
       tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.takeout', 'review.bom', 'output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
     ],
@@ -247,7 +257,7 @@ export const STYLES = {
       'output.ifc': ['IFCOUT', 'IFC'], 'output.ids': ['IDS', 'IDSCHECK'], 'output.usd': ['USDOUT', 'USD'], 'output.nc': ['NC', 'DSTV'], 'output.bom': ['BOM'], 'output.shop': ['SHOP', 'SHOPDRAWING'],
       'output.drawings': ['DRAWINGS', 'PLOT'], 'output.bending': ['BENDING'], 'output.takeout': ['TAKEOUT', 'SACAR'], 'output.report': ['REPORT'], 'output.xlsx': ['XLSX'], 'output.weldlist': ['WELDLIST'], 'output.kiss': ['KISS'], 'output.exchange': ['EXCHANGE'], 'output.bcf': ['BCF'], 'output.cutdxf': ['CUTDXF'], 'output.nc-check': ['NCCHECK'],
       'review.problems': ['PROBLEMS'], 'review.clashes': ['CLASH'], 'review.measure': ['DIST', 'MEASURE'], 'review.bom': ['PARTSLIST'],
-      'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'], 'view.selection': ['ZOOMSEL', 'ZS'], 'view.connboxes': ['CONNBOXES'],
+      'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'], 'view.selection': ['ZOOMSEL', 'ZS'], 'view.connboxes': ['CONNBOXES'], 'view.isolate': ['ISOLATE'], 'view.hide': ['HIDE'], 'view.showall': ['SHOWALL'], 'view.invert': ['INVERT'], 'view.steel-fill': ['STEELFILL'], 'view.steel-xray': ['STEELXRAY'], 'view.steel-wire': ['STEELWIRE'], 'view.concrete-fill': ['CONCFILL'], 'view.concrete-xray': ['CONCXRAY'], 'view.concrete-wire': ['CONCWIRE'],
       'file.new': ['NEW'], 'file.open': ['OPEN'], 'file.import': ['IMPORT', 'IFCIN'], 'file.save': ['SAVE', 'QSAVE'], 'file.sample': ['SAMPLE'], 'file.sample-tank': ['SAMPLETANK'],
       'app.settings': ['OPTIONS', 'SETTINGS'], 'app.help': ['HELP'],
     },
@@ -267,7 +277,7 @@ export const STYLES = {
       tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']]]),
       tab('review', [['check', [lg('review.problems'), lg('review.clashes'), lg('review.measure')]], ['reports', [lg('output.takeout'), lg('review.bom'), lg('output.report'), lg('output.xlsx'), sm('output.bending'), sm('output.rc-mesh'), sm('output.weldlist'), sm('output.weldreport'), sm('output.ownreports'), sm('output.bom')]]]),
       tab('fabrication', [['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
-      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.selection', 'view.connboxes']]]),
+      tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.selection', 'view.connboxes']], ['visible', [lg('view.isolate'), lg('view.hide'), sm('view.showall'), sm('view.invert')]], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]]),
     ],
     labels: { 'place.select': 'input.lbl.steel.select', 'place.bolt': 'input.lbl.steel.bolt', 'connect.node': 'input.lbl.steel.node', 'rebar.bar': 'input.lbl.steel.bar', 'edit.trim': 'input.lbl.steel.trim', 'edit.split': 'input.lbl.steel.split', 'edit.profile': 'input.lbl.steel.profile', 'output.drawings': 'input.lbl.steel.drawings', 'place.concrete': 'input.lbl.steel.rebar', 'place.gen': 'page.tool.gen' },
     keys: { ...DEFAULT_KEYS },

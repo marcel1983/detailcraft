@@ -6,6 +6,7 @@
  * The 3D view hands every click over with the part under it (view3d.js partPick); it draws what `marks()` returns.
  * A weld that has lost its place is put on a new one with the same tool: the record keeps its id.
  */
+import { pieceKey } from './view-hidden.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { fmt } from './weld-list.js';
@@ -30,7 +31,7 @@ export function mountHandWeldUi(ctx) {
 
   /** What the 3D view draws: the welds on parts that are shown, and while placing, the lines to choose from. */
   function marks() {
-    const out = [], hidden = (id) => { const p = partOf(id); return !p || ctx.hiddenPhases.has(p.phase || 1); };
+    const out = [], hidden = (id) => { const p = partOf(id); return !p || ctx.hiddenPhases.has(p.phase || 1) || !!ST.hidden?.off?.(pieceKey(p)); };
     for (const w of ST.model.state.welds || []) {
       if (w.on.every(hidden)) continue;
       const P = placeIn(w.id), lines = P?.weld ? runLines(P) : [P?.near, P?.far].filter(Boolean);

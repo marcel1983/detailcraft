@@ -41,7 +41,7 @@ export function mountSnaps(ctx) {
   /** Is a plane seen from its edge? Then a place on it cannot be pointed at. */
   function edgeOn(P) { const c = ST.view.camera, d = c.getWorldDirection(c.position.clone()); return Math.abs(d.x * P.n[0] + d.y * P.n[1] + d.z * P.n[2]) < EDGE_ON; }
   let src = null, srcOf = null, srcPh = '';
-  function sources() { const ph = [...(ST.view.hiddenPhases || [])].join(); if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases }); srcOf = ST.built; srcPh = ph; } return src; }
+  function sources() { const ph = [...(ST.view.hiddenPhases || [])].join() + '|' + (ST.hidden?.version || 0); if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases, off: ST.hidden?.off }); srcOf = ST.built; srcPh = ph; } return src; }
   let nodesFor = [null, null, []];
   function nodesOn(P) {
     const v = ST.view; if (!P) return v.activeNodes();

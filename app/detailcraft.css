@@ -124,6 +124,11 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-viewbar { position: absolute; z-index: 3; top: .6rem; right: .6rem; display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 1.2rem); }
 .dc-viewbar .btn-line:not([aria-checked="true"]):not(:hover) { background: var(--sheet-2); }   /* readable over a scan or a full model */
 .dc-seg { display: inline-flex; gap: .25rem; }
+.dc-viewbar:has(.dc-menu[open]) { z-index: 5; }   /* over the selection box */
+.dc-look > summary { box-sizing: border-box; width: 1.9375rem; height: 1.9375rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.dc-look .dc-menu-list { left: auto; right: 0; max-height: 60vh; overflow-y: auto; }
+.dc-look .dc-menu-list button { justify-content: flex-start; gap: .5rem; }
+.dc-look .dc-menu-list button[aria-pressed="true"] { font-weight: 700; background: var(--sheet); box-shadow: inset 3px 0 0 var(--layer-violet); }
 .dc-vsel { width: auto; max-width: 11rem; background: var(--sheet-2); }
 .dc-hint {
   position: absolute; z-index: 2; top: 3.2rem; left: 1rem;
@@ -1021,6 +1026,7 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 .dc-stage > .dc-find ~ .dc-hint, .dc-stage:has(> .dc-find) > .dc-hint { margin-top: 2.4rem; }
 .dc-stage:not(.ws-stage):has(> .dc-find) > .dc-viewbar { max-width: calc(100% - 21rem); }
 @media (max-width: 1100px) { .dc-stage:not(.ws-stage):has(> .dc-find) > .dc-viewbar { max-width: calc(100% - 1.2rem); } .dc-stage:not(.ws-stage) > .dc-find { top: 3.4rem; } }
+@media (max-width: 30rem) { .dc-stage:not(.ws-stage) > .dc-find { top: 6rem; } .dc-stage:not(.ws-stage):has(> .dc-find) > .dc-hint { margin-top: 5rem; } }   /* under a view bar of two lines */
 @media print { .dc-find { display: none; } }
 
 /* mark-rules-ui.js, mark-state-ui.js: the Numbering window, and how firm a mark is */

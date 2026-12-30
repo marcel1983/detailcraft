@@ -145,6 +145,8 @@ import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach, canMove } from './xf-ui.js';
 import { mountEdit, takesProfile } from './edit-ui.js';
 import { focusRefs } from './show-refs.js';
+import { Hidden } from './view-hidden.js';
+import { cleanLook } from './view-look.js';
 import { mountTakeOut } from './scope-ui.js';
 import { mountFollow } from './follow-lines-ui.js';
 import { levelShifts, gridShifts } from './follow-lines.js';
@@ -268,6 +270,7 @@ async function start(root) {
   ST.pasteClip = null;                // the clipboard being placed by the paste tool
   ST.moveRefs = null;                 // what the Move tool moves (the selection when it started)
   ST.curPhase = 1;                    // new members and footings go in this phase (D13)
+  ST.hidden = new Hidden();            // pieces hidden one by one (view-hidden.js; view only)
   const hiddenPhases = new Set();      // phases not drawn, not picked, not selected by Ctrl+A or a window (view only)
   ST.pending = null;                  // first node of a two-point placement
   ST.viewMode = '3d';
@@ -368,7 +371,7 @@ async function start(root) {
 
   function print(msg) { ui.status.textContent = msg; }
   if (ST.view) ST.view.weldAt = handUi.weldAt;
-  if (ST.view) ST.view.dragSpots = () => { const own = new Set(selected().map((r) => r.id)); return ST.model.state.members.length > 4000 ? [] : ST.model.state.members.filter((m) => !own.has(m.id) && !hiddenPhases.has(m.phase || 1)).flatMap((m) => [m.start, m.end]); };
+  if (ST.view) ST.view.dragSpots = () => { const own = new Set(selected().map((r) => r.id)); return ST.model.state.members.length > 4000 ? [] : ST.model.state.members.filter((m) => !own.has(m.id) && !hiddenPhases.has(m.phase || 1) && !ST.hidden.off?.('member:' + m.id)).flatMap((m) => [m.start, m.end]); };
   if (ST.view) ST.view.pictureSrc = (h) => ST.model.pictureSrcs.get(h);   // D8.15: the PNGs are the Model's, not the state's
 
   // ---- corner indicator (Settings › DetailCraft): the view cube (viewcube.js through viewcube-three.js) | the X/Y/Z axis
@@ -520,7 +523,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', connBoxes: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', lookSteel: 'fill', lookConcrete: 'fill', connBoxes: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -539,6 +542,7 @@ async function start(root) {
         if (typeof v.bolts === 'boolean') out.bolts = v.bolts;
         if (typeof v.cuts3d === 'boolean') out.cuts3d = v.cuts3d;
         if (typeof v.connBoxes === 'boolean') out.connBoxes = v.connBoxes;
+        out.lookSteel = cleanLook(v.lookSteel); out.lookConcrete = cleanLook(v.lookConcrete);
     if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
         if (isPaperKey(v.paper)) out.paper = v.paper;
@@ -576,6 +580,7 @@ async function start(root) {
     opts.footing.starters.bar = eu ? 'H20' : FOOTING_DEFAULTS.starters.bar;
     opts.footing.concrete = eu ? 'C30/37' : FOOTING_DEFAULTS.concrete;
   }
+  function syncLook() { const v = ST.view, to = { steel: ST.settings.lookSteel, concrete: ST.settings.lookConcrete }; if (v && (v.look.steel !== to.steel || v.look.concrete !== to.concrete)) v.setLook(to); }
   function applyBolts() {
     if (!ST.view) return;
     ST.view.showBolts = ST.settings.bolts;
@@ -654,6 +659,7 @@ async function start(root) {
     persistSettings();
     if (k === 'steel' || k === 'hss') { applySteel(); if (ST.tool !== 'select') renderProps(); }
     if (k === 'bolts') applyBolts();
+    if (k === 'lookSteel' || k === 'lookConcrete') syncLook();
     if (k === 'cuts3d') ST.view?.trueCuts.turn(ST.settings.cuts3d);
     if (k === 'corner') syncCorner();
     syncSettingsForm();
@@ -682,6 +688,7 @@ async function start(root) {
     ST.settings = readSettings();
     if (ST.settings.steel !== prev.steel || ST.settings.hss !== prev.hss) { applySteel(); if (ST.tool !== 'select') renderProps(); }
     if (ST.settings.bolts !== prev.bolts || ST.settings.bars3d !== prev.bars3d) applyBolts();
+    syncLook();
     ST.view?.trueCuts.turn(ST.settings.cuts3d);
     if (ST.settings.corner !== prev.corner) syncCorner();
     syncSettingsForm();
@@ -757,7 +764,7 @@ async function start(root) {
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
-    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
+    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncLook(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
   }
@@ -766,7 +773,7 @@ async function start(root) {
     if (e.key === CLIP_KEY || e.key === null) renderBar();
   });
   applySteel();
-  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.connBoxes.on = ST.settings.connBoxes; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; }
+  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.connBoxes.on = ST.settings.connBoxes; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; syncLook(); }
   syncSettingsForm();
 
   // ---- model → parts → marks; then redraw ----
@@ -792,7 +799,8 @@ async function start(root) {
   function refresh() {
     for (const n of [...hiddenPhases]) if (!ST.model.state.phases.some((p) => p.n === n)) hiddenPhases.delete(n);
     if (!ST.model.state.phases.some((p) => p.n === ST.curPhase)) ST.curPhase = ST.model.state.phases[0]?.n || 1;
-    if (ST.view) ST.view.hiddenPhases = hiddenPhases;
+    ST.hidden.prune(ST.model.state);
+    if (ST.view) { ST.view.hiddenPhases = hiddenPhases; ST.view.off = ST.hidden.off; }
     if (ST.sel && !exists(ST.sel)) ST.sel = null;
     ST.multi = ST.multi.filter(exists);
     if (ST.multi.length === 1) { ST.sel = ST.multi[0]; ST.multi = []; }
@@ -845,7 +853,7 @@ async function start(root) {
     ST.model.on(sessionLoaded);
     ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.pcUi?.opened(); ST.clashFollow?.forget(); ST.prodUi?.opened(); ST.nestUi?.opened(); ST.compareUi?.forget(); ST.markRules?.opened(); ST.takeOut?.opened(); ST.followUi?.opened();
     ST.shellMount?.modelChanged();
-    hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
+    hiddenPhases.clear(); ST.hidden.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
     ST.saveTarget = null;
     ST.docFile = null;
     if (ST.view) ST.view.fitted = false;
@@ -873,10 +881,12 @@ async function start(root) {
   root.querySelector('.dc-viewbar .dc-seg').addEventListener('click', (e) => { const v = e.target.closest('[data-view]'); if (v) setView(v.dataset.view); });
   root.querySelector('.dc-viewbar [data-act="fit"]').addEventListener('click', () => ST.view?.fit());
   root.querySelector('.dc-viewbar [data-act="connboxes"]')?.addEventListener('click', () => act('connboxes'));
+  root.querySelector('.dc-viewbar [data-look-menu]')?.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (!b) return; e.currentTarget.open = false; act(b.dataset.act); });
   function act(a) {
     if (a.startsWith('tool:')) return setTool(a.slice(5));
     if (a.startsWith('conn:')) return addOffered(kindOfType(a.slice(5)));
     if (a.startsWith('gen:')) return openGen({ kind: a.slice(4) });   // one of the assistants, at its own form
+    if (a.startsWith('look:')) { const [, what, look] = a.split(':'); setSetting(what === 'steel' ? 'lookSteel' : 'lookConcrete', cleanLook(look), tr('page.view.' + what + '-' + look)); renderBar(); return; }
     if (a.startsWith('plant:')) return openPlant({ kind: a.slice(6) });
     if (a.startsWith('rc:')) { setTool('select'); ST.reportTab = 'rc'; ST.rcUi.startAdd(a.slice(3)); renderReport(); (ui.report.querySelector('#dc-rc-add-x1') || ui.report).focus(); print(tr('rc.add.how', { kind: tr('rc.kind.' + a.slice(3)) })); return; }
     switch (a) {
@@ -937,6 +947,7 @@ async function start(root) {
       case 'holes-array': return editUi.focusForm('holes');
       case 'join': return editUi.join();
       case 'show-selection': if (!focusRefs(ST.view, ST.model.state, selected(), { built: ST.built, extra: (r) => (r.kind === 'weld' ? handUi.anchor(r.id) : null) })) print(tr('app.show.none')); return;
+      case 'isolate': case 'hide-selection': case 'show-all': case 'invert-shown': return hidePieces(a);
     case 'select-none': { const had = selected().length; setSelection([]); print(tr(had ? 'app.sel.none.done' : 'app.sel.none.already')); return; }
       case 'ifc': return exportIfc();
       case 'ids': return ST.idsUi?.open();   // 0.7.1 71.25
@@ -1030,12 +1041,17 @@ async function start(root) {
         b.title = why ? tr('app.bar.why', { title: b.dataset.title, why: tr('conn.nodes.why') }) : b.dataset.title;
       }
       const box = root.querySelector('[data-act="connboxes"]'); if (box) box.setAttribute('aria-pressed', String(ST.settings.connBoxes)); }
+    for (const b of root.querySelectorAll('.dc-viewbar [data-look-menu] [data-act]')) {
+      const a = b.dataset.act; if (a.startsWith('look:')) { const [, what, look] = a.split(':'); b.setAttribute('aria-pressed', String(ST.settings[what === 'steel' ? 'lookSteel' : 'lookConcrete'] === look)); continue; }
+      const some = a === 'isolate' || a === 'hide-selection', on = !!ST.view && (some ? picked.length > 0 : ST.hidden.size > 0); b.dataset.title ??= b.title; b.disabled = !on; b.title = on ? b.dataset.title : tr('app.bar.why', { title: b.dataset.title, why: tr(some ? 'app.bar.delete.why' : 'app.hide.why.none') });
+    }
     { const own = ownUi.can(); btn('ownsave').disabled = !own.save; btn('ownapart').disabled = !own.apart; }
     const part = selectedPart();
     btn('shop').disabled = !ST.built.parts.length;   // no selection needed: the dialog holds every part mark
     for (const b of ui.tools.querySelectorAll('[data-act^="tool:"]')) b.setAttribute('aria-pressed', String(b.dataset.act === 'tool:' + ST.tool));
     const steel = ST.built.parts.reduce((s, p) => s + p.weight, 0), bars = ST.schedule.rows.reduce((s, r) => s + r.totalWeight, 0);
     ui.counts.textContent = tr('app.bar.counts', { parts: ST.built.parts.length, bolts: ST.built.bolts.length, steel: kg(steel) }) + (bars ? ' ' + tr('app.bar.counts.rebar', { rebar: kg(bars) }) : '');
+    if (ST.hidden.size) { const s = picked.filter((r) => ST.hidden.has(refKey(r))).length; ui.counts.textContent += ' · ' + tr(s ? 'app.hide.count.sel' : 'app.hide.count', { n: ST.hidden.count, s }); }   // a list can still select what is not seen
     window.ccSetDocTitle ? window.ccSetDocTitle(ST.model.state.name, ST.model.dirty) : (document.title = (ST.model.dirty ? '• ' : '') + ST.model.state.name + ' — DetailCraft | CadCraft');   // 2026-11-09: the shell's one title pattern
     ST.workspace?.refresh();
   }
@@ -1151,8 +1167,8 @@ async function start(root) {
   /** The boxes a window is tried on, kept until the next build or until other phases are shown. */
   let windowItems = null;
   function itemsNow() {
-    const key = [...hiddenPhases].sort().join();
-    if (windowItems?.built !== ST.built || windowItems.key !== key) windowItems = { built: ST.built, key, list: selectionItems(ST.model.state, ST.built, hiddenPhases) };
+    const key = [...hiddenPhases].sort().join() + '|' + ST.hidden.version;
+    if (windowItems?.built !== ST.built || windowItems.key !== key) windowItems = { built: ST.built, key, list: selectionItems(ST.model.state, ST.built, hiddenPhases, ST.hidden.off) };
     return windowItems.list;
   }
   /** MW.1506: the tab of a placed detail, at its record. */
@@ -1173,14 +1189,14 @@ async function start(root) {
   function selectAll() {
     if (ST.tool !== 'select') setTool('select');
     const s = ST.model.state;
-    const vis = (x) => !hiddenPhases.has(x.phase || 1);
-    const mem = s.members.filter(vis), foot = s.footings.filter(vis), phaseOf = hiddenPhases.size ? connPhases(s) : null, conns = s.connections.filter((c) => !phaseOf || !hiddenPhases.has(phaseOf(c))), sts = (s.stairs || []).filter(vis);
-    const rcs = (s.rc?.elements || []).filter(vis), bars = s.rc?.loose || [], hand = (s.rc?.placed || []).filter(vis), pics = s.pictures || [];   // loose bars and pictures are in no phase: always shown
+    const off = ST.hidden.off, inPhase = (x) => !hiddenPhases.has(x.phase || 1), vis = (kind) => (x) => inPhase(x) && !off?.(kind + ':' + x.id);
+    const mem = s.members.filter(vis('member')), foot = s.footings.filter(vis('footing')), phaseOf = hiddenPhases.size ? connPhases(s) : null, conns = s.connections.filter((c) => (!phaseOf || !hiddenPhases.has(phaseOf(c))) && !off?.('conn:' + c.id)), sts = (s.stairs || []).filter(vis('stair'));
+    const rcs = (s.rc?.elements || []).filter(vis('rc')), bars = (s.rc?.loose || []).filter((x) => !off?.('rcbar:' + x.id)), hand = (s.rc?.placed || []).filter(vis('rchand')), pics = s.pictures || [];   // loose bars and pictures are in no phase: always shown
     const refs = [...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id })), ...foot.map((f) => ({ kind: 'footing', id: f.id })), ...sts.map((x) => ({ kind: 'stair', id: x.id })),
       ...rcs.map((x) => ({ kind: 'rc', id: x.id })), ...bars.map((x) => ({ kind: 'rcbar', id: x.id })), ...hand.map((x) => ({ kind: 'rchand', id: x.id })), ...pics.map((x) => ({ kind: 'picture', id: x.id }))];
-    if (!refs.length) { print(hiddenPhases.size ? tr('phase.all.hidden') : tr('app.sel.all.empty')); return; }
+    if (!refs.length) { print(ST.hidden.size ? tr('app.hide.allhidden') : hiddenPhases.size ? tr('phase.all.hidden') : tr('app.sel.all.empty')); return; }
     setSelection(refs);
-    print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length, rc: rcs.length, rcbars: bars.length, hand: hand.length, pictures: pics.length }) }) + (hiddenPhases.size ? ' ' + tr('phase.all.note') : ''));
+    print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length, rc: rcs.length, rcbars: bars.length, hand: hand.length, pictures: pics.length }) }) + hiddenNote());
   }
   /** lock.js: locks the selected members (and what is welded to them), or unlocks them and the assemblies they are welded into. */
   function lockSelection(on) {
@@ -1198,15 +1214,15 @@ async function start(root) {
     setSelection(refs);
     print(done(countText({ members: got.members.length, connections: got.connections?.length || 0 })));
   }
-  const hiddenNote = () => (hiddenPhases.size ? ' ' + tr('phase.all.note') : '');
+  const hiddenNote = () => (hiddenPhases.size ? ' ' + tr('phase.all.note') : '') + (ST.hidden.size ? ' ' + tr('app.hide.leftout') : '');
   function selectSimilar() {
     if (ST.tool !== 'select') setTool('select');
-    takeLike(similarRefs(ST.model.state, selected(), hiddenPhases), 'app.sel.similar.none', (what) => tr('app.sel.similar.done', { what }) + hiddenNote());
+    takeLike(similarRefs(ST.model.state, selected(), hiddenPhases, ST.hidden.off), 'app.sel.similar.none', (what) => tr('app.sel.similar.done', { what }) + hiddenNote());
   }
   /** what = 'material', 'phase' (the whole phase, shown or not) or 'mark' (the assembly mark). */
   function selectSame(what) {
     if (ST.tool !== 'select') setTool('select');
-    const got = sameRefs(ST.model.state, selected(), what, ST.marks, hiddenPhases);
+    const got = sameRefs(ST.model.state, selected(), what, ST.marks, hiddenPhases, ST.hidden.off);
     const none = selected().some((r) => r.kind === 'member') ? 'app.sel.like.unmarked' : 'app.sel.same.none';   // a member that could not be built has no mark
     takeLike(got, none, (n) => tr('app.sel.same.done', { what: n, by: got.by.map((v) => (what === 'phase' ? phaseName(v) : v)).join(', ') }) + (what === 'phase' ? '' : hiddenNote()));
   }
@@ -1292,7 +1308,7 @@ async function start(root) {
 
   // ---- left panel ----
   /** MW.659: the spot weld marks of the 3D view follow the model and the shown phases. */
-  function syncSpots() { ST.welds?.changed(); ST.siteBolts?.changed(); if (ST.view && ST.welds) { ST.view.spotWelds = ST.welds.marksFor(hiddenPhases); ST.view.edgeWelds = ST.welds.linesFor(hiddenPhases); handUi.redraw(); } }
+  function syncSpots() { ST.welds?.changed(); ST.siteBolts?.changed(); if (ST.view && ST.welds) { ST.view.spotWelds = ST.welds.marksFor(hiddenPhases, ST.hidden.off); ST.view.edgeWelds = ST.welds.linesFor(hiddenPhases, ST.hidden.off); handUi.redraw(); } }
   let gridsShown = null, levelsShown = [];   // what the two forms were filled with: others may change the model while someone writes in them
   function fillGrids(s) {
     gridsShown = structuredClone(s.grids);
@@ -1367,6 +1383,20 @@ async function start(root) {
     renderPhases();
     syncSpots();
     print(tr(on ? 'phase.shown' : 'phase.hidden', { phase: phaseName(n) }));
+  }
+  /** Isolate, hide, show all, invert (view-hidden.js). Only how the model is looked at changes: no undo step. */
+  function hidePieces(a) {
+    if (!ST.view) return; const H = ST.hidden, s = ST.model.state, picked = selected(), phases = hiddenPhases.size ? ' ' + tr('app.hide.phases') : '';
+    if ((a === 'isolate' || a === 'hide-selection') && !picked.length) { print(tr('app.show.none')); return; }
+    if ((a === 'show-all' || a === 'invert-shown') && !H.size) { print(tr('app.hide.all') + phases); return; }
+    let say; if (a === 'show-all') { H.clear(); say = tr('app.hide.all') + phases; } else {
+      const n = a === 'isolate' ? H.isolate(s, picked) : a === 'invert-shown' ? H.invert(s) : H.hide(s, picked); if (n === null) { print(tr('app.hide.nothing')); return; }
+      const lost = a === 'isolate' && phases && picked.some((r) => hiddenPhases.has(refPhases(s)(r)));
+      say = (a === 'isolate' && !n ? tr('app.hide.whole') : tr(a === 'isolate' ? 'app.hide.isolated' : a === 'invert-shown' ? 'app.hide.inverted' : 'app.hide.hidden', { n })) + (lost ? phases : '');
+    }
+    ST.view.off = H.off; ST.view.setModel(s, ST.built, ST.marks);
+    const left = picked.filter((r) => !H.has(refKey(r))); if (left.length < picked.length) setSelection(left);   // what is hidden cannot stay selected
+    ST.findBox?.refresh(); syncSpots(); renderBar(); print(say);
   }
   /** Phase select for the properties panel: puts refs (members, footings, stairs, concrete elements) in a phase, one undo step. */
   function phaseField(refs, value) {
@@ -1570,7 +1600,7 @@ async function start(root) {
       if (ST.tool !== 'select') return [];
       const own = ownUi.can(), some = selected().length > 0, on = (a) => !ui.tools.querySelector('[data-act="' + a + '"]')?.disabled, item = (id, key, run, off) => ({ id, label: tr(key), run, off });
       return [item('ownlist', 'page.tool.ownlist', () => ownUi.list()), ...(own.from ? [item('ownfrom', own.apart ? 'own.menu.change' : 'own.from', () => ownUi.from())] : [item('ownsave', 'page.tool.ownsave', () => ownUi.save(), !own.save)]), ...(own.apart ? [item('ownapart', 'page.tool.ownapart', () => void ownUi.apart())] : []), ...(own.from ? [item('similar', 'page.tool.similar', () => act('similar'))] : []), null,
-        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('show-selection', 'page.edit.show-selection', () => act('show-selection'), !some), item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(ST.central?.reserveMenu?.(selected()) || [])];
+        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('show-selection', 'page.edit.show-selection', () => act('show-selection'), !some), item('isolate', 'page.view.isolate', () => act('isolate'), !some), item('hide-selection', 'page.view.hide', () => act('hide-selection'), !some), ...(ST.hidden.size ? [item('invert-shown', 'page.view.invert', () => act('invert-shown')), item('show-all', 'page.view.showall', () => act('show-all'))] : []), item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(ST.central?.reserveMenu?.(selected()) || [])];
     },
   });
 
@@ -1694,7 +1724,7 @@ async function start(root) {
   async function download(name, data, type) { const ok = saved(await fileHost.download(data, name, type), print); if (ok) downloads++; return ok; }
   // ---- AI assistants and scripts (0.4 X.12; agents.js on host.js's control channel): off until Settings › Assistants ----
   window.detailcraftControl = installAgents({
-    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis, hidden: () => hiddenPhases,
+    model: () => ST.model, built: () => ST.built, marks: () => ST.marks, selected, analysis: () => ST.analysis, hidden: () => hiddenPhases, hiddenPieces: () => ST.hidden.off,
     select: (refs) => { setTool('select'); setSelection(refs); return selected().length; },
     busy: () => (ST.pending ? 'placing a member' : ST.moveRefs ? 'moving parts' : ST.pickMember ? 'choosing a member to trim or split at' : ST.tool === 'paste' ? 'pasting' : null),   // i18n-ignore: read by the assistant
     save: saveModel,
@@ -2126,7 +2156,7 @@ async function start(root) {
   window.detailcraft = {
     get myObjects() { return ST.myObjects; },
     get exportSet() { return exportSet; },   // Finalize and export in SuperCad Studio (SC.7): the outputs with options, no dialogs
-    planesUi, snapUi, gridsUi,
+    planesUi, snapUi, gridsUi, get hidden() { return ST.hidden; },
     get model() { return ST.model; }, get built() { return ST.built; }, get marks() { return ST.marks; }, get schedule() { return ST.schedule; },
     get view() { return ST.view; }, get viewMode() { return ST.viewMode; }, get selection() { return ST.sel; }, get selected() { return selected(); }, get tool() { return ST.tool; },
     get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: ST.rmUi?.say() || '' }; }, clipboard: () => currentClip(),
@@ -2274,8 +2304,8 @@ async function start(root) {
       });
       if (ST.view) P.markers({
         stage: ui.stage,
-        anchor: (p) => refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
-        version: () => ST.model.version,   // where they are is worked out again only when the model changed
+        anchor: (p) => refs(p).filter((r) => !ST.hidden.off?.(refKey(r))).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        version: () => ST.model.version + ':' + ST.hidden.version,   // where they are is worked out again only when the model or what is hidden changed
         frame: () => {   // toScreen for thousands at once: the rectangles are read one time
           const to = ST.view.screenFn(), c = ST.view.canvas?.getBoundingClientRect?.(), st = ui.stage.getBoundingClientRect(), dx = c ? c.left - st.left - ui.stage.clientLeft : 0, dy = c ? c.top - st.top - ui.stage.clientTop : 0;
           return (pt) => { const s = to(pt); s.x += dx; s.y += dy; return s; };

@@ -17,6 +17,7 @@
  *
  * Level of a piece: a beam, a slab or a footing is on the level at its top; a column, a wall or a brace that climbs is on the level it starts from; within 600 mm.
  */
+import { keyOf } from './view-hidden.js';
 import { membersOf } from './conn-kinds.js';
 
 const NEAR = 600, SMALL_WORDS = new Set(['de', 'del', 'en', 'el', 'la', 'los', 'las', 'con', 'y', 'of', 'the', 'and', 'in', 'on', 'at', 'with']);
@@ -119,18 +120,18 @@ function read(X, text) {
   return { tests, bad, phases };
 }
 
-function run(X, text, hidden) {
+function run(X, text, hidden, off) {
   const parts = String(text ?? '').slice(0, 400).split(',').map((s) => s.trim()).filter(Boolean).map((s) => read(X, s)), bad = parts.flatMap((p) => p.bad), good = parts.filter((p) => p.tests.length && !p.bad.length);
-  const list = X.pieces.filter((p) => good.some((g) => (!hidden.has(p.phase) || g.phases.includes(p.phase)) && g.tests.every((t) => t(p))));
+  const list = X.pieces.filter((p) => !off?.(keyOf(p.ref)) && good.some((g) => (!hidden.has(p.phase) || g.phases.includes(p.phase)) && g.tests.every((t) => t(p))));
   return { list, bad, empty: !parts.some((p) => p.tests.length || p.bad.length) };
 }
-export function find(X, text, { hidden = new Set() } = {}) { const r = run(X, text, hidden); return { refs: r.list.map((p) => p.ref), n: r.list.length, bad: r.bad, empty: r.empty }; }
+export function find(X, text, { hidden = new Set(), off = null } = {}) { const r = run(X, text, hidden, off); return { refs: r.list.map((p) => p.ref), n: r.list.length, bad: r.bad, empty: r.empty }; }
 
-export function suggest(X, text, { hidden = new Set(), limit = 8 } = {}) {
+export function suggest(X, text, { hidden = new Set(), off = null, limit = 8 } = {}) {
   const s = String(text ?? '').slice(0, 400), at = s.lastIndexOf(',') + 1, head = s.slice(0, at), tail = s.slice(at).replace(/^\s+/, ''), words = tail.split(/\s+/).filter(Boolean), open = /\s$/.test(tail) || !tail;
   const out = [], seen = new Set(), most = Math.min(4, words.length);
   for (let n = open ? 0 : most; n >= (open ? 0 : 1); n--) {
-    const kept = words.slice(0, words.length - n).join(' '), typed = plain(words.slice(words.length - n).join(' ')), base = kept ? run(X, kept, hidden) : { list: X.pieces.filter((p) => !hidden.has(p.phase)), bad: [] };
+    const kept = words.slice(0, words.length - n).join(' '), typed = plain(words.slice(words.length - n).join(' ')), base = kept ? run(X, kept, hidden, off) : { list: X.pieces.filter((p) => !hidden.has(p.phase) && !off?.(keyOf(p.ref))), bad: [] };
     if (base.bad.length || (kept && base.empty && !X.keys.has(key(kept)))) continue;
     const only = kept ? X.keys.get(key(words[words.length - n - 1])) : null, count = new Map(), add = (facet, v, p) => { if (!v) return; const k = facet + '\n' + v; count.set(k, (count.get(k) || 0) + 1); };
     for (const p of base.list) { for (const k of p.kinds) add('kind', k, p); for (const m of p.marks) add('mark', m, p); add('profile', p.profile, p); add('material', p.material, p); add('level', p.level, p); if (X.phases.length > 1) add('phase', String(p.phase), p); }

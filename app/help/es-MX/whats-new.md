@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 01299990
+from: 9ade2840
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Aislar, ocultar y ver a través.** Muestre solo la selección, ocúltela, intercambie lo que se ve y lo que no, y dibuje el acero y el concreto en relleno, rayos X o alambre. Vea [Ver solo lo que necesita](topic:navigate-3d#show-only-what-you-need).
 - **Sacar información de una parte de la obra.** Una ventana hace las listas, planos, archivos NC e IFC de todo, de la selección, de una fase o de un nivel, y dice antes qué entra. Vea [Listas, planos y archivos de una parte de la obra](topic:marks-and-bom#lists-drawings-and-files-of-a-part-of-the-job).
 - **El acero sigue a su nivel o eje.** Cuando mueve un eje con acero, se le pregunta si el acero también se mueve, y ve qué se movería y qué se quedaría. Una primera rejilla que no empieza en 0 ahora se queda en su lugar al aplicarla. Vea [¿El acero también se mueve?](topic:grids-and-levels#does-the-steel-move-too).
 - **El análisis en cinco pasos, apoyos en cualquier lugar y miembros fuera.** La pestaña de análisis va de {{ui:Marco}} a {{ui:Informe}} y cada paso dice cómo está. Un apoyo puede ir en cualquier lugar de cualquier miembro, y va con él. Un miembro que solo está dibujado se puede dejar fuera del cálculo: se nombra como no revisado, con las cargas que se fueron con él. Las copias de un miembro ahora llevan sus apoyos. Un proyecto que use esto necesita esta versión ([Apoyos y miembros fuera del análisis](topic:frame-analysis#supports-and-members-left-out)).
