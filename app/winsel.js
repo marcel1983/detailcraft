@@ -4,7 +4,7 @@
  *
  *   selectionItems(state, built, hiddenPhases?, off?) → [{ ref, segs: [[a, b], …] }]   (parts in hidden phases left out)   each part's box (section width × depth along its
  *       cut length, 12 edges, mm) — members, connection plates (ref = the connection) and footings (with their bars'
- *       reach); bolts are not selected by a window
+ *       reach); concrete elements as they are drawn (built.rc), and bars placed by hand; bolts are not selected by a window
  *   windowSelect(items, project, path, mode, planes) → refs
  *       project(p) → { x, y, behind }   screen point of a model point (the view's camera)
  *       path   the window as screen points: a rectangle's four corners (or a lasso's path)
@@ -29,6 +29,12 @@ const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [
 export function boxSegs(o, x, u, v, [x0, x1], [u0, u1], [v0, v1]) {
   const k = [[x0, u0, v0], [x0, u1, v0], [x0, u1, v1], [x0, u0, v1], [x1, u0, v0], [x1, u1, v0], [x1, u1, v1], [x1, u0, v1]].map(([a, b, c]) => corner(o, x, u, v, a, b, c));
   return EDGES.map(([i, j]) => [k[i], k[j]]);
+}
+
+/** The edges of a prism of a concrete body (rc/placed.js): an outline in u and v, half its width to each side. */
+function prismSegs(q) {
+  const ring = (k) => q.pts.map(([x, y]) => corner(q.o, q.u, q.v, q.w, x, y, k * q.width / 2)), a = ring(-1), b = ring(1);
+  return a.flatMap((p, i) => { const j = (i + 1) % a.length; return [[p, a[j]], [b[i], b[j]], [p, b[i]]]; });
 }
 
 export function selectionItems(state, built, hiddenPhases = null, off = null) {
@@ -59,6 +65,13 @@ export function selectionItems(state, built, hiddenPhases = null, off = null) {
     const boxes = (f.peds || []).map((p) => { const [px, py] = spotOf(f, p.x, p.y); return boxSegs([px, py, 0], x, u, [0, 0, 1], [-p.w / 2, p.w / 2], [-p.d / 2, p.d / 2], [f.top, f.top + p.h]); });
     const top = f.starters?.on ? f.top + (Number(f.starters.projection) || 0) : f.top;
     push({ kind: 'footing', id: f.id }, boxSegs([f.x, f.y, 0], x, u, [0, 0, 1], [-f.L / 2, f.L / 2], [-f.B / 2, f.B / 2], [f.top - f.H, top]).concat(...boxes));
+  }
+  // concrete elements: the box, or the prisms of a beam with a dapped end; a column's corbels with it. Openings do not count, as in steel
+  for (const { el, res } of built.rc?.items || []) {
+    if (!shown(el.phase) || off?.('rc:' + el.id)) continue;
+    const B = res.body, segs = (B.solids || []).flatMap(prismSegs);
+    if (!B.profile) segs.push(...boxSegs(B.o, B.ex, B.ey, B.ez, ...B.size.map((s) => [0, s])));
+    push({ kind: 'rc', id: el.id }, segs);
   }
   // MW.1513: bars placed by hand, by their centre lines
   for (const g of built.rc?.hand || []) {

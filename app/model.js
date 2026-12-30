@@ -134,7 +134,7 @@ import { cleanSetup as cleanErection } from './erection.js';   // 0.8 EG.72: the
 import { cleanAcceptedDc } from './problems-detailcraft.js';
 import { cleanIdsRecord, cleanIdsRef, idsHash, idsTextStore } from './ids/record.js';   // 0.7.1 71.25 (cc-ids, lib/ids synced)
 import { cleanPicture, readPictures, MAX_PICTURES } from './picture.js';   // 0.8 D8.15: reference pictures (a copied area of a sheet)
-import { cleanRc, cleanOne, mergeInto, cleanSettingsRc, MAX_ELEMENTS } from './rc-detail.js';
+import { cleanRc, cleanOne, mergeInto, cleanSettingsRc, MAX_ELEMENTS, ctxOf, barOf } from './rc-detail.js';
 import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concrete detailing
 import { cleanSlot } from './slot.js';
 import { t } from './i18n.js';
@@ -153,7 +153,9 @@ import { putGrid, dropGrid, setGridLevels, followLevels, readGrids, usesGrids, m
 import { putPlane, dropPlane, readPlanes } from './work-plane.js';   // planes kept with a name
 import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from './history/index.js';
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
-import { cleanPlaced, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
+import { cleanPlaced, placedGroups, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
+import { elementBars } from './rc/elements.js';
+import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
 import { cleanJoist } from './joist-shape.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
@@ -1379,6 +1381,28 @@ class Tx {
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);
     rc.elements[i] = { id, phase, ...el };
+  }
+  /** A wall divided at s mm from its start: the first part keeps the id and the name, the second goes last, so that walls with no name keep their numbers.
+   *  → { ids: [first, second], lost: { mesh, laps, hand } }   lost: sheets moved or taken out by hand are back; the lap places are as they were; how many hand-placed bars cross the cut (left whole) */
+  splitRc(id, s) {
+    const rc = this._s.rc, i = rc ? rc.elements.findIndex((x) => x.id === id) : -1;
+    if (i < 0) throw new Error(t('rc.err.gone'));
+    if (rc.elements.length >= MAX_ELEMENTS) throw new Error(t('rc.err.too-many', { n: MAX_ELEMENTS }));
+    const el = rc.elements[i], phase = el.phase || 1;
+    // how far its upright bars go on over its top: with their laps this says whether they have places of their own in the lap plan
+    let splice = 0;
+    if (el.kind === 'wall' && el.top === 'splice' && el.lapPlan) splice = Math.max(0, ...elementBars(el, ctxOf(this._s, rc.settings)).laps.filter((l) => l.above).map((l) => l.provided));
+    const r = splitWall(el, s, { stock: rc.settings.stock, splice, db: barOf(el.v?.bar)?.db });
+    if (!r.ok) throw new Error(t('rc.draw.err.' + CUT_WORD[r.why], r.vars || {}));
+    const a = cleanOne(r.first), b = cleanOne(r.second), next = this.nextId('r');
+    rc.elements[i] = { id, phase, ...a };
+    rc.elements.push({ id: next, phase, ...b });
+    let hand = 0;
+    if (rc.placed) {
+      hand = placedGroups(rc.placed, BARS, rc.settings).reduce((n, g) => n + g.polys.filter((pts) => crossesCut(el, s, pts)).length, 0);
+      rc.placed = rc.placed.map((x) => (x.host === id && placeOn(el, x.set ? x.set.path[0] : x.frame.o).u > s ? { ...x, host: next } : x));
+    }
+    return { ids: [id, next], lost: { ...r.lost, hand } };
   }
   removeRc(ids) {
     if (!this._s.rc || !ids.length) return;

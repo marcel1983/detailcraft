@@ -20,7 +20,7 @@ import { straightLines, gridsOf, linesOf, standsOn } from './grids.js';
 import { dot, len } from './geom.js';
 import { refKinds, nearerCatch } from './ref-snap.js';
 
-const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick']), FREE = new Set(['shape', 'bolt', 'weld']);
+const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick', 'wall', 'slab']), CONCRETE = new Set(['wall', 'slab']), FREE = new Set(['shape', 'bolt', 'weld']);
 const RADIUS = 18, TOUCH = 34, EDGE_ON = 0.05, show = (v) => String(Math.round(v * 10) / 10 + 0);
 
 export function mountSnaps(ctx) {
@@ -41,7 +41,8 @@ export function mountSnaps(ctx) {
   /** Is a plane seen from its edge? Then a place on it cannot be pointed at. */
   function edgeOn(P) { const c = ST.view.camera, d = c.getWorldDirection(c.position.clone()); return Math.abs(d.x * P.n[0] + d.y * P.n[1] + d.z * P.n[2]) < EDGE_ON; }
   let src = null, srcOf = null, srcPh = '';
-  function sources() { const ph = [...(ST.view.hiddenPhases || [])].join() + '|' + (ST.hidden?.version || 0); if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases, off: ST.hidden?.off }); srcOf = ST.built; srcPh = ph; } return src; }
+  /** Concrete is caught only by the tools that draw it: for the others nothing changes. */
+  function sources() { const concrete = CONCRETE.has(ST.tool), ph = [...(ST.view.hiddenPhases || [])].join() + '|' + (ST.hidden?.version || 0) + '|' + concrete; if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases, off: ST.hidden?.off, concrete }); srcOf = ST.built; srcPh = ph; } return src; }
   let nodesFor = [null, null, []];
   function nodesOn(P) {
     const v = ST.view; if (!P) return v.activeNodes();

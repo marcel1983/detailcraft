@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 9ade2840
+from: a1cdc887
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Muros y losas de hormigón dibujados con clics.** {{ui:Muro}} y {{ui:Losa}} ya no abren la pestaña Hormigón: haga clic en los extremos de un muro tras otro, o en dos esquinas de una losa. {{ui:Hueco, puerta o ventana}} pone huecos donde haga clic, con agarres para moverlos y cambiar su tamaño, y un muro se puede dividir en dos. Añadir por rejilla sigue en la pestaña {{ui:Hormigón}}. Las esquinas de los muros todavía no se unen, y no se añaden barras de espera donde se divide un muro. Consulte [Dibujar muros, losas y huecos en la vista](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view).
 - **Aislar, ocultar y ver a través.** Muestre solo la selección, ocúltela, intercambie lo que se ve y lo que no, y dibuje el acero y el hormigón en relleno, rayos X o alambre. Vea [Ver solo lo que necesita](topic:navigate-3d#show-only-what-you-need).
 - **Sacar información de una parte de la obra.** Una ventana hace las listas, planos, archivos NC e IFC de todo, de la selección, de una fase o de un nivel, y dice antes qué entra. Vea [Listas, planos y archivos de una parte de la obra](topic:marks-and-bom#lists-drawings-and-files-of-a-part-of-the-job).
 - **El acero sigue a su nivel o eje.** Cuando mueve un eje con acero, se le pregunta si el acero también se mueve, y ve qué se movería y qué se quedaría. Una primera rejilla que no empieza en 0 ahora se queda en su lugar al aplicarla. Vea [¿El acero también se mueve?](topic:grids-and-levels#does-the-steel-move-too).

@@ -3,11 +3,12 @@
  * rc-ui.js — DetailCraft's Concrete tab, the concrete element's properties and the reinforcement shop drawings window (0.9 RC.1, session
  * rc-09). rc-detail.js + cc-rc (./rc/) do the work; this only asks and shows. An aid for an engineer to check, said on the tab.
  *
- *   mountRc(app) → { panel() → [nodes], props(el) → [nodes], openSheets(id | null), sheets(id | null) → [sheet], refresh() }
+ *   mountRc(app) → { panel() → [nodes], props(el) → [nodes], openSheets(id | null), sheets(id | null) → [sheet], refresh(), make(kind, geometry) → the record of a new element }
  *   app = { getModel, rb() (rcBuild of the model now), edit(label, fn) → result | undefined, print(text), select(ref), rerender(), barLabel(name),
  *           paper() → key, numIn, textIn, selectIn, field, download(name, data, type), safeName(), root, drawList(canvas, list), toPdf,
  *           sheetGen() → sheet-gen-ui.js mountSheetGen,
- *           remember() (focus to come back to), restoreFocus(), shapeCode(shape), scheduleDims(shape, dims), schedule() → merged schedule }
+ *           remember() (focus to come back to), restoreFocus(), shapeCode(shape), scheduleDims(shape, dims), schedule() → merged schedule,
+ *           cutWall(id) (optional: the tool that divides a wall where the person clicks) }
  */
 import { localDay } from './numtext.js';
 import { el } from './ui-util.js';
@@ -115,19 +116,24 @@ export function mountRc(app) {
     return [el('h4', { className: 'dc-sub' }, t('rc.add.title')), el('div', { className: 'dc-props', dataset: { rcAdd: '' } }, ...rows),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { rcAddGo: '' }, onclick: addNow }, t('rc.add.go')))];
   }
+  /** The record of a new element from its geometry, with its starting bars and the phase worked in: the same from this form and from clicks in the view. */
+  function make(kind, geometry) {
+    const e = { ...geometry, kind };
+    // a bar set to match the steel the person works in: BS bars when the design code is EN 1992-1-1
+    if ((S().rc?.settings?.code) === 'ec2') Object.assign(e, euroBars(kind));
+    if (kind === 'column' && newInner()) e.ties = { ...(e.ties || DEFAULTS.column.ties), inner: { k: 'rule' } };
+    return { ...e, phase: app.phase?.() || 1 };
+  }
   function addNow() {
     const g = (k, fb) => document.getElementById('dc-rc-add-' + k)?.value ?? fb;
     const k = add.kind, D = DEFAULTS[k];
     const x1 = atX(g('x1')), y1 = atY(g('y1')), x2 = atX(g('x2')), y2 = atY(g('y2')), z = atL(g('lv')), z2 = atL(g('lv2'));
     let e;
-    if (k === 'beam') e = { kind: k, a: [x1, y1, z], b: [x2, y2, z], w: add.w || D.w, h: add.h || D.h };
-    else if (k === 'column') e = { kind: k, x: x1, y: y1, z0: Math.min(z, z2), z1: Math.max(z, z2), w: add.w || D.w, d: add.h || D.d };
-    else if (k === 'slab') e = { kind: k, x: (x1 + x2) / 2, y: (y1 + y2) / 2, L: Math.abs(x2 - x1), B: Math.abs(y2 - y1), z, t: add.t || D.t };
-    else e = { kind: k, a: [x1, y1], b: [x2, y2], z0: Math.min(z, z2), z1: Math.max(z, z2), t: add.t || D.t };
-    // a bar set to match the steel the person works in: BS bars when the design code is EN 1992-1-1
-    if ((S().rc?.settings?.code) === 'ec2') Object.assign(e, euroBars(k));
-    if (k === 'column' && newInner()) e.ties = { ...(e.ties || D.ties), inner: { k: 'rule' } };
-    const id = app.edit(t('rc.undo.add', { kind: kindWord(k) }), (tx) => tx.addRc({ ...e, phase: app.phase?.() || 1 }));
+    if (k === 'beam') e = { a: [x1, y1, z], b: [x2, y2, z], w: add.w || D.w, h: add.h || D.h };
+    else if (k === 'column') e = { x: x1, y: y1, z0: Math.min(z, z2), z1: Math.max(z, z2), w: add.w || D.w, d: add.h || D.d };
+    else if (k === 'slab') e = { x: (x1 + x2) / 2, y: (y1 + y2) / 2, L: Math.abs(x2 - x1), B: Math.abs(y2 - y1), z, t: add.t || D.t };
+    else e = { a: [x1, y1], b: [x2, y2], z0: Math.min(z, z2), z1: Math.max(z, z2), t: add.t || D.t };
+    const rec = make(k, e), id = app.edit(t('rc.undo.add', { kind: kindWord(k) }), (tx) => tx.addRc(rec));
     if (id) { app.print(t('rc.add.done', { kind: kindWord(k) })); app.select({ kind: 'rc', id }); }
   }
   /** Starting bars for EN 1992-1-1 (BS 4449 sizes): starting values, not design. */
@@ -264,6 +270,7 @@ export function mountRc(app) {
         ...B(t('rc.f.trim'), e.trim.bar, (v) => set({ trim: { bar: v } }), 'trim'), ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
     }
     const out = [el('div', { className: 'dc-props', dataset: { rcProps: e.id } }, ...rows)];
+    if (e.kind === 'wall' && app.cutWall) out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcCut: e.id }, onclick: () => app.cutWall(e.id) }, t('rc.draw.cut.go'))));
     if (e.kind === 'slab' || e.kind === 'wall') out.push(...openingsBlock(e), ...meshBlock(e, it));
     out.push(...lapPlanBlock(e), ...lapsBlock(it), ...checksBlock(it), ...barsBlock(it));
     if (app.phaseField) out.push(el('div', { className: 'dc-props dc-block', dataset: { rcPhase: '' } }, ...app.phaseField([{ kind: 'rc', id: e.id }], e.phase || 1)));
@@ -573,5 +580,5 @@ export function mountRc(app) {
   }
   /** The form of a new element, ready for this kind (Place > Wall, Slab …). The caller draws the tab. */
   const startAdd = (kind) => { add.kind = kind; add.w = add.h = add.t = 0; };
-  return { panel, props, startAdd, openSheets, sheets, meshCsv, get dialog() { return dlg; } };
+  return { panel, props, make, startAdd, openSheets, sheets, meshCsv, get dialog() { return dlg; } };
 }

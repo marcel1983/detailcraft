@@ -155,6 +155,8 @@ Holes and loads on steel that is cut off go with it, and the status bar counts t
 
 Choose where: at a distance from the start or the end, into equal pieces, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
 
+With one concrete wall selected, and nothing else, {{ui:Split…}} divides it where you click: see [Divide a wall](topic:reinforced-concrete#divide-a-wall).
+
 A split is refused where it would run through a hole, a cope, an end cut, a connection or a welded part. In the [frame analysis](topic:frame-analysis), a split without a gap holds the cut ends rigid where the settings make free ends of that kind pins, so the member carries as it did. A model with no analysis settings yet has nowhere to keep that: set those ends to rigid when you make them, or the pieces are pinned at the cut (braces are, unless you change it).
 
 ### Join into one

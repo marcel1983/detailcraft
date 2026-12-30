@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 6ac8aa6b
+from: 58eb9e2d
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -146,6 +146,8 @@ Los agujeros y las cargas del acero que se corta se van con él, y la barra de e
 ### Dividir
 
 Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro miembro, en un punto de la retícula con un clic, en un punto que escriba, o en un nivel o eje. El corte es a escuadra del miembro. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: agregue un [empalme](topic:splices) para conectarlas.
+
+Con un solo muro de concreto seleccionado, y nada más, {{ui:Dividir…}} lo divide donde haga clic: vea [Dividir un muro](topic:reinforced-concrete#divide-a-wall).
 
 Una división se rechaza donde pasaría por un agujero, un despatín, un corte de extremo, una conexión o una pieza soldada. En el [análisis de marcos](topic:frame-analysis), una división sin separación deja rígidos los extremos cortados donde los ajustes articulan los extremos libres de ese tipo, así que el miembro trabaja como antes. Un modelo que aún no tiene ajustes de análisis no tiene dónde guardar eso: al crearlos, ponga esos extremos como rígidos, o las piezas quedan articuladas en el corte (así quedan los contravientos, salvo que lo cambie).
 

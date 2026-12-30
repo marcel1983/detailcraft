@@ -4,7 +4,8 @@
  * perpendicular, a corner or an edge of the steel, a place along a member. No DOM: the view gives how points fall on the screen.
  *
  *   SNAP_KINDS                     the kinds a person can turn off, in the order of the panel
- *   sourcesOf(state, built, { hidden }) → SRC      what there is to catch, made once for a model
+ *   sourcesOf(state, built, { hidden, off, concrete }) → SRC      what there is to catch, made once for a model; concrete: also the walls (their
+ *     center lines, at foot and top) and the corners and edges of walls and slabs, for the tools that draw them
  *   catchPoint(SRC, { x, y, project, pxPerMm, radius, on, plane, base, along, seen, nodes, lines, step }) → { p, kind, id?, of?, off? } or null
  *     project(p) → { x, y, behind } screen px; pxPerMm(p): how large a millimeter is there; on: { grid, end, mid, cross, perp, corner, edge, line }: false = off
  *     plane: a work plane (work-plane.js): what is caught is brought square onto it, and `off` says from how far (mm) when it was not on it
@@ -22,6 +23,8 @@ import { lineOfMember } from './curve-shape.js';
 import { onPlane } from './work-plane.js';
 import { shellCenter, shellLines } from './shell-part.js';   // a plate rolled, conical or twisted
 import { worldMesh } from './shell-mesh.js';
+import { panelFrame } from './rc/elements.js';   // a concrete wall or slab
+import { boxSegs } from './winsel.js';
 
 export const SNAP_KINDS = ['grid', 'end', 'mid', 'cross', 'perp', 'corner', 'edge', 'line'];
 const NEAR = 24, MEET = 5;   // so many pieces under the pointer are looked at; two lines this near (mm) meet
@@ -29,6 +32,7 @@ const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 }
 
 /** The corners of a part's steel along its two ends, and its edges, as [a, b] in the world. Nothing for a round, rolled or bent one. */
 function edgesOf(part) {
+  if (part.panel) { const F = part.panel; return boxSegs(F.O, F.eu, F.ev, F.en, [0, F.U], [0, F.V], [0, F.t]); }
   if (part.shell) return shellLines(part).filter((l) => /^[01]/.test(l.tag)).map((l) => [l.line[0], l.line[l.line.length - 1]].map(([x, u, v]) => toWorld(part.shellFrame, x, u, v)));   // the straight edges at its seams
   if (part.curve?.kind && part.profile.kind !== 'CHS') { const w = part.profile.width / 2, d = part.profile.depth / 2, c = [[-w, -d], [w, -d], [w, d], [-w, d]]; return [0, part.length].flatMap((x) => { const q = c.map(([u, v]) => rolledPoint(part, x, u, v)); return q.map((a, i) => [a, q[(i + 1) % 4]]); }); }   // the outlines of its two ends
   if (part.curve || part.bends || part.profile.kind === 'CHS') return [];
@@ -44,7 +48,7 @@ function edgesOf(part) {
   return out;
 }
 
-export function sourcesOf(state, built, { hidden = new Set(), off = null } = {}) {
+export function sourcesOf(state, built, { hidden = new Set(), off = null, concrete = false } = {}) {
   const lines = [], solids = [], drawn = new Map(state.members.map((m) => [m.id, m]));
   for (const p of built?.parts || []) {
     if (hidden.has(p.phase || 1) || off?.(pieceKey(p))) continue;
@@ -57,7 +61,14 @@ export function sourcesOf(state, built, { hidden = new Set(), off = null } = {})
     if (m.curve?.kind) { const W = lineOfMember(m), xs = stations({ ...m.curve, a: 0, dev: W.dev }, 0, W.dev); lines.push({ id: m.id, a: m.start, b: m.end, mid: W.at(W.dev / 2).p, bent: true, pts: xs.map((s) => W.at(s).p), W }); continue; }
     lines.push({ id: m.id, a: m.start, b: m.end, mid: p.curve ? rolledPoint(p, p.length / 2, 0, 0) : mul(add(m.start, m.end), 0.5), bent: !!p.curve });
   }
-  return { lines, solids };
+  const rc = new Set();
+  for (const e of (concrete && state.rc?.elements) || []) {
+    if ((e.kind !== 'wall' && e.kind !== 'slab') || hidden.has(e.phase || 1) || off?.('rc:' + e.id)) continue;
+    const F = panelFrame(e); rc.add(e.id);
+    solids.push({ part: { rc: e.id, panel: F }, c: add(add(add(F.O, mul(F.eu, F.U / 2)), mul(F.ev, F.V / 2)), mul(F.en, F.t / 2)), r: Math.hypot(F.U, F.V, F.t) / 2 + 1, e: null });
+    if (e.kind === 'wall') for (const z of [e.z0, e.z1]) { const a = [...e.a, z], b = [...e.b, z]; lines.push({ id: e.id, a, b, mid: mul(add(a, b), 0.5), bent: false }); }
+  }
+  return { lines, solids, rc };
 }
 
 /** How far along a rolled member's line the pointer is, on the piece `l` of it (sourcesOf pts). */
@@ -124,12 +135,15 @@ export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, 
   if (is('corner') || is('edge')) for (const s of src.solids) {
     const at = on3(s.c), c = project(at); if (c.behind && s.r < 1e4) continue;
     if (Math.hypot(c.x - x, c.y - y) > s.r * pxPerMm(at) * 1.5 + radius) continue;
+    const id = s.part.member || s.part.rc || '';
     for (const [a, b] of (s.e ||= edgesOf(s.part))) {
-      if (is('corner')) { offer('corner', a, { id: s.part.member || '' }); offer('corner', b, { id: s.part.member || '' }); }
-      if (is('edge')) look(a, b, { id: s.part.member || '' }, edges, radius * 0.6);
+      if (is('corner')) { offer('corner', a, { id }); offer('corner', b, { id }); }
+      if (is('edge')) look(a, b, { id }, edges, radius * 0.6);
     }
   }
-  const best = (l) => l.reduce((m, q) => (!m || q.score < m.score - 1e-6 ? q : m), null), hit = best(found);
+  // the foot and the top of a wall fall on one place of a level: the one that is on it is said
+  const nearer = (q, m) => q.score < m.score - 1e-6 || (q.score < m.score + 1e-6 && (q.off || 0) < (m.off || 0) && !!src.rc?.has(q.id) && src.rc.has(m.id));
+  const best = (l) => l.reduce((m, q) => (!m || nearer(q, m) ? q : m), null), hit = best(found);
   if (hit) { const { score, d, node, ...rest } = hit; return node ? { ...node, ...rest, p: rest.p } : rest; }
   // no point: a place on a line, where the pointer is, in steps from the nearer end
   const evened = (l) => { const L = len(sub(l.b, l.a)); if (!(step > 0) || L < step) return l.k; const d = Math.round(Math.min(l.k, 1 - l.k) * L / step) * step / L; return l.k > 0.5 ? 1 - d : d; };

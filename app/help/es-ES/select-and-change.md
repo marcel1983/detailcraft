@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 6ac8aa6b
+from: 58eb9e2d
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -146,6 +146,8 @@ Los taladros y las cargas del acero que se corta se van con él, y la barra de e
 ### Dividir
 
 Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro elemento, en un punto de la rejilla con un clic, en un punto que escriba, o en un nivel o línea de rejilla. El corte es a escuadra del elemento. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: añada un [empalme](topic:splices) para unirlas.
+
+Con un solo muro de hormigón seleccionado, y nada más, {{ui:Dividir…}} lo divide donde haga clic: consulte [Dividir un muro](topic:reinforced-concrete#divide-a-wall).
 
 Una división se rechaza donde pasaría por un taladro, un recorte, un corte de extremo, una unión o una pieza soldada. En el [análisis de pórticos](topic:frame-analysis), una división sin separación deja rígidos los extremos cortados donde los ajustes articulan los extremos libres de ese tipo, así que el elemento trabaja como antes. Un modelo que aún no tiene ajustes de análisis no tiene dónde guardar eso: al crearlos, ponga esos extremos como rígidos, o las piezas quedan articuladas en el corte (así quedan los arriostramientos, salvo que lo cambie).
 

@@ -140,6 +140,7 @@ export class View3D {
     this.movie = null;    // FX.1098: the erection movie's frame: { segs: [[[x,y,z],[x,y,z]], ...] } (boom, hook line, the load's boxes), in mm
     this.ghost = null;
     this.preview = null;   // [[a, b]] dashed lines: where steel would go (follow-lines-ui.js)
+    this.previewFill = null;   // { quads: [[p, q, r, s]], mark }: faces drawn with them, see-through; mark: in the colour of the grips, for what goes on concrete, where lines alone are lost among its bars (rc-place-ui.js)
     this.showBolts = true;
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
@@ -255,6 +256,8 @@ export class View3D {
     this.mats.node = new THREE.PointsMaterial({ color: new THREE.Color(this.colors.ink2), size: 5, sizeAttenuation: false });
     this.mats.hover = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.pick), depthTest: false, transparent: true, opacity: 0.9 });
     this.mats.pickLine = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.pick) });
+    const see = (color, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide, transparent: true, opacity, depthTest: false, depthWrite: false });
+    this.mats.fill = see(this.colors.pick, 0.16); this.mats.markFill = see(0xe67e22, 0.5); this.mats.markLine = new THREE.LineBasicMaterial({ color: 0xe67e22, depthTest: false, transparent: true });
     this.mats.rubber = new THREE.LineDashedMaterial({ color: new THREE.Color(this.colors.pick), dashSize: 150, gapSize: 90, depthTest: false });
     applyLook(this.mats, this.look); this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
     if (this.clipPlanes) this.applyClipping();
@@ -947,7 +950,7 @@ export class View3D {
     } else if (this.mode === 'elevation' && this.modeOpts.plane) for (const c of this.cutPlanes()) planes.push(new THREE.Plane(new THREE.Vector3(...c.n), c.d * MM));
     this.clipPlanes = planes;
     this.syncLevelLabels();
-    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
+    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine', 'fill', 'markFill', 'markLine', 'markGrip'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
     drawElevationMarks(this);
     this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes); this.reserveLayer?.clip(planes);
@@ -1127,7 +1130,8 @@ export class View3D {
     }
     if (this.placing && this.free) this.drawSketch();   // FX.852
     for (const c of this.cornerMarks?.at || []) { const l = this.label(c.text, c.p, 'center', this.cornerMarks.size); l.renderOrder = 21; l.material.depthTest = false; this.overlay.add(l); }
-    if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }
+    if (this.previewFill) this.drawFaces(this.previewFill.quads, this.previewFill.mark);
+    if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.previewFill?.mark ? this.mats.markLine : this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }
     if (this.placing && this.ghost && this.hoverNode) {
       const o = this.hoverNode.p;
       const pts = this.ghost.flatMap(([a, b]) => [v3([a[0] + o[0], a[1] + o[1], a[2] + o[2]]), v3([b[0] + o[0], b[1] + o[1], b[2] + o[2]])]);
@@ -1178,11 +1182,17 @@ export class View3D {
       const list = this.cornerGrips.list();
       if (list.length) {
         if (!this.mats.cornerGrip) this.mats.cornerGrip = new THREE.PointsMaterial({ color: 0xe67e22, size: 9, sizeAttenuation: false, depthTest: false, transparent: true });
-        const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(list.map((g) => v3(g.p))), this.mats.cornerGrip);
-        pts.renderOrder = 24; this.overlay.add(pts);
+        this.mats.markGrip ||= this.mats.cornerGrip.clone(); this.mats.markGrip.clippingPlanes = null;   // an opening's grips show in plan also when it is above the cut
+        for (const [own, mat] of [[(g) => !g.rc, this.mats.cornerGrip], [(g) => g.rc, this.mats.markGrip]]) {
+          const at = list.filter(own).map((g) => v3(g.p)); if (!at.length) continue;
+          const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(at), mat);
+          pts.renderOrder = 24; this.overlay.add(pts);
+        }
       }
       if (this.cornerDrag?.loop) {
-        const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), this.mats.rubber);
+        const mark = !!this.cornerDrag.g.rc;   // an opening of a concrete wall or slab
+        if (mark) this.drawFaces([this.cornerDrag.loop], true);
+        const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), mark ? this.mats.markLine : this.mats.rubber);
         l.computeLineDistances(); l.renderOrder = 24; this.overlay.add(l);
       }
     }
@@ -1203,6 +1213,13 @@ export class View3D {
     this.drawHandWelds();
     this.drawEdgeWelds();
     this.render();
+  }
+
+  /** Faces of four corners, see-through, over everything. */
+  drawFaces(quads, mark) {
+    if (!quads?.length) return;
+    const m = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(quads.flatMap((q) => [0, 1, 2, 0, 2, 3].map((i) => v3(q[i])))), mark ? this.mats.markFill : this.mats.fill);
+    m.renderOrder = 19; this.overlay.add(m);
   }
 
   /** The welds put in by hand (hand-weld-ui.js marks): each stretch as a rod of the weld's size, with a thin line over it that shows from afar; one with no weld made in red; the lines to choose from while placing. */
@@ -1295,18 +1312,18 @@ export class View3D {
     if (to && pts.length) line([pts[pts.length - 1], to]);
   }
 
-  /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. */
-  pickRef(l, only = null) {
+  /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. only(ref, material) → may it be taken: a concrete element's bars have its ref too, and only the material ('concrete', 'bar') tells them apart. mat: look at what is of that material only (a pointer that moves asks again and again). */
+  pickRef(l, only = null, mat = null) {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(l.x / l.w * 2 - 1, -(l.y / l.h) * 2 + 1), this.camera);
     const planes = this.clipPlanes;
-    const hits = ray.intersectObjects(this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
+    const hits = ray.intersectObjects(mat ? this.pickables.filter((o) => o.userData.mat === mat) : this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
     if (this.debugPick) this.lastHits = hits.map((h) => ({ mat: h.object.userData.mat, ref: h.object.userData.refs ? h.object.userData.refs[h.batchId] : h.object.userData.ref, batchId: h.batchId, d: h.distance, p: [h.point.x / MM, h.point.y / MM, h.point.z / MM] }));   // for tests
     // solid steel before see-through concrete, and a reference picture (under everything) last
     const rank = (o) => (o.userData.mat === 'picture' ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
     hits.sort((a, b) => rank(a.object) - rank(b.object) || a.distance - b.distance);
     const refOf = (q) => (q.object.userData.bolts ? null : q.object.userData.refs ? q.object.userData.refs[q.batchId] || null : q.object.userData.ref);
-    const h = only ? hits.find((q) => only(refOf(q))) : hits[0];
+    const h = only ? hits.find((q) => only(refOf(q), q.object.userData.mat)) : hits[0];
     const m = only ? null : this.modelLayer?.pick(l);   // a piece of a reference model in front of it; one that is see-through only when there is nothing of ours
     if (m && (!h || rank(h.object) === 2 || (!m.soft && m.t * MM < h.distance))) return { ref: null, point: m.p, model: m };
     if (!h) return { ref: null, point: null };

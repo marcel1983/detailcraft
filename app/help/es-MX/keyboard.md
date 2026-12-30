@@ -2,7 +2,7 @@
 title: Teclas y acciones del ratón
 summary: Cada atajo de teclado y cada acción del ratón, trackpad y pantalla táctil en DetailCraft, según el código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 90347962
+from: 73d369bd
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Command; en los demás equipos es Ctrl.
@@ -21,7 +21,8 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o de nú
 | {{key:F}} | {{ui:Zapata}} |
 | {{key:S}} | {{ui:Escalera}} |
 | {{key:M}} | Desplaza la selección al designar dos puntos ([Seleccionar por ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
-| {{key:Esc}} | Suelta la ventana de selección que se está arrastrando, o devuelve las piezas arrastradas a su sitio; cancela un desplazamiento, el primer punto de una viga, un contraviento o una placa, o un pegado; púlselo de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quita la selección. Con el menú {{ui:Más}} abierto, lo cierra |
+| {{key:Esc}} | Suelta la ventana de selección que se está arrastrando, o devuelve las piezas arrastradas a su sitio; cancela un desplazamiento, el primer punto de una viga, un contraviento, una placa o una losa, o un pegado; termina una cadena de muros; púlselo de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quita la selección. Con el menú {{ui:Más}} abierto, lo cierra |
+| {{key:Enter}} | Con {{ui:Muro}}: termina la cadena de muros |
 | {{key:Delete}} o {{key:Backspace}} | Elimina la selección (todo lo seleccionado, en un solo paso de deshacer) |
 
 ## Archivo y edición

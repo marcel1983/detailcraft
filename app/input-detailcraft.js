@@ -54,9 +54,10 @@ export const COMMANDS = [
   C('place.cloud', 'place', 'bi-cloud-haze2', M('data-place-menu', 'cloud')),   // a laser scan beside it (pc-ui.js)
   C('place.refmodel', 'place', 'bi-boxes', M('data-place-menu', 'refmodel')),   // another trade's 3D model beside it (rmod-ui.js)
   C('place.footing', 'place', 'bi-dc-footing', T('tool:footing'), { defKeys: ['F'] }),
-  C('place.wall', 'place', 'bi-dc-wall', M('data-place-menu', 'rc:wall'), { label: 'rc.kind.wall' }),   // the Concrete tab, ready to add one by the grid lines (rc-ui.js startAdd)
+  C('place.wall', 'place', 'bi-dc-wall', M('data-place-menu', 'rc:wall'), { label: 'rc.kind.wall' }),   // drawn by clicking its ends (rc-place-ui.js)
   C('place.slab', 'place', 'bi-dc-slab', M('data-place-menu', 'rc:slab'), { label: 'rc.kind.slab' }),
-  C('place.rccolumn', 'place', 'bi-dc-rccolumn', M('data-place-menu', 'rc:column'), { label: 'rc.kind.column' }),
+  C('place.opening', 'place', 'bi-dc-opening', M('data-place-menu', 'tool:opening'), { label: 'rc.draw.opening' }),   // a door, a window or a plain opening in a wall or a slab
+  C('place.rccolumn', 'place', 'bi-dc-rccolumn', M('data-place-menu', 'rc:column'), { label: 'rc.kind.column' }),   // the Concrete tab, ready to add one by the grid lines (rc-ui.js startAdd)
   C('place.rcbeam', 'place', 'bi-dc-rcbeam', M('data-place-menu', 'rc:beam'), { label: 'rc.kind.beam' }),
   C('place.grids', 'place', 'bi-dc-grids', M('data-place-menu', 'grids'), { label: 'page.left.grids.title' }),
   C('place.stair', 'assist', 'bi-dc-stair', T('tool:stair'), { defKeys: ['S'] }),
@@ -211,7 +212,7 @@ const both = (a, b) => ({ split: [a, b], size: 'lg' });
 const HOME_CONN = ['endplates', 'baseplate', 'sheartabs', 'splice', 'gusset', 'clipangles'];
 const HOME = [
   ['do-model', [both('place.column', 'place.rccolumn'), both('place.beam', 'place.rcbeam'), lg('place.plate'), lg('place.bolt'), sm('place.footing'), sm('place.wall'), sm('place.slab'), lg('place.grids')],
-    ['place.brace', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.stair', 'place.background', 'place.refmodel', 'place.cloud']],
+    ['place.brace', 'place.opening', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.stair', 'place.background', 'place.refmodel', 'place.cloud']],
   ['do-detail', [lg('connect.node'), ...HOME_CONN.map((k) => sm('connect.' + k)), lg('rebar.bar')],
     ['connect.autopilot', 'connect.similar', ...connectOrder().filter((k) => !HOME_CONN.includes(k)).map((k) => 'connect.' + k), 'connect.ownlist', ...REBAR.slice(1)]],
   ['modify', [lg('place.select'), lg('edit.move'), lg('edit.duplicate'), sm('edit.trim'), sm('edit.split'), sm('edit.profile')],
@@ -233,7 +234,7 @@ export const STYLES = {
     quick: ['file.new', 'file.open', 'file.save', 'output.drawings', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('home', [
-        ['draw', ['place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.background', 'place.refmodel', 'place.cloud']],
+        ['draw', ['place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.background', 'place.refmodel', 'place.cloud']],
         ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.trim', 'edit.split', 'edit.join', 'edit.profile', 'edit.rotate', 'edit.mirror', 'edit.array', 'edit.holes-array', 'edit.delete']],
         ['connections', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), ...APPLY, 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
         ['rebar', REBAR],
@@ -248,7 +249,7 @@ export const STYLES = {
     keys: { ...CTRL_KEYS },
     typed: {
       'place.select': ['SELECT'], 'place.beam': ['BEAM', 'BM'], 'place.column': ['COLUMN', 'COL'], 'place.brace': ['BRACE', 'BR'],
-      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.refmodel': ['REFMODEL', 'RM'], 'place.cloud': ['POINTCLOUD', 'PCLOUD'], 'place.footing': ['FOOTING', 'FTG'], 'place.wall': ['WALL'], 'place.slab': ['SLAB'], 'place.grids': ['GRID', 'GRIDS'], 'rebar.bar': ['REBAR'], 'assist.portal': ['PORTALFRAME'], 'assist.truss': ['TRUSS'], 'assist.platform': ['PLATFORM'], 'connect.autopilot': ['AUTOPILOT'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
+      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.refmodel': ['REFMODEL', 'RM'], 'place.cloud': ['POINTCLOUD', 'PCLOUD'], 'place.footing': ['FOOTING', 'FTG'], 'place.wall': ['WALL'], 'place.slab': ['SLAB'], 'place.opening': ['OPENING', 'DOOR', 'WINDOW'], 'place.grids': ['GRID', 'GRIDS'], 'rebar.bar': ['REBAR'], 'assist.portal': ['PORTALFRAME'], 'assist.truss': ['TRUSS'], 'assist.platform': ['PLATFORM'], 'connect.autopilot': ['AUTOPILOT'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
       'connect.node': ['CONNECT', 'CONN'], 'connect.endplates': ['ENDPLATE', 'EP'], 'connect.baseplate': ['BASEPLATE', 'BP'], 'connect.sheartabs': ['SHEARTAB', 'ST'], 'connect.clipangles': ['CLIPANGLE', 'CA'], 'connect.purlins': ['PURLINCLEAT', 'PC'], 'connect.moments': ['FLANGEPLATES', 'FP'],
       'connect.splice': ['SPLICE'], 'connect.gusset': ['GUSSET'], 'connect.slots': ['TUBESLOTS'], 'connect.tierod': ['TIEROD', 'CLEVIS'], 'connect.thruplates': ['THROUGHPLATE'], 'connect.tiefootings': ['TIEFOOTINGS'], 'connect.boltlengths': ['BOLTLENGTHS'], 'connect.weldflanges': ['WELDFLANGES'], 'connect.mitre': ['MITRE', 'MITER'], 'connect.similar': ['SIMILAR', 'MATCH'], 'connect.ownlist': ['MYCONN'], 'connect.ownsave': ['SAVECONN'], 'connect.ownapart': ['TAKEAPART'], ...Object.fromEntries(offeredKinds().map((k) => ['connect.' + k.type, k.offer.words || []])),
       'edit.undo': ['U', 'UNDO'], 'edit.redo': ['REDO'], 'edit.copy': ['COPYCLIP', 'CP'], 'edit.paste': ['PASTECLIP'], 'edit.cut': ['CUTCLIP'],
@@ -270,7 +271,7 @@ export const STYLES = {
     quick: ['file.open', 'file.save', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('home', HOME),
-      tab('modeling', [['select', ['place.select']], ['members', [lg('place.column'), lg('place.beam'), sm('place.brace'), sm('place.taper')]], ['plates', [lg('place.plate'), lg('place.bolt'), sm('place.shape'), sm('place.weld'), sm('place.handweld')]], ['concrete', [lg('place.footing'), lg('place.wall'), lg('place.slab'), sm('place.rccolumn'), sm('place.rcbeam')]], ['grids', [lg('place.grids')]], ['background', [sm('place.background'), sm('place.refmodel'), sm('place.cloud')]]]),
+      tab('modeling', [['select', ['place.select']], ['members', [lg('place.column'), lg('place.beam'), sm('place.brace'), sm('place.taper')]], ['plates', [lg('place.plate'), lg('place.bolt'), sm('place.shape'), sm('place.weld'), sm('place.handweld')]], ['concrete', [lg('place.footing'), lg('place.wall'), lg('place.slab'), sm('place.opening'), sm('place.rccolumn'), sm('place.rcbeam')]], ['grids', [lg('place.grids')]], ['background', [sm('place.background'), sm('place.refmodel'), sm('place.cloud')]]]),
       tab('assist', ASSIST),
       tab('detailing', [['connections', [lg('connect.node'), 'connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', [lg('connect.autopilot'), sm('connect.similar'), sm('connect.boltlengths')]], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]], ['rebar', REBAR.map((id, i) => (i < 2 ? lg(id) : sm(id)))]]),
       tab('modify', [['transform', [lg('edit.move'), lg('edit.duplicate'), lg('edit.trim'), lg('edit.split'), sm('edit.profile'), sm('edit.join'), sm('edit.delete'), sm('edit.rotate'), sm('edit.mirror'), sm('edit.array'), sm('edit.holes-array')]], ['clipboard', [lg('edit.copy'), lg('edit.paste'), sm('edit.cut'), sm('edit.paste-in-place')]], ['selection', ['edit.select-similar', 'edit.select-all', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects', 'edit.lock', 'edit.unlock']]]),
@@ -279,7 +280,7 @@ export const STYLES = {
       tab('fabrication', [['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.selection', 'view.connboxes']], ['visible', [lg('view.isolate'), lg('view.hide'), sm('view.showall'), sm('view.invert')]], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]]),
     ],
-    labels: { 'place.select': 'input.lbl.steel.select', 'place.bolt': 'input.lbl.steel.bolt', 'connect.node': 'input.lbl.steel.node', 'rebar.bar': 'input.lbl.steel.bar', 'edit.trim': 'input.lbl.steel.trim', 'edit.split': 'input.lbl.steel.split', 'edit.profile': 'input.lbl.steel.profile', 'output.drawings': 'input.lbl.steel.drawings', 'place.concrete': 'input.lbl.steel.rebar', 'place.gen': 'page.tool.gen' },
+    labels: { 'place.select': 'input.lbl.steel.select', 'place.bolt': 'input.lbl.steel.bolt', 'place.opening': 'input.lbl.steel.opening', 'connect.node': 'input.lbl.steel.node', 'rebar.bar': 'input.lbl.steel.bar', 'edit.trim': 'input.lbl.steel.trim', 'edit.split': 'input.lbl.steel.split', 'edit.profile': 'input.lbl.steel.profile', 'output.drawings': 'input.lbl.steel.drawings', 'place.concrete': 'input.lbl.steel.rebar', 'place.gen': 'page.tool.gen' },
     keys: { ...DEFAULT_KEYS },
     // steel detailing programs: the middle button pans everywhere, the right button is left for menus
     mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle'], orbit3d: { left: 'orbit', middle: 'pan', right: 'none' } },

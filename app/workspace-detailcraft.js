@@ -35,7 +35,7 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.trim', 'edit.split', 'edit.profile', 'edit.delete']],
   ['view', ['view.fit', 'view.selection', 'view.3d', 'view.plan', 'view.elevation']],
-  ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
+  ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
   ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
@@ -227,7 +227,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     if (got) soon();
     return !!got;
   }
-  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
+  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'wallcut' ? label('edit.split') : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
   const vp3 = createViewports({ stage, getView: () => dc.view, getCanvas: () => stage.querySelector('.dc-canvas'), t: tr });
   window.detailcraftViewports = vp3;   // tests: layout, views (1 or 4), active
   // 0.14 FX.993 (as CivilCraft's FX.971): with Properties in the left panel's palette the right panel holds nothing and steps aside, but an add-on's panel

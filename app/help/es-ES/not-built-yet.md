@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 6d99c5a0
+from: 67fa781f
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -78,6 +78,7 @@ DetailCraft construye estas uniones:
 
 | Aún no | Alternativa, hoy |
 |---|---|
+| Esquinas de muros de hormigón unidas, con sus barras; arrastrar un muro o una losa enteros, o los extremos de un muro; barras de espera en el sitio donde se divide un muro; tipos y listas de puertas y ventanas, y cotas de los huecos en los planos | Muros, losas y huecos [dibujados con clics](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view), y huecos que se mueven con sus agarres; indique usted las barras de las esquinas y las de espera |
 | Pilares redondos, espirales, vigas inclinadas o curvas, losas que no sean rectangulares, muros que no sean rectos | Vigas, pilares, losas y muros rectangulares ([Detallar hormigón armado](topic:reinforced-concrete)) |
 | Pedestales girados respecto a su zapata, redondos o de otro hormigón, zapatas escalonadas o inclinadas, barras laterales y separadores, y la resistencia de un pedestal | [Pedestales rectangulares a escuadra, parrilla superior, traslapes y arranques para varios pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), con sus planos de armado |
 | El hormigón en los alzados y en las vistas que usted corta; barras en las plantas generales; un porcentaje por pérdidas en el volumen de hormigón, y ese volumen en las [listas con su propio formato](topic:own-reports) | Vigas, pilares, muros y losas de hormigón [en las plantas generales](topic:drawings#concrete-on-the-general-plans), y [cuánto hormigón pedir](topic:reinforced-concrete#how-much-concrete-to-order), a lo que usted añade las pérdidas |

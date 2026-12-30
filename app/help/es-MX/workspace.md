@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 6575ac80
+from: 16cd17c3
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -22,7 +22,7 @@ La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Edición}} va
 | Grupo | Botones | Qué hacen |
 |---|---|---|
 | {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Guardar para 0.10}}, {{ui:Cerrar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` anterior) o un archivo IFC, guardan uno (o una copia para la versión 0.10 y anteriores), lo cierran o abren el marco de ejemplo |
-| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Columna}}, {{ui:Viga}}, {{ui:Contraviento}}, {{ui:Placa}}, {{ui:Perno individual}}, {{ui:Zapata}}, y en {{ui:Más}}: {{ui:Muro}}, {{ui:Losa}}, {{ui:Columna de concreto}}, {{ui:Viga de concreto}}, {{ui:Ejes}}, {{ui:Placa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. Las de concreto abren la pestaña {{ui:Concreto}} lista para agregar ese elemento por ejes y niveles; {{ui:Ejes}} va a los ejes en el panel izquierdo |
+| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Columna}}, {{ui:Viga}}, {{ui:Contraviento}}, {{ui:Placa}}, {{ui:Perno individual}}, {{ui:Zapata}}, y en {{ui:Más}}: {{ui:Muro}}, {{ui:Losa}}, {{ui:Abertura, puerta o ventana}}, {{ui:Columna de concreto}}, {{ui:Viga de concreto}}, {{ui:Ejes}}, {{ui:Placa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. {{ui:Columna de concreto}} y {{ui:Viga de concreto}} abren la pestaña {{ui:Concreto}} lista para agregar el elemento por ejes y niveles; {{ui:Ejes}} va a los ejes en el panel izquierdo |
 | {{ui:Asistentes}} | {{ui:Marco rígido}}, {{ui:Escalera}}, {{ui:Desde un formulario}}, {{ui:Acero de planta}}, y en {{ui:Más}}: {{ui:Armadura}}, {{ui:Largueros de techo y muro}}, {{ui:Plataforma}}, {{ui:Escalera de caracol}}, {{ui:Bastidor de tuberías}}, {{ui:Tanque}}, {{ui:Placa rolada o torcida}} | Hace una parte completa de la estructura con un formulario. Los primeros son los más usados. {{ui:Desde un formulario}} y {{ui:Acero de planta}} también listan lo que ya está en el modelo |
 | {{ui:Refuerzo}} | {{ui:Colocar barra}} | Una barra en el concreto, a mano. Las barras de un elemento completo están en la pestaña {{ui:Concreto}} |
 | {{ui:Conectar}} | {{ui:Placas de extremo}}, {{ui:Placa base}}, y en {{ui:Más}}: {{ui:Placas de cortante}}, {{ui:Ángulos de alma}}, {{ui:Placas de patín}}, {{ui:Soldar patines de viga}}, {{ui:Placas de larguero}}, {{ui:Empalme}}, {{ui:Placa de unión}}, {{ui:Unir placas base a zapatas}}, {{ui:Inglete}}, {{ui:Placas de momento sobre viga principal}}, {{ui:Similares}} | Agregan una conexión a los miembros seleccionados, o copian la conexión seleccionada a cada junta igual |

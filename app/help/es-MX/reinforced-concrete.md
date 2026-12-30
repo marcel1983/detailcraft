@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
-summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 3867bf0b
+summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, divida un muro, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
+keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
+from: 5c5670ba
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -13,11 +13,63 @@ DetailCraft detalla las barras que usted le indica. No las diseña. Todo resulta
 
 ## Abrir la pestaña Concreto
 
-Elija la pestaña {{ui:Concreto}} debajo de la vista. En una disposición de cinta, {{ui:Muro}}, {{ui:Losa}}, {{ui:Columna de concreto}} y {{ui:Viga de concreto}}, en la pestaña {{ui:Modelado}}, la abren lista para agregar ese elemento, y {{ui:Barras de un elemento}}, en la pestaña {{ui:Detallado}}, la abre para las barras. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
+Elija la pestaña {{ui:Concreto}} debajo de la vista. En una disposición de cinta, {{ui:Columna de concreto}} y {{ui:Viga de concreto}}, en la pestaña {{ui:Modelado}}, la abren lista para agregar ese elemento, y {{ui:Barras de un elemento}}, en la pestaña {{ui:Detallado}}, la abre para las barras. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
+
+## Dibujar muros, losas y aberturas en la vista {#draw-walls-slabs-and-openings-in-the-view}
+
+{{ui:Muro}}, {{ui:Losa}} y {{ui:Abertura, puerta o ventana}} están en {{ui:Colocar}} › {{ui:Más}}, y en la pestaña {{ui:Modelado}} de una disposición de cinta. Con la línea de comandos del estilo de dibujo, escriba {{cmd:WALL}}, {{cmd:SLAB}} u {{cmd:OPENING}}.
+
+### Muros {#walls}
+
+1. Elija {{ui:Muro}}. A la derecha indique su {{ui:Espesor (mm)}}, su {{ui:Base}} ({{ui:Nivel del clic}} o un nivel por su nombre) y {{ui:Hasta}} dónde llega: {{ui:El siguiente nivel hacia arriba}}, un nivel, o {{ui:Una altura}} que usted escribe.
+2. Haga clic donde empieza el eje del muro y después donde termina. Un contorno muestra el muro antes del clic.
+3. Siga haciendo clic: cada clic agrega otro muro que empieza donde terminó el anterior, sobre la misma base. Haga clic otra vez en el primer punto para cerrar el recinto.
+4. Presione {{key:Enter}} o elija {{ui:Terminar la cadena}} para terminar. {{key:Esc}} también termina la cadena, y si la presiona de nuevo deja la herramienta.
+
+Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de ejes, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de concreto y las esquinas de las losas. En una elevación el muro se apoya en el nivel donde hace clic, o en el que queda justo abajo, y sus dos extremos deben estar en lugares distintos de la planta.
+
+### Losas {#slabs}
+
+Elija {{ui:Losa}}, indique el espesor y haga clic en dos esquinas opuestas, en planta o en 3D. La altura donde hace clic es la cara superior de la losa. Una losa no se puede dibujar en una elevación.
+
+Los muros y las losas dibujados así reciben las mismas varillas de inicio que los que se agregan por ejes.
+
+### Puertas, ventanas y aberturas {#doors-windows-and-openings}
+
+1. Elija {{ui:Abertura, puerta o ventana}} y su {{ui:Tipo}}. {{ui:Puerta}} empieza con 900 × 2100 mm sobre la base, {{ui:Ventana}} con 1200 × 1200 mm y {{ui:Antepecho (mm)}} de 900, {{ui:Abertura simple}} con 600 × 600 mm, centrada en el puntero; en planta toma el antepecho que escriba. Cambie las medidas por las suyas.
+2. Lleve el puntero a un muro de concreto, en 3D, en planta o en una elevación. El contorno muestra dónde queda la abertura.
+3. Haga clic. La herramienta sigue activa para la siguiente.
+
+Una losa solo admite aberturas simples, centradas donde hace clic. Los lugares se redondean a 10 mm. Una abertura demasiado cerca de un borde se mueve hacia adentro para respetar el recubrimiento, y la barra de estado lo dice. Si se encimaría con otra abertura, se rechaza.
+
+**Moverla o cambiar su tamaño.** Seleccione el muro o la losa, y nada más. Cada abertura tiene un agarre en el centro, para moverla, y uno en cada esquina, para cambiar su tamaño. En planta, un muro tiene agarres para mover la abertura a lo largo y para mover cada uno de sus lados. {{key:Esc}} mientras arrastra la regresa a su lugar. Para medidas exactas use la tabla de aberturas en {{ui:Propiedades}} (vea [Vanos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars)).
+
+### Dividir un muro {#divide-a-wall}
+
+1. Seleccione un muro de concreto y elija {{ui:Dividir donde haga clic}} en {{ui:Propiedades}}, o {{ui:Dividir…}} en {{ui:Edición}} › {{ui:Más}}.
+2. Mueva el puntero a lo largo del muro. La línea del corte captura la mitad del muro y los ejes que lo cruzan; en lo demás avanza de 10 en 10 mm.
+3. Haga clic. El muro se convierte en dos, en un solo paso de deshacer. La primera parte conserva el nombre; las aberturas se quedan donde estaban.
+
+El corte se rechaza si pasa por una abertura o su recubrimiento, si una parte quedaría de menos de 300 mm, y en un muro cuyas varillas vinieron de un archivo.
+
+:::warning
+Ninguna varilla cruza el corte. Si las dos partes deben trabajar juntas, el ingeniero debe indicar varillas de espera: DetailCraft no las agrega. Revise después las varillas de los dos muros: las horizontales son más cortas y reciben marcas nuevas. Donde las varillas se distribuyen por número, el número se reparte entre los dos. La barra de estado avisa cuando hay que revisar los lugares de los traslapes, cuando las hojas de malla volvieron a su lugar normal, y cuántas varillas colocadas a mano siguen cruzando el corte.
+:::
+
+### Lo que conviene saber de los muros dibujados {#what-to-know-about-drawn-walls}
+
+- Donde se encuentran dos muros, la esquina no se une: cada muro termina en el punto de su propio eje, falta el cuadro exterior de la esquina, y las varillas de los dos se enciman. Para llenar el cuadro, dibuje uno de los muros más largo, la mitad del espesor del otro, escribiendo su punto final. Detalle usted las varillas de la esquina.
+- No se puede arrastrar un muro o una losa completos, ni los extremos de un muro. Deshaga y dibújelo de nuevo, o elimínelo.
+- Las puertas y ventanas son solo medidas de inicio para un hueco: no hay una lista de ellas, y los planos muestran las aberturas sin acotarlas.
+- Los muros son rectos y de una sola altura, las losas son rectángulos horizontales, y las aberturas son rectángulos.
+
+:::touch
+En una pantalla táctil, un toque coloca el punto y el contorno aparece después del primero. Use {{ui:Terminar la cadena}} para terminar.
+:::
 
 ## Agregar un elemento por ejes
 
-Los elementos de concreto se colocan sobre los ejes y niveles del modelo, así que configúrelos primero (panel izquierdo).
+Aquí los elementos de concreto se colocan sobre los ejes y niveles del modelo, así que configúrelos primero (panel izquierdo).
 
 1. En {{ui:Agregar por ejes}}, elija el {{ui:Elemento}}: {{ui:Viga de concreto}}, {{ui:Columna de concreto}}, {{ui:Losa}} o {{ui:Muro}}.
 2. Precise los ejes y niveles:
@@ -313,7 +365,7 @@ No se conoce el tamaño del agregado, así que la separación libre se verifica 
 
 ## Vanos, refuerzos y barras de borde
 
-Elija {{ui:Agregar un vano}} debajo de una losa o muro seleccionado e indique su ubicación y su tamaño. Las barras que cruza se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de abertura}} se agregan a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del vano. Esa es la regla de inicio de DetailCraft, no una cláusula de norma: cambie los {{ui:Refuerzos de abertura}} por los del ingeniero. No se agregan barras de esquina. Cuando el borde de la losa o del muro no deja lugar para un refuerzo, o corta su longitud más allá del vano, las verificaciones lo dicen.
+Colóquelo con un clic en la vista ([Puertas, ventanas y aberturas](topic:reinforced-concrete#doors-windows-and-openings)), o elija {{ui:Agregar una abertura}} debajo de una losa o muro seleccionado e indique su ubicación y su tamaño. Un elemento admite 50 como máximo. Las barras que cruza se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de abertura}} se agregan a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del vano. Esa es la regla de inicio de DetailCraft, no una cláusula de norma: cambie los {{ui:Refuerzos de abertura}} por los del ingeniero. No se agregan barras de esquina. Cuando el borde de la losa o del muro no deja lugar para un refuerzo, o corta su longitud más allá del vano, las verificaciones lo dicen.
 
 Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de traslape. En los extremos de un muro van a la separación de las barras horizontales que cierran.
 

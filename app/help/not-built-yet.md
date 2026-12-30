@@ -79,6 +79,7 @@ DetailCraft builds these connections:
 
 | Not yet | Instead, today |
 |---|---|
+| Corners of concrete walls joined, with their bars; dragging a whole wall or slab, or the ends of a wall; dowels across the place where a wall is divided; types and lists of doors and windows, and dimensions to openings on the sheets | Walls, slabs and openings [drawn by clicking](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view), openings moved by their grips; give the corner bars and the dowels yourself |
 | Round columns, spirals, sloped or curved beams, slabs other than rectangles, walls that are not straight | Rectangular beams, columns, slabs and walls ([Detail reinforced concrete](topic:reinforced-concrete)) |
 | Pedestals turned on their footing, round or of another concrete, stepped or sloped footings, side bars and bar chairs, and the strength of a pedestal | Square-set rectangular [pedestals, a top mat, laps and starters for several columns](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), with their reinforcement drawings |
 | Concrete on elevations and on the views you cut; bars on the general plans; a share for losses in the volume of concrete, and that volume in [lists in your own format](topic:own-reports) | Concrete beams, columns, walls and slabs [on the general plans](topic:drawings#concrete-on-the-general-plans), and [how much concrete to order](topic:reinforced-concrete#how-much-concrete-to-order), to which you add the losses |

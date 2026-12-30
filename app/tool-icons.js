@@ -27,6 +27,7 @@ const I = {
   footing: ['<path class="g" d="M2.500 15h19v6.500h-19zM8.500 8h7v7h-7z"/><path d="M8.500 15V8h7v7M2.500 15h19v6.500h-19z"/>', '<path d="M4.500 19h15M10.500 3.500V17M13.500 3.500V17"/>'],
   wall: ['<path class="g" d="M3 9l5.500-5H21v11.500L15.500 21H3z"/><path d="M3 9h12.500v12H3zM3 9l5.500-5H21L15.500 9M21 4v11.500L15.500 21"/>', '<path d="M6 12v6M9.250 12v6M12.500 12v6M5 15h8.500"/>'],
   slab: ['<path class="g" d="M1.500 12.500 8.500 6h14v4l-7 6.500h-14z"/><path d="M1.500 12.500 8.500 6h14l-7 6.500zM1.500 12.500v4h14l7-6.500V6M15.500 12.500v4"/>', '<path d="m6 11 4-3.500M10 11l4-3.500M14 11l4-3.500"/>'],
+  opening: ['<path class="g" d="M2.500 4h19v17H16V8.500H8V21H2.500z"/><path d="M8 21H2.500V4h19v17H16"/>', '<path d="M8 21V8.500h8V21"/><circle class="f" cx="13.200" cy="15" r="1.200"/>'],
   bar: ['<path class="g" d="M2 4h20v16H2z"/><path class="h" d="M2 4h20v16H2z"/>', '<path d="M8 8.500H5.500V16h13V8.500H16"/>'],
   concrete: ['<path class="g" d="M4 3h16v18H4z"/><path d="M4 3h16v18H4z"/>', '<path d="M7 6h10v12H7z"/><circle class="f" cx="8.500" cy="7.500" r="1.200"/><circle class="f" cx="15.500" cy="7.500" r="1.200"/><circle class="f" cx="8.500" cy="16.500" r="1.200"/><circle class="f" cx="15.500" cy="16.500" r="1.200"/><circle class="f" cx="12" cy="16.500" r="1.200"/>'],
   dapped: ['<path class="g" d="M1.500 5h21v6h-7v8h-14z"/><path d="M1.500 5h21v6h-7v8h-14"/>', '<path d="M3 16.500h9.500V8H20M10 8v8.500"/>'],

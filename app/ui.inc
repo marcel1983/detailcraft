@@ -19,8 +19,9 @@
 $__groupMore = [
     // FX.852: plates by their outline and the tapered welded beam
     'place' => [Lang::t('tool.place.more.title'), [
-        ['rc:wall', Lang::t('rc.kind.wall'), Lang::t('page.tool.rcadd.title')],
-        ['rc:slab', Lang::t('rc.kind.slab'), Lang::t('page.tool.rcadd.title')],
+        ['rc:wall', Lang::t('rc.kind.wall'), Lang::t('rc.draw.wall.title')],   // drawn by clicks (rc-place-ui.js)
+        ['rc:slab', Lang::t('rc.kind.slab'), Lang::t('rc.draw.slab.title')],
+        ['tool:opening', Lang::t('rc.draw.opening'), Lang::t('rc.draw.opening.title')],
         ['rc:column', Lang::t('rc.kind.column'), Lang::t('page.tool.rcadd.title')],
         ['rc:beam', Lang::t('rc.kind.beam'), Lang::t('page.tool.rcadd.title')],
         ['grids', Lang::t('page.left.grids.title'), Lang::t('page.tool.grids.title')],

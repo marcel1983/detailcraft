@@ -1,9 +1,9 @@
 ---
 title: Detail reinforced concrete beams, columns, slabs and walls
-summary: Add concrete beams, columns, slabs and walls by grid, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
+summary: Draw concrete walls and slabs by clicking, or add beams, columns, slabs and walls by grid, put doors and windows in them, divide a wall, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
 section: tasks
 order: 91
-keywords: welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
+keywords: draw a wall, draw a slab, door, window, divide a wall, split a wall, sill, welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
 ---
 
 The {{ui:Concrete}} tab below the view details the bars of concrete beams, columns, slabs and walls. You give the sizes and the bars; DetailCraft places every bar, numbers it, checks the laps, the anchorage, the cover and the spacing against the clause they come from, and draws it.
@@ -14,11 +14,63 @@ DetailCraft details the bars you give it. It does not design them. Every result 
 
 ## Open the Concrete tab
 
-Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Wall}}, {{ui:Slab}}, {{ui:Concrete column}} and {{ui:Concrete beam}} in the {{ui:Modeling}} tab open it ready to add that element, and {{ui:Bars of an element}} in the {{ui:Detailing}} tab opens it for the bars. With the drafting style's command line, type {{cmd:CONCRETE}}.
+Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Concrete column}} and {{ui:Concrete beam}} in the {{ui:Modeling}} tab open it ready to add that element, and {{ui:Bars of an element}} in the {{ui:Detailing}} tab opens it for the bars. With the drafting style's command line, type {{cmd:CONCRETE}}.
+
+## Draw walls, slabs and openings in the view
+
+{{ui:Wall}}, {{ui:Slab}} and {{ui:Opening, door or window}} are in {{ui:Place}} › {{ui:More}}, and in the {{ui:Modeling}} tab of a ribbon layout. With the drafting style's command line, type {{cmd:WALL}}, {{cmd:SLAB}} or {{cmd:OPENING}}.
+
+### Walls
+
+1. Choose {{ui:Wall}}. On the right give its {{ui:Thickness (mm)}}, its {{ui:Base}} ({{ui:Level clicked}} or a level by name) and {{ui:Up to}} what it goes: {{ui:The next level up}}, a level, or {{ui:A height}} you type.
+2. Click where the center line of the wall starts, then where it ends. An outline shows the wall before you click.
+3. Go on clicking: each click adds one more wall that starts where the last one ended, on the same base. Click the first point again to close the ring.
+4. Press {{key:Enter}} or choose {{ui:End the chain}} to stop. {{key:Esc}} ends the chain too, and pressed again it puts the tool away.
+
+Each wall is one undo step. The points are caught or typed as for steel: grid crossings, ends and corners, `6000, 0` or `@4000, 0` ([Draw off the grid and in a work plane](topic:work-planes)). While you draw walls and slabs, the center lines and corners of concrete walls and the corners of slabs are caught too. In an elevation the wall stands on the level at or just under your click, and its two ends must be at different places in plan.
+
+### Slabs
+
+Choose {{ui:Slab}}, give the thickness, and click two opposite corners in plan or in 3D. The height you click is the top of the slab. A slab cannot be drawn in an elevation.
+
+Walls and slabs drawn this way get the same starting bars as those added by grid.
+
+### Doors, windows and openings
+
+1. Choose {{ui:Opening, door or window}} and its {{ui:Kind}}. {{ui:Door}} starts at 900 × 2100 mm on the base, {{ui:Window}} at 1200 × 1200 mm with its {{ui:Sill (mm)}} at 900, {{ui:Plain opening}} at 600 × 600 mm, centered on the pointer; in plan it takes the sill you type. Change the sizes to yours.
+2. Move the pointer over a concrete wall, in 3D, in plan or in an elevation. The outline shows where the opening goes.
+3. Click. The tool stays on for the next one.
+
+A slab takes plain openings only, centered where you click. Places are rounded to 10 mm. An opening too close to an edge is moved in, so that the cover is kept, and the status bar says so. One that would run into another opening is refused.
+
+**Move it or change its size.** Select the wall or the slab, and only that one. Each opening has a grip in its middle, to move it, and one at each corner, to change its size. In plan a wall has grips to move the opening along it and to move each of its sides. {{key:Esc}} while you drag puts it back. For exact numbers use the table of openings in {{ui:Properties}} (see [Openings, trimmers and edge bars](topic:reinforced-concrete#openings-trimmers-and-edge-bars)).
+
+### Divide a wall
+
+1. Select one concrete wall and choose {{ui:Divide where I click}} in {{ui:Properties}}, or {{ui:Split…}} in {{ui:Edit}} › {{ui:More}}.
+2. Move the pointer along the wall. The line of the cut catches the middle of the wall and the grid lines that cross it; elsewhere it goes in steps of 10 mm.
+3. Click. The wall becomes two, in one undo step. The first part keeps the name; openings stay where they were.
+
+A cut is refused through an opening or its cover, where a part would be shorter than 300 mm, and in a wall whose bars came from a file.
+
+:::warning
+No bar crosses the cut. If the two parts must work together, the engineer has to give dowels: DetailCraft does not add them. Look over the bars of both walls afterwards: the horizontal ones are shorter and get new marks. Where bars are set out by a number, the number is shared between the two. The status bar says when the places of the laps need checking, when mesh sheets went back to their usual places, and how many bars placed by hand still cross the cut.
+:::
+
+### What to know about drawn walls
+
+- Where two walls meet, the corner is not joined: each wall ends at its own center line point, the outer square of the corner is missing, and the bars of the two run into each other. To fill the square, draw one of the walls longer by half the thickness of the other, typing its end point. Detail the corner bars yourself.
+- A whole wall or slab, and the ends of a wall, cannot be dragged. Undo and draw it again, or delete it.
+- Doors and windows are only starting sizes for a hole: there is no list of them, and the drawings show the openings without dimensions to them.
+- Walls are straight and of one height, slabs are level rectangles, and openings are rectangles.
+
+:::touch
+On a touch screen, a tap places the point and the outline shows after the first one. Use {{ui:End the chain}} to stop.
+:::
 
 ## Add an element by grid
 
-Concrete elements are placed on the model's grid lines and levels, so set those up first (left panel).
+Here concrete elements are placed on the model's grid lines and levels, so set those up first (left panel).
 
 1. In {{ui:Add by grid}}, choose the {{ui:Element}}: {{ui:Concrete beam}}, {{ui:Concrete column}}, {{ui:Slab}} or {{ui:Wall}}.
 2. Pick the grid lines and levels:
@@ -298,7 +350,7 @@ The aggregate size is not known, so the clear spacing is checked without it.
 
 ## Openings, trimmers and edge bars
 
-Choose {{ui:Add an opening}} under a selected slab or wall and set where it is and its size. Bars it crosses stop at cover from its edge. Trimmer bars are added each side, in the same layer, carrying half the area of the bars cut, one anchorage length past the opening. That is DetailCraft's starting rule, not a code clause: change the {{ui:Trimmer bars}} to the engineer's. Corner bars are not added. When the edge of the slab or wall leaves no room for a trimmer, or cuts its length past the opening, the checks say so.
+Click it in the view ([Doors, windows and openings](topic:reinforced-concrete#doors-windows-and-openings)), or choose {{ui:Add an opening}} under a selected slab or wall and set where it is and its size. An element takes at most 50. Bars it crosses stop at cover from its edge. Trimmer bars are added each side, in the same layer, carrying half the area of the bars cut, one anchorage length past the opening. That is DetailCraft's starting rule, not a code clause: change the {{ui:Trimmer bars}} to the engineer's. Corner bars are not added. When the edge of the slab or wall leaves no room for a trimmer, or cuts its length past the opening, the checks say so.
 
 U-bars round a slab's free edges and at a wall's ends have legs one lap length long. At a wall's ends they stand at the spacing of the horizontal bars they close.
 
