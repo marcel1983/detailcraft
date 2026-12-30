@@ -137,6 +137,7 @@ export class View3D {
     this.spotWelds = [];  // MW.659: [{ p, label }] spot welds read from a CSV file, drawn in the overlay
     this.movie = null;    // FX.1098: the erection movie's frame: { segs: [[[x,y,z],[x,y,z]], ...] } (boom, hook line, the load's boxes), in mm
     this.ghost = null;
+    this.preview = null;   // [[a, b]] dashed lines: where steel would go (follow-lines-ui.js)
     this.showBolts = true;
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
@@ -1113,6 +1114,7 @@ export class View3D {
     }
     if (this.placing && this.free) this.drawSketch();   // FX.852
     for (const c of this.cornerMarks?.at || []) { const l = this.label(c.text, c.p, 'center', this.cornerMarks.size); l.renderOrder = 21; l.material.depthTest = false; this.overlay.add(l); }
+    if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }
     if (this.placing && this.ghost && this.hoverNode) {
       const o = this.hoverNode.p;
       const pts = this.ghost.flatMap(([a, b]) => [v3([a[0] + o[0], a[1] + o[1], a[2] + o[2]]), v3([b[0] + o[0], b[1] + o[1], b[2] + o[2]])]);

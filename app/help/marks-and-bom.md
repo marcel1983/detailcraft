@@ -92,6 +92,16 @@ Choose {{ui:Download CSV}} in the tab, or {{ui:BOM}} in the {{ui:Output}} group.
 
 For a list with your own columns, order, totals and page, see [Lists in your own format](topic:own-reports).
 
+## Lists, drawings and files of a part of the job
+
+{{ui:Take out information}} makes the lists, drawings, NC files and IFC of everything, of what is selected, of a phase or of a level. It is in {{ui:More}} of {{ui:Output}}.
+
+1. Choose of what. A column counts on the level where it starts; a beam, on the level of its top.
+2. Look at what goes in, beside it. Connections with one side left out are named.
+3. Choose what to make. The window stays open, so you can make several.
+
+The marks are those of the whole job. The quantities are only of what goes in, but for the drawings: each keeps the number and the quantity it has in the whole job.
+
 ## Check before you send
 
 1. Open the {{ui:Problems}} tab and clear every line. A connection that could not be built adds no plate, holes or bolts, so the BOM would be short.

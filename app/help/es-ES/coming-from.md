@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 4432a291
+from: 0afcfb4d
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -72,7 +72,7 @@ Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o co
 
 ### Las rejillas no arrastran los miembros
 
-Los miembros conservan sus coordenadas al cambiar la separación de la rejilla; nada se mueve con las líneas de rejilla. Cambie la rejilla antes de colocar el acero, o edite después las coordenadas de cada extremo de miembro.
+Cuando mueve una línea de rejilla o un nivel con acero, DetailCraft pregunta si el acero también se mueve, y muestra antes qué se movería. Vea [¿El acero también se mueve?](topic:grids-and-levels#does-the-steel-move-too).
 
 ### Las uniones no se diseñan
 

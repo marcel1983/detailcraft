@@ -1044,3 +1044,4 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 .dc-tout-list { display: flex; flex-wrap: wrap; gap: .5rem; }
 .dc-tout-sums { margin: 0 0 .5rem; padding-left: 1.1rem; }
 .dc-tout .dc-mrule-scroll { margin-top: .6rem; }
+.dc-follow .dc-mrule-f { margin-top: .6rem; max-width: 26rem; }

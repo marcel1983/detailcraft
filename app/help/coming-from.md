@@ -73,7 +73,7 @@ Select several parts with {{key:Shift}}+click, a window or a lasso, or {{key:Mod
 
 ### Grids do not drag members along
 
-Members keep their coordinates when you change the grid spacing; nothing moves with the grid lines. Change the grid before you place steel, or edit each member's end coordinates afterwards.
+When you move a grid line or a level with steel on it, DetailCraft asks whether the steel moves too, and shows what would move first. See [Does the steel move too?](topic:grids-and-levels#does-the-steel-move-too).
 
 ### Connections are not designed
 

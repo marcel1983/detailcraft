@@ -7,6 +7,7 @@ import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { fieldsForm } from './form-merge.js';
 import { gridsOf, gridPoint, rowOf, raysOf, ringsOf, spacingText } from './grids.js';
+import { gridShifts } from './follow-lines.js';
 
 const show = (v) => String(Math.round(v * 1000) / 1000 + 0);
 
@@ -42,13 +43,13 @@ export function mountGrids(ctx) {
       el('p', { className: 'dc-note span' }, tr(rad ? 'grids.note.radial' : 'grids.note.rect')));
     if (s().levels.length > 1) f.append(el('p', { className: 'k span' }, tr('grids.f.levels')), levelTicks(d.levels, (v) => { d.levels = v; }, 'dc-mg-lv'));
     f.append(el('div', { className: 'span dc-row' }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr(d.id ? 'grids.save' : 'grids.add')), btn(tr('app.ask.cancel'), () => { draft = null; draw(); })));
-    f.addEventListener('submit', (e) => {
+    f.addEventListener('submit', async (e) => {
       e.preventDefault(); const there = d.id && (s().moreGrids || []).find((q) => q.id === d.id), r = there ? fieldsForm(d.was, d, typedOf(there), [['xs', 'xg'], ['ys', 'yg'], ['x0', 'y0', 'turn', 'kind', 'cross']]) : { form: d };   // what others did to it since the form was opened stays
       let g; try { g = read(r.form); } catch (err) { print(err.message); return; }
       if (g.levels && !g.levels.length) { print(tr('grids.err.levels')); return; }
-      const id = edit(tr(d.id ? 'grids.undo.change' : 'grids.undo.add'), (tx) => tx.putGrid(g, d.id)); if (!id) return;
+      const change = (tx) => tx.putGrid(g, d.id), res = d.id ? await ctx.follow({ undo: tr('grids.undo.change'), what: 'grid', make: () => { const q = gridShifts(s(), d.id, g); return { change, shifts: q.list, unknown: q.unknown, turned: q.turned }; } }) : { r: edit(tr('grids.undo.add'), change) }, id = res?.r; if (!id) return;
       draft = null; draw(); if (ST.view) ST.view.fit();
-      const G = gridsOf(s()).find((q) => q.id === id); print([tr(G.pre ? 'grids.done.named' : 'grids.done', { name: G.name, line: G.pre + G.x[0].label }), ...['kept', 'over'].filter((k) => r[k]).map((k) => tr('app.form.' + k, { list: G.name }))].join(' '));
+      const G = gridsOf(s()).find((q) => q.id === id); print([tr(G.pre ? 'grids.done.named' : 'grids.done', { name: G.name, line: G.pre + G.x[0].label }), ...['kept', 'over'].filter((k) => r[k]).map((k) => tr('app.form.' + k, { list: G.name })), ...(res.said ? [res.said] : [])].join(' '));
     });
     return f;
   }

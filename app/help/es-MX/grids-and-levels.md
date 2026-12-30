@@ -2,7 +2,7 @@
 title: Configurar ejes y niveles
 summary: Escriba las líneas de ejes, sus separaciones y los niveles sobre los que se coloca cada miembro.
 keywords: eje, ejes, líneas de eje, niveles, elevaciones, pisos, separación, configuración
-from: e1df1d34
+from: d150d237
 ---
 
 Los miembros se colocan en intersecciones de ejes, en un nivel, o [en cualquier otro punto](topic:work-planes). Configure primero los ejes y los niveles; puede cambiarlos después. Un modelo tiene una primera rejilla, a escuadra con X y Y, y hasta 20 más: giradas, oblicuas o radiales.
@@ -29,7 +29,7 @@ La barra de estado dice "Ejes actualizados." y la vista hace zoom a la nueva mal
 Si algo no cuadra, nada cambia y la barra de estado indica por qué, por ejemplo "Ejes numerados: dé una separación entre cada par de líneas (4)." Otras revisiones: las separaciones deben ser milímetros positivos, las etiquetas deben ser distintas, y puede haber como máximo 60 líneas en cada sentido.
 
 :::note
-Los miembros conservan sus coordenadas cuando se mueven los ejes. Si cambia una separación después de colocar acero, el acero se queda donde estaba y ya no está sobre el eje. Cambie primero el eje, o mueva los miembros editando las coordenadas de sus extremos.
+Si un eje o un nivel que mueve tiene acero, se le pregunta antes de cambiar nada. Vea [¿El acero también se mueve?](#does-the-steel-move-too).
 :::
 
 ## Agregar una rejilla girada, oblicua o radial
@@ -54,7 +54,7 @@ Los ángulos van en sentido antihorario desde la dirección X.
 - **Un radio** tiene su elevación desde el centro, marcado 0, hacia afuera.
 - **Desde un dibujo.** Las líneas de un DXF, DWG o PDF puesto debajo del modelo también pueden formar una rejilla girada, oblicua o radial ([Convertir sus líneas en ejes o piezas](topic:backgrounds#turn-its-lines-into-grid-lines-or-members)).
 - La primera rejilla también puede estar solo en algunos niveles: márquelos en {{ui:La primera rejilla está en}}.
-- Cambiar o quitar una rejilla deja el acero donde está.
+- Mover un eje de otra rejilla pregunta si su acero también va; girar o quitar una rejilla deja el acero donde está.
 
 ## Configurar los niveles
 
@@ -79,6 +79,16 @@ Los niveles pueden estar bajo cero (un sótano en `-3500`) y no necesitan estar 
 ## Deshacer
 
 Los cambios de ejes y niveles son ediciones como cualquier otra: {{key:Mod+Z}} restaura el eje anterior.
+
+## ¿El acero también se mueve? {#does-the-steel-move-too}
+
+Cuando aplica un nivel, una separación u otra rejilla y hay acero en lo que se movió, una ventana dice qué pasaría. Todavía no ha cambiado nada.
+
+- {{ui:Mover también el acero}}: una pieza se mueve cuando uno de sus extremos está en el eje o nivel. Con los dos extremos, se mueve completa; con uno, cambia de largo. También van las placas soldadas a ella, las zapatas unidas a su placa base, y los largueros y joists que se apoyan en ella.
+- {{ui:Solo los ejes}} o {{ui:Solo los niveles}}: el acero se queda donde está.
+- {{ui:Cancelar}}: no cambia nada.
+
+{{ui:Ver en el modelo}} selecciona las piezas que se moverían y dibuja líneas punteadas a donde irían. El acero que está cerca del eje, pero no en él, también va si escribe hasta qué distancia buscar. Las piezas que se quedan aparecen con el motivo, por ejemplo bloqueada o enviada a producción. Los elementos de concreto y las escaleras no se mueven: la ventana dice cuántos hay. Un solo {{key:Mod+Z}} devuelve los ejes y el acero.
 
 ## Siguiente
 

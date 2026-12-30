@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: 111b930b
+from: 377b1575
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca. Para otros prefijos, números o series, [defina sus propias reglas de marcas](topic:set-mark-rules).
@@ -90,6 +90,16 @@ Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Lista}} en el grupo {{ui:Salid
 {{ui:Excel, todas las listas}}, al lado, guarda un libro, `<nombre> listas.xlsx`, con cada lista en su hoja: piezas, conjuntos, tornillos, el informe de pesos por fase, soldaduras, la lista de corte, las chapas por cortar y, cuando sus reglas de marcas lo piden, cada pieza en obra; después los tornillos en obra por lugar y cuántos enviar, con los números como números y las notas en la última hoja. En pies y pulgadas, las longitudes van en pulgadas decimales.
 
 Para una lista con sus propias columnas, orden, totales y hoja, vea [Listas con su propio formato](topic:own-reports).
+
+## Listas, planos y archivos de una parte de la obra {#lists-drawings-and-files-of-a-part-of-the-job}
+
+{{ui:Sacar información}} hace las listas, planos, archivos NC e IFC de todo, de lo seleccionado, de una fase o de un nivel. Está en {{ui:Más}} de {{ui:Salida}}.
+
+1. Elija de qué. Un pilar cuenta en el nivel donde empieza; una viga, en el nivel de su cara superior.
+2. Mire al lado qué entra. Se nombran las uniones que tienen un lado fuera.
+3. Elija qué hacer. La ventana sigue abierta, así que puede hacer varios.
+
+Las marcas son las de toda la obra. Las cantidades son solo de lo que entra, menos en los planos: cada uno conserva el número y la cantidad que tiene en toda la obra.
 
 ## Compruebe antes de enviar
 

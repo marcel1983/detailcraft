@@ -146,6 +146,8 @@ import { mountXf, askDetach, canMove } from './xf-ui.js';
 import { mountEdit, takesProfile } from './edit-ui.js';
 import { focusRefs } from './show-refs.js';
 import { mountTakeOut } from './scope-ui.js';
+import { mountFollow } from './follow-lines-ui.js';
+import { levelShifts, gridShifts } from './follow-lines.js';
 import { mountFindBox } from './find-box-ui.js';   // the selection box over the drawing
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
@@ -318,7 +320,7 @@ async function start(root) {
     ST, ui, print, edit, readNum, setTool,
     get renderProps() { return renderProps; }, get setView() { return setView; }, get syncViews() { return syncViewSelects; },
   });
-  const gridsUi = mountGrids({ ST, ui, print, edit, readNum, pickPoint: planesUi.pickPoint, get field() { return field; }, get selectIn() { return selectIn; } });
+  const gridsUi = mountGrids({ ST, ui, print, edit, readNum, pickPoint: planesUi.pickPoint, follow: (o) => ST.followUi.run(o), get field() { return field; }, get selectIn() { return selectIn; } });
   const plateUi = mountPlateUi({
     ST, opts, print, edit, ui, planesUi,
     get renderProps() { return renderProps; }, get setSelection() { return setSelection; }, get setView() { return setView; },
@@ -841,7 +843,7 @@ async function start(root) {
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
     ST.model.on(sessionLoaded);
-    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.pcUi?.opened(); ST.clashFollow?.forget(); ST.prodUi?.opened(); ST.nestUi?.opened(); ST.compareUi?.forget(); ST.markRules?.opened(); ST.takeOut?.opened();
+    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.pcUi?.opened(); ST.clashFollow?.forget(); ST.prodUi?.opened(); ST.nestUi?.opened(); ST.compareUi?.forget(); ST.markRules?.opened(); ST.takeOut?.opened(); ST.followUi?.opened();
     ST.shellMount?.modelChanged();
     hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
     ST.saveTarget = null;
@@ -1082,7 +1084,8 @@ async function start(root) {
     const there = [...ui.vgrid.options].some((o) => o.value === gv); if (there) ui.vgrid.value = gv;
     syncDepth();
     { const n = -(s.sheetSetup?.north || 0) * Math.PI / 180; if (ST.viewCube && ST.northShown !== n) ST.viewCube.setNorth(ST.northShown = n); }   // true north, after any change of the model: an edit, an undo, a colleague's, another file
-    if (ST.view && ST.viewMode === 'elevation') { const E = planesUi.elevationOf(ui.vgrid.value); if (!there || (E && !E.grid && JSON.stringify(E.plane) !== JSON.stringify(ST.view.modeOpts.plane))) setView('elevation'); }   // its line was moved, or is gone
+    if (ST.view && ST.viewMode === 'elevation') { const E = planesUi.elevationOf(ui.vgrid.value); if (!there || (E && (E.grid ? ST.view.modeOpts.grid && ST.view.modeOpts.grid.at !== E.grid.at : JSON.stringify(E.plane) !== JSON.stringify(ST.view.modeOpts.plane)))) setView('elevation'); }   // its line was moved, or is gone
+    if (ST.view && ST.viewMode === 'plan' && ST.view.modeOpts.level) { const l = s.levels.find((q) => q.name === ui.vlevel.value); if (l && l.z !== ST.view.modeOpts.level.z) setView('plan'); }   // its level was
   }
   /** DC.132: the depth box of the elevation shown, and the cut of the 3D elevation when the depth changed (an edit, an undo, a file). */
   function syncDepth() {
@@ -1412,22 +1415,30 @@ async function start(root) {
     ui.levels.append(row);
     row.querySelector('input').focus();
   });
-  ui.levelForm.addEventListener('submit', (e) => {
+  // a level or a line with steel on it: is the steel to go with it? (follow-lines-ui.js)
+  ui.levelForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    let rows = [...ui.levels.children].map((li) => ({ name: li.querySelector('[data-lname]').value, z: li.querySelector('[data-lz]').value })), said = { kept: [], over: [] };
-    const now = ST.model.state.levels.map((l) => ({ key: l.name, val: l.z }));
-    if (JSON.stringify(now) !== JSON.stringify(levelsShown)) { said = mergeRows(levelsShown, [...ui.levels.children].map((li, i) => ({ key: rows[i].name.trim(), val: Number(rows[i].z), was: li.dataset.was })), now); rows = said.rows.map((r) => ({ name: r.key, z: r.val })); }
-    if (edit(tr('app.undo.levels'), (tx) => tx.setLevels(rows))) print(formSaid('app.levels.done', said));
-    renderLevels(ST.model.state.levels);
+    const typed = [...ui.levels.children].map((li) => ({ key: li.querySelector('[data-lname]').value.trim(), val: li.querySelector('[data-lz]').value, was: li.dataset.was })), shown = levelsShown; let said;
+    const make = () => {
+      const now = ST.model.state.levels.map((l) => ({ key: l.name, val: l.z })), wasOf = new Map(typed.map((r) => [r.key, r.was])); said = { kept: [], over: [] };
+      let rows = typed.map((r) => ({ name: r.key, z: r.val, was: r.was }));
+      if (JSON.stringify(now) !== JSON.stringify(shown)) { said = mergeRows(shown, typed.map((r) => ({ ...r, val: Number(r.val) })), now); rows = said.rows.map((r) => ({ name: r.key, z: r.val, was: wasOf.has(r.key) ? wasOf.get(r.key) : r.key })); }
+      return { change: (tx) => tx.setLevels(rows), shifts: levelShifts(ST.model.state, rows) };
+    };
+    const res = await ST.followUi.run({ undo: tr('app.undo.levels'), what: 'levels', make }); if (!res) return;   // cancelled or refused: what was typed stays
+    print([formSaid('app.levels.done', said), res.said].filter(Boolean).join(' ')); renderLevels(ST.model.state.levels);
   });
-  ui.gridForm.addEventListener('submit', (e) => {
+  ui.gridForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    let g, said = { kept: [], over: [] };
+    let g, said; const shown = gridsShown;
     try { g = gridsFromSpacings(ui.gx.value, ui.gxs.value, ui.gy.value, ui.gys.value); }
     catch (err) { print(err.message); return; }
-    const now = ST.model.state.grids;
-    if (gridsShown && JSON.stringify([now.x, now.y]) !== JSON.stringify([gridsShown.x, gridsShown.y])) { const { x, y, ...rest } = gridForm(gridsShown, g, now); g = { x, y }; said = rest; const two = [[x, 'model.grids.numbered'], [y, 'model.grids.lettered']].find(([l]) => new Set(l.map((q) => q.label)).size < l.length); if (two) { print(tr('model.err.grid-labels', { which: tr(two[1]) })); return; } }
-    if (edit(tr('app.undo.grids'), (tx) => tx.setGrids(g))) { if (said.kept.length || said.over.length) fillGrids(ST.model.state); else gridsShown = structuredClone(ST.model.state.grids); print(formSaid('app.grids.done', said)); if (ST.view) { ST.view.fitted = false; ST.view.fit(); } }
+    // the form counts from the first line, which need not be at 0 in the model
+    const make = () => { const now = ST.model.state.grids, { x, y, ...rest } = gridForm(shown || now, g, now); said = rest; return { ...gridShifts(ST.model.state, '', { x, y }), get shifts() { return this.list; }, change: (tx) => tx.setGrids({ x, y }), two: [[x, 'model.grids.numbered'], [y, 'model.grids.lettered']].find(([l]) => new Set(l.map((q) => q.label)).size < l.length) }; };
+    const { two } = make(); if (two) { print(tr('model.err.grid-labels', { which: tr(two[1]) })); return; }
+    const res = await ST.followUi.run({ undo: tr('app.undo.grids'), what: 'grid', make }); if (!res) return;
+    if (said.kept.length || said.over.length) fillGrids(ST.model.state); else gridsShown = structuredClone(ST.model.state.grids);
+    print([formSaid('app.grids.done', said), res.said].filter(Boolean).join(' ')); if (ST.view) { ST.view.fitted = false; ST.view.fit(); }
   });
   ui.name.addEventListener('change', () => edit(tr('app.undo.rename-model'), (tx) => tx.setName(ui.name.value)));
 
@@ -1635,6 +1646,7 @@ async function start(root) {
   });
   // ---- reports ----
   ST.pickedRefs = selected; ST.markState = mountMarkState({ ST, edit, print });
+  ST.followUi = mountFollow({ ST, root, edit, print, refForPart, restoreFocus });
   ST.markRules = mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refForPart });
   ST.boltLengths = mountBoltLengths({ ST, root, edit, print, restoreFocus });
   ST.welds = mountWelds({ ST, handUi, exportXlsx: () => exportXlsx(), print, edit, selectIn, field, download, safeName, fileHost: { openFile: (o) => fileHost.openFile(o) }, rerender: () => renderReport(), renderProps: () => renderProps(), selected, describe: (r) => describeRef(r) });   // MW.659, MW.705

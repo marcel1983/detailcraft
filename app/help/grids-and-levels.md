@@ -30,7 +30,7 @@ The status bar says "Grids updated." and the view zooms to the new grid. Commas 
 If something does not add up, nothing changes and the status bar says why, for example "Numbered grids: give one spacing between each pair of lines (4)." Other checks: spacings must be positive millimeters, labels must differ, and there can be at most 60 lines each way.
 
 :::note
-Members keep their coordinates when grids move. If you change a spacing after placing steel, the steel stays where it was and is no longer on the grid. Change the grid first, or move members by editing their end coordinates.
+If a line or a level that you move has steel on it, you are asked before anything changes. See [Does the steel move too?](#does-the-steel-move-too).
 :::
 
 ## Add a turned, skewed or radial grid
@@ -55,7 +55,7 @@ Angles go counter-clockwise from the X direction.
 - **A ray** has its elevation from the center, marked 0, outward.
 - **From a drawing.** The lines of a DXF, DWG or PDF laid under the model can become a turned, skewed or radial grid too ([Turn its lines into grid lines or members](topic:backgrounds#turn-its-lines-into-grid-lines-or-members)).
 - The first grid can also stand on some levels only: tick them under {{ui:The first grid stands on}}.
-- Changing or removing a grid leaves the steel where it is.
+- Moving a line of a further grid asks whether its steel goes too; turning or removing a grid leaves the steel where it is.
 
 ## Set the levels
 
@@ -80,6 +80,16 @@ Levels can be below zero (a basement at `-3500`) and do not need to be evenly sp
 ## Undo
 
 Grid and level changes are edits like any other: {{key:Mod+Z}} puts the previous grid back.
+
+## Does the steel move too?
+
+When you apply a level, a spacing or a further grid and steel stands on what moved, a window says what would happen. Nothing has changed yet.
+
+- {{ui:Move the steel too}}: a member goes when an end of it is on the line or level. With both ends on it, it moves whole; with one, it gets longer or shorter. Plates welded to it, tied footings, and purlins and joists that rest on it go too.
+- {{ui:Only the grid}} or {{ui:Only the levels}}: the steel stays where it is.
+- {{ui:Cancel}}: nothing changes.
+
+{{ui:See in the model}} selects the pieces that would move and draws dashed lines where they would go. Steel that is near the line but not on it goes when you type how far to look. Pieces that stay are listed with the reason, for example locked or sent to production. Concrete elements and stairs do not move: the window says how many there are. One {{key:Mod+Z}} puts back the lines and the steel.
 
 ## Next
 

@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 4432a291
+from: 0afcfb4d
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -72,7 +72,7 @@ Seleccione varias piezas con {{key:Shift}}+clic, con una ventana o un lazo, o co
 
 ### Los ejes no arrastran las piezas
 
-Los miembros conservan sus coordenadas cuando cambia la separación de los ejes; nada se mueve con las líneas de eje. Cambie la malla antes de colocar el acero, o edite después las coordenadas de extremo de cada miembro.
+Cuando mueve un eje o un nivel con acero, DetailCraft pregunta si el acero también se mueve, y muestra antes qué se movería. Vea [¿El acero también se mueve?](topic:grids-and-levels#does-the-steel-move-too).
 
 ### Las conexiones no se diseñan
 
