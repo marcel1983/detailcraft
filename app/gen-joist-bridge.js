@@ -21,7 +21,7 @@ export const COUNTS = ['code', 'own'];
 /** The rows of a bay: as SJI and OSHA have them, or as many as asked. */
 export function bridgeSet({ rec }, J, len) {
   const name = J.own ? rec.jeq : J.named.name, R = bridgingRule(name, len), most = rowSpacing(J.deep, len, radii(J.top).u), apart = J.own ? Math.max(1, Math.ceil(len / most - 1e-6) - 1) : 0;   // the angles of a bought joist are not known, only drawn
-  const need = Math.max(R.rows ?? 0, apart), own = rec.jbk === 'own', asked = own ? rec.jbr : Math.max(need, R.rows === null && !J.own ? rec.jbr || 2 : 1), rows = R.kind === 'mid' && asked && asked % 2 === 0 ? asked + 1 : asked;   // one of them has to be by midspan
+  const need = Math.max(R.rows ?? 0, apart), own = rec.jbk === 'own', asked = own ? rec.jbr : Math.max(need, R.rows === null && !J.own ? 2 : 1), rows = R.kind === 'mid' && asked && asked % 2 === 0 ? asked + 1 : asked;   // one of them has to be by midspan
   return { ...R, name, need, asked, rows, sure: R.rows !== null && !R.past };
 }
 
@@ -123,8 +123,9 @@ export function sayBridging(B, J, bays) {
   for (const q of sets) {
     const l = M(q.l); if (!q.rows) continue;
     if (q.past) K.say('joist-bridge-past', { name: q.name, l, most: M(q.most * 304.8) }); else if (!q.sure) K.say(J.own ? 'joist-bridge-own' : 'joist-bridge-unknown', { ...(J.own ? {} : { name: q.name }), n: q.rows, l });
-    else if (q.asked < q.need) K.say('joist-bridge-few', { n: q.asked, need: q.need, name: q.name, l }); else K.say('joist-bridge-rows', { n: q.rows, name: q.name, l });
-    if (q.kind === 'mid') K.say(q.known ? 'joist-bridge-mid' : 'joist-bridge-safe', { l }); else if (q.kind !== 'any') K.say('joist-bridge-' + q.kind, { l });
+    else if (q.rows < q.need) K.say('joist-bridge-few', { n: q.rows, need: q.need, name: q.name, l }); else K.say('joist-bridge-rows', { n: q.rows, name: q.name, l });
+    if (q.long) K.say('joist-bridge-long', { name: q.name, l, most: M(q.long) });
+    if (q.safe) K.say('joist-bridge-long-mid', { l }); else if (q.kind === 'mid') K.say(q.known ? 'joist-bridge-mid' : 'joist-bridge-safe', { l }); else if (q.kind !== 'any') K.say('joist-bridge-' + q.kind, { l });
   }
   if (!K.problems.some((q) => /^joist-anchor/.test(q.code))) K.say('joist-bridge-end', {}); if (!rec.jup) K.say('joist-no-uplift', {}); if (!J.own) K.say('joist-bridge-low', {});
 }

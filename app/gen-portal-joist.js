@@ -20,6 +20,7 @@ import { SPLICE_DEFAULTS } from './connections.js';
 import { rodName } from './rod-section.js';
 import { readJoist, joistLines, pairName } from './joist-shape.js';
 import { bridging, sayBridging, COUNTS } from './gen-joist-bridge.js';
+import { sectionOf } from './joist-bridging.js';
 
 export const RUNS = ['along', 'across'], MAKERS = ['shop', 'bought'], SEATS = ['bolt', 'weld'];
 export const JOIST_FRAME = Object.freeze({ jrun: 'along', jby: 'bought', jname: '18K4', jkg: 0, jd: 450, jseat: 64, jtop: 'L2x2x3/16', jbot: 'L2x2x3/16', jmat: 'A572 Gr 50', jw: 19, jp: 600, jstep: 1500, jfix: 'bolt', jstab: true, jbk: 'code', jbr: 2, jeq: '', jup: true, jbs: 'L2x2x1/8', jct: 20, jsp: 1500 });
@@ -183,7 +184,10 @@ export function oneJoist(B, J, key, { at, len, v, up, from, to, b0, b1, L }) {
     } });
 }
 /** Is the beam wide enough for the seats of two joists that meet on it? */
-export function bearingOf({ K, P }, J, gap) { const has = (P.raf.bf - gap) / 2, need = J.seat > 90 ? 101.6 : 63.5; if (has < need - 0.5) K.say('joist-bearing', { has: mm(has), need: mm(Math.round(need)) }); }
+export function bearingOf({ rec, K, P }, J, gap) {   // SJI 100-2020 Table 5.4-1, by the section number; by the seat where the name does not tell it
+  const has = (P.raf.bf - gap) / 2, S = sectionOf(J.own ? rec.jeq : J.named.name), need = S ? (S.series === 'K' || S.no <= 6 ? 63.5 : S.no <= 17 ? 101.6 : 152.4) : J.seat > 90 ? 101.6 : 63.5;
+  if (has < need - 0.5) K.say('joist-bearing', { has: mm(has), need: mm(Math.round(need)) });
+}
 /** What is said of the joists, whichever way they run. */
 export function sayJoists(B, J, { bays, bolted }) {
   const { rec, K } = B;

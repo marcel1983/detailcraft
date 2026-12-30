@@ -156,7 +156,7 @@ export function boltedHoles(built, wanted) {
   const out = [];
   if (!cells.size) return out;
   for (const part of built.parts) {
-    if (!part.holes.length || part.washer || (part.bought && !(part.type === 'plate' && built.byId?.get(part.within)?.joist))) continue;   // a plate washer (conn-slots.js) is not one of the plies; a forged clevis (conn-tierod.js) is its maker's to size; a clip on a bought joist is a ply
+    if (!part.holes.length || part.washer || (part.bought && !((part.type === 'plate' || part.type === 'angle') && built.byId?.get(part.within)?.joist))) continue;   // a plate washer (conn-slots.js) is not one of the plies; a forged clevis (conn-tierod.js) is its maker's to size; a clip or a seat angle on a bought joist is a ply
     for (const { h, at, axis, steel, cell } of spotsOf(part)) {
       let best = null, off = Infinity, deep = 0;
       for (const i of cells.get(cell) || NONE) {

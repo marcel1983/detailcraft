@@ -6,7 +6,7 @@
  * one is one member, its top chord, that carries `joist`, and the build draws the rest beside it (joistParts): bought parts counted with it (`within`), as the jaws of a clevis are.
  *   member.joist { name, bot, d, w, p, s0, s1, b0, b1, kg? }     name: what it is ordered as ('18K4'); bot: an angle of the bottom chord; d: its depth, outside to outside; w: the bars' diameter;
  *                                                                p: about how far apart the panel points are; s0, s1: where its webs begin and end; b0, b1: its bottom chord; kg: its weight per meter
- *   readJoist('18K4') → { name, d, seat, series } or null        the depth is the first number, in inches; the seats' depth is that of SJI 100-2015 Table 5.4-3
+ *   readJoist('18K4') → { name, d, seat, series } or null        the depth is the first number, in inches; the seats' depth is that of SJI 100-2020 Table 5.4-3; a name with the loads in it (32LH250/125) does not tell its section number, and gets that of the smaller ones
  *   joistLines({ d, w, p, s0, s1 }, top, bot) → { tops, bots, webs: [[[s, h], [s, h]]] }     top, bot: the angles
  */
 import { add, mul, frame } from './geom.js';
@@ -17,7 +17,7 @@ import { rodName, rodProfile } from './rod-section.js';
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 export function readJoist(text) {
   const m = /^\s*(\d{1,3}(?:\.\d)?)\s*(KCS|K|LH|DLH|LHSP|KSP|DLHSP)\s*([\w./+-]*)\s*$/i.exec(String(text || '').slice(0, 40)), n = m ? Number(m[1]) : 0; if (!m || n < 6 || n > 120) return null;
-  const series = m[2].toUpperCase(), short = series[0] === 'K'; return { name: (m[1] + m[2] + m[3]).toUpperCase(), d: r3(n * 25.4), seat: short ? 64 : 127, series: short ? 'K' : 'LH' };
+  const series = m[2].toUpperCase(), short = series[0] === 'K'; return { name: (m[1] + m[2] + m[3]).toUpperCase(), d: r3(n * 25.4), seat: short ? 64 : /^\d+$/.test(m[3]) && Number(m[3]) >= 18 ? 191 : 127, series: short ? 'K' : 'LH' };
 }
 export const pairName = (angle, gap) => doubleName(angle, gap);
 export function joistLines({ d, w, p, s0, s1 }, top, bot) {

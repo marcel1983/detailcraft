@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 168c236f
+from: e1e2af0b
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -81,9 +81,9 @@ En cada columna hay un joist atornillado, con una placa estabilizadora para su c
 {{ui:Contraflambeo de joists: número de filas}} dice cuántas líneas de ángulos mantienen derechos los joists:
 
 - **Según el joist y el claro.** La tabla 5.5-1 de SJI 100 da las filas según la designación y el claro. Si el joist se hace en el taller, escriba la designación a la que equivale; sin ella, las filas solo se separan para sujetar la cuerda superior, y su ingeniero debe decir si bastan.
-- **Las que usted diga.** El formulario las compara con la tabla y avisa si son menos. Ponga 0 si el proveedor manda el contraflambeo.
+- **Las que usted diga.** El formulario las compara con la tabla y avisa si son menos. Donde la fila del centro debe ser atornillada, un número par lleva una más. Ponga 0 si el proveedor manda el contraflambeo.
 
-Las filas son ángulos horizontales, arriba y abajo, soldados en obra. Desde los claros de las tablas A y B de OSHA 1926.757, la fila cercana al centro del claro es de ángulos en cruz con tornillos, y con más de 18.3 m lo son todas. En cada extremo, los dos últimos joists se unen con ángulos en cruz y una armadura horizontal, que anclan las líneas. Para la succión del viento hay además una línea en la cuerda inferior cerca de cada extremo de los joists, como pide SJI 100. **No se revisa la resistencia del contraflambeo ni la de sus anclajes.**
+Las filas son ángulos horizontales, arriba y abajo, soldados en obra. Desde los claros de las tablas A y B de OSHA 1926.757, la fila cercana al centro del claro es de ángulos en cruz con tornillos, y también donde el claro pasa de 24 veces el peralte del joist, que SJI 100 no permite. Con más de 18.3 m lo son todas. En cada extremo, los dos últimos joists se unen con ángulos en cruz y una armadura horizontal, que anclan las líneas. Para la succión del viento hay además una línea en la cuerda inferior cerca de cada extremo de los joists, como pide SJI 100. **No se revisa la resistencia del contraflambeo ni la de sus anclajes.**
 
 **La resistencia de estas vigas, columnas y joists no se revisa.** Los joists los diseña el proveedor o su ingeniero.
 

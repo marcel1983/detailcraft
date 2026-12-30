@@ -70,4 +70,26 @@ for (const [name, rec] of Object.entries({ bought: {}, 'of the shop': { jby: 'sh
   const at = (p) => { const m = new Model(starterState()); m.change('c', (tx) => { const c = tx.addMember({ type: 'column', profile: 'W8x31', material: 'A992', start: [0, 0, 0], end: [0, 0, 5000], rotation: 0, position: 'middle' }), b = tx.addMember({ type: 'beam', profile: 'W16x40', material: 'A992', start: [-3000, 0, 5000], end: [4000, 0, 5000], rotation: 0, position: 'top' }); tx.addConnection({ type: 'capplate', column: c, beam: b, params: p }); }); return boltLimits(m.state, build(m.state)).filter((q) => /apart/.test(q.text)).length; };
   ok(!at({}), 'as it begins: nothing'); ok(at({ cpRows: 2, pitch: 400, cpL: 1200 }) > 0, 'rows too far apart are told'); ok(at({ cpS: 500, cpL: 600 }) > 0, 'and a gap wider than the column asks');
 }
+{ // the torch under a cap plate on a slope: what stands beside the low side of the weld is found as well, and the column is not in its own way
+  const { CAPPLATE_DEFAULTS } = await load('conn-capplate.js'), { constructability } = await load('constructability.js');
+  const trial = (deg, profile, side) => {
+    const m = new Model(starterState()), k = Math.tan(deg * Math.PI / 180); let col, id;
+    m.change('b', (tx) => { tx.removeMembers(tx.s.members.map((q) => q.id)); col = tx.addMember({ type: 'column', profile, material: 'A992', start: [0, 0, 0], end: [0, 0, 4000], rotation: 0, position: 'middle' }); const beam = tx.addMember({ type: 'beam', profile: 'W18x97', material: 'A992', start: [-3000, 0, 4000 - 3000 * k], end: [3000, 0, 4000 + 3000 * k], rotation: 0, position: 'middle' }); tx.addConnection({ type: 'capplate', column: col, beam, params: { ...CAPPLATE_DEFAULTS, cpS: 900, cpL: 1000, cpW: 300, cpStiff: 0 } }); });
+    if (side) { const b = build(m.state), cap = b.parts.find((p) => p.conn), x = side * (b.byId.get(col).profile.depth / 2 + 15), z = (cap.start[2] + cap.end[2]) / 2 + (side > 0 ? x : x - 10) * k - 10 / Math.cos(deg * Math.PI / 180) - 51; m.change('o', (tx) => { id = tx.addMember({ type: 'beam', profile: 'PL100x10', material: 'A36', start: [x + side * 5, -120, z], end: [x + side * 5, 120, z], rotation: 0, position: 'middle' }); }); }
+    return constructability(m.state, build(m.state), { rules: ['weldaccess'] }).map((q) => (q.msg.vars.part === id ? 'plate' : q.msg.vars.part));
+  };
+  for (const deg of [0, 10, 20]) for (const side of [-1, 1]) ok(trial(deg, 'W14x48', side).includes('plate'), `${deg} degrees, a plate beside the ${side < 0 ? 'low' : 'high'} flange is in the torch's way`);
+  for (const [deg, p] of [[10, 'W14x48'], [20, 'W8x31'], [30, 'W14x48']]) ok(!trial(deg, p).length, `${deg} degrees, ${p} with nothing near: ` + trial(deg, p));
+}
+{ // the seat angles of a bought joist are looked at as any others: a hole too near an edge is told
+  const { JOISTSEAT_DEFAULTS } = await load('conn-joistseat.js'), J = { name: '18K4', bot: 'L2x2x3/16', d: 457.2, w: 16, p: 600, s0: 100, s1: 5900, b0: 300, b1: 5700 };
+  const told = (joist, jsG) => { const m = new Model(starterState()); m.change('a', (tx) => { tx.removeMembers(tx.s.members.map((q) => q.id)); const support = tx.addMember({ type: 'beam', profile: 'W18x97', material: 'A992', start: [3000, -2000, 2880], end: [3000, 2000, 2880], rotation: 0, position: 'top' }), id = tx.addMember({ type: 'beam', profile: '2L2x2x3/16x1/2', material: 'A36', start: [0, 0, 2918], end: [6000, 0, 2918], rotation: 180, position: 'middle', ...(joist ? { joist: J } : {}) }); tx.addConnection({ type: 'joistseat', joist: id, support, params: { ...JOISTSEAT_DEFAULTS, jsJoin: 0, jsX: 30, jsG } }); }); return build(m.state).problems.filter((q) => /J3\.4/.test(q.text)).length; };
+  ok(told(true, 40) > 0 && told(true, 40) === told(false, 40), `bought or not: ${told(true, 40)}, ${told(false, 40)}`);
+}
+{ // the form shows what counts, and the sheet tells each slope its own rows
+  const { FORMS } = await load('gen-form.js'), { cleanRec: clean } = await load('gen-kinds.js'), shown = (rec, key) => { const r = clean({ ...base, ...X, ...rec }); return FORMS.portal.some((g) => (!g.when || g.when(r)) && g.fields.some(([k, , o]) => k === key && (!o.when || o.when(r)))); };
+  ok(shown({ clip: 'weld', hold: 'weld' }, 'cb') && !shown({ clip: 'weld', hold: 'weld', jbr: 0, jbk: 'own' }, 'cb'), 'the bolts of the bridging can be chosen'); ok(shown({ run: 'lap' }, 'pgap'), 'and the gap between two joists'); ok(!shown({ ...ONE, jrun: 'along' }, 'tp') && shown({ jrun: 'along' }, 'tp'), 'no end plates where there is no ridge');
+  const { bridgeWords } = await load('gen-frame-sheet.js'), words = (rec) => bridgeWords(said(rec).stats.layout, (b) => String(b + 1)), uneven = { spans: '6000 14000', bays: '6000', col: 'W10x33', mid: 'W14x311', raf: 'W18x97', jp: 250 }, L = said(uneven).stats.layout.bridged, W = words(uneven);
+  ok(L[0].rows.find((r) => r.kind === 'level').s !== L[1].rows.find((r) => r.kind === 'level').s && W.length === 3 && /slope 1/.test(W[1]) && /slope 2/.test(W[2]), 'slopes with rows in other places are told one by one: ' + W); ok(!words({ bays: '2x6000' }).some((w) => /slope|frames/.test(w)), 'and once where they are the same');
+}
 console.log(`joist-edges: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

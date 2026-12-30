@@ -7,8 +7,9 @@
  * corrections. Where they do not agree (22K10, 22K11, 26K9, 28LH06, 28LH07, 28LH08) the shorter span is used here, which asks for more.
  *
  *   sectionOf('18K4') → { series: 'K' | 'LH', no, depth, key } or null
- *   bridgingRule(name, span) → { rows, most?, past?, kind, known }     rows: the least, null when the name is not in the table; past: the span is longer than the table goes for it, `most` in feet
+ *   bridgingRule(name, span) → { rows, most?, past?, long?, safe?, kind, known }     rows: the least, null when the name is not in the table; past: the span is longer than the table goes for it, `most` in feet
  *                              kind: 'any' as you like, 'mid' the one by midspan bolted, 'all' all bolted, the two by the third points first, 'first' all bolted before the crane lets go, 'other' over 144 ft
+ *                              long: the most the span may be, 24 times the depth (SJI 100-2020 5.2), where it is more; safe: the tables ask for no bolted row, but they are for joists within that, so the one by midspan is
  *                              known: false when neither table A nor B has it, so that 'mid' is only to be on the safe side
  *   rowSpacing(depth, span, ry) → the most between two rows, Equations 5.5-2 and 5.5-3
  *   radii(profile) → { u, min } radii of gyration: about the axis square to u, and the least
@@ -58,6 +59,7 @@ export function bridgingRule(name, span) {
   if (line) { const i = line.findIndex((f) => ft <= f + EPS), open = S.series === 'LH'; out.rows = i >= 0 ? i + 1 : line.length + (open ? 1 : 0); if (i < 0 && !open) Object.assign(out, { past: true, most: line[line.length - 1] }); }
   if (ft > 144 + EPS) out.kind = 'other'; else if (ft > 100 + EPS) out.kind = 'first'; else if (ft > 60 + EPS) out.kind = 'all';
   else { const from = S ? BOLTED[S.key] : undefined; out.known = from !== undefined; if (from === undefined || ft >= from - EPS) out.kind = 'mid'; }
+  if (S && ft > 2 * S.depth + EPS) { out.long = 2 * S.depth * FOOT; if (out.kind === 'any') { out.kind = 'mid'; out.safe = true; } }
   return out;
 }
 

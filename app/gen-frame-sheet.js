@@ -18,12 +18,12 @@ import { buildOpts } from './gen-opts.js';
 import { table, wrap, steps, warnings } from './gen-sheet-more.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
-/** Where the rows of bridging are, by their kind: once where they are the same in every bay, else bay by bay (or span by span). */
-function bridgeWords(lay, bay) {
-  const list = (lay.bridged || []).filter((q) => q.rows.length), of = (q) => ['level', 'cross', 'up'].flatMap((k) => { const l = q.rows.filter((r) => r.kind === k); return l.length ? [t('sheet.gen.portal.bridging.' + k, { list: l.map((r) => lenText(r.s)).join('; ') })] : []; }), seen = new Map();
-  for (const q of list) { const at = q.b === undefined ? t('sheet.gen.portal.bridging.span', { n: q.q + 1 }) : t('sheet.gen.portal.bridging.bay', { at: bay(q.b) }); if (!seen.has(at)) seen.set(at, of(q)); }
-  const all = [...seen.values()].map((l) => l.join('|')); if (!list.length) return [];
-  return [t('sheet.gen.portal.bridging.from'), ...(new Set(all).size === 1 ? [...seen.values()][0] : [...seen].map(([at, l]) => at + ' ' + l.join('. ')))];
+/** Where the rows of bridging are, by their kind: once where they are the same everywhere, else slope by slope (or span by span), else bay by bay, with the slope where a bay has more than one way. */
+export function bridgeWords(lay, bay) {
+  const list = (lay.bridged || []).filter((q) => q.rows.length), of = (q) => ['level', 'cross', 'up'].flatMap((k) => { const l = q.rows.filter((r) => r.kind === k); return l.length ? [t('sheet.gen.portal.bridging.' + k, { list: l.map((r) => lenText(r.s)).join('; ') })] : []; }), same = (l) => new Set(l.map((q) => q.w.join('|'))).size === 1, by = (l, k) => [...new Set(l.map((q) => q[k]))].map((v) => l.filter((q) => q[k] === v)), slope = (q) => t('sheet.gen.portal.bridging.' + (q.b === undefined ? 'span' : 'slope'), { n: q.q + 1 });
+  if (!list.length) return []; const all = list.map((q) => ({ b: q.b, q: q.q, w: of(q) })), say = (at, q) => at + ' ' + q.w.join('. '), slopes = by(all, 'q');
+  const lines = same(all) ? all[0].w : slopes.every(same) ? slopes.map(([q]) => say(slope(q), q)) : by(all, 'b').flatMap((l) => { const at = t('sheet.gen.portal.bridging.bay', { at: bay(l[0].b) }); return same(l) ? [say(at, l[0])] : l.map((q) => say(at + ' ' + slope(q), q)); });
+  return [t('sheet.gen.portal.bridging.from'), ...lines];
 }
 export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   const rec = g.rec, l = r.lines, lay = r.stats.layout, frames = r.stats.work.frame, X0 = l.x[0], X1 = l.x[l.x.length - 1], W = SHEET.w, H = SHEET.h, len = l.y[l.y.length - 1], names = gridNames(state, rec, l), up = (z) => (z > 0 ? '+' : '') + lenText(Math.round(z * 10) / 10);

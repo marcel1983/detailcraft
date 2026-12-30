@@ -315,8 +315,9 @@ export function* constructSteps(state, built, optsIn = {}) {
     const off = (u, v) => (A.ends ? unit(add(away, mul(add(mul(A.frame.u, x(u + 0.5, v) - x(u - 0.5, v)), mul(A.frame.v, x(u, v + 0.5) - x(u, v - 0.5))), atStart ? -1 : 1))) : away);   // square to the plate
     const s0 = o.torchRadius * Math.SQRT2 + 1;   // where the nozzle's side first clears both faces of the fillet, if they are square
     const org = add(A.frame.o, mul(A.frame.x, lx)), R = Math.max(...A.loops.flat().map(([u, v]) => Math.hypot(u, v + A.voff))) + s0 + o.torchReach + 2 * o.torchRadius + 5;
-    const near = index.within(org, org, R).filter((q) => q.id !== B.id && !((q.only || q.but) && !seesOf(q, w.conn)) && rodMeets(q, org, away, 0, R));   // the steel within the torch's reach of the weld
-    const key = 'w' + atStart + '|' + prints.solid(A, org, org, R) + near.map((q, i) => '|' + prints.solid(q, org, org, R) + same(near, i) + (q === A)).join('');
+    const ends = A.ends ? A.loops.flat().map(([u, v]) => (x(u, v) - lx) * (atStart ? 1 : -1)) : [0], lo = Math.min(...ends), hi = Math.max(...ends), slope = hi - lo > 0.01, reach = slope ? R + Math.max(Math.abs(lo), Math.abs(hi)) : R;   // on a slope the weld goes up along the member: the steel beside all of it
+    const near = index.within(org, org, reach).filter((q) => q.id !== B.id && !((q.only || q.but) && !seesOf(q, w.conn)) && (slope ? rodMeets(q, add(org, mul(away, lo)), away, hi - lo + s0 + o.torchReach + 2 * o.torchRadius, R) : rodMeets(q, org, away, 0, R)));   // the steel within the torch's reach of the weld
+    const key = 'w' + atStart + '|' + prints.solid(A, org, org, reach) + near.map((q, i) => '|' + prints.solid(q, org, org, reach) + same(near, i) + (q === A)).join('');
     let a = weldsKept.get(key);
     asked.add(key);
     if (!a) weldsKept.set(key, a = torchTrial(A, off, world, near));
@@ -331,7 +332,7 @@ export function* constructSteps(state, built, optsIn = {}) {
         if (len < 1e-6 || (len < 5 && loop === A.loops[0] && hollow(loop, j) && hollow(loop, i))) continue;   // the rounding between web and flange: the torch comes there from the corner, and the places beside it are looked at
         const steps = Math.max(1, Math.min(40, Math.round(len / 20)));
         let nrm = [e[1] / len, -e[0] / len];
-        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], away = off(...mid);
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n0 = off(...mid), e3 = add(mul(A.frame.u, e[0] / len), mul(A.frame.v, e[1] / len)), away = A.ends ? unit(sub(n0, mul(e3, dot(n0, e3)))) : n0;   // across this side of the section: leaning along it, the nozzle would go into the member
         // the outward side is the one that leaves the member's section
         const probe = world(mid[0] + nrm[0] * 0.8, mid[1] + nrm[1] * 0.8);
         const inside = (pt) => depthIn(A, add(pt, mul(away, 0.01))) > 0 || depthIn(A, pt) > 0;

@@ -82,9 +82,9 @@ There is a joist at every column, bolted, with a stabilizer plate for its bottom
 {{ui:Rows of bridging between the joists}} says how many lines of angles keep the joists upright:
 
 - **By the joist and its span.** SJI 100, Table 5.5-1, gives the rows from the designation and the span. For a joist made in the shop, write the designation it is equal to; without one, the rows are only spaced so that the top chord is held, and your engineer has to say if they will do.
-- **As many as you say.** The form compares them with the table and says so when there are fewer. Write 0 when the supplier sends the bridging.
+- **As many as you say.** The form compares them with the table and says so when there are fewer. Where the row by midspan has to be bolted, an even number gets one more. Write 0 when the supplier sends the bridging.
 
-The rows are level angles, top and bottom, welded on site. From the spans in OSHA 1926.757, Tables A and B, the row by midspan is crossed angles with bolts, and over 60 ft all of them are. At each end, the last two joists are tied together with crossed angles and a horizontal truss, which anchor the lines. For wind uplift there is also a line at the bottom chord near each end of the joists, as SJI 100 asks. **The strength of the bridging and of its anchors is not checked.**
+The rows are level angles, top and bottom, welded on site. From the spans in OSHA 1926.757, Tables A and B, the row by midspan is crossed angles with bolts, and so it is where the span is over 24 times the depth of the joist, which SJI 100 does not allow. Over 60 ft all rows are. At each end, the last two joists are tied together with crossed angles and a horizontal truss, which anchor the lines. For wind uplift there is also a line at the bottom chord near each end of the joists, as SJI 100 asks. **The strength of the bridging and of its anchors is not checked.**
 
 **The strength of these beams, columns and joists is not checked.** The supplier or your engineer designs the joists.
 

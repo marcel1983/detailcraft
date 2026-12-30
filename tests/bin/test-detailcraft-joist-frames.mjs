@@ -52,7 +52,7 @@ for (const [name, rec] of Object.entries(CASES)) {
   refused({ jrun: 'across' }, 'joist-ridge'); refused({ ...X, roof: 'duo' }, 'joist-ridge'); refused({ ...X, slope: 45 }, 'joist-steep'); refused({ ...X, spans: '2x1600' }, 'joist-short-across'); refused({ col: 'HSS8x8x3/8' }, 'portal-i');
 }
 { // the shape
-  ok(readJoist(' 18k4 ')?.d === 457.2 && readJoist('24LH06').seat === 127 && readJoist('52DLH12').series === 'LH' && !readJoist('W8x31') && !readJoist('4K1'), 'its name is read');
+  ok(readJoist(' 18k4 ')?.d === 457.2 && readJoist('24LH06').seat === 127 && readJoist('60DLH18').seat === 191 && readJoist('52DLH12').seat === 127 && readJoist('32LH250/125').seat === 127 && readJoist('52DLH12').series === 'LH' && !readJoist('W8x31') && !readJoist('4K1'), 'its name is read');
   const L = joistLines({ d: 450, w: 19, p: 600, s0: 100, s1: 5900 }, { depth: 50 }, { depth: 50 }); ok(L.webs.length === 2 * L.bots.length && L.tops[0] === 100 && L.tops[L.tops.length - 1] === 5900, 'its bars go from end to end');
   const good = { name: '18K4', bot: 'L2x2x3/16', d: 457, w: 19, p: 600, s0: 100, s1: 5900, b0: 300, b1: 5700 }; ok(cleanJoist(good, 6000) && !cleanJoist({ ...good, s1: 7000 }, 6000) && !cleanJoist({ ...good, d: 'x' }) && !cleanJoist(null), 'a file is read with care');
 }
