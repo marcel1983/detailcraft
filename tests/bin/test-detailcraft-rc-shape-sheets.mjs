@@ -76,7 +76,7 @@ for (const [name, e] of Object.entries(CASES)) for (const paper of ['A3', 'A1'])
 }
 {
   const r = sheet(CASES.rising), g = sheet(CASES.gable), p = sheet(CASES['peak under the start']), e = sheet(CASES['peak under the end']);
-  same(r.dims('v'), [3000, 4000, 3500], 'a slope: the height at the start, at the end, and where the section is'); same(r.dims('h'), [6000, 200], 'and its length'); same(g.dims('v'), [3000, 3000, 4500, 4500], 'a gable: both ends and the peak'); same(g.dims('h'), [6000, 3000, 3000, 200], 'and where the peak is');
+  same(r.dims('v'), [2100, 900, 900, 1200, 1900, 3000, 4000, 3500], 'a slope: the door and the window, the height at the start, at the end, and where the section is'); same(r.dims('h'), [1000, 900, 1600, 1200, 1300, 6000, 200], 'and where they are along it, and its length'); same(g.dims('v'), [2100, 900, 900, 1200, 900, 3000, 3000, 4500, 4500], 'a gable: its openings, both ends and the peak'); same(g.dims('h'), [1000, 900, 1600, 1200, 1300, 6000, 3000, 3000, 200], 'and where the peak is');
   same(p.dims('v'), [5000, 3000, 4500, 4600], 'a peak lower than the start'); same(p.dims('h'), [8000, 5000, 3000, 200], 'and its place'); same(e.dims('v'), [3000, 5000, 4500, Math.round(O.topAt(e.el, 4000))], 'lower than the end');
   // the line from the peak to its figure does not go through the wall
   for (const [n, q] of Object.entries({ gable: g, start: p, end: e })) {
@@ -123,9 +123,45 @@ for (const [name, e] of Object.entries(CASES)) for (const paper of ['A3', 'A1'])
   ok(U.v.high.some((q) => q.at === 2000 && q.across) || U.v.low.some((q) => q.at === 2000 && q.across), 'the bottom of its notch is seen from no side: its line goes over the slab');
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; let tried = 0;
   for (let i = 0; i < 400; i++) { const n = 3 + Math.floor(rnd() * 12), r = O.cleanOutline(Array.from({ length: n }, (_, k) => { const a = 2 * Math.PI * (k + rnd() * 0.8) / n, l = 1500 + rnd() * 5000; return [Math.round(l * Math.cos(a)), Math.round(l * Math.sin(a))]; })); if (!r.outline) continue; tried++; const was = fail; all(box0(r.outline), 'drawn at random ' + i); if (fail > was) break; } ok(tried > 200, 'enough of them', tried);
-  same(sheet(CASES.L).dims('h'), [3500, 4500, 8000, 3500], 'on the sheet: along'); same(sheet(CASES.L).dims('v'), [3000, 3000, 6000, 200], 'and across');
+  { const plain = { ...CASES.L, open: [] }; same(sheet(plain).dims('h'), [3500, 4500, 8000, 3500], 'on the sheet: along'); same(sheet(plain).dims('v'), [3000, 3000, 6000, 200], 'and across'); }
+  same(sheet(CASES.L).dims('h'), [5500, 1000, 1500, 1250, 900, 1350, 4500, 3500, 4500, 8000, 3500], 'with openings: theirs nearest the concrete, along'); same(sheet(CASES.L).dims('v'), [1100, 800, 1100, 3000, 3000, 3000, 4050, 900, 1050, 6000, 200], 'and across');
   // many corners: the figures do not stand on one another
   const round = Array.from({ length: 40 }, (_, k) => [Math.round(4000 * Math.cos(k * Math.PI / 20)), Math.round(3000 * Math.sin(k * Math.PI / 20))]), q = sheet(SLAB({ outline: round })), fig = q.texts.filter((t) => /^\d+$/.test(t.s)).map(box); ok(!fig.some((x, i) => fig.slice(i + 1).some((y) => over(x, y))), 'a slab of 40 corners: its figures are apart'); saysAll(q, '40 corners');
+}
+
+// ---------------------------------------------------------------- the dimensions of the openings
+{
+  const OPENINGS = {
+    ...Object.fromEntries(['rising', 'gable', 'ten corners', 'two slopes, long', 'L'].map((k) => [k, CASES[k]])),
+    'at both ends, and small gaps': WALL({ tops: [3000, 4000], open: [{ at: 25, sill: 900, w: 800, h: 1200 }, { at: 885, sill: 900, w: 400, h: 1200 }, { at: 5100, sill: 0, w: 860, h: 2100 }] }),
+    'one over the other': WALL({ tops: [6000, 7000], open: [{ at: 1000, sill: 0, w: 900, h: 2100 }, { at: 700, sill: 3500, w: 1500, h: 1200 }, { at: 3500, sill: 900, w: 1200, h: 1200 }, { at: 3500, sill: 3500, w: 1200, h: 1200 }] }),
+    'high in a gable': WALL({ b: [8000, 0], tops: [3000, 3000, 4000, 5000], open: [{ at: 3500, sill: 3200, w: 1000, h: 800 }, { at: 600, sill: 900, w: 1000, h: 1200 }, { at: 3400, sill: 0, w: 1200, h: 2400 }] }),
+    'a U, turned': SLAB({ outline: YOU, rot: 30, open: [{ x: -2800, y: 1000, w: 800, h: 800 }, { x: 2800, y: 1000, w: 800, h: 800 }, { x: 0, y: -2000, w: 1000, h: 600 }] }),
+  };
+  for (const [name, e] of Object.entries(OPENINGS)) {
+    // the chains: each opening has both its sides in one of each direction, from the opening itself; each goes from end to end
+    const el = Rd.cleanOne(e), F = panelFrame(el), c = Ss.openingLines(F.ring, F.openings, { U: F.U, V: F.V, wall: el.kind === 'wall' });
+    for (const [d, i, l] of [['u', 0, F.U], ['v', 1, F.V]]) {
+      const chains = [...c[d].low, ...c[d].high]; ok(F.openings.every((o) => chains.some((q) => q.some((x, k) => k && Math.abs(q[k - 1].at - o[i]) < 0.01 && Math.abs(x.at - o[i + 2]) < 0.01))), name + ': every opening has its size, ' + d, chains);
+      ok(chains.every((q) => Math.abs(q[0].at) < 0.01 && q.every((x, k) => !k || x.at > q[k - 1].at) && (Math.abs(q.at(-1).at - l) < 0.01 || (el.kind === 'wall' && i))), name + ': from end to end, ' + d, chains);
+    }
+    for (const paper of ['A3', 'A1']) {
+      const q = sheet(e, paper), of = name + ', ' + paper, S = P.paperOf(paper), fig = q.texts.filter((t) => /^\d+$/.test(t.s) && t.h === 2.2), at = q.texts.map((t) => [t, box(t)]);
+      ok(el.open.every((o) => q.dims('h').includes(o.w) && q.dims('v').includes(o.h)), of + ': the sizes are written', q.s.dims);
+      ok(!fig.some((t) => at.some(([r, b]) => r !== t && over(box(t), b))), of + ': no figure on another text');
+      const lines = q.s.items.filter((i) => i.k === 'path' && !i.closed && (i.w === 0.18 || i.w === 0.13)).flatMap((i) => i.pts.slice(1).map((p, k) => [i.pts[k], p])), cut = ([a, b], x) => Array.from({ length: 399 }, (_, k) => [0, 1].map((j) => a[j] + (b[j] - a[j]) * (k + 1) / 400)).some((p) => p[0] > x[0] && p[0] < x[2] && p[1] > x[1] && p[1] < x[3]);
+      const struck = fig.filter((t) => lines.some((l) => cut(l, box(t)))).map((t) => t.s); ok(!struck.length, of + ': no line through a figure', struck);
+      ok(q.s.items.flatMap((i) => (i.k === 'path' ? i.pts : [])).every(([x, y]) => x >= 10 - 1e-9 && x <= S.w - 10 + 1e-9 && y >= 10 - 1e-9 && y <= S.h - 10 + 1e-9), of + ': on the paper');
+    }
+  }
+  // edges at half millimetres: the figures of a line add up to the whole, and an opening has its own size
+  for (const [w, x] of [[1293, -2170], [901, -2300], [777, -1850]]) { const q = sheet(SLAB({ outline: ELL, open: [{ x, y: 1500, w, h: 901 }] })), h = q.dims('h'), v = q.dims('v'), i = h.indexOf(w), j = v.indexOf(901); ok(i > 0 && h[i - 1] + w + h[i + 1] === 3500 && j > 0 && v[j - 1] + 901 + v[j + 1] === 6000, 'an opening ' + w + ' wide: its line adds up', [h, v]); }
+  // the figure of the thickness does not stand on its own ticks
+  { const q = sheet(CASES.L, 'A3'), t = q.texts.find((x) => x.s === '200' && x.rot), b = box(t), ticks = q.s.items.filter((i) => i.k === 'path' && i.w === 0.35 && i.pts.length === 2 && Math.abs(i.pts[1][0] - i.pts[0][0] - 1.8) < 1e-6).map((i) => [i.pts[0][0], i.pts[0][1], i.pts[1][0], i.pts[1][1]]); ok(!ticks.some((k) => over(b, k)), 'the thickness of a thin slab stands clear of its ticks', [b, ticks.filter((k) => over(b, k))]); }
+  // openings in one row share a line
+  const row = panelFrame(Rd.cleanOne(OPENINGS.rising)), one = Ss.openingLines(row.ring, [[700, 900, 1900, 2100], [2700, 900, 3900, 2100], [4400, 900, 5600, 2100]], { U: 6000, V: 4000, wall: true }); same([one.u.low.length + one.u.high.length, one.v.low.length + one.v.high.length], [1, 1], 'three windows in a row: one line along, one up');
+  // the thickness of a slab stands beside its section, also where the cut goes through an inner edge
+  for (const [n, e] of Object.entries({ L: CASES.L, turned: { ...CASES.L, rot: 30 }, U: CASES.U })) { const q = sheet(e), t = q.texts.filter((x) => x.s === '200' && x.rot), left = Math.min(...q.cut.flat().map((p) => p[0])); ok(t.length === 1 && t[0].x < left && left - t[0].x < 9, n + ': the thickness is beside the concrete', [t.map((x) => x.x), left]); }
 }
 
 // ---------------------------------------------------------------- the place of its sign

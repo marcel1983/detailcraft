@@ -226,7 +226,7 @@ async function start(root) {
     stair: (body) => { const x = ST.model.stair(ST.sel.id); ui.propsH.textContent = tr(x.gen === 3 ? 'stair.rl.own.title.edit' : 'app.props.stair', { id: stairName(ST.model.state, x), mark: x.gen > 1 ? stairName(ST.model.state, x) : ST.marks.asmMark.get(x.id + '.' + mainKey(x)) || '' }); body.push(...stairProps(x), ...(ST.welds?.assemblyBlocks(ST.built.parts.filter((p) => p.stair === x.id).map((p) => p.id)) || [])); },
     picture: (body) => { const p = ST.model.picture(ST.sel.id); ui.propsH.textContent = tr('pic.props'); body.push(...pictureProps(p)); },
     footing: (body) => { const f = ST.model.footing(ST.sel.id); ui.propsH.textContent = tr('app.props.footing', { mark: ST.marks.footingMark.get(f.id) || '' }); body.push(...footingProps(f)); },
-    rc: (body) => { const x = ST.model.state.rc.elements.find((q) => q.id === ST.sel.id); ui.propsH.textContent = ST.rcb.labels.get(x.id) || tr('rc.kind.' + x.kind); body.push(...ST.rcUi.props(x)); },
+    rc: (body) => { const x = ST.model.state.rc.elements.find((q) => q.id === ST.sel.id); ui.propsH.textContent = ST.rcb.labels.get(x.id) || tr('rc.kind.' + x.kind); body.push(...ST.rcUi.props(x), ...editUi.concreteBlock([ST.sel])); },
     weld: (body) => { ui.propsH.textContent = tr('hweld.props', { id: handUi.name(ST.sel.id) }); body.push(...handUi.props(ST.sel.id)); },
     rchand: (body) => { const x = ST.model.state.rc.placed.find((q) => q.id === ST.sel.id); ui.propsH.textContent = tr(x.set ? 'rc.hand.props.set' : 'rc.hand.props.bar'); body.push(...barUi.props(x)); },   // MW.1513
     rcbar: (body) => { ui.propsH.textContent = tr('rc.props.loose'); body.push(el('p', { className: 'dc-note' }, describeRef(ST.sel)), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => barUi.fromLoose([ST.sel.id]) }, tr('rc.hand.lap.loose.make')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')))); },
@@ -953,7 +953,7 @@ async function start(root) {
       case 'lock': return lockSelection(true);   // lock.js
       case 'unlock': return lockSelection(false);
       case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
-      case 'split': if (oneWall()) return rcPlace.startCut(oneWall()); return editUi.focusForm(a);
+      case 'split': if (oneWall()) return rcPlace.startCut(oneWall()); if (rcPicked('beam') && !rcPicked('column') && !selected().some((r) => r.kind === 'member')) return print(tr('edit.err.split-rc-beam')); return editUi.focusForm(a);
       case 'trim': if (oneWall()) return rcPlace.startTrim(oneWall()); return editUi.focusForm(a);
       case 'profile': case 'rotate': case 'mirror': case 'array': return editUi.focusForm(a);
       case 'measure': return ST.rmUi.measure();
@@ -1027,7 +1027,7 @@ async function start(root) {
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
-    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a !== 'holes-array' && !!oneWall()), a === 'trim' && oneWall() ? tr('rc.draw.trim.go') : tr('app.bar.' + a), tr('app.bar.members.why'));
+    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a !== 'holes-array' && !!oneWall()) || (a === 'split' && (rcPicked('column') || rcPicked('beam'))), a === 'trim' && oneWall() ? tr('rc.draw.trim.go') : tr('app.bar.' + a), tr('app.bar.members.why'));
     setEdit('profile', picked.length > 1 ? lk.some(takesProfile) : lk.some((m) => m.type !== 'plate'), tr('page.edit.profile.title'), tr('app.bar.members.why'));
     for (const a of ['rotate', 'mirror', 'array']) setEdit(a, movable, tr('page.edit.' + a + '.title'), needMove);
     setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
@@ -1074,6 +1074,7 @@ async function start(root) {
   function litRefs() { return rcPlace.inHand() || selected(); }
 
   /** The id of the concrete wall selected, when it is the only thing selected. */
+  function rcPicked(kind) { return selected().some((r) => r.kind === 'rc' && ST.model.state.rc?.elements.find((x) => x.id === r.id)?.kind === kind); }
   function oneWall() { const p = selected(), e = p.length === 1 && p[0].kind === 'rc' && ST.model.state.rc?.elements.find((x) => x.id === p[0].id); return e && e.kind === 'wall' ? e.id : null; }
 
   function setTool(t) {
@@ -1584,7 +1585,7 @@ async function start(root) {
     get ROW_START() { return ROW_START; },
     get manyEditor() { return manyEditor; }, get ownBlock() { return ownUi.props.block; },
     get templateBlock() { return templateBlock; },
-    get xfBlock() { return xfBlock; },
+    get xfBlock() { return xfBlock; }, get concreteBlock() { return editUi.concreteBlock; },
     get mm() { return mm; },
     get kg() { return kg; },
   });

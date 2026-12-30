@@ -1,8 +1,8 @@
 ---
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
-keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 8ef31abd
+keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, cortar cada 6 m, cada cierta longitud, tramos, largo comercial, sobrante, unir, filtro de selección, seleccionar por propiedades
+from: 046906f7
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -145,9 +145,33 @@ Los agujeros y las cargas del acero que se corta se van con él, y la barra de e
 
 Con un solo muro de concreto seleccionado, y nada más, {{ui:Recortar o extender…}} lleva la parte superior del muro a la cara inferior de una viga o a un plano: vea [Recortar un muro a una viga o un plano](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
 
-### Dividir
+### Dividir {#split}
 
-Elija dónde: a una distancia del inicio o del final, en piezas iguales, donde cruza otro miembro, en un punto de la retícula con un clic, en un punto que escriba, o en un nivel o eje. El corte es a escuadra del miembro. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: agregue un [empalme](topic:splices) para conectarlas.
+Elija dónde: a una distancia del inicio o del final, en piezas iguales, cada cierta longitud, donde cruza otro miembro, en un punto de la retícula con un clic, en un punto que escriba, o en un nivel o eje. El corte es a escuadra del miembro. {{ui:Separación entre piezas (mm)}} se abre por partes iguales a cada lado del corte, y las piezas iguales siguen siendo iguales. Las piezas quedan separadas: agregue un [empalme](topic:splices) para conectarlas.
+
+**Cada cierta longitud.** Úselo cuando un miembro es más largo que el acero que compra o que puede transportar.
+
+1. Seleccione uno o varios miembros. En {{ui:Dónde}} elija {{ui:Cada cierta longitud}}.
+2. Escriba la {{ui:Longitud de cada pieza (mm)}}, y la separación si quiere dejar una.
+3. En {{ui:El sobrante va}} elija {{ui:Al final}}, {{ui:Al inicio}} o {{ui:Repartido por igual en los dos extremos}}. La vista marca **Inicio** y **Final** en cada miembro, y cada corte.
+4. Lea en qué queda cada miembro y elija {{ui:Dividir}}.
+
+Una viga de 14400 mm cortada cada 6000 da, de inicio a final:
+
+| El sobrante va | Piezas |
+|---|---|
+| Al final | 2 × 6000 + 2400 |
+| Al inicio | 2400 + 2 × 6000 |
+| Repartido por igual en los dos extremos | 1200 + 2 × 6000 + 1200 |
+
+- Las longitudes son las del acero mismo, no las de la línea que dibujó. Una viga que empieza detrás de una placa de extremo da piezas reales de 6000 mm. Las distancias de las otras opciones se miden en la línea dibujada.
+- Si la longitud cabe un número exacto de veces, no hay sobrante. La separación cuenta: se descuenta del sobrante.
+- Cada miembro se corta desde su propio inicio. Dos vigas dibujadas en sentidos opuestos dejan el sobrante en lados opuestos del edificio, así que fíjese en las marcas.
+- Una pieza más corta que el peralte del miembro sí se hace, pero el formulario se lo señala.
+- Un miembro que no es más largo que la longitud escrita queda entero. También queda entero si el sobrante mide menos de 10 mm, o si un corte tocaría un agujero, una conexión o cualquier otra cosa de la lista de abajo. El formulario lo nombra y dice por qué, con la distancia del corte desde el inicio, y la barra de estado lo repite después. El programa no mueve un corte por su cuenta: cambie la longitud o el lugar del sobrante.
+- De un miembro salen hasta 100 piezas, y de una sola división hasta 2000. Las marcas se ven con 20 miembros seleccionados o menos; con más de 200, el formulario no los enumera.
+
+Las columnas de concreto se dividen de la misma manera: vea [Dividir columnas de concreto](topic:reinforced-concrete#split-concrete-columns). Las vigas de concreto no se dividen.
 
 Con un solo muro de concreto seleccionado, y nada más, {{ui:Dividir…}} lo divide donde haga clic: vea [Dividir un muro](topic:reinforced-concrete#divide-a-wall).
 

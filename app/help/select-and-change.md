@@ -3,7 +3,7 @@ title: Select by window, move, rotate, mirror, change many
 summary: Drag a window to select, drag selected parts to move them, move, rotate or mirror the selection (or a copy of it), trim, split or join members, or change the profile, material, position or rotation of many members at once.
 section: tasks
 order: 44
-keywords: lasso, fence, freehand selection, drag, drag and drop, move by dragging, snap, window, crossing, box select, drag select, select many, move, rotate, mirror, flip, copy, change many, several members, profile, material, position, rotation, varies, grid line, trim, extend, split, cut in two, break, join, merge, select filter, select by properties
+keywords: lasso, fence, freehand selection, drag, drag and drop, move by dragging, snap, window, crossing, box select, drag select, select many, move, rotate, mirror, flip, copy, change many, several members, profile, material, position, rotation, varies, grid line, trim, extend, split, cut in two, cut every 6 m, pieces of one length, stock length, remainder, break, join, merge, select filter, select by properties
 ---
 
 Each of these is one undo step: one {{key:Mod+Z}} takes it all back.
@@ -155,7 +155,31 @@ With one concrete wall selected, and nothing else, {{ui:Trim or extend…}} take
 
 ### Split
 
-Choose where: at a distance from the start or the end, into equal pieces, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
+Choose where: at a distance from the start or the end, into equal pieces, every given length, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
+
+**Every given length.** Use it when a member is longer than the steel you buy or can carry.
+
+1. Select one or several members. Under {{ui:Where}} choose {{ui:Every given length}}.
+2. Type the {{ui:Length of each piece (mm)}}, and the gap if you want one.
+3. In {{ui:The remainder goes}} choose {{ui:At the end}}, {{ui:At the start}} or {{ui:Shared equally at both ends}}. The view marks **Start** and **End** on each member, and every cut.
+4. Read what each member becomes, then choose {{ui:Split}}.
+
+A beam of 14400 mm cut every 6000 gives, from start to end:
+
+| The remainder goes | Pieces |
+|---|---|
+| At the end | 2 × 6000 + 2400 |
+| At the start | 2400 + 2 × 6000 |
+| Shared equally at both ends | 1200 + 2 × 6000 + 1200 |
+
+- The lengths are of the steel itself, not of the line you drew. A beam that begins behind an end plate gives real pieces of 6000 mm. The distances in the other choices are measured on the drawn line.
+- If the length fits a whole number of times, there is no remainder. A gap counts: it is taken from the remainder.
+- Each member is cut from its own start. Two beams drawn in opposite directions have the remainder at opposite sides of the building, so look at the marks.
+- A piece shorter than the member is deep is made, but the form points it out.
+- A member that is no longer than the length you type stays whole. So does one with a remainder under 10 mm, or with a cut that would meet a hole, a connection or anything else in the list below. The form names it and says why, with the distance of the cut from the start, and so does the status bar afterwards. The program does not move a cut by itself: change the length or the place of the remainder.
+- One member gives up to 100 pieces, and one split up to 2000. The marks show with up to 20 members selected; with more than 200 the form does not list them.
+
+Concrete columns are split the same way: see [Split concrete columns](topic:reinforced-concrete#split-concrete-columns). Concrete beams are not split.
 
 With one concrete wall selected, and nothing else, {{ui:Split…}} divides it where you click: see [Divide a wall](topic:reinforced-concrete#divide-a-wall).
 

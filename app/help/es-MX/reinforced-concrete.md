@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: c9acae49
+keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
+from: 058da3ac
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -115,8 +115,8 @@ Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las 
 
 - Donde se encuentran dos muros, la esquina no se une: cada muro termina en el punto de su propio eje, falta el cuadro exterior de la esquina, y las varillas de los dos se enciman. Para llenar el cuadro, dibuje uno de los muros más largo, la mitad del espesor del otro, escribiendo su punto final. Detalle usted las varillas de la esquina.
 - No se puede arrastrar un muro o una losa completos, ni los extremos de un muro, ni las esquinas de una losa. Deshaga y dibújelo de nuevo, o elimínelo. Las esquinas de una losa por puntos se pueden escribir.
-- Las varillas colocadas a mano no siguen los cambios de la parte superior de un muro ni de las esquinas de una losa, y ningún mensaje lo dice. Revíselas usted.
-- Las puertas y ventanas son solo medidas de inicio para un hueco: no hay una lista de ellas, y los planos muestran las aberturas sin acotarlas.
+- Las varillas colocadas a mano no siguen los cambios de la parte superior de un muro, de las esquinas de una losa ni del largo y el ancho de una losa rectangular. La barra de estado dice cuántas hay, o cuántas quedaron fuera del concreto. Mientras alguna salga, las {{ui:Verificaciones}} de ese muro o losa dicen cuántas. En un muro horizontal o una losa rectangular lo dicen solo de los cambios hechos desde que se abrió el archivo. Muévalas o cámbielas usted; las que salen a propósito, como las varillas de espera, pueden quedarse. No se revisa su recubrimiento, ni si alguna pasa por una abertura.
+- Las puertas y ventanas son solo medidas de inicio para un hueco: no hay una lista de ellas. Los planos de los muros con la parte superior inclinada y de las losas por puntos acotan cada abertura; los de los muros horizontales y las losas rectangulares muestran las aberturas sin acotarlas.
 - Los muros son rectos y verticales, con la parte superior horizontal o con una o dos pendientes. Las losas son horizontales, de lados rectos. Las aberturas son rectángulos.
 
 :::touch
@@ -327,6 +327,34 @@ Una columna igual de ancha que la de arriba conserva sus varillas rectas, dibuja
 
 Con el Eurocódigo 2 las cifras siguen siendo las del ACI 318, y las verificaciones lo dicen: no se verifica lo que pide aquí el Eurocódigo 2.
 
+## Dividir columnas de concreto {#split-concrete-columns}
+
+Una columna alta se puede convertir en varias, una sobre otra, todas de la altura que usted indique.
+
+1. Seleccione una o varias columnas de concreto. El formulario {{ui:Dividir columnas de concreto}} está en {{ui:Propiedades}}; {{ui:Dividir…}}, en {{ui:Edición}} › {{ui:Más}}, lo lleva a él.
+2. Escriba la {{ui:Longitud de cada pieza (mm)}}. Se mide desde el pie hacia arriba.
+3. En {{ui:El sobrante va}} elija {{ui:Arriba}}, {{ui:Al pie}} o {{ui:Repartido por igual, al pie y arriba}}.
+4. Lea en qué queda cada columna y cuánto mide el traslape sobre cada junta, y elija {{ui:Dividir}}. Es un solo paso de deshacer.
+
+Si también hay miembros de acero seleccionados, el formulario es el del acero: elija ahí {{ui:Cada cierta longitud}} y deje la separación en 0 ([Dividir](topic:select-and-change#split)).
+
+- **Varillas.** Las de cada pieza suben a la pieza de arriba y se traslapan ahí, con el traslape que el programa calcula para cualquier columna que está sobre otra. Una columna de 12000 mm cortada cada 3000 da cuatro de 3000 y tres juntas. Lleva más acero que la columna entera, y las varillas cambian de largo y de marca. Si usted escribió un traslape menor que el necesario, el formulario lo dice antes de dividir.
+- **Lo que se conserva.** La primera pieza conserva el nombre; las demás no tienen hasta que usted se lo dé. La última conserva lo que hacían las varillas en la parte superior. Una ménsula se va con la pieza en la que está.
+
+Una columna queda entera, y el formulario dice por qué, cuando:
+
+- un corte quedaría dentro de una viga o una losa, o en su cara inferior, también si la losa toma solo una parte de la columna. En su cara superior sí se permite: dé una longitud que lleve la junta ahí;
+- un corte pasaría por una ménsula;
+- una pieza mediría menos de 300 mm de alto, o no alcanzaría para el traslape que sube desde abajo;
+- sus varillas vinieron de un archivo, o tiene varillas colocadas a mano;
+- tiene traslapes en posiciones escritas por usted, o zonas sin traslapes. En {{ui:Traslapes de los grupos de barras}} elija otra opción, por ejemplo {{ui:A separaciones iguales}}, y quite las zonas.
+
+:::warning
+Revise después las {{ui:Verificaciones}} de las piezas. El traslape queda al pie de cada pieza, y en una columna de un marco especial a momento un traslape al nivel del piso nunca cumple: vea [Columnas de marcos a momento](topic:concrete-column-reinforcement#columns-of-moment-frames). El ingeniero decide dónde puede llevar junta una columna.
+:::
+
+Las vigas de concreto no se dividen: el programa no tiene una junta con varillas que pasen de una viga a la otra. Solo por sus varillas, una viga larga no lo necesita, porque las que pasan del largo comercial ya se traslapan dentro de ella.
+
 ## Varillas colocadas a mano, y juegos a lo largo de una trayectoria {#bars-placed-by-hand-and-sets-along-a-path}
 
 Elija {{ui:Colocar barra}} en la pestaña {{ui:Concreto}}. En el panel de la derecha elija el tamaño de varilla y la forma, escriba sus ramas (el dibujo las nombra como las columnas de la lista de varillas; véase [Referencia de varillas](topic:rebar-reference#shapes)) y el recubrimiento libre.
@@ -479,11 +507,13 @@ La pestaña {{ui:Por fase}}, su CSV y su PDF, y el libro {{ui:Excel, todas las l
 
 El plano de cada elemento también da su volumen, con lo que se cuenta en los elementos con que se cruza.
 
-## Planos de taller
+## Planos de taller {#shop-drawings}
 
 Elija {{ui:Salida}} › {{ui:Más}} › {{ui:Planos de armado}}, {{ui:Planos de armado}} en la pestaña {{ui:Concreto}}, o {{ui:Plano de taller}} junto a un elemento. Cada elemento obtiene una hoja con una elevación (una planta en el caso de una losa) que muestra cada barra y su marca, las zonas de estribos o amarres y los traslapes acotados, y una sección en el centro; después, las hojas de doblado de barras enumeran cada marca con un croquis de su forma, sus dimensiones, la cantidad, la longitud de corte y el peso.
 
 Un muro con la parte superior inclinada y una losa por puntos tienen demasiadas marcas para escribir una en cada varilla. En sus planos cada capa de varillas lleva una sola etiqueta, por ejemplo `25 #5 5W3 a 5W17, 850 a 4419, en cada cara`: 25 varillas #5 en cada cara, con las marcas 5W3 a 5W17 y largos de corte de 850 a 4419 mm. Si una marca intermedia es de otras varillas, la etiqueta enumera las marcas sin ella. Las marcas también están en la primera varilla, en la última y en la más larga, y las hojas de doblado dan el largo de cada marca. El plano del muro acota la altura de los dos extremos y la altura y el lugar del punto más alto; el de la losa ubica cada esquina. Si un plano cuesta leerse, elija un papel más grande.
+
+Estos planos también acotan el tamaño y el lugar de cada abertura. En un muro, las cotas de abajo van de un extremo al otro, y las del costado suben desde el pie, con el antepecho y la altura de cada abertura. En una losa, las cotas van de borde a borde en los dos sentidos. Las aberturas de una misma fila comparten una línea de cotas; donde se enciman, cada una tiene la suya. Estas cotas ocupan lugar, así que un plano con muchas aberturas puede salir a una escala menor. Los muros horizontales y las losas rectangulares conservan el plano que tenían, sin estas cotas.
 
 Las hojas se generan a partir del modelo cada vez, y de nuevo después de cada cambio mientras la ventana esté abierta: el cajetín lleva la referencia del modelo. Guarde {{ui:Esta hoja en PDF}} o {{ui:Todas las hojas en PDF}}.
 

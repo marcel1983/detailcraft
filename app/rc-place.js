@@ -35,15 +35,21 @@
  *       number of upright bars at a spacing fell in a piece, and it has the usual rule at that spacing instead. A sloped top goes on as it was over both; it is
  *       not cut near its higher point ('peak'), only right at it, and there each piece has one slope. Of such a wall lost also has `levels`: its level bars may be at other heights in the two pieces
  *   crossesCut(el, s, pts)                   → does a bar's line go through the concrete where the wall is cut at s
+ *   handLeft(was, now, placed, settings)     → { n, out }   the bars placed by hand (state.rc.placed; they keep their place) a wall or slab has when its top or its corners change. n: those placed on it, those placed on nothing that
+ *       run in it, and those of other elements that come out of it; out: of these, how many now stand outside the concrete, in whole or in part, where they were in it
+ *   handPast(el, placed, settings)           → how many bars placed by hand in this wall or slab come out over its top, or past its outline; one placed on nothing counts only while a part of it runs inside
+ *   handWatch()                             → (el, past) → is that to be told of this element. A level wall and a rectangular slab can have bars that come out on purpose since they were made: of these only what a change of their top or
+ *                                             outline brought about, seen since it was first asked. A sloped wall and a slab by points: always
  *
  * Under a slope an opening is set lower where it has to be ({ why: 'slope-fit', vars: { h } } where it has no room, h the most it can reach); in a slab by points it has to be inside the outline ('outside').
  *
  * An opening is the model's own record: { at, sill, w, h } in a wall, { x, y, w, h } in a slab (rc/elements.js, which also has the limits kept here).
  */
 import { panelFrame, bodyOf, DEFAULTS } from './rc/elements.js';
-import { slabBox, topAt, roofAt, topsOf, topsMost, cleanTops, cleanOutline, rectInside, minusLine, AT_PEAK, PEAK_OFF, STEEP, TOP_MIN, MISS } from './rc/outline.js';
+import { shaped, slabBox, ringSpans, topAt, roofAt, topsOf, topsMost, cleanTops, cleanOutline, rectInside, minusLine, AT_PEAK, PEAK_OFF, STEEP, TOP_MIN, MISS } from './rc/outline.js';
 import { cleanLapPlan, TOL } from './rc/laps.js';
 import { setOut } from './rc/setout.js';
+import { placedGroups } from './rc/handbars.js';
 import { BARS } from './rebar.js';
 import { add, sub, mul, norm, toWorld } from './geom.js';
 
@@ -454,4 +460,47 @@ export function crossesCut(el, s, pts) {
     const f = (s - a[0]) / (b[0] - a[0]), v = a[1] + (b[1] - a[1]) * f, n = a[2] + (b[2] - a[2]) * f;
     return v > -1 && v < topAt(el, s) + 1 && n > -1 && n < F.t + 1;
   });
+}
+
+// ---------------------------------------------------------------- bars placed by hand
+const BESIDE = 1, EVERY = 50, STEPS = 120;   // mm: this near a face or an edge is still in the concrete, how far apart a bar is looked at; the most places in one leg of it
+
+/** Of a wall or slab: is a point in its concrete (openings do not count), and is it over the top of the wall between its ends, or past the outline of the slab. */
+function bounds(el) {
+  const F = panelFrame(el), wall = el.kind === 'wall', ring = F.ring || [[0, 0], [F.U, 0], [F.U, F.V], [0, F.V]];
+  const place = (p) => { const d = sub(p, F.O); return [dot(d, F.eu), dot(d, F.ev), dot(d, F.en)]; };
+  const over = (u, v) => v > topAt(el, Math.max(0, Math.min(F.U, u))) + BESIDE, along = (u) => u > -BESIDE && u < F.U + BESIDE;
+  const within = wall ? (u, v) => along(u) && v > -BESIDE && !over(u, v) : (u, v) => along(u) && v > -BESIDE && v < F.V + BESIDE && [v, v - BESIDE, v + BESIDE].some((q) => ringSpans(ring, 'u', q).some(([a, b]) => u > a - BESIDE && u < b + BESIDE));
+  return { holds: (p) => { const [u, v, n] = place(p); return n > -BESIDE && n < F.t + BESIDE && within(u, v); }, past: (p) => { const [u, v] = place(p); return wall ? along(u) && over(u, v) : !within(u, v); } };
+}
+/** Places along a bar: its corners, and between them. */
+const alongBar = (pts) => pts.flatMap((p, i) => { if (!i) return [p]; const a = pts[i - 1], d = sub(p, a), n = Math.max(1, Math.min(STEPS, Math.ceil(Math.hypot(...d) / EVERY))); return Array.from({ length: n }, (_, k) => add(a, mul(d, (k + 1) / n))); });
+/** Each bar placed by hand: fn(its places, the id of the element it was placed on or null). */
+function eachHand(placed, settings, fn) {
+  if (!placed?.length) return;
+  const host = new Map(placed.map((x) => [x.id, x.host || null]));
+  for (const g of placedGroups(placed, BARS, settings)) for (const pts of g.polys) fn(alongBar(pts), host.get(g.recId));
+}
+export function handLeft(was, now, placed, settings = null) {
+  const A = bounds(was), B = bounds(now); let n = 0, out = 0;
+  eachHand(placed, settings, (ps, host) => {
+    const gone = ps.some((p) => A.holds(p) && !B.holds(p));
+    if (gone) out++;
+    if (gone || host === now.id || (!host && ps.some((p) => A.holds(p) || B.holds(p)))) n++;
+  });
+  return { n, out };
+}
+export function handPast(el, placed, settings = null) {
+  const A = bounds(el); let n = 0;
+  eachHand(placed, settings, (ps, host) => { if (ps.some(A.past) && (host === el.id || (!host && ps.some(A.holds)))) n++; });
+  return n;
+}
+export function handWatch() {
+  const seen = new Map();   // id → its shape, how many came out when last asked, and how many of them no change brought about
+  return (el, past) => {
+    const own = shaped(el), shape = JSON.stringify(el.kind === 'slab' ? [el.L, el.B, el.outline || null] : [el.z1 - el.z0, el.tops || null]), q = seen.get(el.id) || { shape, last: past, base: own ? 0 : past };
+    if (q.shape === shape && !own) q.base += Math.max(0, past - q.last);   // bars that were placed since
+    q.base = Math.min(q.base, past); q.shape = shape; q.last = past; seen.set(el.id, q);
+    return past > (own ? 0 : q.base);
+  };
 }

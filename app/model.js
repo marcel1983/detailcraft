@@ -134,6 +134,7 @@ import { cleanSetup as cleanErection } from './erection.js';   // 0.8 EG.72: the
 import { cleanAcceptedDc } from './problems-detailcraft.js';
 import { cleanIdsRecord, cleanIdsRef, idsHash, idsTextStore } from './ids/record.js';   // 0.7.1 71.25 (cc-ids, lib/ids synced)
 import { cleanPicture, readPictures, MAX_PICTURES } from './picture.js';   // 0.8 D8.15: reference pictures (a copied area of a sheet)
+import { columnPieces } from './rc-cut.js';   // a concrete column divided in height
 import { cleanRc, cleanOne, errText, shapeClash, mergeInto, cleanSettingsRc, MAX_ELEMENTS, ctxOf, barOf } from './rc-detail.js';
 import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concrete detailing
 import { cleanSlot } from './slot.js';
@@ -1421,6 +1422,18 @@ class Tx {
       rc.placed = rc.placed.map((x) => (x.host === id && placeOn(el, x.set ? x.set.path[0] : x.frame.o).u > s ? { ...x, host: next } : x));
     }
     return { ids: [id, next], lost: { ...r.lost, hand, over, sets } };
+  }
+  /** A column divided at the heights zs, going up: the first piece keeps the id and the name, the others go last. A corbel goes to the piece it stands on; its height is one of the model, so nothing else of it changes.
+   *  Whether it may be cut there is asked before (rc-cut.js columnCuts). → { ids }   from the foot up */
+  splitColumn(id, zs) {
+    const rc = this._s.rc, i = rc ? rc.elements.findIndex((x) => x.id === id) : -1;
+    if (i < 0) throw new Error(t('rc.err.gone'));
+    if (rc.elements.length + zs.length > MAX_ELEMENTS) throw new Error(t('rc.err.too-many', { n: MAX_ELEMENTS }));
+    const el = rc.elements[i], phase = el.phase || 1, made = columnPieces(el, zs).map((e) => cleanOne(e)), ids = made.map((_, k) => (k ? this.nextId('r') : id));
+    rc.elements[i] = { id, phase, ...made[0] };
+    for (let k = 1; k < made.length; k++) rc.elements.push({ id: ids[k], phase, ...made[k] });
+    if (this._s.corbels?.some((c) => c.host?.el === id)) this._s.corbels = this._s.corbels.map((c) => { if (c.host?.el !== id) return c; const mid = c.host.z - c.h / 2, k = zs.filter((z) => z < mid).length; return k ? { ...c, host: { ...c.host, el: ids[k] } } : c; });
+    return { ids };
   }
   removeRc(ids) {
     if (!this._s.rc || !ids.length) return;

@@ -159,7 +159,7 @@ export function mountToolOptions(ctx) {
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     if (of('rcbar').length) acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => ctx.barUi.fromLoose(of('rcbar')) }, tr('rc.hand.lap.loose.make')));   // MW.1514
     const phaseRow = phasedRefs(ST.multi).length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, samePhase(ST.model.state, ST.multi)))] : [];
-    return [dl, ...(ST.markState?.whyBlock(mem.map((m) => m.id)) || []), ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
+    return [dl, ...(ST.markState?.whyBlock(mem.map((m) => m.id)) || []), ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), ...ctx.concreteBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
   }
 
   return { profileOptions, materialOptions, positionOptions, toolOptions, addByGridForm, pasteOptions, multiProps, gridTurn };

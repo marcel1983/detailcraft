@@ -259,7 +259,8 @@ function drawn(item, o) {
     const ns = o.at?.section || SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, ss = 1 / ns;
     const CX = side ? side.cx : S.w - 70 * Math.max(k, 1), CY = S.h / 2 + 10 * k;
     const sx = (p) => CX + (dot(sub(p, secO), secA) - secU / 2) * ss, sy = (p) => CY + (dot(sub(p, secO), secB) - secV / 2) * ss;
-    T(o.w(joined ? 'rc.sheet.view.section-span' : 'rc.sheet.view.section', { scale: '1:' + ns }), CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
+    const [cut0, cut1] = strips?.length && !long ? [strips[0][0], strips.at(-1)[1]].map((u) => CX + (u - secU / 2) * ss) : [CX - secU * ss / 2, CX + secU * ss / 2];   // the concrete it passes: of a slab by points not always all of its length
+    T(o.w(joined ? 'rc.sheet.view.section-span' : 'rc.sheet.view.section', { scale: '1:' + ns }), ring ? (cut0 + cut1) / 2 : CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
     const part = (u0, v0, u1, v1) => { const [x0, x1] = [u0, u1].map((u) => CX + (u - secU / 2) * ss), [y0, y1] = [v0, v1].map((v) => CY + (v - secV / 2) * ss); P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { w: 0.5, closed: true }); };
     if (strips) for (const [a, b] of strips) part(...(long ? [0, a, secU, b] : [a, 0, b, secV]));
     else P([[CX - secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY + secV * ss / 2], [CX - secU * ss / 2, CY + secV * ss / 2]], { w: 0.5, closed: true });
@@ -301,7 +302,7 @@ function drawn(item, o) {
     const lines = [], beneath = fewRows(() => lines, 0);
     if (strips && !long) for (const [a, b] of strips) dimH(CX + (a - secU / 2) * ss, CX + (b - secU / 2) * ss, CY - secV * ss / 2 - 8, CY - secV * ss / 2 - 1, b - a, fmt(b - a), beneath);   // each stretch of a slab by points
     else dimH(CX - secU * ss / 2, CX + secU * ss / 2, CY - secV * ss / 2 - 8, CY - secV * ss / 2 - 1, secU);
-    dimV(CY - secV * ss / 2, CY + secV * ss / 2, CX - secU * ss / 2 - 6, CX - secU * ss / 2 - 1, secV);
+    dimV(CY - secV * ss / 2, CY + secV * ss / 2, cut0 - 6, cut0 - 1, secV, fmt(secV), ring && el.kind === 'slab' ? 0 : null);
   }
   if (det.length) {
     const bx0 = long ? X0 + U * sE + 45 : X0, bx1 = S.w - 135 * Math.max(k, 1);

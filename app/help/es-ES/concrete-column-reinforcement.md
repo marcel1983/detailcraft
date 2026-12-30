@@ -98,7 +98,7 @@ Los cercos en rombo no se hacen: use suplementarios. Un proyecto con otros cerco
 - Introduzca su propia {{ui:Longitud de solape (mm, 0 = según necesidad)}} para anularlo; uno menor que el necesario es un problema y se marca con * en la tabla.
 - Por defecto se usan solapes a compresión ({{ui:Solape a compresión}} en los ajustes); elija {{ui:Solape a tracción}} cuando el pilar pueda estar en tracción.
 
-## Pilares de pórticos de momentos
+## Pilares de pórticos de momentos {#columns-of-moment-frames}
 
 El ingeniero dice si los pilares forman parte de un pórtico ordinario, intermedio o especial de momentos. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Pórtico de momentos del que forman parte los pilares y las vigas (ACI 318, capítulo 18)}}, en la pestaña {{ui:Hormigón}}, o para un pilar en {{ui:Pórtico de momentos}}, donde un pilar también puede ser {{ui:no forma parte del pórtico que resiste sismos}}. Decirlo no cambia ninguna barra. Las comprobaciones del pilar miran entonces más cosas, todas medidas en las barras como se dibujan:
 

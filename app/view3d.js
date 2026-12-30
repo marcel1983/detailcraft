@@ -1129,7 +1129,16 @@ export class View3D {
       this.overlay.add(s);
     }
     if (this.placing && this.free) this.drawSketch();   // FX.852
+    const cuts = this.splitMarks?.();   // edit-ui.js: Start, End and the cuts of members about to be split
     for (const c of this.cornerMarks?.at || []) { const l = this.label(c.text, c.p, 'center', this.cornerMarks.size); l.renderOrder = 21; l.material.depthTest = false; this.overlay.add(l); }
+    for (const c of cuts?.at || []) {   // words of one size on the screen, just past the end they name, however near or far it is
+      const l = this.label(c.text, c.p, 'center', 100), wide = l.scale.x / l.scale.y; l.renderOrder = 25; l.frustumCulled = false; this.overlay.add(l);
+      l.onBeforeRender = (r, s, cam) => {
+        const k = (cam.isOrthographicCamera ? (cam.top - cam.bottom) / cam.zoom : 2 * cam.position.distanceTo(v3(c.p).multiplyScalar(MM)) * Math.tan(cam.fov * Math.PI / 360)) / MM / (this.canvas.clientHeight || 1);   // mm to a pixel: the camera is in the units of the scene
+        l.scale.set(24 * k * wide, 24 * k, 1); l.position.set(...c.p.map((v, i) => v + c.out[i] * k * (6 + 12 * wide))); l.updateMatrixWorld();
+      };
+    }
+    if (cuts?.lines.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cuts.lines.map(v3)), this.mats.markLine); l.renderOrder = 24; this.overlay.add(l); }
     if (this.previewFill) this.drawFaces(this.previewFill.quads, this.previewFill.mark);
     if (this.previewFill?.path) this.drawPath(this.previewFill.path);
     if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.previewFill?.mark ? this.mats.markLine : this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }

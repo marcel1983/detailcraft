@@ -3,7 +3,7 @@ title: Detail reinforced concrete beams, columns, slabs and walls
 summary: Draw concrete walls and slabs by clicking, or add beams, columns, slabs and walls by grid, put doors and windows in them, slope the top of a wall, divide it or trim it to a beam, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
 section: tasks
 order: 91
-keywords: draw a wall, draw a slab, door, window, divide a wall, split a wall, sloped wall, gable wall, trim a wall, slab by points, L-shaped slab, slab outline, sill, welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
+keywords: draw a wall, draw a slab, door, window, divide a wall, split a wall, split a column, column in pieces, sloped wall, gable wall, trim a wall, slab by points, L-shaped slab, slab outline, sill, welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
 ---
 
 The {{ui:Concrete}} tab below the view details the bars of concrete beams, columns, slabs and walls. You give the sizes and the bars; DetailCraft places every bar, numbers it, checks the laps, the anchorage, the cover and the spacing against the clause they come from, and draws it.
@@ -116,8 +116,8 @@ The bars of the wall are made again for each part and do not join them. If the t
 
 - Where two walls meet, the corner is not joined: each wall ends at its own center line point, the outer square of the corner is missing, and the bars of the two run into each other. To fill the square, draw one of the walls longer by half the thickness of the other, typing its end point. Detail the corner bars yourself.
 - A whole wall or slab, the ends of a wall and the corners of a slab cannot be dragged. Undo and draw it again, or delete it. The corners of a slab by points can be typed.
-- Bars placed by hand do not follow when you change the top of a wall or the corners of a slab, and no message says so. Check them yourself.
-- Doors and windows are only starting sizes for a hole: there is no list of them, and the drawings show the openings without dimensions to them.
+- Bars placed by hand do not follow when you change the top of a wall, the corners of a slab or the length and width of a rectangular slab. The status bar says how many there are, or how many are now outside the concrete. While some come out, the {{ui:Checks}} of that wall or slab say how many. A level wall or a rectangular slab says it only for a change made since the file was opened. Move them or change them yourself; bars that come out on purpose, such as starter bars, can stay. Their cover is not checked, nor whether one runs through an opening.
+- Doors and windows are only starting sizes for a hole: there is no list of them. The sheets of walls with a sloped top and of slabs by points dimension each opening; those of level walls and rectangular slabs show the openings without dimensions to them.
 - Walls are straight and upright, with a top that is level or has one or two slopes. Slabs are level, with straight sides. Openings are rectangles.
 
 :::touch
@@ -312,6 +312,34 @@ A column as wide as the one above keeps straight bars, drawn in the same place a
 
 With Eurocode 2 the figures are still those of ACI 318, and the checks say so: what Eurocode 2 asks for here is not checked.
 
+## Split concrete columns
+
+A tall column can be made into several that stand one on another, all of the height you give.
+
+1. Select one or several concrete columns. The form {{ui:Split concrete columns}} is in {{ui:Properties}}; {{ui:Split…}} in {{ui:Edit}} › {{ui:More}} takes you to it.
+2. Type the {{ui:Length of each piece (mm)}}. It is measured up from the foot.
+3. In {{ui:The remainder goes}} choose {{ui:At the top}}, {{ui:At the foot}} or {{ui:Shared equally, at the foot and at the top}}.
+4. Read what each column becomes and the lap over each joint, then choose {{ui:Split}}. It is one undo step.
+
+With steel members selected too, the form is the one of the steel: choose {{ui:Every given length}} there and leave the gap at 0 ([Split](topic:select-and-change#split)).
+
+- **Bars.** Those of each piece go on into the piece above and are lapped there, with the lap the program works out for any column that stands on another. A column of 12000 mm cut every 3000 gives four of 3000 and three joints. There is more steel than in the whole column, and the bars get other lengths and marks. If you typed a lap that is shorter than the one needed, the form says so before you split.
+- **What stays.** The first piece keeps the name; the others have none until you give them one. The last piece keeps what the bars did at the top. A corbel goes with the piece it stands on.
+
+A column stays whole, and the form says why, when:
+
+- a cut would be inside a beam or a slab, or at its underside, also where the slab takes only part of the column. At its top it is allowed: give a length that brings the joint there;
+- a cut would run through a corbel;
+- a piece would be lower than 300 mm, or too low for the lap that comes up from below;
+- its bars came from a file, or bars were placed on it by hand;
+- it has laps at positions you typed, or zones with no laps. In {{ui:Laps of the bar groups}} choose another pattern, such as {{ui:At equal steps}}, and remove the zones.
+
+:::warning
+Look at the {{ui:Checks}} of the pieces afterwards. The lap stands at the foot of each piece, and in a column of a special moment frame a lap at the floor never passes: see [Columns of moment frames](topic:concrete-column-reinforcement#columns-of-moment-frames). The engineer decides where a column may have a joint.
+:::
+
+Concrete beams are not split: the program has no joint with bars crossing from one beam to the next. For its bars alone a long beam does not need it, because bars longer than the stock length are already lapped inside it.
+
 ## Bars placed by hand, and sets along a path
 
 Choose {{ui:Place bar}} in the {{ui:Concrete}} tab. In the panel on the right pick the bar size and the shape, type its legs (the drawing names them as the bar schedule's columns do; see [Rebar reference](topic:rebar-reference#shapes)) and the clear cover.
@@ -485,6 +513,8 @@ Choose {{ui:Output}} › {{ui:More}} › {{ui:Reinforcement drawings}}, {{ui:Rei
 In a beam that passes columns, each clear span is dimensioned and the section is in the first span. {{ui:Sheets of the concrete}}, under {{ui:Design code and materials}}, sets the sheet of a column with its names and figures clear of the bars and the two views side by side, and that of a beam with its names, laps, dimensions and notes clear of one another. New projects have it; in an older one, choose it yourself.
 
 A wall with a sloped top and a slab by points have too many marks to write one on every bar. On their sheets each layer of bars has one label, for example `25 #5 5W3 to 5W17, 850 to 4419, each face`: 25 bars #5 on each face, with the marks 5W3 to 5W17 and cut lengths from 850 to 4419 mm. If a mark between them belongs to other bars, the label lists the marks without it. Marks also stand at the first, the last and the longest bar, and the bar-bending sheets give the length of every mark. The sheet of the wall dimensions the height of both ends and the height and place of the higher point; the sheet of the slab places every corner. If a sheet is hard to read, choose a larger paper size.
+
+These sheets also dimension the size and the place of every opening. For a wall, the lines under it go from one end to the other, and those at its side go up from the foot, with the sill and the height of each opening. For a slab, the lines go from edge to edge both ways. Openings in one row share a line; where they overlap, each has a line of its own. These lines take room, so a sheet with many openings can come out at a smaller scale. Level walls and rectangular slabs keep the sheet they had, without these dimensions.
 
 The sheets are made from the model each time, and again after every change while the window is open: the title block carries the model ref. Save {{ui:This sheet as PDF}} or {{ui:All sheets as PDF}}.
 

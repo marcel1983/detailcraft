@@ -7,7 +7,7 @@
  *   dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE })   writes:
  *     one label for the bars of a layer, with its marks as a range where no other mark lies between them, and a line to one of these bars; every other mark by itself
  *     at the bars of such a layer, outside the concrete: the mark of the first and the last of every row of bars whose marks go on one by one, and that of the longest
- *     the heights of a wall, or lines of dimensions that place every corner of a slab
+ *     the heights of a wall, or lines of dimensions that place every corner of a slab, and nearer to the concrete those that size and place every opening
  *   markRuns(marks) → [[mark, …]]      each with nothing missing in it, in the order of their numbers
  */
 import { ringSpans, highestTop } from './outline.js';
@@ -64,7 +64,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
   for (const q of all) { const m = /^(f1|f2|bot|top)-(.)$/.exec(q.g.role); if (!m) { rest.push(q); continue; } const k = q.g.role; if (!layers.has(k)) layers.set(k, { face: m[1], dir: m[2] === 'v' ? 'v' : 'u', list: [] }); layers.get(k).list.push(q); }
 
   // ---------------- the lines of the dimensions: known first, so that no mark stands on one
-  const plan = wall ? null : cornerLines(ring, U, V), OUT = 34, taller = wall && el.tops[2] !== undefined ? (el.tops[0] <= el.tops[3] ? 'left' : 'right') : '';
+  const plan = wall ? null : cornerLines(ring, U, V), gaps = opens.length ? openingLines(ring, opens, { U, V, wall }) : null, OUT = 34, taller = wall && el.tops[2] !== undefined ? (el.tops[0] <= el.tops[3] ? 'left' : 'right') : '';
   if (wall) {
     const [a, b, at, peak] = el.tops; lines.push([-OUT, 0, -1, 0], [W + 1, 0, W + OUT, 0], [-OUT, a * sE, -1, a * sE], [W + 1, b * sE, W + OUT, b * sE], [0, -OUT, 0, -1], [W, -OUT, W, -1]);
     if (taller) lines.push(taller === 'left' ? [-OUT, peak * sE, at * sE - 1, peak * sE] : [at * sE + 1, peak * sE, W + OUT, peak * sE], [at * sE, -OUT, at * sE, -1]);
@@ -72,6 +72,11 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
   if (plan) for (const side of ['low', 'high']) {
     for (const q of plan.u[side]) lines.push(side === 'low' ? [q.at * sE, -OUT, q.at * sE, q.from * sE - 1] : [q.at * sE, q.from * sE + 1, q.at * sE, H + OUT]);
     for (const q of plan.v[side]) lines.push(side === 'low' ? [-OUT, q.at * sE, q.from * sE - 1, q.at * sE] : [q.from * sE + 1, q.at * sE, W + OUT, q.at * sE]);
+  }
+
+  if (gaps) for (const side of ['low', 'high']) {
+    for (const q of gaps.u[side].flat()) lines.push(side === 'low' ? [q.at * sE, -OUT, q.at * sE, q.from * sE - 1] : [q.at * sE, q.from * sE + 1, q.at * sE, H + OUT]);
+    for (const q of gaps.v[side].flat()) lines.push(side === 'low' ? [-OUT, q.at * sE, q.from * sE - 1, q.at * sE] : [q.from * sE + 1, q.at * sE, W + OUT, q.at * sE]);
   }
 
   // ---------------- the marks at the bars
@@ -127,18 +132,26 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
   // ---------------- dimensions, outside the marks
   const far = [Math.max(0, ...texts.map((b) => -b[0])), Math.max(0, ...texts.map((b) => -b[1])), Math.max(0, ...texts.map((b) => b[2] - W)), Math.max(0, ...texts.map((b) => b[3] - H))].map((v) => (v ? v + 1 : 0));   // left, under, right, over
   let right = W + far[2], roof = 0;
+  const figures = [], put = (b) => figures.push(b), whole_ = (v) => Math.round(Math.round(v * 1000) / 1000);   // whole_: a figure is the distance of two rounded places, so those of a line add up to the whole where an edge is at half a millimetre
+  /** The lines of the openings at one side of the view, one outside the other: how far out they reach, null without any. past: where lines of dimensions further out cross them. */
+  const openings = (dir, side, past) => {
+    const all = gaps?.[dir][side] || [], out = side === 'low' ? -1 : 1, low = side === 'low'; if (!all.length) return null;
+    return all.reduce((edge, l, i) => dimRow(K, o, { dir, out, line: edge + out * 5.5, at: l.map((q) => q.at * sE), from: l.map((q) => q.from * sE + out), gap: l.slice(1).map((q, j) => whole_(q.at) - whole_(l[j].at)), across: l.map((q) => q.across), past: [...all.slice(i + 1).flat().map((q) => q.at), ...past].map((v) => v * sE), put, figures }),
+      (low ? 0 : dir === 'u' ? H : W) + out * far[{ u: { low: 1, high: 3 }, v: { low: 0, high: 2 } }[dir][side]]);
+  };
   if (wall) {
-    const [a, b, at, peak] = el.tops, y = -far[1] - 7.5, up = (h, x, from) => dimV(0, h * sE, x, from, h), left = -far[0] - 7, side = W + far[2] + 7;
-    dimH(0, W, at === undefined ? y : y - 7.5, -1, U); up(a, left, -1); up(b, side, W + 1); right = side + 1.5;
-    if (taller) { up(peak, taller === 'left' ? left - 7 : side + 7, at * sE + (taller === 'left' ? -1 : 1)); dimH(0, at * sE, y, -1, at); dimH(at * sE, W, y, -1, U - at); if (taller === 'right') right += 7; }
+    const [a, b, at, peak] = el.tops, under = openings('u', 'low', at === undefined ? [] : [at]), before = openings('v', 'low', taller === 'left' ? [peak] : []), after = openings('v', 'high', taller === 'right' ? [peak] : []);
+    const y = under === null ? -far[1] - 7.5 : under - 5.5, up = (h, x, from) => dimV(0, h * sE, x, from, h), left = before === null ? -far[0] - 7 : before - 5.5, side = after === null ? W + far[2] + 7 : after + 5.5;
+    dimH(0, W, at === undefined ? y : y - 7.5, under ?? -1, U); up(a, left, before ?? -1); up(b, side, after ?? W + 1); right = side + 1.5;   // the lines at the ends go on from those of the openings
+    if (taller) { up(peak, taller === 'left' ? left - 7 : side + 7, at * sE + (taller === 'left' ? -1 : 1)); if (taller === 'right') right += 7; if (under === null) { dimH(0, at * sE, y, -1, at); dimH(at * sE, W, y, -1, U - at); } else dimRow(K, o, { dir: 'u', out: -1, line: y, at: [0, at * sE, W], from: [under, -1, under], gap: [at, U - at], across: [], figures }); }
   } else {
     const row = (dir, side) => {
-      const l = plan[dir][side], out = side === 'low' ? -1 : 1, size = dir === 'u' ? H : W, edge = (side === 'low' ? 0 : size) + out * (far[{ u: { low: 1, high: 3 }, v: { low: 0, high: 2 } }[dir][side]] + 5.5); if (!l.length) return edge - out * 5.5;
-      return dimRow(K, o, { dir, out, line: edge, at: l.map((q) => q.at * sE), from: l.map((q) => q.from * sE + out), gap: l.slice(1).map((q, i) => q.at - l[i].at), across: l.map((q) => q.across) });
+      const l = plan[dir][side], out = side === 'low' ? -1 : 1, size = dir === 'u' ? H : W, edge = (openings(dir, side, l.map((q) => q.at)) ?? (side === 'low' ? 0 : size) + out * far[{ u: { low: 1, high: 3 }, v: { low: 0, high: 2 } }[dir][side]]) + out * 5.5; if (!l.length) return edge - out * 5.5;
+      return dimRow(K, o, { dir, out, line: edge, at: l.map((q) => q.at * sE), from: l.map((q) => q.from * sE + out), gap: l.slice(1).map((q, i) => q.at - l[i].at), across: l.map((q) => q.across), ...(gaps ? { put, figures } : {}) });
     };
     const whole = (dir, side, line, out) => dimRow(K, o, { dir, out, line, at: [0, (dir === 'u' ? U : V) * sE], from: [line - out * 4.5, line - out * 4.5], gap: [dir === 'u' ? U : V], across: [] });
     const under = row('u', 'low'), over = row('u', 'high'), aside = row('v', 'high'); row('v', 'low');
-    whole('u', 'low', under - 5.5, -1); right = whole('v', 'high', aside + 5.5, 1); roof = plan.u.high.length ? over + 1 : 0;
+    whole('u', 'low', under - 5.5, -1); right = whole('v', 'high', aside + 5.5, 1); roof = plan.u.high.length || gaps?.u.high.length ? over + 1 : 0;
   }
   // laps of bars that go up: at their height, beside the view
   const lapWord = (l) => o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) }), upright = (l) => /-v$/.test(l.role), laps = new Map();
@@ -166,7 +179,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     for (const [x, y, hop] of at) for (const way of [1, -1, 0]) {
       const x0 = way > 0 ? x + 0.8 : way < 0 ? x - 0.8 - w : x - w / 2; if (x0 < -6 || x0 + w > W + 12) continue;
       const start = Math.max(roofOver(Math.min(x, x0), Math.max(x, x0 + w)) + 2.2, y + 2);
-      const near = (leads.some((q) => Math.abs(q[0] - x) < 5) ? 4 : 0) + (lines.some((q) => q[0] === q[2] && Math.abs(q[0] - x) < 1.6) ? 8 : 0); if (best && start - y + near >= best.cost) continue;
+      const near = (leads.some((q) => Math.abs(q[0] - x) < 5) ? 4 : 0) + (lines.some((q) => q[0] === q[2] && Math.abs(q[0] - x) < 1.6) ? 8 : 0) + (figures.some((q) => q[3] > y && meet([x, q[1], x, q[3]], q, 0.45)) ? 12 : 0); if (best && start - y + near >= best.cost) continue;
       for (let k = 0; k < 90; k++) {
         const b = [x0, start + k * 0.8, x0 + w, start + k * 0.8 + high], cost = b[1] - y + (way ? 0 : 0.5) + (hop === x ? 0 : 2 + Math.abs(hop - x)) + near; if (best && cost >= best.cost) break;
         const line = [x - 0.05, y, x + 0.05, way ? b[3] : b[1] - 0.5]; if (texts.some((q) => meet(line, q, 0.45) || bent([x, y, hop], q)) || leads.some((q) => Math.abs(q[0] - line[0]) < 1.2 && meet(line, q, 0))) break;   // a higher one would meet it too
@@ -178,7 +191,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     return { ...best, h, l };
   };
   const draw = (best) => {
-    const { l, h, b } = best, w = b[2] - b[0]; texts.push(b); P([...(best.hop === best.x ? [] : [[best.hop, best.y]]), [best.x, best.y], [best.x, best.line[3]]], { w: 0.13 }); C([best.hop, best.y], 0.45, { fill: true, w: 0.13 });
+    const { l, h, b } = best, w = b[2] - b[0]; texts.push(b); const way = opened(best.x, best.y, best.line[3], figures, 0); P([...(best.hop === best.x ? [] : [[best.hop, best.y]]), [best.x, best.y], [best.x, way[0][1]]], { w: 0.13 }); for (const [c, d] of way.slice(1)) P([[best.x, c], [best.x, d]], { w: 0.13 }); C([best.hop, best.y], 0.45, { fill: true, w: 0.13 });
     l.forEach((q, i) => T(q, best.way < 0 ? best.x0 + w : best.x0, best.b[1] + (l.length - 1 - i) * LINE, h, best.way < 0 ? { align: 'right' } : {}));
   };
   const jobs = rest.map(({ g, mark, bars }) => ({ s: (g.role === 'edge' ? o.w('rc.role.edge') + ': ' : '') + g.count + ' ' + o.barLabel(g.bar) + ' ' + mark, h: TEXT, at: places(bars) }));
@@ -200,6 +213,8 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
 }
 
 const ringIn = (R, x, y) => { let on = false; R.forEach((a, i) => { const b = R[(i + 1) % R.length]; if (a[1] > y !== b[1] > y && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) on = !on; }); return on; };
+/** The line at a from p to q, up (k 0) or level (k 1), left open where it crosses a figure: [[from, to]], from its lower end. */
+const opened = (a, p, q, figures, k) => figures.filter((b) => a > b[k] - 0.2 && a < b[k + 2] + 0.2).reduce((l, b) => l.flatMap(([c, d]) => [[c, Math.min(d, b[1 - k] - 0.4)], [Math.max(c, b[3 - k] + 0.4), d]].filter(([e, f]) => f > e)), [[Math.min(p, q), Math.max(p, q)]]);
 /** Does the line from p to q pass through a box. */
 function crosses(p, q, b) {
   let t0 = 0, t1 = 1;
@@ -233,19 +248,57 @@ export function cornerLines(ring, U, V) {
   return { u: one(0), v: one(1) };
 }
 
-/** A line of dimensions one after the other, under or over a view (dir u) or beside it (v); out: 1 or -1, the way from the view. A figure without room between its ticks goes to a row further on. → how far out it reaches. */
-function dimRow(K, o, { dir, out, line, at, from, gap, across }) {
+/**
+ * The lines of dimensions that size and place the openings, [[u0, v0, u1, v1], …], of a panel: → { u: { low, high }, v: { low, high } }, each a list of lines, the first the nearest to the view, and each line as in
+ * cornerLines. A line has only openings that are not beside one another its way, so that each of them has its whole size between two ticks; one that is as long and in the same place counts with the
+ * other. It goes from end to end of a slab or of the length of a wall, and at the side of a wall from its foot to its top there, or to the openings where they go higher. A square edge of a slab next to
+ * an opening is shown in it too. Those along a wall are all under it; the others at the side that is nearer, unless that takes one line more.
+ */
+export function openingLines(ring, opens, { U, V, wall = false }) {
+  const n = ring.length, same = (a, b) => Math.abs(a - b) < 0.5, one = (k) => {
+    const size = [U, V][k], deep = [U, V][1 - k], dir = k ? 'v' : 'u', across = k ? 'u' : 'v', sets = [];
+    for (const q of opens) { const was = sets.find((s) => same(s.lo, q[k]) && same(s.hi, q[k + 2])); if (was) was.all.push(q); else sets.push({ lo: q[k], hi: q[k + 2], all: [q] }); }
+    sets.sort((a, b) => a.lo - b.lo || a.hi - b.hi);
+    const start = (s, low) => (low ? Math.max(...s.all.map((q) => q[1 - k])) : Math.min(...s.all.map((q) => q[3 - k])));   // from the farthest: the line passes the others
+    const lanes = (l) => { const out = []; for (const s of l) { const c = out.find((r) => r.at(-1).hi < s.lo + 0.5); if (c) c.push(s); else out.push([s]); } return out; };
+    const way = (s, low) => (low ? start(s, true) : deep - start(s, false)) / deep, costOf = (low) => { const [a, b] = [true, false].map((v) => sets.filter((_, i) => low[i] === v)); return lanes(a).length + lanes(b).length + 2 * [...a.map((s) => way(s, true)), ...b.map((s) => way(s, false))].reduce((t, v) => t + v, 0); };
+    let low = sets.map((s) => (wall && !k) || way(s, true) <= way(s, false));
+    if (!(wall && !k) && sets.length <= 8) { let least = costOf(low); for (let m = 0; m < 2 ** sets.length; m++) { const t = sets.map((_, i) => !(m >> i & 1)), c = costOf(t); if (c < least - 1e-9) { least = c; low = t; } } }
+    const over = (at, from, down) => [-0.01, 0.01].some((e) => ringSpans(ring, across, at + e).some(([a, b]) => (down ? a < from - 1 : b > from + 1)));   // does its line go over the concrete
+    const line = (l, down) => {
+      const pts = l.flatMap((s) => [s.lo, s.hi].map((at) => ({ at, from: start(s, down) }))), pick = down ? Math.min : Math.max, add = (at, from) => { if (!pts.some((q) => same(q.at, at)) && !l.some((s) => at > s.lo && at < s.hi)) pts.push({ at, from }); };
+      const corner = (at) => add(at, pick(...ring.filter((p) => same(p[k], at)).map((p) => p[1 - k])));
+      if (!wall) for (const q of l.flatMap((s) => s.all)) {
+        const m = (q[1 - k] + q[3 - k]) / 2, mid = (q[k] + q[k + 2]) / 2, span = ringSpans(ring, dir, m).find(([a, b]) => mid > a && mid < b) || [];
+        for (const e of span) for (let i = 0; i < n; i++) { const a = ring[i], b = ring[(i + 1) % n]; if (same(a[k], e) && same(b[k], e) && (a[1 - k] > m) !== (b[1 - k] > m)) add(e, pick(a[1 - k], b[1 - k])); }
+      }
+      if (wall && k) { const top = Math.max(...ring.filter((p) => same(p[0], down ? 0 : U)).map((p) => p[1])); corner(0); if (top > l.at(-1).hi) corner(top); } else { corner(0); corner(size); }
+      return pts.sort((a, b) => a.at - b.at).map((q) => ({ ...q, across: over(q.at, q.from, down) }));
+    };
+    const side = (down) => lanes(sets.filter((_, i) => low[i] === down)).map((l) => line(l, down)).sort((a, b) => b.length - a.length);
+    return { low: side(true), high: side(false) };
+  };
+  return { u: one(0), v: one(1) };
+}
+
+/**
+ * A line of dimensions one after the other, under or over a view (dir u) or beside it (v); out: 1 or -1, the way from the view. A figure without room between its ticks goes to a row further on. → how far out it reaches.
+ * past: where lines from further out cross this one: no figure stands on them where there is another place for it. put: called with the place of each figure. figures: the places of those written before.
+ */
+function dimRow(K, o, { dir, out, line, at, from, gap, across, past = [], put = null, figures = [] }) {
   const { P, T, dims } = K, on = (a, b) => (dir === 'u' ? [a, b] : [b, a]), thin = { w: 0.18 }, rows = []; let far = line + out * 1.5;
-  at.forEach((a, i) => { P([on(a, from[i]), on(a, line + out * 1.5)], across[i] ? { w: 0.18, dash: [3, 1.2] } : thin); P(dir === 'u' ? [[a - 0.9, line - 0.9], [a + 0.9, line + 0.9]] : [[line - 0.9, a - 0.9], [line + 0.9, a + 0.9]], { w: 0.35 }); });
+  const goOut = (a, p, q, st) => { for (const [c, d] of opened(a, p, q, figures, dir === 'u' ? 0 : 1)) P([on(a, c), on(a, d)], st); };
+  at.forEach((a, i) => { goOut(a, from[i], line + out * 1.5, across[i] ? { w: 0.18, dash: [3, 1.2] } : thin); P(dir === 'u' ? [[a - 0.9, line - 0.9], [a + 0.9, line + 0.9]] : [[line - 0.9, a - 0.9], [line + 0.9, a + 0.9]], { w: 0.35 }); });
   P([on(at[0], line), on(at.at(-1), line)], thin);
   gap.forEach((v, i) => {
-    const s = fmt(v), w = o.textWidth(s, TEXT), m = (at[i] + at[i + 1]) / 2, fits = at[i + 1] - at[i] >= w + 1.6, base = dir === 'u' ? 0.8 : -0.8; let y = line + base;
+    const s = fmt(v), w = o.textWidth(s, TEXT), mid = (at[i] + at[i + 1]) / 2, clear = (c, air) => !past.some((q) => Math.abs(q - c) < w / 2 + air), fits = at[i + 1] - at[i] >= w + 1.6, base = dir === 'u' ? 0.8 : -0.8; let y = line + base;
+    const room = (at[i + 1] - at[i] - w) / 2 - 0.8, m = !past.length ? mid : [...Array(fits ? 1 + Math.floor(Math.max(0, room) * 2) : 24).keys()].flatMap((j) => [mid + j / 2, mid - j / 2]).find((c) => clear(c, 0.6)) ?? mid;
     if (!fits) {
       let r = rows.findIndex((l) => l.every(([p, q]) => m - w / 2 - 0.8 >= q || m + w / 2 + 0.8 <= p)); if (r < 0) r = rows.push([]) - 1; rows[r].push([m - w / 2, m + w / 2]);
       const same = (dir === 'u') === (out > 0);   // the figures between ticks stand on the outer side of the line themselves: these a row further
       y = same ? line + base + out * 2.8 * (r + 1) : line + out * ((dir === 'u' ? 4 : 3.2) + 2.8 * r); far = out > 0 ? Math.max(far, y + 2) : Math.min(far, y - 2);
     }
-    T(s, ...on(m, y), TEXT, { align: 'center', rot: dir === 'u' ? 0 : Math.PI / 2 }); dims.push({ dir: dir === 'u' ? 'h' : 'v', value: Math.round(v), label: s });
+    T(s, ...on(m, y), TEXT, { align: 'center', rot: dir === 'u' ? 0 : Math.PI / 2 }); put?.(dir === 'u' ? [m - w / 2, y - 0.2, m + w / 2, y + TEXT * 0.74] : [y - TEXT * 0.74, m - w / 2, y + 0.1, m + w / 2]); dims.push({ dir: dir === 'u' ? 'h' : 'v', value: Math.round(v), label: s });
   });
   return far;
 }

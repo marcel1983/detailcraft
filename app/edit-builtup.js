@@ -6,7 +6,7 @@
  *   trimBuiltup(kit, state, built, id, target, o)   the change to make: { run(tx) → { holes, bare }, drop }, for edit-members.js; throws the reason it cannot
  *   splitBuiltup(kit, state, built, id, how, gap, locked)   { run(tx) → [ids of the webs] }
  *   joinBuiltup(tx, kit, aId, bId, locked)          the second one becomes part of the first
- * kit: what edit-members.js looks at a member with { look, reachOf, planTrim, planSplit, stationsOf, piecesOf, repoint, no, conn, endOf, MIN_PIECE }.
+ * kit: what edit-members.js looks at a member with { look, reachOf, planTrim, planSplit, stationsOf, sayCut, piecesOf, repoint, no, conn, endOf, MIN_PIECE }.
  */
 import { add, sub, mul, dot, len, frame, toWorld } from './geom.js';
 import { addBuiltup, builtupOf, updateBuiltup } from './builtup.js';
@@ -58,7 +58,7 @@ export function trimBuiltup(kit, state, built, id, target, { end, gap, fit, conn
 export function splitBuiltup(kit, state, built, id, how, gap, locked) {
   const B = ready(kit, state, id, locked), S = whole(kit, state, built, B), L = B.spec.L, cuts = kit.stationsOf(state, S.web, how, gap); if (cuts.some((x) => x <= 0 || x >= L)) throw kit.no('split-off');
   const runs = kit.piecesOf(L, cuts, gap), spec = runs.map(([a, b]) => sizes(kit, B, a, b)), n = runs.length - 1;
-  const own = (Q, s) => dot(sub(add(B.P, mul(B.x, s)), Q.m.start), B.x) / dot(Q.f.x, B.x), plans = ROLES.map((r) => { const Q = S[r]; return kit.planSplit(state, built, Q, runs.map(([a, b], i) => [i ? own(Q, a) : 0, i < n ? own(Q, b) : Q.L]), locked); });
+  const own = (Q, s) => dot(sub(add(B.P, mul(B.x, s)), Q.m.start), B.x) / dot(Q.f.x, B.x), plans = kit.sayCut(how, cuts, S.web.a, () => ROLES.map((r) => { const Q = S[r]; return kit.planSplit(state, built, Q, runs.map(([a, b], i) => [i ? own(Q, a) : 0, i < n ? own(Q, b) : Q.L]), locked); }));
   return { run(tx) {
     const holes = ROLES.map((r, k) => { const by = new Map(placed(B[r], B[r].holes).map((q) => [q.h.id, q])); return plans[k].holes.map((l) => l.map((h) => by.get(h.id))); }), was = structuredClone(Object.fromEntries(ROLES.map((r) => [r, B[r]])));
     for (const r of ROLES) if (B[r].gen) tx.detachMember(B[r].id); const tied = onPlates(tx, ROLES.map((r) => B[r].id));

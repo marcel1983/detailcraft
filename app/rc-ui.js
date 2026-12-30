@@ -23,8 +23,8 @@ import { sheetFrame, listFrame } from './rc-frame.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { shaped, topsOf, ringPoint } from './rc/outline.js';
-import { peakAdd, fitOpening, cornersOf, outlinePatch, changesCorners, levelOnly } from './rc-place.js';
-import { topDone } from './rc-place-ui.js';
+import { peakAdd, fitOpening, cornersOf, outlinePatch, changesCorners, levelOnly, handPast, handWatch } from './rc-place.js';
+import { topDone, handSaid } from './rc-place-ui.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { toCsv } from './csv.js';
 import { checkDapped, dappedDrawing } from './dapped.js';
@@ -188,7 +188,9 @@ export function mountRc(app) {
 
   // ---------------------------------------------------------------- properties of one element
   /** The heights of a wall over its foot, and its higher point. */
-  function setTop(e, tops) { if (editEl(e.id, { tops }, t('rc.draw.top.undo')) !== null) { const now = S().rc?.elements.find((x) => x.id === e.id); if (now) app.print(topDone(now, mm)); } }
+  function setTop(e, tops) { if (editEl(e.id, { tops }, t('rc.draw.top.undo')) !== null) { const now = S().rc?.elements.find((x) => x.id === e.id); if (now) app.print(handSaid(e, S().rc) + topDone(now, mm)); } }
+  /** The length or the width of a rectangular slab: what is said is only of bars placed by hand. */
+  function setSide(e, patch) { if (editEl(e.id, patch) !== null) { const said = handSaid(e, S().rc).trim(); if (said) app.print(said); } }
   function topRows(e, N) {
     const [a, b, ...peak] = topsOf(e), at = peak.length > 0;
     if (e.bars === 'imported' && !e.tops) return app.field(t('rc.draw.height'), el('span', { id: 'dc-rc-height' }, mm(a)));   // its bars would not follow
@@ -266,7 +268,7 @@ export function mountRc(app) {
       rows.push(...innerRows(e, it), ...frameOwn(app, e, set));
       if (e.innerDropped) rows.push(...app.field(t('rc.f.ties.inner'), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcInnerOk: '' }, onclick: () => set({ ties: { inner: e.ties.inner || null } }) }, t('bar2.keep-inner'))));
     } else if (e.kind === 'slab') {
-      rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...(e.outline ? [...app.field(t('rc.f.len'), el('span', { id: 'dc-rc-L' }, mm(e.L))), ...app.field(t('rc.f.wid'), el('span', { id: 'dc-rc-B' }, mm(e.B)))] : [...N(t('rc.f.len'), e.L, (v) => set({ L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => set({ B: v }), 'B')]), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
+      rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...(e.outline ? [...app.field(t('rc.f.len'), el('span', { id: 'dc-rc-L' }, mm(e.L))), ...app.field(t('rc.f.wid'), el('span', { id: 'dc-rc-B' }, mm(e.B)))] : [...N(t('rc.f.len'), e.L, (v) => setSide(e, { L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => setSide(e, { B: v }), 'B')]), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
         ...N(t('rc.f.cover.bot'), e.cover.bot, (v) => set({ cover: { bot: v } }), 'cover-bot'), ...N(t('rc.f.cover.top'), e.cover.top, (v) => set({ cover: { top: v } }), 'cover-top'),
         ...(e.mesh?.bottom ? [] : [...B(t('rc.f.bot.u'), e.bot.u.bar, (v) => set({ bot: { u: { bar: v } } }), 'bot-u'), ...mat(e.bot.u, (o) => ({ bot: { u: o } }), 'bot-us', 0, 'u'),
           ...B(t('rc.f.bot.v'), e.bot.v.bar, (v) => set({ bot: { v: { bar: v } } }), 'bot-v'), ...mat(e.bot.v, (o) => ({ bot: { v: o } }), 'bot-vs', 0, 'v')]),   // MW.407: a layer with mesh has no bar mat to set
@@ -346,7 +348,7 @@ export function mountRc(app) {
   function setCorners(e, pts) {
     const r = outlinePatch(e, pts);
     const done = app.edit(t('rc.undo.change'), (tx) => { if (r.why) throw new Error(t(r.why === 'few' ? 'rc.draw.err.least' : (/^(size|outline)$/.test(r.why) ? 'rc.err.' : 'rc.draw.err.') + r.why, r.vars || {})); tx.updateRc(e.id, r.patch); });
-    if (done !== null) app.print(t('rc.draw.corners.done', { n: S().rc?.elements.find((x) => x.id === e.id)?.outline?.length || 4 }));   // how many are left: one in line with those beside it goes
+    if (done !== null) app.print(handSaid(e, S().rc) + t('rc.draw.corners.done', { n: S().rc?.elements.find((x) => x.id === e.id)?.outline?.length || 4 }));   // how many are left: one in line with those beside it goes
   }
   function cornersBlock(e) {
     if (!e.outline) return [];
@@ -501,10 +503,13 @@ export function mountRc(app) {
       el('p', { className: 'dc-note' }, t('rc.laps.note'))];
   }
   const termsText = (o) => Object.entries(o || {}).map(([k, v]) => k + ' ' + v).join(', ');   // i18n-ignore: symbols and numbers
+  let watched = null, watch = null;   // of the model that is open: ids start again in another file
+  /** How many bars placed by hand come out of a wall or slab, when that is to be told. */
+  function pastOf(e) { if (e.kind !== 'wall' && e.kind !== 'slab') return 0; if (watched !== model()) { watched = model(); watch = handWatch(); } const n = handPast(e, S().rc?.placed, S().rc?.settings); return watch(e, n) ? n : 0; }
   function checksBlock(it) {
-    const list = it.checks.filter((c) => c.status !== 'ok' || c.code === 'lap');
-    if (!list.length) return [el('p', { className: 'dc-note' }, t('rc.chk.none'))];
-    return [el('h4', { className: 'dc-sub' }, t('rc.chk.title')), el('ul', { className: 'dc-msgs', dataset: { rcChecks: it.el.id } }, ...list.map((c) => el('li', { className: c.status === 'fail' ? (c.severity === 'error' ? 'is-hard' : '') : 'is-note' }, (c.status === 'ok' ? '✓ ' : '') + checkText(c) + (c.clause ? ' (' + c.clause + ')' : ''))))];
+    const list = it.checks.filter((c) => c.status !== 'ok' || c.code === 'lap'), past = pastOf(it.el);   // past: only said here; bars can come out on purpose
+    if (!list.length && !past) return [el('p', { className: 'dc-note' }, t('rc.chk.none'))];
+    return [el('h4', { className: 'dc-sub' }, t('rc.chk.title')), el('ul', { className: 'dc-msgs', dataset: { rcChecks: it.el.id } }, past ? el('li', { dataset: { rcHandPast: String(past) } }, t('rc.draw.hand.past', { n: past })) : null, ...list.map((c) => el('li', { className: c.status === 'fail' ? (c.severity === 'error' ? 'is-hard' : '') : 'is-note' }, (c.status === 'ok' ? '✓ ' : '') + checkText(c) + (c.clause ? ' (' + c.clause + ')' : ''))))];
   }
   function barsBlock(it) {
     const list = app.schedule().byElement.get(it.el.id) || [];

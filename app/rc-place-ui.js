@@ -30,7 +30,7 @@ import { slabBox, topAt, topsOf, wallRing, nextCorner } from './rc/outline.js';
 import { triangulate } from './ifc/geo-tri.js';
 import { planeAt } from './work-plane.js';
 import { shapeClash } from './rc-detail.js';
-import { MIN_WALL, OPEN_MIN, TO_HEIGHT, KINDS, wallFrom, baseTop, wallOutline, slabFromCorners, slabFromPoints, wallAt, openingAt, openingRect, gripsOf, dragOpening, topGripsOf, dragTop, cutAt, splitWall, placeOn, beamUnder, trimTo, CUT_WORD } from './rc-place.js';
+import { MIN_WALL, OPEN_MIN, TO_HEIGHT, KINDS, wallFrom, baseTop, wallOutline, slabFromCorners, slabFromPoints, wallAt, openingAt, openingRect, gripsOf, dragOpening, topGripsOf, dragTop, cutAt, splitWall, placeOn, beamUnder, trimTo, handLeft, CUT_WORD } from './rc-place.js';
 
 const CLOSE = 12, CLOSE_TOUCH = 24, REACH = 8, CATCH = 10, OFF = 40, OVER = 100;   // pixels: the first point again, beside a wall in plan, what the cut catches, how far from its wall the cut still follows; mm: the line of the cut past the faces
 const ring = (pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
@@ -40,6 +40,11 @@ const concrete = (r, mat) => r?.kind === 'rc' && mat === 'concrete';   // its ba
 
 /** What is said once the top of a wall was changed. */
 export function topDone(e, mm) { const [a, b, at, peak] = topsOf(e); return at === undefined ? tr('rc.draw.top.done', { a: mm(a), b: mm(b) }) : tr('rc.draw.top.done-peak', { a: mm(a), b: mm(b), p: mm(peak) }); }
+/** What is said of the bars placed by hand once the top or the corners of an element were changed, before all else: a narrow status line cuts off the end. '' where it has none. was: the element before; rc: the state after. */
+export function handSaid(was, rc) {
+  const now = rc?.elements.find((x) => x.id === was.id), { n, out } = now ? handLeft(was, now, rc.placed, rc.settings) : { n: 0 };
+  return n ? tr(out ? 'rc.draw.hand.out' : 'rc.draw.hand.stay', { n, out }) + ' ' : '';
+}
 
 export function mountRcPlace(ctx) {
   const { ST, opts, print, edit } = ctx;
@@ -318,7 +323,7 @@ export function mountRcPlace(ctx) {
     if (!still && edit(tr('rc.draw.trim.undo'), (tx) => tx.updateRc(id, r.patch)) === null) return;
     ctx.setTool('select'); ctx.setSelection([{ kind: 'rc', id }]);
     // what is to be looked at comes first: a narrow status line cuts off the end
-    print([...r.reach.filter((q) => !q.whole).map((q) => tr('rc.draw.trim.past', { from: ctx.mm(q.from), to: ctx.mm(q.to) })), still ? topSaid(r.tops) + '.' : topDone(rec(id), ctx.mm), all.some((q) => q.ref) && tr('rc.draw.trim.fixed')].filter(Boolean).join(' '));
+    print((still ? '' : handSaid(e, ST.model.state.rc)) + [...r.reach.filter((q) => !q.whole).map((q) => tr('rc.draw.trim.past', { from: ctx.mm(q.from), to: ctx.mm(q.to) })), still ? topSaid(r.tops) + '.' : topDone(rec(id), ctx.mm), all.some((q) => q.ref) && tr('rc.draw.trim.fixed')].filter(Boolean).join(' '));
   }
   /** Without a keyboard there is no Escape: leaves the tool, also with the first of two beams in hand. */
   function trimStop() { setFirst(null); back(); }
@@ -449,7 +454,7 @@ export function mountRcPlace(ctx) {
       if (isTop(g)) {
         const r = topTo(g, e, p); if (r.why) { print(why(r)); return; }
         if (JSON.stringify(r.tops) === JSON.stringify(topsOf(e))) return;
-        if (edit(tr('rc.draw.top.undo'), (tx) => tx.updateRc(g.id, r.patch)) !== null) print(topDone(rec(g.id), ctx.mm));
+        if (edit(tr('rc.draw.top.undo'), (tx) => tx.updateRc(g.id, r.patch)) !== null) print(handSaid(e, ST.model.state.rc) + topDone(rec(g.id), ctx.mm));
         return;
       }
       const r = dragOpening(e, g.i, g.part, p); if (r.why) { print(why(r)); return; }

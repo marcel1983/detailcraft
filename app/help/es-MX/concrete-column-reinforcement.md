@@ -98,7 +98,7 @@ Los estribos en rombo no se hacen: use suplementarios. Un proyecto con otros est
 - Dé su propia {{ui:Longitud de traslape (mm, 0 = según se requiera)}} para sustituirla; una más corta de lo necesario es un problema y se marca con * en la tabla.
 - Los traslapes a compresión se usan por defecto ({{ui:Traslape a compresión}} en la configuración); elija {{ui:Traslape a tensión}} cuando la columna pueda quedar en tensión.
 
-## Columnas de marcos a momento
+## Columnas de marcos a momento {#columns-of-moment-frames}
 
 El ingeniero dice si las columnas son parte de un marco ordinario, intermedio o especial a momento. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Marco a momento del que son parte las columnas y las vigas (ACI 318, capítulo 18)}}, en la pestaña {{ui:Concreto}}, o para una columna en {{ui:Marco a momento}}, donde una columna también puede ser {{ui:no es parte del marco que resiste sismos}}. Decirlo no cambia ninguna varilla. Las revisiones de la columna miran entonces más cosas, todas medidas en las varillas como se dibujan:
 
