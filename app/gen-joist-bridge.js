@@ -52,7 +52,7 @@ export function bridging(B, J, sec, name, list, { len, from, along, up }) {
   const level = (key, l, s, low, open = true) => { const parts = groups(l); parts.forEach((c, j) => {
     const h = low ? J.deep - J.bot.depth : J.top.depth, nn = low ? up : down, end = (q, sg, past) => add(add(q.p(s, h), mul(along, sg * (past ? 80 : -5))), mul(nn, w / 2)), k = key + (low ? 'b' : 't') + (j + 1);
     K.bar(k, { type: 'brace', profile: sec.name, material: 'A36', a: end(c[0], -1, open && !j), b: end(c[c.length - 1], 1, open && j === parts.length - 1), u: nn, name: 'gen.name.bridging' });
-    if (!low || J.own) for (const q of c) K.weld(k + '.' + q.no, k, low ? q.key + 'b' : q.key, { size: 3, field: true, most: 4 });
+    for (const q of c) K.weld(k + '.' + q.no, k, low && J.own ? q.key + 'b' : q.key, { size: 3, field: true, most: 4, ...(low && !J.own ? { of: 'b' } : {}) });   // a bought joist is one member: its bottom chord is a part of it
   }); };
   // ---- crossed angles between two joists ----
   const wall = (c) => rec.jw / 2 + (c.leg?.t ?? c.tf ?? c.t), e = Math.ceil(1.6 * d), S = norm3(sub3(list[0].p(1, 0), list[0].p(0, 0)));

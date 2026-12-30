@@ -12,7 +12,7 @@
  *   printsOf(state, entry)          the prints as the steel is now
  */
 import { build } from './build.js';
-import { seams, seat, gapTo, pointAt, lengthOf, TOUCH } from './hand-welds.js';
+import { seams, seat, gapTo, pointAt, lengthOf, ownerOf, TOUCH } from './hand-welds.js';
 import { TWIN } from './double-angle.js';
 import { getProfile } from './profiles.js';
 import { membersOf, DEFAULTS_OF, newOne } from './conn-kinds.js';
@@ -136,12 +136,12 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   }
   // welds: on the steel as it is made
   if (res.welds.length) {
-    const need = new Set(res.welds.flatMap((w) => [whose(w.a), whose(w.b)])), ms = st.members.filter((m) => need.has(m.id)), b = build({ ...st, members: ms.map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: [], footings: [], stairs: [], bolts: [], plant: [], welds: [] }), memberOf = (pid) => ms.find((m) => m.id === pid || m.id + TWIN === pid) || null;
+    const need = new Set(res.welds.flatMap((w) => [whose(w.a), whose(w.b)])), ms = st.members.filter((m) => need.has(m.id)), b = build({ ...st, members: ms.map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: [], footings: [], stairs: [], bolts: [], plant: [], welds: [] }), memberOf = (pid) => ms.find((m) => m.id === ownerOf(pid)) || null;
     let missed = 0;
     const found = new Map();
     for (const w of res.welds) {
       const a = whose(w.a), c = whose(w.b); if (!a || !c) continue;
-      const A = [a, a + TWIN].map((q) => b.byId.get(q)).filter(Boolean), C = [c, c + TWIN].map((q) => b.byId.get(q)).filter(Boolean); let n = 0;
+      const A = [a, a + TWIN].map((q) => b.byId.get(q)).filter(Boolean), C = (w.of ? [c + '.' + w.of + '1', c + '.' + w.of + '2'] : [c, c + TWIN]).map((q) => b.byId.get(q)).filter(Boolean); let n = 0;
       for (const p of A) for (const q of C) {
         for (const at of placesOf(p, q, w, memberOf, found)) {
           const key = w.key + (n ? '.' + (n + 1) : ''); n++;

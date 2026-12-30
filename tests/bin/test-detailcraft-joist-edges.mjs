@@ -56,8 +56,9 @@ tells({ bays: '19500', ...A3, jname: '32LH08', raf: 'W18x97' }, 'joist-bridge-al
   m.change('type', (tx) => tx.updateMember(id, { type: 'brace' })); const back = new Model(starterState()); back.load(m.toJSON()); ok(!now() && JSON.stringify(back.state.members) === JSON.stringify(m.state.members), 'as a brace it is two angles, before and after it is saved');
 }
 { // a joist changed by hand stays whole when the form makes the others in the shop
-  const m = new Model(starterState()), r = put(m, { bays: '6000', jkg: 11 }), id = m.state.members.filter((q) => q.joist)[2].id; m.change('kg', (tx) => tx.updateMember(id, { joist: { ...m.state.members.find((q) => q.id === id).joist, kg: 20 } })); put(m, { bays: '6000', jby: 'shop' }, { id: r.id, keep: true });
+  const m = new Model(starterState()), r = put(m, { bays: '6000', jkg: 11 }), id = m.state.members.filter((q) => q.joist)[2].id; m.change('kg', (tx) => tx.updateMember(id, { joist: { ...m.state.members.find((q) => q.id === id).joist, kg: 20 } })); put(m, { bays: '6000', jby: 'shop', jd: 457.2 }, { id: r.id, keep: true });
   ok(m.state.members.find((q) => q.id === id)?.joist?.kg === 20 && !m.state.members.some((q) => q.attach === id), 'no bars of the form in it'); ok(!build(m.state).problems.filter((q) => q.hard).length, 'and all is sound: ' + build(m.state).problems.map((q) => q.text)[0]);
+  put(m, { bays: '6000', jby: 'shop', jd: 450 }, { id: r.id, keep: true }); ok(build(m.state).problems.some((q) => /do not touch/.test(q.text)), 'where the others are less deep, the bridging no longer reaches its bottom chord, and that is told');
 }
 for (const [name, rec] of Object.entries({ bought: {}, 'of the shop': { jby: 'shop' }, across: X })) {   // a mirror image
   const m = new Model(starterState()); put(m, { bays: '6000', ...rec }); const n = m.state.welds.length; m.change('mirror', (tx) => transformRefs(tx, tx.s, m.state.members.map((q) => ({ kind: 'member', id: q.id })), mirrorXf([0, 1000], [1000, 1000]))); const b = build(m.state); ok(!b.problems.length && m.state.welds.length === n, name + ': mirrored, its welds go with it: ' + b.problems.length + ' ' + (b.problems[0]?.text || ''));

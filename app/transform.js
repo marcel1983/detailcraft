@@ -365,12 +365,12 @@ export function transformRefs(tx, state, refs, xf) {
   if (imaged.length) {
     let now = null; try { now = build(tx.s).byId; } catch { /* as above */ }
     // a connection's plate is made anew where its kind puts it: a shear tab stays on the same face of the web, so it is not the image of the old one. Its weld goes with the plate
-    // the two angles of a double angle change places: each weld goes with the one that lies where its own did
-    const other = new Map(); if (now && stood) for (const m of tx.s.members) { const a = m.id, b = a + TWIN; if (!memberIds.has(a) || ![a, b].every((id) => now.has(id) && stood.has(id))) continue; const at = applyPt(xf, middleOf(stood.get(a))), far = (id) => Math.hypot(...sub(middleOf(now.get(id)), at)); if (far(b) < far(a) - 0.01) { other.set(a, b); other.set(b, a); } }
+    // the two angles of a double angle, or of the bottom chord of a bought joist, change places: each weld goes with the one that lies where its own did
+    const other = new Map(); if (now && stood) for (const m of tx.s.members) for (const [a, b] of [[m.id, m.id + TWIN], ...(m.joist ? [[m.id + '.b1', m.id + '.b2']] : [])]) { if (!memberIds.has(m.id) || ![a, b].every((id) => now.has(id) && stood.has(id))) continue; const at = applyPt(xf, middleOf(stood.get(a))), far = (id) => Math.hypot(...sub(middleOf(now.get(id)), at)); if (far(b) < far(a) - 0.01) { other.set(a, b); other.set(b, a); } }
     const swap = (id) => other.get(id) || id;
     tx.putWelds(imaged.map(([w0, path, mid]) => {
       const w = other.has(w0.at.part) || w0.on.some((id) => other.has(id)) ? { ...w0, on: w0.on.map(swap), at: { ...w0.at, part: swap(w0.at.part) } } : w0;
-      const m = tx.s.members.find((q) => q.id === w.at.part || q.id + TWIN === w.at.part) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); if (!part) return w;
+      const m = tx.s.members.find((q) => q.id === ownerOf(w.at.part)) || null, part = now?.get(w.at.part) || (m && bare(m, tx.s.profiles)); if (!part) return w;
       const at = reseat(w, part, path, m), by = at.lost && !m && mid ? sub(middleOf(part), mid) : null;
       return { ...w, at: by ? reseat(w, part, path.map((p) => add(p, by)), m) : at };
     }));
