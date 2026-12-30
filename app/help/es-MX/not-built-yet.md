@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 67fa781f
+from: aecab650
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -78,8 +78,8 @@ DetailCraft construye estas conexiones:
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| Esquinas de muros de concreto unidas, con sus varillas; arrastrar un muro o una losa completos, o los extremos de un muro; varillas de espera en el lugar donde se divide un muro; tipos y listas de puertas y ventanas, y cotas de las aberturas en los planos | Muros, losas y aberturas [dibujados con clics](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view), y aberturas que se mueven con sus agarres; indique usted las varillas de las esquinas y las de espera |
-| Columnas redondas, espirales, vigas inclinadas o curvas, losas que no sean rectangulares, muros que no sean rectos | Vigas, columnas, losas y muros rectangulares ([Detallar concreto reforzado](topic:reinforced-concrete)) |
+| Esquinas de muros de concreto unidas, con sus varillas; arrastrar un muro o una losa completos, los extremos de un muro o las esquinas de una losa; varillas colocadas a mano que sigan los cambios de un muro o una losa; varillas de espera en el lugar donde se divide un muro; tipos y listas de puertas y ventanas, y cotas de las aberturas en los planos | Muros, losas y aberturas [dibujados con clics](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view), aberturas y partes superiores de muros que se mueven con sus agarres, y esquinas de losa que se escriben; indique usted las varillas de las esquinas y las de espera |
+| Columnas redondas, espirales, vigas inclinadas o curvas, losas inclinadas o con lados curvos, muros que no sean rectos, muros con escalones, un punto bajo o más de un punto más alto en su parte superior; un muro que siga a la viga a la que se recortó; hojas de malla bajo una parte superior inclinada o en una losa por puntos | Vigas, columnas, losas y muros rectangulares ([Detallar concreto reforzado](topic:reinforced-concrete)), [muros con una o dos pendientes](topic:reinforced-concrete#slope-the-top-of-a-wall) y [losas por puntos](topic:reinforced-concrete#a-slab-by-points); recorte el muro otra vez cuando la viga se mueva |
 | Pedestales girados respecto a su zapata, redondos o de otro concreto, zapatas escalonadas o inclinadas, varillas laterales y silletas, y la resistencia de un pedestal | [Pedestales rectangulares a escuadra, parrilla superior, traslapes y arranques para varias columnas](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), con sus planos de armado |
 | El concreto en las elevaciones y en las vistas que usted corta; varillas en las plantas generales; un porcentaje por desperdicio en el volumen de concreto, y ese volumen en las [listas con su propio formato](topic:own-reports) | Vigas, columnas, muros y losas de concreto [en las plantas generales](topic:drawings#concrete-on-the-general-plans), y [cuánto concreto pedir](topic:reinforced-concrete#how-much-concrete-to-order), a lo que usted agrega el desperdicio |
 | Verificaciones de recubrimiento y separación de las varillas colocadas a mano | Revíselas usted mismo; las [varillas colocadas a mano](topic:reinforced-concrete#bars-placed-by-hand-and-sets-along-a-path) se listan, se traslapan y se exportan |

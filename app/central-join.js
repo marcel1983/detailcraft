@@ -11,6 +11,7 @@
  *        and counts last, or is left out; its other pieces go in anyway. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
  *        'truck' the same pieces left on a load of the copy and on another one of the project: they go off the list of one of the two. names: loads, lots and bundles of the copy whose name the project has
  *        already: they get another one, and so do nestings of plates that have no sheet cut
+ *        the parts of a wall that was divided are one group, or one question: one of them alone would stand in the wall that is still whole
  *   settle(groups, check, { limit, first }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in. first(groups) → { stay, refused }: what can be said of each without the whole check (central-quick.js)
  */
@@ -85,7 +86,33 @@ export function joinPlan(base, mine, theirs) {
     if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? look(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
-  return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike, names };
+  together(base, mine, groups, clashes);
+  return { groups: [...groups.values()].filter((g) => g.ops.length), clashes: [...clashes.values()], same: alike, names };
+}
+
+const SHAPE = ['a', 'b', 'tops', 'z0', 'z1'], AT = 'rc/elements/#';
+/** Is wall w all in the place of wall v: on its line, between its ends, and not in another storey. */
+function within(w, v) {
+  const x = v.b[0] - v.a[0], y = v.b[1] - v.a[1], l = Math.hypot(x, y); if (!(l > 0) || w.z0 >= v.z1 || w.z1 <= v.z0) return false;
+  return [w.a, w.b].every((p) => { const s = ((p[0] - v.a[0]) * x + (p[1] - v.a[1]) * y) / l, n = ((p[1] - v.a[1]) * x - (p[0] - v.a[0]) * y) / l; return s > -1 && s < l + 1 && Math.abs(n) < 1; });
+}
+/** A wall that the copy made shorter or took out, and the walls it put in its place; and the other way round, a wall made longer over those taken out (a division taken back, take-back.mjs). */
+function together(base, mine, groups, clashes) {
+  const walls = (s) => new Map((s.rc?.elements || []).filter((e) => e.kind === 'wall' && e.a && e.b).map((e) => [e.id, e])), was = walls(base), now = walls(mine);
+  const parts = (some, others, op) => { const whole = [...others].filter(([id, v]) => { const w = some.get(id); return !w || !within(v, w); }); return !whole.length ? [] : [...some].filter(([id]) => !others.has(id) && groups.get(AT + id)?.ops.some((o) => o.o === op)).map(([id, w]) => [id, whole.find(([, v]) => within(w, v))?.[0]]).filter(([, of]) => of); };
+  for (const [id, of] of [...parts(now, was, 'add'), ...parts(was, now, 'del')]) {
+    const own = groups.get(AT + of), shape = (o) => o.o === 'put' && o.path.length === 4 && SHAPE.includes(o.path[3]);
+    const asked = [...clashes.values()].filter((c) => c.ops && (['gone:', 'changed:'].some((k) => c.id === k + AT + of) || SHAPE.some((k) => c.id === 'both:' + AT + of + '/' + k)));
+    if (!asked.length && !own) continue;
+    const to = asked[0] || own;
+    if (asked.length) {   // one answer for all of its shape: the copy's wall with its parts, or the project's
+      for (const c of asked.slice(1)) { to.ops.push(...c.ops); clashes.delete(c.id); }
+      if (own) { to.ops.push(...own.ops.filter(shape)); own.ops = own.ops.filter((o) => !shape(o)); }
+      to.ops = to.ops.map(({ if: made, ...o }) => o);   // it is said: no more to be looked at
+    }
+    const part = groups.get(AT + id); to.ops.push(...part.ops); part.ops = [];
+    for (const g of groups.values()) if (g.key.startsWith('rc/placed/#')) { const host = g.ops.filter((o) => o.o === 'put' && o.path[3] === 'host' && o.v === id); if (host.length) { to.ops.push(...host); g.ops = g.ops.filter((o) => !host.includes(o)); } }   // bars placed by hand that stand in that part
+  }
 }
 
 const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'dappedEnds', 'corbels'];

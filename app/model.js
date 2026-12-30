@@ -155,7 +155,7 @@ import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from '.
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanPlaced, placedGroups, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { elementBars } from './rc/elements.js';
-import { usesShapes } from './rc/outline.js';   // walls with a sloped top, slabs by points
+import { usesShapes, topsMost } from './rc/outline.js';   // walls with a sloped top, slabs by points
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
 import { cleanJoist } from './joist-shape.js';
@@ -1379,8 +1379,13 @@ class Tx {
     if (i < 0) throw new Error(t('rc.err.gone'));
     const { innerDropped, ...cur } = rc.elements[i];
     if (innerDropped && patch.ties?.inner === undefined && patch.crossTies === undefined) cur.innerDropped = innerDropped;   // said until somebody chooses those ties again (rc/inner-ties.js)
-    const el = cleanOne(mergeInto(cur, patch), (r) => (cur.kind === 'wall' && r.code === 'opening-fit' && r.vars.n && patch.tops && !patch.open ? t('rc.draw.err.slope-open', r.vars) : errText(r)));
-    const no = shapeClash(cur, el); if (no) throw new Error(t('rc.draw.err.' + no));
+    const most = cur.kind === 'wall' && patch.tops ? topsMost({ z0: patch.z0 ?? cur.z0 }, patch.tops) : null; if (most !== null) throw new Error(t('rc.draw.err.top-high', { max: most }));
+    const el = cleanOne(mergeInto(cur, patch), (r) => {
+      if (cur.kind !== 'wall' || r.code !== 'opening-fit' || !patch.tops || patch.open) return errText(r);
+      const [a, b, at] = patch.tops, n = r.vars?.n || 1 + (cur.open || []).findIndex((o) => o.sill + o.h > Math.min(a, b) - cur.cover);   // of a level top the opening is not named
+      return n ? t('rc.draw.err.' + (at === undefined && Math.abs(a - b) <= 0.5 ? 'top-open' : 'slope-open'), { n }) : errText(r);
+    });
+    const no = shapeClash(cur, el) || (patch.tops && cur.kind === 'wall' && el.bars === 'imported' && !cur.tops && !el.tops && Math.abs(el.z1 - el.z0 - cur.z1 + cur.z0) > 0.01 ? 'slope-imported' : null); if (no) throw new Error(t('rc.draw.err.' + no));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);

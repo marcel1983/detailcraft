@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 58eb9e2d
+from: 8ef31abd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -142,6 +142,8 @@ Un extremo de cada miembro seleccionado se mueve a lo largo de la línea del pro
 Para agregar una placa de extremo, una placa de cortante u otra conexión en ese extremo, recorte hasta la línea de centro, no hasta la cara. La conexión busca la línea del otro miembro, y ella misma corta la viga en la cara.
 
 Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Para un extremo con una conexión, elija en {{ui:Una conexión en ese extremo}}: {{ui:Detenerse y avisarme}} (como viene), {{ui:Conservarla, si todavía queda bien}} o {{ui:Quitarla}}. Una conexión se conserva solo donde todavía se puede construir después de recortar; si no, nada cambia y la barra de estado dice por qué. Una placa base sigue el pie de su columna. Un despatín o un corte de extremo va con el extremo en que está.
+
+Con un solo muro de concreto seleccionado, y nada más, {{ui:Recortar o extender…}} lleva la parte superior del muro a la cara inferior de una viga o a un plano: vea [Recortar un muro a una viga o un plano](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
 
 ### Dividir
 

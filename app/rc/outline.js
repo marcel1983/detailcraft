@@ -11,12 +11,14 @@
  *   shaped(el)  usesShapes(state)     is it one of these · has the model any
  *   slabBox(el)                       → { u0, v0, L, B }     the low corner of a slab's box from its x, y, and its size; of a rectangle -L / 2, -B / 2
  *   cleanTops(tops, length)           → { tops | null, high } | { why: 'tops' | 'top-low' (min) | 'peak-at' (min) | 'peak-low' | 'steep' (max), vars }     null: level. high: the highest point
+ *   topsMost(el, tops)                → null, or the most a height over the foot of this wall can be, when one of these is over it
  *   topsOf(el)                        → the tops of any wall; a level one has two alike
  *   topAt(el, u)                      → the height of the wall at u from its start
  *   roofAt(el, u, gap)                → the height that stays `gap` under the top, measured square to each slope; where there are two, the lower
  *   lowestTop(el, u0, u1)  highestTop(el, u0, u1)     of the top between two places
  *   wallRing(tops, U)                 → its ring            ringOf(el) → the ring of a shaped wall or slab, null for any other
  *   cleanOutline(pts)                 → { outline | null, box: [x0, y0, x1, y1] } | { why: 'outline' | 'few' | 'many' (n) | 'edge' (min) | 'crosses' | 'small' (min), vars }     null: a plain rectangle, of that box
+ *   nextCorner(pts, p)                → null, or why p cannot be the next corner of an outline still being drawn: { why: 'edge' | 'crosses' | 'many', vars }
  *   ringRuns(ring, dir, q, r, gap, holes)  → [[from, to]]         where a bar along dir ('u' | 'v') at q across it, r half its width, is `gap` or more from every edge, all of its width.
  *                                       gap: mm, or (edge) => mm. holes: [{ ring, gap }] in it, to be kept clear of as well. To 0.001, never past the gap
  *   ringSpans(ring, dir, q)           → [[from, to]]         the concrete itself on that line; where it runs along an edge, what lies just over it (u) or to the right of it (v)
@@ -64,6 +66,7 @@ export function cleanTops(tops, length) {
   return { tops: kept.length === 2 && Math.abs(a - b) <= LEVEL ? null : kept, high };
 }
 
+export function topsMost(el, tops) { const most = 1e6 - el.z0; return Array.isArray(tops) && tops.every((v) => typeof v === 'number') && [tops[0], tops[1], tops[3]].some((v) => v > most) ? most : null; }
 export const topsOf = (el) => el.tops || [el.z1 - el.z0, el.z1 - el.z0];
 
 /** The straight parts of a top: [from, to, height there, height there]. */
@@ -154,6 +157,16 @@ export function cleanOutline(pts) {
   if (Math.min(box[2] - box[0], box[3] - box[1]) < BOX_MIN - MISS) return { why: 'small', vars: { min: BOX_MIN } };
   const corner = ([x, y]) => (Math.abs(x - box[0]) <= MISS || Math.abs(x - box[2]) <= MISS) && (Math.abs(y - box[1]) <= MISS || Math.abs(y - box[3]) <= MISS);
   return { outline: n === 4 && out.every(corner) ? null : out, box };
+}
+
+export function nextCorner(pts, p) {
+  const n = pts.length, q = pts[n - 1], crosses = { why: 'crosses', vars: {} };
+  if (!n) return null;
+  if (n >= CORNERS_MOST) return { why: 'many', vars: { n: CORNERS_MOST } };
+  if (far(q, p) < EDGE_MIN - MISS) return { why: 'edge', vars: { min: EDGE_MIN } };
+  if (n > 1 && (toEdge(p, pts[n - 2], q) <= MISS || toEdge(pts[n - 2], q, p) <= MISS)) return crosses;   // back along the side before
+  for (let i = 0; i + 2 < n; i++) if (apart(pts[i], pts[i + 1], q, p) <= MISS) return crosses;
+  return null;
 }
 
 // ---------------------------------------------------------------- places in a ring

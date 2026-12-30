@@ -315,7 +315,7 @@ async function start(root) {
     footing: { L: FOOTING_DEFAULTS.L, B: FOOTING_DEFAULTS.B, H: FOOTING_DEFAULTS.H, concrete: FOOTING_DEFAULTS.concrete, mat: { ...FOOTING_DEFAULTS.mat }, starters: { ...FOOTING_DEFAULTS.starters } },
     stair: { ...STAIR_DEFAULTS, tread: { ...STAIR_DEFAULTS.tread }, rise: 0 },      // rise 0 = up to the next level (D23)
     steelStair: { ...genDefaults(), tread: { ...genDefaults().tread }, rise: 0 }, useGen: false, scRec: null,   // 0.10 SU.1814c: the generator's settings, and whether the Stair tool places one
-    wall: { t: 250, base: '', to: '', height: 3000 }, slab: { t: 200 }, opening: { kind: 'door', w: 900, h: 2100, sill: 0 },   // rc-place-ui.js: base '' = the level clicked, to '' = the next one up
+    wall: { t: 250, base: '', to: '', height: 3000 }, slab: { t: 200, shape: 'rect' }, opening: { kind: 'door', w: 900, h: 2100, sill: 0 }, walltrim: { gap: 0, slopes: '1', plane: '' },   // rc-place-ui.js: base '' = the level clicked, to '' = the next one up
   };
 
   // ---- the 3D view (WebGL may be missing: everything else still works) ----
@@ -350,7 +350,7 @@ async function start(root) {
   });
   // concrete walls, slabs and openings by clicks, and dividing a wall (rc-place-ui.js)
   const rcPlace = mountRcPlace({
-    ST, opts, print, edit, setTool, rcMake: (kind, g) => ST.rcUi.make(kind, g),
+    ST, opts, print: (msg) => { print(msg); told(); }, edit: (...a) => { const r = edit(...a); if (r === null) told(); return r; }, setTool, rcMake: (kind, g) => ST.rcUi.make(kind, g),
     get renderProps() { return renderProps; }, get setSelection() { return setSelection; }, get gridTurn() { return gridTurn; }, get mm() { return mm; },
     get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; },
   });
@@ -377,7 +377,8 @@ async function start(root) {
     console.warn('DetailCraft: no 3D view —', err?.message || err);
   }
 
-  function print(msg) { ui.status.textContent = msg; }
+  function print(msg) { ui.status.textContent = msg; ui.status.parentElement?.classList.remove('is-told'); }
+  const told = () => ui.status.parentElement?.classList.toggle('is-told', !!ui.status.textContent);   // the line shows on a phone too, where it is put away (detailcraft.css)
   if (ST.view) ST.view.weldAt = handUi.weldAt;
   if (ST.view) ST.view.dragSpots = () => { const own = new Set(selected().map((r) => r.id)); return ST.model.state.members.length > 4000 ? [] : ST.model.state.members.filter((m) => !own.has(m.id) && !hiddenPhases.has(m.phase || 1) && !ST.hidden.off?.('member:' + m.id)).flatMap((m) => [m.start, m.end]); };
   if (ST.view) ST.view.pictureSrc = (h) => ST.model.pictureSrcs.get(h);   // D8.15: the PNGs are the Model's, not the state's
@@ -953,7 +954,8 @@ async function start(root) {
       case 'unlock': return lockSelection(false);
       case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
       case 'split': if (oneWall()) return rcPlace.startCut(oneWall()); return editUi.focusForm(a);
-      case 'trim': case 'profile': case 'rotate': case 'mirror': case 'array': return editUi.focusForm(a);
+      case 'trim': if (oneWall()) return rcPlace.startTrim(oneWall()); return editUi.focusForm(a);
+      case 'profile': case 'rotate': case 'mirror': case 'array': return editUi.focusForm(a);
       case 'measure': return ST.rmUi.measure();
       case 'holes-array': return editUi.focusForm('holes');
       case 'join': return editUi.join();
@@ -1025,7 +1027,7 @@ async function start(root) {
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
-    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a === 'split' && !!oneWall()), tr('app.bar.' + a), tr('app.bar.members.why'));
+    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a !== 'holes-array' && !!oneWall()), a === 'trim' && oneWall() ? tr('rc.draw.trim.go') : tr('app.bar.' + a), tr('app.bar.members.why'));
     setEdit('profile', picked.length > 1 ? lk.some(takesProfile) : lk.some((m) => m.type !== 'plate'), tr('page.edit.profile.title'), tr('app.bar.members.why'));
     for (const a of ['rotate', 'mirror', 'array']) setEdit(a, movable, tr('page.edit.' + a + '.title'), needMove);
     setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
@@ -1068,7 +1070,7 @@ async function start(root) {
     ST.workspace?.refresh();
   }
 
-  /** What the view shows as selected: the wall being divided too, which is not selected while that tool is in hand. */
+  /** What the view shows as selected: the wall being divided or trimmed too, which is not selected while that tool is in hand. */
   function litRefs() { return rcPlace.inHand() || selected(); }
 
   /** The id of the concrete wall selected, when it is the only thing selected. */
@@ -1105,8 +1107,8 @@ async function start(root) {
     if (t === 'wpick' || t === 'wface') return;   // work-plane-ui.js says it
     if (t === 'background' || t === 'refmodel' || t === 'cloud') return;   // ref-ui.js, rmod-ui.js say what they wait for
     if (t === 'bar') return;   // MW.1513: bar-ui.js says how
-    const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld', 'wall', 'slab', 'opening', 'wallcut'].includes(t) ? tr('app.tool.how.' + t) : '';
-    print(how || '');
+    const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld', 'wall', 'slab', 'opening', 'wallcut', 'walltrim'].includes(t) ? tr(t === 'slab' && opts.slab.shape === 'points' ? 'rc.draw.how.points' : 'app.tool.how.' + t) : '';
+    print(how || ''); if (t === 'walltrim' || t === 'slab') told();
   }
 
   // ---- views ----
@@ -1719,7 +1721,7 @@ async function start(root) {
   ST.dapped = mountDapped({ getModel: () => ST.model, edit, print, rerender: renderReport, setProblems: (list) => ST.deSet?.(list), ...onMember });   // MW.1413
   ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.profiles); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
   // 0.9 RC.1: the Concrete tab, a concrete element's properties and the reinforcement shop drawings (rc-ui.js)
-  ST.rcUi = mountRc({ placeBar: () => setTool('bar'), cutWall: (id) => rcPlace.startCut(id), getModel: () => ST.model, built: () => ST.built, marks: () => ST.marks, cadLayers: () => ST.settings.cadLayers, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
+  ST.rcUi = mountRc({ placeBar: () => setTool('bar'), cutWall: (id) => rcPlace.startCut(id), trimWall: (id) => rcPlace.startTrim(id), getModel: () => ST.model, built: () => ST.built, marks: () => ST.marks, cadLayers: () => ST.settings.cadLayers, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
     barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.inForce.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
     download, safeName, root, sheetGen: () => sheetGen, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
@@ -2147,7 +2149,7 @@ async function start(root) {
     }
     if (typing || e.altKey) return;
     if (barUi.key(e)) { e.preventDefault(); return; }   // MW.1513: Enter and Backspace while bars are being placed
-    if (rcPlace.key(e)) return;   // Enter ends a chain of walls
+    if (rcPlace.key(e)) return;   // Enter ends a chain of walls and finishes a slab by points; Backspace takes its last corner off
     // FX.852: while an outline is being drawn, Enter makes the plate and Backspace takes the last point off
     if (ST.tool === 'shape' && plateUi.sketching()) {
       if (e.key === 'Enter' && !(t instanceof HTMLElement && t.closest('button, summary, a'))) { e.preventDefault(); plateUi.finishShape(); return; }
@@ -2181,7 +2183,7 @@ async function start(root) {
     planesUi, snapUi, gridsUi, get hidden() { return ST.hidden; },
     get model() { return ST.model; }, get built() { return ST.built; }, get marks() { return ST.marks; }, get schedule() { return ST.schedule; },
     get view() { return ST.view; }, get viewMode() { return ST.viewMode; }, get selection() { return ST.sel; }, get selected() { return selected(); }, get tool() { return ST.tool; },
-    get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: ST.rmUi?.say() || '' }; }, clipboard: () => currentClip(),
+    get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: (ST.tool === 'refmodel' ? ST.rmUi?.say() : rcPlace.how()) || '' }; }, clipboard: () => currentClip(),
     get viewCube() { return ST.viewCube; }, get axisIcon() { return ST.axisIcon; }, cubeView: () => ST.cubeOpts?.getView(),
     setTool, select, setSelection, setView, act, nodeScreen: (p) => ST.view?.toScreen(p),
     drawings: () => makeDrawings(), get openDrawingSet() { return ST.dwgSet; },
@@ -2198,7 +2200,7 @@ async function start(root) {
   };
   // the menu styles (0.5 IP.3, input-detailcraft.js + the shell's app-input-ui.js): their messages go to the status line, and
   // letters stay DetailCraft's while a placement or a paste is under way
-  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || ST.tool === 'wallcut' || !!ST.pickMember };
+  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || ST.tool === 'wallcut' || ST.tool === 'walltrim' || !!ST.pickMember };
 
   // ---- autosave and crash recovery (0.4 1.2): the open model is the document ----
   const autosave = new Autosave({ app: 'detailcraft' });

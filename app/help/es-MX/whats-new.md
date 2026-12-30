@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: a1cdc887
+from: 701a4149
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Muros con la parte superior inclinada y losas de cualquier contorno recto.** Arrastre las esquinas superiores de un muro de concreto, o escriba sus alturas, y agregue un punto más alto para un muro a dos aguas. Recorte un muro a la cara inferior de una viga de acero o de concreto, o a un nivel o plano. Dibuje una losa esquina por esquina y cambie sus esquinas en una tabla. Las varillas se cortan según la pendiente o el contorno, cada largo tiene su propia marca, y los planos escriben las marcas de una capa como un rango. Un muro no sigue a su viga: recórtelo otra vez si la viga se mueve. Un proyecto con estos muros o losas necesita esta versión; los muros horizontales y las losas rectangulares quedan como estaban. Vea [Inclinar la parte superior de un muro](topic:reinforced-concrete#slope-the-top-of-a-wall), [Recortar un muro a una viga o un plano](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane) y [Una losa por puntos](topic:reinforced-concrete#a-slab-by-points).
 - **Muros y losas de concreto dibujados con clics.** {{ui:Muro}} y {{ui:Losa}} ya no abren la pestaña Concreto: haga clic en los extremos de un muro tras otro, o en dos esquinas de una losa. {{ui:Abertura, puerta o ventana}} pone aberturas donde haga clic, con agarres para moverlas y cambiar su tamaño, y un muro se puede dividir en dos. Agregar por ejes sigue en la pestaña {{ui:Concreto}}. Las esquinas de los muros todavía no se unen, y no se agregan varillas de espera donde se divide un muro. Vea [Dibujar muros, losas y aberturas en la vista](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view).
 - **Aislar, ocultar y ver a través.** Muestre solo la selección, ocúltela, intercambie lo que se ve y lo que no, y dibuje el acero y el concreto en relleno, rayos X o alambre. Vea [Ver solo lo que necesita](topic:navigate-3d#show-only-what-you-need).
 - **Sacar información de una parte de la obra.** Una ventana hace las listas, planos, archivos NC e IFC de todo, de la selección, de una fase o de un nivel, y dice antes qué entra. Vea [Listas, planos y archivos de una parte de la obra](topic:marks-and-bom#lists-drawings-and-files-of-a-part-of-the-job).

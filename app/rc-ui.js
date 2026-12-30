@@ -8,7 +8,7 @@
  *           paper() → key, numIn, textIn, selectIn, field, download(name, data, type), safeName(), root, drawList(canvas, list), toPdf,
  *           sheetGen() → sheet-gen-ui.js mountSheetGen,
  *           remember() (focus to come back to), restoreFocus(), shapeCode(shape), scheduleDims(shape, dims), schedule() → merged schedule,
- *           cutWall(id) (optional: the tool that divides a wall where the person clicks) }
+ *           cutWall(id), trimWall(id) (optional: the tools that divide a wall where the person clicks, and take its top to a beam or a plane) }
  */
 import { localDay } from './numtext.js';
 import { el } from './ui-util.js';
@@ -22,6 +22,9 @@ import { frameField, frameOwn, frameOwnBeam } from './rc-frame-ui.js';
 import { sheetFrame, listFrame } from './rc-frame.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
+import { shaped, topsOf, ringPoint } from './rc/outline.js';
+import { peakAdd, fitOpening, cornersOf, outlinePatch, changesCorners, levelOnly } from './rc-place.js';
+import { topDone } from './rc-place-ui.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { toCsv } from './csv.js';
 import { checkDapped, dappedDrawing } from './dapped.js';
@@ -181,9 +184,22 @@ export function mountRc(app) {
     out.push(el('p', { className: 'dc-note' }, t('rc.engineer')));
     return out;
   }
-  const sizeText = (e) => (e.kind === 'beam' ? mm(e.w) + ' × ' + mm(e.h) : e.kind === 'column' ? mm(e.w) + ' × ' + mm(e.d) : e.kind === 'slab' ? mm(e.L) + ' × ' + mm(e.B) + ' × ' + mm(e.t) : mm(Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1])) + ' × ' + mm(e.z1 - e.z0) + ' × ' + mm(e.t));   // i18n-ignore: sizes
+  const sizeText = (e) => (e.kind === 'beam' ? mm(e.w) + ' × ' + mm(e.h) : e.kind === 'column' ? mm(e.w) + ' × ' + mm(e.d) : e.kind === 'slab' ? mm(e.L) + ' × ' + mm(e.B) + ' × ' + mm(e.t) : mm(Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1])) + ' × ' + (e.tops ? mm(Math.min(e.tops[0], e.tops[1])) + '–' : '') + mm(e.z1 - e.z0) + ' × ' + mm(e.t));   // i18n-ignore: sizes
 
   // ---------------------------------------------------------------- properties of one element
+  /** The heights of a wall over its foot, and its higher point. */
+  function setTop(e, tops) { if (editEl(e.id, { tops }, t('rc.draw.top.undo')) !== null) { const now = S().rc?.elements.find((x) => x.id === e.id); if (now) app.print(topDone(now, mm)); } }
+  function topRows(e, N) {
+    const [a, b, ...peak] = topsOf(e), at = peak.length > 0;
+    if (e.bars === 'imported' && !e.tops) return app.field(t('rc.draw.height'), el('span', { id: 'dc-rc-height' }, mm(a)));   // its bars would not follow
+    if (levelOnly(e)) return N(t('rc.draw.height'), a, (v) => setTop(e, [v, v]), 'height');   // one height: with two, the first of them typed would be a slope
+    return [...N(t('rc.draw.top.start'), a, (v) => setTop(e, [v, b, ...peak]), 'top-start'), ...N(t('rc.draw.top.end'), b, (v) => setTop(e, [a, v, ...peak]), 'top-end'),
+      ...(at ? [...N(t('rc.draw.top.at'), peak[0], (v) => setTop(e, [a, b, v, peak[1]]), 'top-at'), ...N(t('rc.draw.top.peak'), peak[1], (v) => setTop(e, [a, b, peak[0], v]), 'top-peak')] : [])];
+  }
+  function peakButton(e) {
+    const has = !!e.tops && e.tops.length === 4, go = () => { if (has) { setTop(e, e.tops.slice(0, 2)); return; } const r = peakAdd(e); if (r.ok) setTop(e, r.tops); else app.print(t('rc.draw.err.' + r.why, r.vars || {})); };
+    return el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcPeak: has ? 'remove' : 'add' }, onclick: go }, t(has ? 'rc.draw.top.remove' : 'rc.draw.top.add'));
+  }
   function props(e) {
     const it = app.rb().byId.get(e.id);
     if (!it) return [];
@@ -250,18 +266,18 @@ export function mountRc(app) {
       rows.push(...innerRows(e, it), ...frameOwn(app, e, set));
       if (e.innerDropped) rows.push(...app.field(t('rc.f.ties.inner'), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcInnerOk: '' }, onclick: () => set({ ties: { inner: e.ties.inner || null } }) }, t('bar2.keep-inner'))));
     } else if (e.kind === 'slab') {
-      rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.len'), e.L, (v) => set({ L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => set({ B: v }), 'B'), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
+      rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...(e.outline ? [...app.field(t('rc.f.len'), el('span', { id: 'dc-rc-L' }, mm(e.L))), ...app.field(t('rc.f.wid'), el('span', { id: 'dc-rc-B' }, mm(e.B)))] : [...N(t('rc.f.len'), e.L, (v) => set({ L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => set({ B: v }), 'B')]), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
         ...N(t('rc.f.cover.bot'), e.cover.bot, (v) => set({ cover: { bot: v } }), 'cover-bot'), ...N(t('rc.f.cover.top'), e.cover.top, (v) => set({ cover: { top: v } }), 'cover-top'),
         ...(e.mesh?.bottom ? [] : [...B(t('rc.f.bot.u'), e.bot.u.bar, (v) => set({ bot: { u: { bar: v } } }), 'bot-u'), ...mat(e.bot.u, (o) => ({ bot: { u: o } }), 'bot-us', 0, 'u'),
           ...B(t('rc.f.bot.v'), e.bot.v.bar, (v) => set({ bot: { v: { bar: v } } }), 'bot-v'), ...mat(e.bot.v, (o) => ({ bot: { v: o } }), 'bot-vs', 0, 'v')]),   // MW.407: a layer with mesh has no bar mat to set
         ...C(t('rc.f.top.on'), e.top.on, (v) => set({ top: { on: v } }), 'top-on'));
       if (e.top.on && !e.mesh?.top) rows.push(...B(t('rc.f.top.u'), e.top.u.bar, (v) => set({ top: { u: { bar: v } } }), 'top-u'), ...mat(e.top.u, (o) => ({ top: { u: o } }), 'top-us', 1, 'u'),
         ...B(t('rc.f.top.v'), e.top.v.bar, (v) => set({ top: { v: { bar: v } } }), 'top-v'), ...mat(e.top.v, (o) => ({ top: { v: o } }), 'top-vs', 1, 'v'));
-      rows.push(...C(t('rc.f.edges'), e.edges.on, (v) => set({ edges: { on: v } }), 'edges'));
+      if (!e.outline || e.edges.on) rows.push(...C(t('rc.f.edges'), e.edges.on, (v) => set({ edges: { on: v } }), 'edges'));   // they are not made in a slab by points: it can only be taken off there
       if (e.edges.on) rows.push(...B(t('rc.f.edge.bar'), e.edges.bar, (v) => set({ edges: { bar: v } }), 'edge-bar'), ...N(t('rc.f.s'), e.edges.s, (v) => set({ edges: { s: v } }), 'edge-s'));
       rows.push(...B(t('rc.f.trim'), e.trim.bar, (v) => set({ trim: { bar: v } }), 'trim'), ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
     } else {
-      rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.cover'), e.cover, (v) => set({ cover: v }), 'cover'),
+      rows.push(...topRows(e, N), ...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.cover'), e.cover, (v) => set({ cover: v }), 'cover'),
         ...E(t('rc.f.faces'), [['2', t('rc.faces.2')], ['1', t('rc.faces.1')]], String(e.faces), (v) => set({ faces: Number(v) }), 'faces'),
         ...B(t('rc.f.wall.u'), e.u.bar, (v) => set({ u: { bar: v } }), 'u'), ...mat(e.u, (o) => ({ u: o }), 'us', 0, 'u'),
         ...B(t('rc.f.wall.v'), e.v.bar, (v) => set({ v: { bar: v } }), 'v'), ...mat(e.v, (o) => ({ v: o }), 'vs', 0, 'v'),
@@ -270,8 +286,8 @@ export function mountRc(app) {
         ...B(t('rc.f.trim'), e.trim.bar, (v) => set({ trim: { bar: v } }), 'trim'), ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
     }
     const out = [el('div', { className: 'dc-props', dataset: { rcProps: e.id } }, ...rows)];
-    if (e.kind === 'wall' && app.cutWall) out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcCut: e.id }, onclick: () => app.cutWall(e.id) }, t('rc.draw.cut.go'))));
-    if (e.kind === 'slab' || e.kind === 'wall') out.push(...openingsBlock(e), ...meshBlock(e, it));
+    if (e.kind === 'wall') out.push(el('div', { className: 'dc-actions' }, peakButton(e), app.cutWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcCut: e.id }, onclick: () => app.cutWall(e.id) }, t('rc.draw.cut.go')), app.trimWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcTrim: e.id }, onclick: () => app.trimWall(e.id) }, t('rc.draw.trim.go'))));   // (el leaves out what is not there)
+    if (e.kind === 'slab' || e.kind === 'wall') out.push(...cornersBlock(e), ...openingsBlock(e), ...meshBlock(e, it));
     out.push(...lapPlanBlock(e), ...lapsBlock(it), ...checksBlock(it), ...barsBlock(it));
     if (app.phaseField) out.push(el('div', { className: 'dc-props dc-block', dataset: { rcPhase: '' } }, ...app.phaseField([{ kind: 'rc', id: e.id }], e.phase || 1)));
     out.push(el('div', { className: 'dc-actions' },
@@ -325,6 +341,31 @@ export function mountRc(app) {
     out.push(el('p', { className: 'dc-note' }, t('rc.lp.by.note')));
     return out;
   }
+  /** The corners of a slab by points, in the coordinates of the model. A new one begins halfway along the side after its row; it says nothing there, so it goes into the model once it is typed off that line. */
+  let fresh = null;   // the new corner: { id, was (the slab it was asked for), after (a row), p }
+  function setCorners(e, pts) {
+    const r = outlinePatch(e, pts);
+    const done = app.edit(t('rc.undo.change'), (tx) => { if (r.why) throw new Error(t(r.why === 'few' ? 'rc.draw.err.least' : (/^(size|outline)$/.test(r.why) ? 'rc.err.' : 'rc.draw.err.') + r.why, r.vars || {})); tx.updateRc(e.id, r.patch); });
+    if (done !== null) app.print(t('rc.draw.corners.done', { n: S().rc?.elements.find((x) => x.id === e.id)?.outline?.length || 4 }));   // how many are left: one in line with those beside it goes
+  }
+  function cornersBlock(e) {
+    if (!e.outline) return [];
+    const pts = cornersOf(e), n = pts.length, was = JSON.stringify([e.x, e.y, e.rot, e.outline]), r3 = (v) => Math.round(v * 1000) / 1000 + 0;
+    if (fresh && (fresh.id !== e.id || fresh.was !== was)) fresh = null;   // it is in, or the slab is another one now
+    const again = () => app.select({ kind: 'rc', id: e.id });
+    const put = (i, k) => (v) => setCorners(e, pts.map((p, j) => (j === i ? p.map((q, m) => (m === k ? v : q)) : p)));
+    const putNew = (k) => (v) => {
+      fresh.p[k] = v; const all = [...pts.slice(0, fresh.after + 1), [...fresh.p], ...pts.slice(fresh.after + 1)];
+      if (changesCorners(e, all)) setCorners(e, all); else app.print(t('rc.draw.corners.new'));   // it can put the one beside it in line, which then goes
+    };
+    const add = (i) => { const a = pts[i], b = pts[(i + 1) % n]; fresh = { id: e.id, was, after: i, p: [r3((a[0] + b[0]) / 2), r3((a[1] + b[1]) / 2)] }; again(); app.print(t('rc.draw.corners.new')); document.getElementById('dc-rc-co-new-x')?.select(); };
+    const row = (id, p, set, ...acts) => el('tr', { dataset: { rcCorner: id } }, ...[0, 1].map((k) => el('td', {}, app.numIn(r3(p[k]), set(k), { id: 'dc-rc-co-' + id + '-' + 'xy'[k] }))), el('td', {}, ...acts));
+    const remove = (onclick, disabled = false) => el('button', { type: 'button', className: 'dc-linkbtn', disabled, dataset: { rcCornerRemove: '' }, onclick }, t('rc.open.remove'));
+    const rows = pts.flatMap((p, i) => [row(String(i), p, (k) => put(i, k), el('button', { type: 'button', className: 'dc-linkbtn', title: t('rc.draw.corners.add'), 'aria-label': t('rc.draw.corners.add'), dataset: { rcCornerAdd: '' }, onclick: () => add(i) }, el('i', { className: 'bi bi-plus-lg', 'aria-hidden': 'true' })), ' ', remove(() => setCorners(e, pts.filter((_, j) => j !== i)), n < 4)),
+      ...(fresh?.after === i ? [row('new', fresh.p, putNew, remove(() => { fresh = null; again(); }))] : [])]);
+    return [el('h4', { className: 'dc-sub' }, t('rc.draw.corners.title', { n })),
+      el('table', { className: 'dc-table', dataset: { rcCorners: e.id } }, el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, t('fnd.col.x')), el('th', { scope: 'col' }, t('fnd.col.y')), el('th', {}, ''))), el('tbody', {}, ...rows))];
+  }
   function openingsBlock(e) {
     const list = e.open || [];
     const wall = e.kind === 'wall';
@@ -332,11 +373,12 @@ export function mountRc(app) {
     const rows = list.map((o, i) => el('tr', {}, ...keys.map((k) => el('td', {}, app.numIn(o[k], (v) => { const next = list.map((x) => ({ ...x })); next[i][k] = v; editEl(e.id, { open: next }, t('rc.undo.opening')); }, { id: 'dc-rc-op' + i + '-' + k }))),
       el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => editEl(e.id, { open: list.filter((_, j) => j !== i) }, t('rc.undo.opening-remove')) }, t('rc.open.remove')))));
     const addOne = () => {
-      const o = wall ? { at: Math.max(e.cover + 100, 500), sill: 900, w: 900, h: 1200 } : { x: 0, y: 0, w: 600, h: 600 };
+      let o = wall ? { at: Math.max(e.cover + 100, 500), sill: 900, w: 900, h: 1200 } : { x: 0, y: 0, w: 600, h: 600 };
+      if (shaped(e)) { if (!wall) [o.x, o.y] = ringPoint(e.outline).map(Math.round); const r = fitOpening(e, o); if (r.why) { app.print(t('rc.draw.err.' + r.why, r.vars || {})); return; } o = r.open; }
       if (editEl(e.id, { open: [...list, o] }, t('rc.undo.opening')) !== undefined) app.print(t('rc.open.added'));
     };
     return [el('h4', { className: 'dc-sub' }, t('rc.open.title', { n: list.length })),
-      list.length ? el('table', { className: 'dc-table', dataset: { rcOpenings: e.id } }, el('thead', {}, el('tr', {}, ...keys.map((k) => el('th', { scope: 'col' }, t('rc.open.' + (wall ? 'wall.' : '') + k))), el('th', {}, ''))), el('tbody', {}, ...rows)) : null,
+      ...(list.length ? [el('table', { className: 'dc-table', dataset: { rcOpenings: e.id } }, el('thead', {}, el('tr', {}, ...keys.map((k) => el('th', { scope: 'col' }, t('rc.open.' + (wall ? 'wall.' : '') + k))), el('th', {}, ''))), el('tbody', {}, ...rows))] : []),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcOpenAdd: '' }, onclick: addOne }, t('rc.open.add'))),
       el('p', { className: 'dc-note' }, t(wall ? 'rc.open.note.wall' : 'rc.open.note.slab'))];
   }
@@ -350,7 +392,7 @@ export function mountRc(app) {
     const out = [];
     const types = S().rc?.meshTypes || [];
     for (const key of MESH_LAYERS[e.kind]) {
-      const m = e.mesh?.[key];
+      const m = e.mesh?.[key]; if (!m && shaped(e)) continue;   // no mesh under a slope or in a slab by points; one that has some can go back to bars
       const layerWord = t('rc.mesh.layer.' + key);
       const setLayer = (patch, label = t('rc.mesh.undo.change')) => editEl(e.id, { mesh: { [key]: patch } }, label);
       const id = (k) => 'dc-rc-mesh-' + key + '-' + k;
@@ -359,7 +401,7 @@ export function mountRc(app) {
         (v) => { if (v === 'mesh' && !m) editEl(e.id, { mesh: { [key]: { type: { ...SHEET_EXAMPLE }, ...MESH_EXAMPLE } } }, t('rc.mesh.undo.on', { layer: layerWord })); else if (v === 'bars' && m) editEl(e.id, { mesh: { [key]: null } }, t('rc.mesh.undo.off', { layer: layerWord })); },
         { id: id('mode') });
       const rows = [...app.field(t('rc.mesh.mode'), mode)];
-      if (!m) { out.push(el('div', { className: 'dc-props', dataset: { rcMesh: key } }, ...rows)); continue; }
+      if (!m || shaped(e)) { out.push(el('div', { className: 'dc-props', dataset: { rcMesh: key } }, ...rows)); continue; }
       const T = m.type;
       const N = (label, v, fn, k) => app.field(label, app.numIn(v, fn, { id: id(k) }));
       const saved = types.find((x) => sameType(x, T));

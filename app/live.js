@@ -160,7 +160,26 @@ function readBack(s) {
 }
 
 /** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
-export const stepsBetween = (a, b) => shapeOps(fyOps(CORE.diff(whole(a), whole(b)), b, a), b);
+export const stepsBetween = (a, b) => mindTops(shapeOps(fyOps(CORE.diff(whole(a), whole(b)), b, a), b), (id) => wallOf(a, id), (id) => wallOf(b, id));
+/** The top of a wall was made for its length, and its length was changed under its top. So a step that writes its heights or its length says what the other was (`if`), and who opened the session refuses it
+ *  where that has changed meanwhile (validate, cutApart): one who divides a wall while another slopes it would leave the slope of a long wall on a short one, and while another makes it higher, two
+ *  parts of different heights. Who only reads steps passes it over. */
+const wallOf = (s, id) => s.rc?.elements?.find((e) => e.id === id && e.kind === 'wall'), spanOf = (e) => Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), sameTops = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const wallStep = (o) => (o.o === 'put' && o.path.length === 4 && o.path[0] === 'rc' && o.path[1] === 'elements' && ['a', 'b', 'tops', 'z0', 'z1'].includes(o.path[3]) ? o.path[2].slice(1) : null);
+const isEnd = (o) => o.path[3] === 'a' || o.path[3] === 'b';
+function mindTops(ops, was, now) {
+  if (!ops.some((o) => o.path && wallStep(o))) return ops;
+  return ops.map((o) => {
+    const id = o.path && wallStep(o), a = id && was(id), b = a && now(id); if (!b) return o;
+    return !isEnd(o) ? { ...o, if: { len: spanOf(a) } } : Math.abs(spanOf(a) - spanOf(b)) > 0.01 ? { ...o, if: { tops: a.tops ?? null, z0: a.z0, z1: a.z1 } } : o;
+  });
+}
+/** Is the wall no longer what a step was made for? What the same set of steps writes itself counts as well: a request (reserve-ask.js) can be several edits in one. */
+const cutApart = (ops, now, then) => ops.some((o) => {
+  const id = o.if && typeof o.if === 'object' && o.path && wallStep(o); if (!id) return false;
+  const a = wallOf(now, id), b = wallOf(then, id); if (!a || !b) return false;
+  return !isEnd(o) ? ![a, b].some((e) => Math.abs(spanOf(e) - o.if.len) <= 0.01) : ![a, b].some((e) => sameTops(e.tops, o.if.tops) && ['z0', 'z1'].every((k) => !(Math.abs(e[k] - o.if[k]) > 0.01)));
+});
 /** What is worked out from the top of a wall or the outline of a slab goes with it, also where this edit left it as it was. Without it, one who makes a wall level while another raises an end
  *  of it would leave a level wall of the other's height, which nobody made. */
 function shapeOps(ops, to) {
@@ -248,7 +267,10 @@ export function createLive(getModel) {
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
     },
-    invert(ops) { const s = M().state; return fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s); },
+    invert(ops) {
+      const s = M().state, after = (id) => { const e = { ...wallOf(s, id) }; for (const o of ops) if (o.path && wallStep(o) === id) { if (o.x) delete e[o.path[3]]; else e[o.path[3]] = o.v; } return e.a && e.b ? e : undefined; };
+      return mindTops(fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s), after, (id) => wallOf(s, id));
+    },
     touched: (ops) => CORE.touched(ops.filter((op) => !isFyDefault(op))),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
      *  (the model); the area is the plan extent (x, y in mm) of every member, footing, stair, connection or bolt group an op adds, changes or removes
@@ -290,6 +312,7 @@ export function createLive(getModel) {
       try {
         if (intoList(whole(now), ops)) return 'invalid';
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
+        if (cutApart(ops, now, s)) return 'invalid';   // before it is read: what it reads as would be a wall nobody made
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
         const why = see ? see(s, now) : mayReach(ops) && (now.sendings || s.sendings) && sentWhy(now, s, hosted) ? 'sent' : null; if (why) return why;   // no server: who opened the session looks whether it changes what was sent to production

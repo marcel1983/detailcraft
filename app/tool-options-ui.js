@@ -38,7 +38,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'taper') return [...ctx.plateUi.taperOptions(), addByGridForm()];
     if (ST.tool === 'footing') return [el('div', { className: 'dc-props' }, ...gridTurn()), ...ctx.footingForm(opts.footing, (patch) => { deepAssign(opts.footing, patch); renderProps(); }, true)];
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);
-    if (['wall', 'slab', 'opening', 'wallcut'].includes(ST.tool)) return ctx.rcPlace.options();   // rc-place-ui.js
+    if (['wall', 'slab', 'opening', 'wallcut', 'walltrim'].includes(ST.tool)) return ctx.rcPlace.options();   // rc-place-ui.js
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });
     if (ST.tool === 'plate') {

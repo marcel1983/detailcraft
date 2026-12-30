@@ -60,7 +60,7 @@ import { sideways, shares } from './aside.js';
 import { placedBody, placedBars, dapLimits } from './placed.js';   // MW.1506: dapped ends and corbels placed on members
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 import { cleanTops, cleanOutline, roofAt, rectInside, slabBox, ringOf, ringRuns, innerCorner, MISS } from './outline.js';   // a sloped top, a slab by points
-import { fromFoot, lineOf, lapsOf, beside, pastOpening, slopeBars, APART } from './panel-shape.js';   // and their bars
+import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, slopeBars, APART } from './panel-shape.js';   // and their bars
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
 export const SETTINGS_DEFAULTS = Object.freeze({ code: 'aci', fc: 28, fy: 420, lambda: 1, coating: 'none', exposure: 'interior', stock: 12000, lapClear: 5, lapArc: 20, lapClass: 'B', colLap: 'compression', gammaC: 1.5, gammaS: 1.15, alphaCt: 1.0 });
@@ -709,7 +709,7 @@ function boxOf(el) {
 function panelBars(el, ctx, C, laps, info, W) {
   const { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues } = W;
   const bars = ctx.bars, S = ctx.settings;
-  const F = panelFrame(el), { O, eu, ev, en, U, V, t, ring = null } = F;   // ring: only of a sloped wall or a slab by points
+  const box = panelFrame(el), F = box.ring ? { ...box, ...squared(box.ring, box.openings) } : box, { O, eu, ev, en, U, V, t, ring = null } = F;   // ring: only of a sloped wall or a slab by points
   const P = (u, v, n) => add(add(add(O, mul(eu, u)), mul(ev, v)), mul(en, n));
   const wall = el.kind === 'wall';
   const ce = wall ? el.cover : Math.max(el.cover.bot, el.cover.top);   // cover at the panel's edges

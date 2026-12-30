@@ -24,8 +24,9 @@ import { tessellate, closedTie, attachHooks } from './bars.js';
 import { besidePiece, pointAt, acrossAt, planeNormal } from './barlaps.js';   // MW.1514
 import { lapMarks } from './laps.js';
 import { beamFrame, columnFrame, panelFrame } from './elements.js';
-import { topAt, ringSpans } from './outline.js';
+import { topAt, ringSpans, shaped } from './outline.js';
 import { SCALES, beamSheet, overBeam, noteLines, wrapped } from './beam-sheet.js';
+import { dressed } from './shape-sheet.js';
 import { leftPlan, drawLeft, ownSize, withHeight } from './column-sheet.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -92,6 +93,10 @@ const fewRows = (all, under) => (x, w) => { const rows = all(), a = x - w / 2 - 
 
 /** One element's shop drawing. */
 export function elementSheet(item, o) {
+  if (shaped(item.el)) {   // a sloped wall, a slab by points: both views as large as they can be with all that is written round them, whatever the settings of the sheets
+    const F = panelFrame(item.el), its = item.res.info?.slope?.slopes > 1 ? { ...item, notes: [...(item.notes || []), o.w('rc.sheet.peak')] } : item, slab = item.el.kind === 'slab', q = { ...o, clear: true, round: new Map() };   // round: what is written round the view at each scale, once for all the scales of the section that are tried with it
+    return finished(its, q, beamSheet({ ...q, size: [F.U, F.V], section: slab ? [F.U, F.t] : [F.t, F.V] }, { notes: its.notes || [], draw: (at) => drawn(its, { ...q, at }) }));
+  }
   if (o.clear && item.el.kind === 'beam' && !o.at && !item.details?.length) return finished(item, o, beamSheet({ ...o, size: [beamFrame(item.el).L, item.el.h], section: [item.el.w, item.el.h] }, { notes: item.notes || [], draw: (at) => drawn(item, { ...o, at }) }));
   return finished(item, o, drawn(item, o));
 }
@@ -150,7 +155,6 @@ function drawn(item, o) {
   }
   // bars: every bar projected; a slab's top mat dashed in the plan
   const place = placer();
-  if (ring) { const w = o.textWidth(o.w(long ? 'rc.sheet.view.elevation' : 'rc.sheet.view.plan', { scale: '1:' + scaleE }), 3, true); place(X0 + w / 2, Y0 + V * sE + 8, w); }   // the many marks of such an element go up to where the name of the view stands: not over it
   const labels = [], aside = res.info?.cross?.length || apart ? [] : null;   // with crossties there is no free place between the bars: what they are stands beside the column
   const T_ = (s, x, y) => T(s, x, y, 2.4, { align: 'center', bold: true });
   for (const g of res.groups) {
@@ -158,7 +162,7 @@ function drawn(item, o) {
     for (const pts of g.polys) P(tessellate(pts, g.rc, 3).map((p) => [ex(p), ey(p)]), { w: isTie(g.shape) ? 0.18 : 0.35, dash: dashed ? [2, 1] : null });
     const mark = markOf.get(g) || '';
     if (!mark) continue;
-    if (o.at) { labels.push(mark); continue; }   // overBeam, further down
+    if (o.at) { labels.push(mark); continue; }   // overBeam or dressed, further down
     const pts = g.polys[Math.floor(g.polys.length / 2)];
     const mid = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2, (pts[0][2] + pts[pts.length - 1][2]) / 2];
     const s = g.count + ' ' + o.barLabel(g.bar) + ' ' + mark;
@@ -195,17 +199,9 @@ function drawn(item, o) {
   }
   // dimensions: overall, zones of stirrups / ties, laps
   if (el.kind !== 'column' && !joined && !o.at) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
-  const runs = el.kind === 'column' && !!res.info?.runs; const slope = ring && long ? slopeDims() : 0; if (long && !runs && !slope) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
+  const runs = el.kind === 'column' && !!res.info?.runs; if (long && !runs && !ring) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
   const beside = el.kind === 'column' ? leftPlan({ el, info: res.info, V, sE }, o) : null, bent = res.info?.crank?.shift ? res.info.crank : null; if (beside) drawLeft({ ...K, wide: (s) => o.textWidth(s, 2.2) }, beside, { X0, Y0, U, V, sE });   // clear heights and joints; where its bars bend into the lap above
-  if (el.kind === 'slab') dimV(Y0, Y0 + V * sE, X0 + U * sE + 10, X0 + U * sE + 1, V);
-  /** The heights of a sloped top: the two ends, each on its own side, and a higher point on the side where the end is under it, with its place under the wall. → how far they reach to the right of the wall. */
-  function slopeDims() {
-    const [a, b, at, peak] = el.tops, R = X0 + U * sE, up = (h, x, from) => dimV(Y0, Y0 + h * sE, x, from, h), left = at !== undefined && a <= peak, right = at !== undefined && !left;
-    up(a, X0 - (left ? 6 : 12), X0 - 1); up(b, R + (right ? 6 : 10), R + 1);
-    if (at === undefined) return 11.5;
-    up(peak, left ? X0 - 13 : R + 13, X0 + at * sE + (left ? -1 : 1)); dimH(X0, X0 + at * sE, Y0 - 8, Y0 - 1, at); dimH(X0 + at * sE, R, Y0 - 8, Y0 - 1, U - at);
-    return right ? 14.5 : 11.5;
-  }
+  if (el.kind === 'slab' && !ring) dimV(Y0, Y0 + V * sE, X0 + U * sE + 10, X0 + U * sE + 1, V);
   const zl = el.kind === 'beam' ? el.stir : el.kind === 'column' ? el.ties : null;
   const zones = (st, from, to, low = null) => {   // the stirrups of one length, from a face to the next
     const a = st[0], b = st[st.length - 1];
@@ -232,14 +228,14 @@ function drawn(item, o) {
     dimH(X0, X0 + U * sE, y1 - Math.max(8, deep() + 4.4), y1 - (o.at ? Math.max(3, deep() + 0.6) : 3), U);
     for (const v of at.slice(1, -1)) P([[X0 + v * sE, Y0 - 1], [X0 + v * sE, Y0 + V * sE + 1]], { w: 0.25, dash: [2, 1] });
   } else if (zl && !runs && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V, o.at ? low : null);
-  if (o.at && !joined) dimH(X0, X0 + U * sE, Y0 - Math.max(16, deep() + 12.4), Y0 - Math.max(9.5, deep() + 8.6), U);
+  if (o.at && !joined && !ring) dimH(X0, X0 + U * sE, Y0 - Math.max(16, deep() + 12.4), Y0 - Math.max(9.5, deep() + 8.6), U);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
-  if (o.at) T(o.w('rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) + 2.4, 3, { bold: true });
-  const over = new Set(); if (!o.at) res.laps.forEach((l, i) => {
+  if (ring) { let r = o.round.get(scaleE); if (!r) { const from = [K.items.length, K.dims.length]; dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }); r = { items: K.items.slice(from[0]), dims: K.dims.slice(from[1]) }; o.round.set(scaleE, r); } else { K.items.push(...r.items); K.dims.push(...r.dims); } }
+  else if (o.at) T(o.w('rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) + 2.4, 3, { bold: true });
+  if (!o.at) res.laps.forEach((l, i) => {
     const s = o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) });
-    if (slope && !/-v$/.test(l.role)) { const x = X0 + l.at * sE, key = s + Math.round(x); if (!over.has(key)) { over.add(key); T(s, x, place(x, Y0 + topAt(el, l.at) * sE + 2, o.textWidth(s, 2)), 2, { align: 'center' }); } }   // of a bar that lies: its place is along the wall, so it stands over the top there, once for both faces
-    else if (!long) T(s, X0 + l.at * sE, Y0 + V * sE + 2 + (i % 3) * 2.8, 2, { align: 'center' });
-    else T(s, X0 + U * sE + 3 + slope, Y0 + Math.min(l.at, V) * sE + (i % 3) * 2.8, 2);
+    if (!long) T(s, X0 + l.at * sE, Y0 + V * sE + 2 + (i % 3) * 2.8, 2, { align: 'center' });
+    else T(s, X0 + U * sE + 3, Y0 + Math.min(l.at, V) * sE + (i % 3) * 2.8, 2);
   });
   if (aside) {   // from the middle of the height up, clear of the laps' texts; a line from each to its bar, the nearest to the right side
     const R = X0 + U * sE, taken = res.laps.map((l, i) => Y0 + Math.min(l.at, V) * sE + (i % 3) * 2.8); let y = Y0 + V * sE / 2 - aside.length * 1.8;

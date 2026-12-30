@@ -151,6 +151,8 @@ To add an end plate, a shear tab or another connection at that end, trim to the 
 
 Holes and loads on steel that is cut off go with it, and the status bar counts them. For an end with a connection on it, choose under {{ui:A connection on that end}}: {{ui:Stop and tell me}} (as it starts), {{ui:Keep it, if it still fits}}, or {{ui:Take it off}}. A connection is kept only where it can still be built after the trim; if not, nothing changes and the status bar says why. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
 
+With one concrete wall selected, and nothing else, {{ui:Trim or extend…}} takes the top of the wall to the underside of a beam or to a plane: see [Trim a wall to a beam or plane](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
+
 ### Split
 
 Choose where: at a distance from the start or the end, into equal pieces, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.

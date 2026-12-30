@@ -2,10 +2,10 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: 74181837
+from: 6359cd9a
 ---
 
-Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels). Los muros y las losas de concreto también se dibujan con clics: vea [Dibujar muros, losas y aberturas en la vista](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view).
+Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels). Los muros y las losas de concreto también se dibujan con clics: vea [Dibujar muros, losas y aberturas en la vista](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view). Después puede [recortar un muro a la viga que está sobre él](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
 
 ## Elija una herramienta y sus opciones
 

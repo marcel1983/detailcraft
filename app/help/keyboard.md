@@ -22,8 +22,9 @@ These work when the cursor is not in a text or number field.
 | {{key:F}} | {{ui:Footing}} |
 | {{key:S}} | {{ui:Stair}} |
 | {{key:M}} | Move the selection by picking two points ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
-| {{key:Esc}} | Drop a selection window being dragged, or put dragged parts back; cancel a move, the first point of a beam, brace, plate or slab, or a paste; end a chain of walls; press again to go back to {{ui:Select}}; in {{ui:Select}}, clear the selection. With the {{ui:More}} menu open, close it |
-| {{key:Enter}} | With {{ui:Wall}}: end the chain of walls |
+| {{key:Esc}} | Drop a selection window being dragged, or put dragged parts back; cancel a move, the first point of a beam, brace, plate or slab, all the corners of a slab by points, or a paste; put the top of a wall back while it is dragged; end a chain of walls; press again to go back to {{ui:Select}}; in {{ui:Select}}, clear the selection. With the {{ui:More}} menu open, close it |
+| {{key:Enter}} | With {{ui:Wall}}: end the chain of walls. With {{ui:Slab}}, {{ui:By points}}: finish the slab |
+| {{key:Backspace}} | While you draw a slab {{ui:By points}}: take the last corner off |
 | {{key:Delete}} or {{key:Backspace}} | Delete the selection (everything selected, in one undo step) |
 
 ## File and edit

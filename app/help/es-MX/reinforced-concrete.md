@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
-summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, divida un muro, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 9e5c5480
+summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
+keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
+from: c9acae49
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -30,9 +30,58 @@ Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en e
 
 ### Losas {#slabs}
 
-Elija {{ui:Losa}}, indique el espesor y haga clic en dos esquinas opuestas, en planta o en 3D. La altura donde hace clic es la cara superior de la losa. Una losa no se puede dibujar en una elevación.
+Elija {{ui:Losa}}, indique el espesor y elija su {{ui:Forma}}:
+
+- {{ui:Rectángulo}}: haga clic en dos esquinas opuestas.
+- {{ui:Por puntos}}: haga clic en cada esquina, para una L, una U o cualquier otro contorno de lados rectos.
+
+Dibuje en planta o en 3D. La altura del primer clic es la cara superior de la losa. Una losa no se puede dibujar en una elevación.
 
 Los muros y las losas dibujados así reciben las mismas varillas de inicio que los que se agregan por ejes.
+
+### Una losa por puntos {#a-slab-by-points}
+
+1. Haga clic en las esquinas, una tras otra, o escríbalas: `6000, 0`, o `@4000, 0` desde la última. Todas las esquinas toman la altura de la primera.
+2. Para quitar la última esquina, presione {{key:Backspace}} o elija {{ui:Quitar la última esquina}}. {{key:Esc}} descarta todo el dibujo.
+3. Para terminar, haga clic otra vez en la primera esquina, presione {{key:Enter}} o elija {{ui:Terminar la losa}}. La losa es un paso de deshacer.
+
+Una losa admite de 3 a 100 esquinas. Cada lado mide al menos 50 mm, y los lados no se pueden cruzar. Una esquina en línea con las dos de al lado se quita, y cuatro esquinas a escuadra dan una losa rectangular normal. Con {{ui:Girar con su rejilla}} marcado, las varillas siguen una rejilla girada cuando una esquina está en una de sus intersecciones.
+
+**Cambiar las esquinas.** Seleccione la losa. La tabla **Esquinas** en {{ui:Propiedades}} da cada esquina en las coordenadas del modelo: escriba otro lugar, o elija {{ui:Eliminar}}. El signo más junto a una esquina agrega otra después de ella. La nueva empieza a la mitad del lado y entra en la losa cuando usted escribe un lugar fuera de esa línea. Las demás esquinas y las aberturas se quedan donde están. Un cambio que haga que los lados se crucen o que corte una abertura se rechaza. El largo y el ancho de una losa así solo se muestran.
+
+DetailCraft no pone hojas de malla en una losa por puntos ni varillas en U en sus bordes, y no agrega varillas diagonales en las esquinas interiores. Si el ingeniero las pide, colóquelas a mano.
+
+### Inclinar la parte superior de un muro {#slope-the-top-of-a-wall}
+
+Un muro empieza horizontal. Su parte superior puede tener una pendiente, o dos con un punto más alto entre los extremos.
+
+- **Arrastrarla.** Seleccione el muro, y nada más. En 3D y en una elevación tiene un agarre en cada esquina superior: arrástrelo hacia arriba o hacia abajo, de 10 en 10 mm. Captura los niveles y la altura del otro extremo. {{key:Esc}} mientras arrastra la regresa a su lugar.
+- **Escribirla.** En {{ui:Propiedades}}, indique {{ui:Altura al inicio (mm)}} y {{ui:Altura al final (mm)}}, medidas desde la base. El inicio es el extremo que dibujó primero. Dos alturas iguales dejan el muro horizontal otra vez.
+- **Dos pendientes.** Elija {{ui:Agregar un punto más alto}}. Empieza a la mitad, 500 mm arriba de la línea entre los extremos. Arrastre su agarre, también a lo largo del muro, o escriba {{ui:Punto más alto, desde el inicio (mm)}} y {{ui:Su altura (mm)}}. {{ui:Quitar el punto más alto}} lo quita.
+
+Cada extremo mide al menos 300 mm de alto, el punto más alto está al menos a 50 mm de cada extremo, y ninguna pendiente pasa de 60°. Son límites del programa, no de una norma. Una pendiente que cortaría una abertura o su recubrimiento se rechaza, con el número de la abertura. Una abertura que coloque o arrastre demasiado alto bajo una pendiente se baja si hay lugar.
+
+Un muro con pendiente no puede llevar hojas de malla, ni varillas que vinieron de un archivo, ni varillas verticales traslapadas con un muro de arriba. Para esto último, elija primero {{ui:Terminar debajo de la parte superior}} en {{ui:Varillas verticales en la parte superior}}.
+
+:::warning
+Cada varilla se corta según la pendiente menos el recubrimiento, así que cada largo tiene su propia marca. Un muro de 6 m que sube de 3 a 4 m, con varillas a cada 300 mm, tiene 28 marcas; horizontal tiene 3. Una varilla recta corre a lo largo de la pendiente en cada cara. Es del tamaño de los refuerzos de abertura, que es el valor de inicio de DetailCraft y no una cláusula de norma. En el punto más alto las varillas de las dos pendientes terminan y no se unen. Las varillas en U de los extremos que se saldrían por la pendiente se omiten, y las verificaciones dicen cuántas. El ingeniero debe revisar estas varillas, el anclaje de las varillas cortadas y cómo se apoya una viga en la pendiente.
+:::
+
+### Recortar un muro a una viga o un plano {#trim-a-wall-to-a-beam-or-plane}
+
+1. Seleccione un muro de concreto y elija {{ui:Recortar a una viga o un plano}} en {{ui:Propiedades}}, o {{ui:Recortar o extender…}} en {{ui:Edición}} › {{ui:Más}}.
+2. Indique la {{ui:Holgura (mm)}} que quiere dejar, medida a escuadra de la viga, y las {{ui:Pendientes}}: {{ui:Una}}, o {{ui:Dos, con cumbrera}}.
+3. Lleve el puntero a la viga que está sobre el muro. Se muestra la nueva parte superior. Haga clic para recortar. Con dos pendientes, haga clic en una viga por cada lado, en cualquier orden.
+
+La parte superior sube o baja hasta la cara inferior de la viga. A lo ancho del espesor del muro cuenta el lado más bajo, para que el muro no se meta en la viga. La viga puede ser de acero o de concreto. Debe ser recta, pasar sobre el muro y correr a lo largo de él, a no más de 45° en planta. La barra de estado da las alturas nuevas. Si la viga no cubre todo el muro, dice qué parte cubre: la pendiente continúa más allá.
+
+En lugar de una viga puede elegir un {{ui:Plano}}: un nivel, un plano con nombre o el plano de trabajo en uso. Después elija {{ui:Usar este plano}}.
+
+En planta, la viga que está sobre un muro normalmente se ve en la planta del nivel de arriba.
+
+:::warning
+El muro no sigue a la viga. Si la viga se mueve, recorte el muro otra vez. Así, las varillas que ya se enviaron nunca cambian solas.
+:::
 
 ### Puertas, ventanas y aberturas {#doors-windows-and-openings}
 
@@ -47,15 +96,15 @@ Una losa solo admite aberturas simples, centradas donde hace clic. Los lugares s
 ### Dividir un muro {#divide-a-wall}
 
 1. Seleccione un muro de concreto y elija {{ui:Dividir donde haga clic}} en {{ui:Propiedades}}, o {{ui:Dividir…}} en {{ui:Edición}} › {{ui:Más}}.
-2. Mueva el puntero a lo largo del muro. La línea del corte captura la mitad del muro y los ejes que lo cruzan; en lo demás avanza de 10 en 10 mm.
+2. Mueva el puntero a lo largo del muro. La línea del corte captura la mitad del muro y los ejes que lo cruzan, y el punto más alto de una parte superior inclinada; en lo demás avanza de 10 en 10 mm.
 3. Haga clic. El muro se convierte en dos, en un solo paso de deshacer. La primera parte conserva el nombre; las aberturas se quedan donde estaban.
 
-El corte se rechaza si pasa por una abertura o su recubrimiento, si una parte quedaría de menos de 300 mm, y en un muro cuyas varillas vinieron de un archivo.
+El corte se rechaza si pasa por una abertura o su recubrimiento, si una parte quedaría de menos de 300 mm, si queda junto al punto más alto de una parte superior inclinada (a menos de 50 mm, pero no en él), y en un muro cuyas varillas vinieron de un archivo. Las dos partes de un muro inclinado conservan la parte superior que tenían.
 
 :::warning
 Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las dos partes deben trabajar juntas, el ingeniero debe indicar varillas de espera: DetailCraft no las agrega. Revise después las varillas de los dos muros:
 
-- Las varillas horizontales son más cortas y reciben marcas nuevas.
+- Las varillas horizontales son más cortas y reciben marcas nuevas. En un muro con la parte superior inclinada pueden quedar a distinta altura en las dos partes; la barra de estado lo dice.
 - En una parte más corta que las patas de las varillas en U de sus extremos, esas patas atraviesan el corte y entran en el otro muro. La barra de estado dice cuántas varillas lo hacen.
 - Con un **número fijo** de varillas verticales, cada parte recibe las necesarias para que no queden más separadas que antes. Con un **número a una separación**, la primera parte conserva las que caben en ella y la segunda recibe el resto; una parte a la que le tocan menos de 2 lleva varillas con esa separación en todo su largo, y la barra de estado lo dice.
 - Las varillas colocadas a mano quedan como están, y un juego queda entero con el muro donde empieza. La barra de estado dice cuántas varillas colocadas a mano cruzan el corte y cuántos juegos tienen varillas en los dos muros.
@@ -65,12 +114,13 @@ Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las 
 ### Lo que conviene saber de los muros dibujados {#what-to-know-about-drawn-walls}
 
 - Donde se encuentran dos muros, la esquina no se une: cada muro termina en el punto de su propio eje, falta el cuadro exterior de la esquina, y las varillas de los dos se enciman. Para llenar el cuadro, dibuje uno de los muros más largo, la mitad del espesor del otro, escribiendo su punto final. Detalle usted las varillas de la esquina.
-- No se puede arrastrar un muro o una losa completos, ni los extremos de un muro. Deshaga y dibújelo de nuevo, o elimínelo.
+- No se puede arrastrar un muro o una losa completos, ni los extremos de un muro, ni las esquinas de una losa. Deshaga y dibújelo de nuevo, o elimínelo. Las esquinas de una losa por puntos se pueden escribir.
+- Las varillas colocadas a mano no siguen los cambios de la parte superior de un muro ni de las esquinas de una losa, y ningún mensaje lo dice. Revíselas usted.
 - Las puertas y ventanas son solo medidas de inicio para un hueco: no hay una lista de ellas, y los planos muestran las aberturas sin acotarlas.
-- Los muros son rectos y de una sola altura, las losas son rectángulos horizontales, y las aberturas son rectángulos.
+- Los muros son rectos y verticales, con la parte superior horizontal o con una o dos pendientes. Las losas son horizontales, de lados rectos. Las aberturas son rectángulos.
 
 :::touch
-En una pantalla táctil, un toque coloca el punto y el contorno aparece después del primero. Use {{ui:Terminar la cadena}} para terminar.
+En una pantalla táctil, un toque coloca el punto y el contorno aparece después del primero. Use {{ui:Terminar la cadena}} para terminar. Al recortar un muro, el primer toque en una viga muestra la nueva parte superior y el segundo toque en ella recorta.
 :::
 
 ## Agregar un elemento por ejes
@@ -95,8 +145,8 @@ Seleccione el elemento (en la vista o por su nombre en la pestaña {{ui:Concreto
 |---|---|
 | Viga | Ancho, peralte, recubrimiento libre; barras superiores e inferiores (tamaño, número, recta o gancho de 90° en los extremos); barras laterales; estribos (tamaño, ganchos de 135° o 90°, la distancia del primero a la cara del apoyo, la longitud y separación de la zona de extremo, la separación entre ellos); longitudes de apoyo; longitudes de traslape |
 | Columna | Ancho, peralte transversal, rotación, recubrimiento; barras longitudinales en cada cara; amarres igual que los estribos; estribos entre las esquinas (ninguno, suplementarios según la regla, en todas las varillas o en las que usted elija, u otros estribos cerrados); qué hacen las barras en la parte superior (traslapar con la columna de arriba, anclar con gancho en la losa, o terminar) |
-| Losa | Espesor, tamaño, superior, recubrimientos; malla inferior y malla superior en cada dirección (tamaño y separación) o hojas de malla electrosoldada en cualquiera de las dos capas; barras en U alrededor de los bordes; refuerzos de abertura; vanos |
-| Muro | Espesor, recubrimiento, una o dos capas, barras horizontales y verticales (u hojas de malla electrosoldada en la cara cercana o lejana), barras en U en los extremos, barras verticales traslapadas arriba o no, refuerzos de abertura, vanos |
+| Losa | Espesor, tamaño (o sus esquinas, en una losa por puntos), superior, recubrimientos; malla inferior y malla superior en cada dirección (tamaño y separación) o hojas de malla electrosoldada en cualquiera de las dos capas; barras en U alrededor de los bordes; refuerzos de abertura; vanos |
+| Muro | Alturas al inicio y al final, punto más alto, espesor, recubrimiento, una o dos capas, barras horizontales y verticales (u hojas de malla electrosoldada en la cara cercana o lejana), barras en U en los extremos, barras verticales traslapadas arriba o no, refuerzos de abertura, vanos |
 
 Cada cambio es un paso de deshacer. Un cambio que no se puede construir se rechaza y la barra de estado indica por qué, por ejemplo: «El vano no cabe dentro del elemento con su recubrimiento».
 
@@ -184,7 +234,7 @@ El plano bajo el formulario muestra el contorno de cada hoja, una diagonal y su 
 
 {{ui:Hojas de malla por pedir}} enumera las hojas completas y las piezas cortadas por tamaño con la cantidad, el área colocada, el área comprada (cada pieza sale de una hoja entera; los recortes no se reutilizan) y el peso de los alambres colocados a 7,850 kg/m³. {{ui:Lista de malla como CSV}} o {{ui:Salida}} › {{ui:Más}} › {{ui:Lista de malla (CSV)}} la guarda como archivo de hoja de cálculo. El plano de taller de la losa o el muro muestra las hojas con sus marcas, los traslapes acotados una vez a lo largo y una vez a lo ancho, y el recubrimiento. La tabla de doblado no enumera la malla.
 
-La verificación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las verificaciones de separación y traslape del código de diseño no se aplican a la malla: los traslapes quedan como se escriben. No cubierto: losas que no son rectangulares, losas inclinadas, malla y jaulas dobladas, malla en vigas, columnas y zapatas, malla en la exportación IFC (las hojas se omiten).
+La verificación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las verificaciones de separación y traslape del código de diseño no se aplican a la malla: los traslapes quedan como se escriben. No cubierto: losas que no son rectangulares, muros con la parte superior inclinada, losas inclinadas, malla y jaulas dobladas, malla en vigas, columnas y zapatas, malla en la exportación IFC (las hojas se omiten).
 
 ## Vigas en las columnas {#beams-at-the-columns}
 
@@ -373,11 +423,11 @@ No se conoce el tamaño del agregado, así que la separación libre se verifica 
 
 Colóquelo con un clic en la vista ([Puertas, ventanas y aberturas](topic:reinforced-concrete#doors-windows-and-openings)), o elija {{ui:Agregar una abertura}} debajo de una losa o muro seleccionado e indique su ubicación y su tamaño. Un elemento admite 50 como máximo. Las barras que cruza se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de abertura}} se agregan a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del vano. Esa es la regla de inicio de DetailCraft, no una cláusula de norma: cambie los {{ui:Refuerzos de abertura}} por los del ingeniero. No se agregan barras de esquina. Cuando el borde de la losa o del muro no deja lugar para un refuerzo, o corta su longitud más allá del vano, las verificaciones lo dicen.
 
-Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de traslape. En los extremos de un muro van a la separación de las barras horizontales que cierran.
+Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de traslape. En los extremos de un muro van a la separación de las barras horizontales que cierran. Una losa por puntos no las lleva en sus bordes.
 
 ## Marcas de barra y tabla de doblado
 
-Las barras idénticas comparten una misma marca: las zapatas conservan marcas F (5F1), las vigas reciben B, las columnas C, las losas S y los muros W (7B1, 8C1, 4S2). La pestaña {{ui:Tabla de doblado}} y su CSV ahora enumeran cada barra de la estructura, con las zapatas primero. {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}} la descarga.
+Las barras idénticas comparten una misma marca: las zapatas conservan marcas F (5F1), las vigas reciben B, las columnas C, las losas S y los muros W (7B1, 8C1, 4S2). Un muro con la parte superior inclinada o una losa por puntos tiene una marca para cada largo de varilla. La pestaña {{ui:Tabla de doblado}} y su CSV ahora enumeran cada barra de la estructura, con las zapatas primero. {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}} la descarga.
 
 :::warning
 **Listas hechas con versiones anteriores: revise los estribos.** Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos, porque se tomaba que cada gancho empezaba antes de rodear la varilla de la esquina. A cada uno le faltaban 67 mm en #3, 90 mm en #4, 112 mm en #5, 57 mm en H8, 71 mm en H10 y 85 mm en H12, o menos cuando un lado del estribo era muy corto. Un estribo cortado con esa lista tiene los ganchos demasiado cortos o queda chico. Las longitudes y los pesos ya son correctos, y las marcas no cambiaron: si una lista anterior muestra una longitud menor para la misma marca, mida las varillas cortadas con ella antes de usarlas y consulte al ingeniero por las que ya estén colocadas. Los estribos con ganchos de 90° estaban bien. La tabla de doblado y las hojas de doblado llevan este aviso mientras la estructura tenga estribos de este tipo. El archivo CSV solo contiene la tabla.
@@ -432,6 +482,8 @@ El plano de cada elemento también da su volumen, con lo que se cuenta en los el
 ## Planos de taller
 
 Elija {{ui:Salida}} › {{ui:Más}} › {{ui:Planos de armado}}, {{ui:Planos de armado}} en la pestaña {{ui:Concreto}}, o {{ui:Plano de taller}} junto a un elemento. Cada elemento obtiene una hoja con una elevación (una planta en el caso de una losa) que muestra cada barra y su marca, las zonas de estribos o amarres y los traslapes acotados, y una sección en el centro; después, las hojas de doblado de barras enumeran cada marca con un croquis de su forma, sus dimensiones, la cantidad, la longitud de corte y el peso.
+
+Un muro con la parte superior inclinada y una losa por puntos tienen demasiadas marcas para escribir una en cada varilla. En sus planos cada capa de varillas lleva una sola etiqueta, por ejemplo `25 #5 5W3 a 5W17, 850 a 4419, en cada cara`: 25 varillas #5 en cada cara, con las marcas 5W3 a 5W17 y largos de corte de 850 a 4419 mm. Si una marca intermedia es de otras varillas, la etiqueta enumera las marcas sin ella. Las marcas también están en la primera varilla, en la última y en la más larga, y las hojas de doblado dan el largo de cada marca. El plano del muro acota la altura de los dos extremos y la altura y el lugar del punto más alto; el de la losa ubica cada esquina. Si un plano cuesta leerse, elija un papel más grande.
 
 Las hojas se generan a partir del modelo cada vez, y de nuevo después de cada cambio mientras la ventana esté abierta: el cajetín lleva la referencia del modelo. Guarde {{ui:Esta hoja en PDF}} o {{ui:Todas las hojas en PDF}}.
 

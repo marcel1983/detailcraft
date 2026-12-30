@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 58eb9e2d
+from: 8ef31abd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -142,6 +142,8 @@ Un extremo de cada elemento seleccionado se mueve a lo largo de la línea del pr
 Para añadir una chapa de testa, una chapa de cortante u otra unión en ese extremo, recorte hasta la línea de centro, no hasta la cara. La unión busca la línea del otro elemento, y ella misma corta la viga en la cara.
 
 Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Para un extremo con una unión, elija en {{ui:Una unión en ese extremo}}: {{ui:Detenerse y avisarme}} (como viene), {{ui:Conservarla, si aún queda bien}} o {{ui:Quitarla}}. Una unión se conserva solo donde aún se puede construir después de recortar; si no, nada cambia y la barra de estado dice por qué. Una placa de base sigue el pie de su pilar. Un recorte o un corte de extremo va con el extremo en que está.
+
+Con un solo muro de hormigón seleccionado, y nada más, {{ui:Recortar o extender…}} lleva la parte superior del muro a la cara inferior de una viga o a un plano: consulte [Recortar un muro a una viga o un plano](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
 
 ### Dividir
 

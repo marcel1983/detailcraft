@@ -57,7 +57,7 @@ export function mergeInto(obj, patch) {
   return out;
 }
 
-const SAID = new Set(['top-low', 'peak-at', 'peak-low', 'steep', 'many', 'crosses', 'small']);   // of a sloped top and an outline: why, where there are words for it
+const SAID = new Set(['top-low', 'peak-at', 'peak-low', 'steep', 'many', 'crosses', 'edge', 'small']);   // of a sloped top and an outline: why, where there are words for it
 /** The words of an element's refusal (rc.err.<code>). */
 export const errText = (r) => t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars || {});
 

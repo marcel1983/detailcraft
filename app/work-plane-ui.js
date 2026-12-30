@@ -87,7 +87,7 @@ export function mountWorkPlanes(ctx) {
 
   // ---- picking ----
   function pick(n, say, done) { const back = ST.tool === 'wpick' || ST.tool === 'wface' ? before : ST.tool; if (!ST.view) { print(tr('wp.noview')); return; } ctx.setTool('wpick'); picking = { n, say, done, pts: [] }; before = back; ctx.renderProps(); print(say(0)); }
-  const finish = () => { picking = null; ctx.setTool(['move', 'split', 'paste', 'wallcut'].includes(before) ? 'select' : before); };   // those have lost what they were working on
+  const finish = () => { picking = null; ctx.setTool(['move', 'split', 'paste', 'wallcut', 'walltrim'].includes(before) ? 'select' : before); };   // those have lost what they were working on
   function click(node) {
     if (!picking) return;
     const p = [...node.p]; if (picking.pts.some((q) => near(q, p))) { print(tr('wp.same')); return; }

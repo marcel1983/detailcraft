@@ -7,6 +7,8 @@
  *   A line is a place across the bars of a layer, a run one stretch of it that a bar can fill, a piece one bar of a lapped run.
  *
  *   fromFoot(w, s)            → { n, spacing, pos }           places from the foot at exactly s, as many as go in w: the horizontal bars of a sloped wall, so that those of its low part stay where they are when its high end changes
+ *   squared(ring, openings)   → { ring, openings, U, V }     as they were meant: the corners of a slab turned with its grid are written to 0.001 mm, and a side a thousandth out of square would lose the bar along it,
+ *                                                             and a length of 3959.999 one millimetre. Places that near to one another are one, and where all of them are that near to whole millimetres they are those
  *   lineOf(o)                 → (q, cut, exact) => [[from, to]]      the runs of the line at q: inside the ring by o.gap (as in ringRuns), cut at the openings as in a level wall; those of LEAST or less are left out.
  *                                                             cut(i): called for each opening that really cuts it. o: { ring, dir, db, gap, opens, clear (to an opening) }
  *                                                             The lengths are whole millimetres, cut down, unless `exact`: the two sides of an even gable then have the same bars
@@ -24,6 +26,16 @@ import { planRun, runPieces } from './laps.js';
 export const LEAST = 100, APART = 5;   // a run no longer than this has no bar, as at an opening · the room between a bar along the slope and the bars that end under it: starting values
 const HAIR = 1e-6, NEAR = 1e-3;
 const whole = (s, e) => [s, s + Math.floor(e - s + HAIR)];
+
+const ROUNDED = 0.004;   // what three roundings to 0.001 add up to: the corner clicked, that corner from the slab's x, y, and that from its low corner
+export function squared(ring, openings) {
+  const near = (v) => Math.abs(v - Math.round(v)) <= ROUNDED, [us, vs] = [0, 1].map((k) => {
+    const at = [...new Set(ring.map((p) => p[k]))].sort((a, b) => a - b), sets = []; if (at.every(near)) return (v) => (near(v) ? Math.round(v) + 0 : v);
+    for (const v of at) if (sets.length && v - sets.at(-1)[0] <= ROUNDED) sets.at(-1).push(v); else sets.push([v]);
+    const to = new Map(sets.flatMap((l) => l.map((v) => [v, l.length > 1 ? (l[0] + l.at(-1)) / 2 : v]))); return (v) => to.get(v) ?? v;
+  }), out = ring.map(([u, v]) => [us(u), vs(v)]);
+  return { ring: out, openings: openings.map(([u0, v0, u1, v1]) => [us(u0), vs(v0), us(u1), vs(v1)]), U: Math.max(...out.map((p) => p[0])), V: Math.max(...out.map((p) => p[1])) };
+}
 
 export function fromFoot(w, s) { const n = Math.max(1, Math.floor(w / s + 1e-9) + 1); return { n, spacing: s, pos: Array.from({ length: n }, (_, i) => i * s) }; }
 

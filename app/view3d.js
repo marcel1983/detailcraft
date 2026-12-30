@@ -140,7 +140,7 @@ export class View3D {
     this.movie = null;    // FX.1098: the erection movie's frame: { segs: [[[x,y,z],[x,y,z]], ...] } (boom, hook line, the load's boxes), in mm
     this.ghost = null;
     this.preview = null;   // [[a, b]] dashed lines: where steel would go (follow-lines-ui.js)
-    this.previewFill = null;   // { quads: [[p, q, r, s]], mark }: faces drawn with them, see-through; mark: in the colour of the grips, for what goes on concrete, where lines alone are lost among its bars (rc-place-ui.js)
+    this.previewFill = null;   // { quads: [[p, q, r, s]], mark, path }: faces drawn with them, see-through; path: a line with its corners, whole and not dashed; mark: in the colour of the grips, for what goes on concrete, where lines alone are lost among its bars (rc-place-ui.js)
     this.showBolts = true;
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
@@ -1131,6 +1131,7 @@ export class View3D {
     if (this.placing && this.free) this.drawSketch();   // FX.852
     for (const c of this.cornerMarks?.at || []) { const l = this.label(c.text, c.p, 'center', this.cornerMarks.size); l.renderOrder = 21; l.material.depthTest = false; this.overlay.add(l); }
     if (this.previewFill) this.drawFaces(this.previewFill.quads, this.previewFill.mark);
+    if (this.previewFill?.path) this.drawPath(this.previewFill.path);
     if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.previewFill?.mark ? this.mats.markLine : this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }
     if (this.placing && this.ghost && this.hoverNode) {
       const o = this.hoverNode.p;
@@ -1190,7 +1191,7 @@ export class View3D {
         }
       }
       if (this.cornerDrag?.loop) {
-        const mark = !!this.cornerDrag.g.rc;   // an opening of a concrete wall or slab
+        const mark = !!this.cornerDrag.g.rc;   // an opening of a concrete wall or slab, or the top of a wall
         if (mark) this.drawFaces([this.cornerDrag.loop], true);
         const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), mark ? this.mats.markLine : this.mats.rubber);
         l.computeLineDistances(); l.renderOrder = 24; this.overlay.add(l);
@@ -1215,10 +1216,10 @@ export class View3D {
     this.render();
   }
 
-  /** Faces of four corners, see-through, over everything. */
+  /** Faces of four corners or more with no corner pointing inward, see-through, over everything. */
   drawFaces(quads, mark) {
     if (!quads?.length) return;
-    const m = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(quads.flatMap((q) => [0, 1, 2, 0, 2, 3].map((i) => v3(q[i])))), mark ? this.mats.markFill : this.mats.fill);
+    const m = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(quads.flatMap((q) => q.slice(2).flatMap((_, i) => [0, i + 1, i + 2].map((k) => v3(q[k]))))), mark ? this.mats.markFill : this.mats.fill);
     m.renderOrder = 19; this.overlay.add(m);
   }
 
@@ -1302,22 +1303,24 @@ export class View3D {
 
   /** FX.852: the outline being drawn: its corners as dots of a fixed screen size, its edges, and a dashed edge to the pointer. */
   drawSketch() {
-    const pts = (this.sketch || []).map(v3), to = this.hoverNode ? v3(this.hoverNode.p) : null;
-    const color = this.mats.hover.color;
-    const dots = (list, size) => { if (!list.length) return; const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints(list), new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthTest: false })); m.renderOrder = 21; this.overlay.add(m); };
-    dots(pts, 8);
-    if (to) dots([to], 11);
-    const line = (list) => { if (list.length < 2) return; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(list), new THREE.LineBasicMaterial({ color, depthTest: false })); l.renderOrder = 20; this.overlay.add(l); };
-    line(pts);
-    if (to && pts.length) line([pts[pts.length - 1], to]);
+    const pts = this.sketch || [], to = this.hoverNode ? this.hoverNode.p : null;
+    this.drawPath(pts);
+    if (to) this.drawPath([to], 11);
+    if (to && pts.length) this.drawPath([pts[pts.length - 1], to], 0);
+  }
+  /** A line through these places, with dots of a fixed screen size on them (size 0: none). */
+  drawPath(list, size = 8) {
+    const pts = list.map(v3), color = this.mats.hover.color;
+    if (size && pts.length) { const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthTest: false })); m.renderOrder = 21; this.overlay.add(m); }
+    if (pts.length > 1) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, depthTest: false })); l.renderOrder = 20; this.overlay.add(l); }
   }
 
-  /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. only(ref, material) → may it be taken: a concrete element's bars have its ref too, and only the material ('concrete', 'bar') tells them apart. mat: look at what is of that material only (a pointer that moves asks again and again). */
+  /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. only(ref, material) → may it be taken: a concrete element's bars have its ref too, and only the material ('concrete', 'bar') tells them apart. mat: look at what is of that material only, or of those mat(material) is true for (a pointer that moves asks again and again). */
   pickRef(l, only = null, mat = null) {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(l.x / l.w * 2 - 1, -(l.y / l.h) * 2 + 1), this.camera);
     const planes = this.clipPlanes;
-    const hits = ray.intersectObjects(mat ? this.pickables.filter((o) => o.userData.mat === mat) : this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
+    const hits = ray.intersectObjects(mat ? this.pickables.filter((o) => (typeof mat === 'function' ? mat(o.userData.mat) : o.userData.mat === mat)) : this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
     if (this.debugPick) this.lastHits = hits.map((h) => ({ mat: h.object.userData.mat, ref: h.object.userData.refs ? h.object.userData.refs[h.batchId] : h.object.userData.ref, batchId: h.batchId, d: h.distance, p: [h.point.x / MM, h.point.y / MM, h.point.z / MM] }));   // for tests
     // solid steel before see-through concrete, and a reference picture (under everything) last
     const rank = (o) => (o.userData.mat === 'picture' ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
