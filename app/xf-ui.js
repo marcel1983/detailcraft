@@ -24,6 +24,9 @@ const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx
 /** Whether something of a selection can be moved, turned, mirrored or repeated: concrete elements and bars of a file stay where they are. */
 export const canMove = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rchand'].includes(r.kind));
 
+/** What a copy takes of a selection: not its concrete elements, which cannot be moved off the ones they would be copies of (staysText says they stay). */
+const goes = (refs) => refs.filter((r) => r.kind !== 'rc');
+
 export function mountXf(ctx) {
   const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, awaitMember } = ctx;
 
@@ -165,7 +168,7 @@ export function mountXf(ctx) {
       put(xfs, (what) => tr('xf.done.array.path', { n: xfs.length, what, name: [ctx.marks?.()?.partMark.get(id) || m.name || id, m.profile].join(' ') }));
     }
     function put(xfs, said) {
-      const c = copyClip(ctx.model.state, own, { connections: ctx.settings.conns });
+      const c = copyClip(ctx.model.state, goes(own), { connections: ctx.settings.conns });
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
       const things = clip.members.length + clip.footings.length + (clip.stairs || []).length;
@@ -186,7 +189,7 @@ export function mountXf(ctx) {
     if (!moves(refs)) { print(staysText(refs).trim() || tr('xf.none')); return; }   // nothing of it can go: no undo step for nothing
     if (!keep && !askDetach(plantMoves(s, refs, xf).loose.length)) return;
     if (keep) {
-      const c = copyClip(s, refs, { connections: ctx.settings.conns });
+      const c = copyClip(s, goes(refs), { connections: ctx.settings.conns });
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
       if (c.counts.plant) alone = ' ' + tr('app.copy.plant');

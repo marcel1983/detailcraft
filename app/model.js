@@ -1383,7 +1383,9 @@ class Tx {
     rc.elements[i] = { id, phase, ...el };
   }
   /** A wall divided at s mm from its start: the first part keeps the id and the name, the second goes last, so that walls with no name keep their numbers.
-   *  → { ids: [first, second], lost: { mesh, laps, hand } }   lost: sheets moved or taken out by hand are back; the lap places are as they were; how many hand-placed bars cross the cut (left whole) */
+   *  → { ids: [first, second], lost: { mesh, laps, hand, over, sets, filled } }   lost: sheets moved or taken out by hand are back; the lap places are as they were; how many hand-placed bars cross the cut (left whole);
+   *  over: how many of the two walls' own bars go through the cut (the legs of end U-bars longer than a short piece); sets: how many hand-placed sets of this wall have bars on both sides of it (each stays whole with
+   *  the piece it begins in); filled: fewer than 2 bars of a number at a spacing fell in a piece, which has the usual rule instead (rc-place.js) */
   splitRc(id, s) {
     const rc = this._s.rc, i = rc ? rc.elements.findIndex((x) => x.id === id) : -1;
     if (i < 0) throw new Error(t('rc.err.gone'));
@@ -1397,12 +1399,19 @@ class Tx {
     const a = cleanOne(r.first), b = cleanOne(r.second), next = this.nextId('r');
     rc.elements[i] = { id, phase, ...a };
     rc.elements.push({ id: next, phase, ...b });
-    let hand = 0;
+    const ctx = ctxOf(this._s, rc.settings), barsIn = (e) => { try { return elementBars(e, ctx).groups; } catch { return []; } };   // bars that cannot be made: its checks say so
+    const over = [rc.elements[i], rc.elements[rc.elements.length - 1]].flatMap(barsIn).reduce((n, g) => n + g.polys.filter((pts) => crossesCut(el, s, pts)).length, 0);
+    let hand = 0, sets = 0;
     if (rc.placed) {
-      hand = placedGroups(rc.placed, BARS, rc.settings).reduce((n, g) => n + g.polys.filter((pts) => crossesCut(el, s, pts)).length, 0);
+      const own = new Set(rc.placed.filter((x) => x.host === id && x.set).map((x) => x.id)), sides = new Map();   // of each set, the sides of the cut its bars stand on
+      for (const g of placedGroups(rc.placed, BARS, rc.settings)) for (const pts of g.polys) {
+        if (crossesCut(el, s, pts)) hand++;
+        else if (own.has(g.recId)) { const u = pts.map((p) => placeOn(el, p).u); sides.set(g.recId, (sides.get(g.recId) || new Set()).add(Math.min(...u) + Math.max(...u) > 2 * s)); }
+      }
+      sets = [...sides.values()].filter((q) => q.size > 1).length;
       rc.placed = rc.placed.map((x) => (x.host === id && placeOn(el, x.set ? x.set.path[0] : x.frame.o).u > s ? { ...x, host: next } : x));
     }
-    return { ids: [id, next], lost: { ...r.lost, hand } };
+    return { ids: [id, next], lost: { ...r.lost, hand, over, sets } };
   }
   removeRc(ids) {
     if (!this._s.rc || !ids.length) return;

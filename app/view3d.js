@@ -1586,7 +1586,7 @@ export class View3D {
       const touch = down.touch;
       down = null;
       const l = local(e);
-      this.lastPointer = touch ? null : l;
+      this.lastPointer = touch ? null : l; this.lastTap = touch ? l : null;   // a finger leaves no pointer behind, only the place of its tap (rc-place-ui.js)
       if (this.partPick) { this.partPick.click(this.pickRef(l), l); return; }
       if (this.placing) {
         const n = this.nearestNode(l.x, l.y, touch);

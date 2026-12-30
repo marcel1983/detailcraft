@@ -800,7 +800,7 @@ function panelBars(el, ctx, C, laps, info, W) {
     const leg = roundUp(lapE.value);
     const mid = t - 2 * cover;   // out to out through the thickness
     const rcE = bend(eb, 'main').rc;
-    const edges = wall ? [['u0'], ['u1']] : [['u0'], ['u1'], ['v0'], ['v1']];
+    const edges = wall ? [['u0'], ['u1']] : [['u0'], ['u1'], ['v0'], ['v1']], inOpen = opens.map(() => 0);   // of a wall: how many stand in each opening
     for (const [k] of edges) {
       const alongU = k[0] === 'v';   // the edge runs along u (edges v0, v1)
       const span = alongU ? U : V;
@@ -812,9 +812,11 @@ function panelBars(el, ctx, C, laps, info, W) {
         const at = (r, n) => (alongU ? P(q, r, n) : P(r, q, n));
         const pts = [at(e0 + inward * (leg - eb.db / 2), n0), at(e0, n0), at(e0, n1), at(e0 + inward * (leg - eb.db / 2), n1)];
         C.add('edge', wall ? el.ends.bar : el.edges.bar, 'U', pts, rcE);
+        const [r0, r1] = k[1] === '0' ? [ce, ce + leg] : [U - ce - leg, U - ce];
+        if (wall) opens.forEach(([u0, v0, u1, v1], n) => { if (Math.min(r1, u1) - Math.max(r0, u0) > 0.5 && Math.min(q + eb.db / 2, v1) - Math.max(q - eb.db / 2, v0) > 0.5) inOpen[n]++; });
       }
     }
-    info.edge = { bar: wall ? el.ends.bar : el.edges.bar, leg, mid, lap: lapE };
+    info.edge = { bar: wall ? el.ends.bar : el.edges.bar, leg, mid, lap: lapE, ...(wall ? { inOpen, room: U - 2 * ce } : {}) };
   }
   info.frame = F;
 }
@@ -1057,6 +1059,12 @@ export function checkElement(el, res, ctx) {
       else { const Av = info.layers.reduce((s, L) => s + B(L.dirs.v.bar).area * 1000 / L.dirs.v.spacing, 0) + meshAs('v'); out.push(mk('rho:u', 'rho-min', EC2 + ' 9.6.3 (1)', As, Math.max(0.25 * Av, 0.001 * 1000 * t), '>=', 'mm²', { dir })); }
     }
     if (wall && aci && t > 250 && el.faces === 1) out.push({ id: 'layers', code: 'layers', clause: ACI + ' 11.7.2.3', status: 'fail', severity: 'warning', vars: { t } });
+    // a wall's end U-bars have legs of a lap length, whatever is there: nearer to the end an opening, or the other end
+    if (wall && info.edge) {
+      const { bar, leg, room, inOpen } = info.edge;
+      if (leg > room + 0.5) out.push({ id: 'edge-long', code: 'edge-long', clause: '', status: 'fail', severity: 'warning', vars: { bar, leg: r1(leg), room: r1(Math.max(0, room)) } });
+      inOpen.forEach((count, i) => { if (count) out.push({ id: 'edge-open:' + i, code: 'edge-open', clause: '', status: 'fail', severity: 'warning', vars: { n: i + 1, count, bar, leg: r1(leg) } }); });
+    }
     if (info.edge) out.push(note('edge', 'edge', info.edge.lap.clause, { bar: info.edge.bar, leg: r1(info.edge.leg) }));
   }
   return out;

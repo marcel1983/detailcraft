@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, divida un muro, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 5c5670ba
+from: 9e5c5480
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -26,7 +26,7 @@ Elija la pestaña {{ui:Concreto}} debajo de la vista. En una disposición de cin
 3. Siga haciendo clic: cada clic agrega otro muro que empieza donde terminó el anterior, sobre la misma base. Haga clic otra vez en el primer punto para cerrar el recinto.
 4. Presione {{key:Enter}} o elija {{ui:Terminar la cadena}} para terminar. {{key:Esc}} también termina la cadena, y si la presiona de nuevo deja la herramienta.
 
-Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de ejes, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de concreto y las esquinas de las losas. En una elevación el muro se apoya en el nivel donde hace clic, o en el que queda justo abajo, y sus dos extremos deben estar en lugares distintos de la planta.
+Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de ejes, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de concreto y las esquinas superiores de las losas. En una elevación el muro se apoya en el nivel donde hace clic, o en el que queda justo abajo, y sus dos extremos deben estar en lugares distintos de la planta.
 
 ### Losas {#slabs}
 
@@ -53,7 +53,13 @@ Una losa solo admite aberturas simples, centradas donde hace clic. Los lugares s
 El corte se rechaza si pasa por una abertura o su recubrimiento, si una parte quedaría de menos de 300 mm, y en un muro cuyas varillas vinieron de un archivo.
 
 :::warning
-Ninguna varilla cruza el corte. Si las dos partes deben trabajar juntas, el ingeniero debe indicar varillas de espera: DetailCraft no las agrega. Revise después las varillas de los dos muros: las horizontales son más cortas y reciben marcas nuevas. Donde las varillas se distribuyen por número, el número se reparte entre los dos. La barra de estado avisa cuando hay que revisar los lugares de los traslapes, cuando las hojas de malla volvieron a su lugar normal, y cuántas varillas colocadas a mano siguen cruzando el corte.
+Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las dos partes deben trabajar juntas, el ingeniero debe indicar varillas de espera: DetailCraft no las agrega. Revise después las varillas de los dos muros:
+
+- Las varillas horizontales son más cortas y reciben marcas nuevas.
+- En una parte más corta que las patas de las varillas en U de sus extremos, esas patas atraviesan el corte y entran en el otro muro. La barra de estado dice cuántas varillas lo hacen.
+- Con un **número fijo** de varillas verticales, cada parte recibe las necesarias para que no queden más separadas que antes. Con un **número a una separación**, la primera parte conserva las que caben en ella y la segunda recibe el resto; una parte a la que le tocan menos de 2 lleva varillas con esa separación en todo su largo, y la barra de estado lo dice.
+- Las varillas colocadas a mano quedan como están, y un juego queda entero con el muro donde empieza. La barra de estado dice cuántas varillas colocadas a mano cruzan el corte y cuántos juegos tienen varillas en los dos muros.
+- La barra de estado también avisa cuando hay que revisar los lugares de los traslapes y cuando las hojas de malla volvieron a su lugar normal.
 :::
 
 ### Lo que conviene saber de los muros dibujados {#what-to-know-about-drawn-walls}

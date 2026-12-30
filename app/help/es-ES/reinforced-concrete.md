@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, divida un muro, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, puerta, ventana, dividir un muro, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 5c5670ba
+from: 9e5c5480
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -26,7 +26,7 @@ Elija la pestaña {{ui:Hormigón}} bajo la vista. En una disposición con cinta,
 3. Siga haciendo clic: cada clic añade otro muro que empieza donde acabó el anterior, sobre la misma base. Haga clic otra vez en el primer punto para cerrar el recinto.
 4. Pulse {{key:Enter}} o elija {{ui:Terminar la cadena}} para terminar. {{key:Esc}} también termina la cadena, y si la pulsa de nuevo deja la herramienta.
 
-Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de rejilla, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de hormigón y las esquinas de las losas. En un alzado el muro se apoya en el nivel donde hace clic, o en el que queda justo debajo, y sus dos extremos deben estar en sitios distintos de la planta.
+Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de rejilla, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de hormigón y las esquinas superiores de las losas. En un alzado el muro se apoya en el nivel donde hace clic, o en el que queda justo debajo, y sus dos extremos deben estar en sitios distintos de la planta.
 
 ### Losas {#slabs}
 
@@ -53,7 +53,13 @@ Una losa solo admite huecos simples, centrados donde hace clic. Las posiciones s
 El corte se rechaza si pasa por un hueco o su recubrimiento, si una parte quedaría de menos de 300 mm, y en un muro cuyas barras vinieron de un archivo.
 
 :::warning
-Ninguna barra cruza el corte. Si las dos partes deben trabajar juntas, el ingeniero debe indicar barras de espera: DetailCraft no las añade. Revise después las barras de los dos muros: las horizontales son más cortas y reciben marcas nuevas. Donde las barras se distribuyen por número, el número se reparte entre los dos. La barra de estado avisa cuando hay que comprobar las posiciones de los solapes, cuando los paneles de malla han vuelto a su sitio habitual, y cuántas barras colocadas a mano siguen cruzando el corte.
+Las barras del muro se generan de nuevo para cada parte y no las unen. Si las dos partes deben trabajar juntas, el ingeniero debe indicar barras de espera: DetailCraft no las añade. Revise después las barras de los dos muros:
+
+- Las barras horizontales son más cortas y reciben marcas nuevas.
+- En una parte más corta que las patas de las horquillas de sus extremos, esas patas atraviesan el corte y entran en el otro muro. La barra de estado dice cuántas barras lo hacen.
+- Con un **número fijo** de barras verticales, cada parte recibe las necesarias para que no queden más separadas que antes. Con un **número a una separación**, la primera parte conserva las que caben en ella y la segunda recibe el resto; una parte a la que le tocan menos de 2 lleva barras con esa separación en toda su longitud, y la barra de estado lo dice.
+- Las barras colocadas a mano quedan como están, y un juego queda entero con el muro donde empieza. La barra de estado dice cuántas barras colocadas a mano cruzan el corte y cuántos juegos tienen barras en los dos muros.
+- La barra de estado también avisa cuando hay que comprobar las posiciones de los solapes y cuando los paneles de malla han vuelto a su sitio habitual.
 :::
 
 ### Lo que conviene saber de los muros dibujados {#what-to-know-about-drawn-walls}

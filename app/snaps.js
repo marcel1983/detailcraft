@@ -5,7 +5,7 @@
  *
  *   SNAP_KINDS                     the kinds a person can turn off, in the order of the panel
  *   sourcesOf(state, built, { hidden, off, concrete }) → SRC      what there is to catch, made once for a model; concrete: also the walls (their
- *     center lines, at foot and top) and the corners and edges of walls and slabs, for the tools that draw them
+ *     center lines, at foot and top) and the corners and edges of walls and of the top of slabs, for the tools that draw them
  *   catchPoint(SRC, { x, y, project, pxPerMm, radius, on, plane, base, along, seen, nodes, lines, step }) → { p, kind, id?, of?, off? } or null
  *     project(p) → { x, y, behind } screen px; pxPerMm(p): how large a millimeter is there; on: { grid, end, mid, cross, perp, corner, edge, line }: false = off
  *     plane: a work plane (work-plane.js): what is caught is brought square onto it, and `off` says from how far (mm) when it was not on it
@@ -32,7 +32,11 @@ const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 }
 
 /** The corners of a part's steel along its two ends, and its edges, as [a, b] in the world. Nothing for a round, rolled or bent one. */
 function edgesOf(part) {
-  if (part.panel) { const F = part.panel; return boxSegs(F.O, F.eu, F.ev, F.en, [0, F.U], [0, F.V], [0, F.t]); }
+  if (part.panel) {
+    const F = part.panel;
+    if (Math.abs(F.en[2]) > 0.5) { const q = [[0, 0], [F.U, 0], [F.U, F.V], [0, F.V]].map(([u, v]) => add(add(add(F.O, mul(F.eu, u)), mul(F.ev, v)), mul(F.en, F.t))); return q.map((a, i) => [a, q[(i + 1) % 4]]); }   // a slab is drawn and stood on at its top: its underside is a few pixels away, and a wall from there would be a storey too low
+    return boxSegs(F.O, F.eu, F.ev, F.en, [0, F.U], [0, F.V], [0, F.t]);
+  }
   if (part.shell) return shellLines(part).filter((l) => /^[01]/.test(l.tag)).map((l) => [l.line[0], l.line[l.line.length - 1]].map(([x, u, v]) => toWorld(part.shellFrame, x, u, v)));   // the straight edges at its seams
   if (part.curve?.kind && part.profile.kind !== 'CHS') { const w = part.profile.width / 2, d = part.profile.depth / 2, c = [[-w, -d], [w, -d], [w, d], [-w, d]]; return [0, part.length].flatMap((x) => { const q = c.map(([u, v]) => rolledPoint(part, x, u, v)); return q.map((a, i) => [a, q[(i + 1) % 4]]); }); }   // the outlines of its two ends
   if (part.curve || part.bends || part.profile.kind === 'CHS') return [];

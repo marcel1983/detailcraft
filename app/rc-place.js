@@ -16,14 +16,16 @@
  *   gripsOf(el, { plan })                    → [{ rc: true, id, i, part: 'mid' | 'c0'..'c3' | 'l' | 'r', p, n }]   n square to the plane it is dragged in
  *   dragOpening(el, i, part, p)              → as fitOpening, or { why: 'gone' }              a corner or a side moves and the one across from it stays
  *   cutAt(el, p, { lines, reach })           → { s, snapped: 'mid' | 'line' | null }          lines: [{ a, b }] in plan (grids.js straightLines)
- *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps } } | { why: 'short' (min) | 'opening' (at) | 'kind' | 'imported' }
- *       splice = how far its upright bars go on over its top, db = their diameter; first and second are records without id and phase
+ *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'kind' | 'imported' }
+ *       splice = how far its upright bars go on over its top, db = their diameter; first and second are records without id and phase; filled: fewer than 2 of a
+ *       number of upright bars at a spacing fell in a piece, and it has the usual rule at that spacing instead
  *   crossesCut(el, s, pts)                   → does a bar's line go through the concrete where the wall is cut at s
  *
  * An opening is the model's own record: { at, sill, w, h } in a wall, { x, y, w, h } in a slab (rc/elements.js, which also has the limits kept here).
  */
 import { panelFrame, DEFAULTS } from './rc/elements.js';
 import { cleanLapPlan, TOL } from './rc/laps.js';
+import { setOut } from './rc/setout.js';
 import { BARS } from './rebar.js';
 
 export const MIN_WALL = 300, STEP = 10, OPEN_MOST = 50, OPEN_MIN = 50, TO_HEIGHT = '#height';
@@ -193,18 +195,20 @@ function snug(o, L, c) {
   return { ...o, at: back, w: back + o.w <= L - c ? o.w : r3(L - c - back - 0.001) };
 }
 
-/** The set-out rule of the upright bars in the two pieces: a number of bars is shared by length, at least 2 in each. n bars at a spacing take no more than fit;
- *  where not even 2 do, the piece has the usual rule at that spacing. */
-function shareRule(spec, L, c, db) {
-  const k = spec.rule?.k;
-  if (k !== 'fixed' && k !== 'nAt') return [spec, spec];
-  const all = spec.rule.n, n = [0, 0];
-  n[0] = Math.max(2, Math.round(all * L[0] / (L[0] + L[1]))); n[1] = Math.max(2, all - n[0]);
-  if (k === 'nAt') {
-    const most = L.map((l) => Math.floor((l - 2 * c - db) / spec.s + 1e-9) + 1), over = n.map((v, i) => Math.max(0, v - Math.max(2, most[i])));
-    for (const i of [0, 1]) n[i] = Math.min(n[i] - over[i] + over[1 - i], most[i]);
-  }
-  return n.map((v) => { const { rule, ...rest } = spec; return v < 2 ? rest : { ...rest, rule: { ...rule, n: v } }; });
+/** The set-out rule of the upright bars in the two pieces, of lengths L, of a wall U long. A number of bars set out evenly: each piece has as many as keep them no farther
+ *  apart than they were. A number at a spacing: they stand from the start of the wall, so the first piece has those that fit in it and the second the rest; with
+ *  fewer than 2 a piece has the usual rule at that spacing (filled). A rule the wall refused gave it its typed spacing, and gives the pieces the same: one for
+ *  too few bars stays, with its warning; one that did not fit goes, for in a piece it could fit and mean something else. */
+function shareRule(spec, U, L, c, db) {
+  const { rule, ...usual } = spec, k = rule?.k;
+  if (k !== 'fixed' && k !== 'nAt') return { v: [spec, spec], filled: false };
+  const was = setOut(rule, { length: U - 2 * c - db, s: spec.s, db, min: 2 });
+  if (!was.ok) return { v: was.code === 'few' ? [spec, spec] : [usual, usual], filled: false };
+  const fits = (l) => (l - 2 * c - db) / was.spacing;
+  let n;
+  if (k === 'fixed') n = L.map((l) => Math.min(500, Math.max(2, Math.ceil(fits(l) - 1e-9) + 1)));
+  else { const most = L.map((l) => Math.max(0, Math.floor(fits(l) + 1e-9) + 1)), first = Math.min(rule.n, most[0]); n = [first, Math.min(rule.n - first, most[1])]; }
+  return { v: n.map((v) => (v < 2 ? usual : { ...spec, rule: { ...rule, n: v } })), filled: n.some((v) => v < 2) };
 }
 
 /** The lap plan of the piece from u0 to u1 of the wall, measured from its own start. */
@@ -228,7 +232,7 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
   const hit = (el.open || []).find((o) => s > o.at - c + NEAR && s < o.at + o.w + c - NEAR);
   if (hit) return { why: 'opening', vars: { at: Math.round(hit.at) } };
 
-  const { id, phase, ...rest } = el, first = structuredClone(rest), second = structuredClone(rest), lost = { mesh: false, laps: false };
+  const { id, phase, ...rest } = el, first = structuredClone(rest), second = structuredClone(rest), lost = { mesh: false, laps: false, filled: false };
   first.b = [...cut]; second.a = [...cut]; second.name = '';
   first.open = first.open.filter((o) => o.at < s).map((o) => snug(o, L[0], c));
   second.open = second.open.filter((o) => o.at >= s).map((o) => snug({ ...o, at: o.at - s }, L[1], c));
@@ -248,7 +252,9 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
     if (F.V - 2 * c + over <= stock + 1e-6) { first.lapPlan = planPart(plan, 0, s); second.lapPlan = planPart(plan, s, F.U); }
     else if (plan.at.length || plan.free.length) lost.laps = true;
   }
-  [first.v, second.v] = shareRule(el.v, L, c, db ?? BARS.get(el.v.bar)?.db ?? 60).map((v) => structuredClone(v));
+  const q = shareRule(el.v, F.U, L, c, db ?? BARS.get(el.v.bar)?.db ?? 60);
+  [first.v, second.v] = q.v.map((v) => structuredClone(v));
+  lost.filled = q.filled && !(el.mesh?.near && (el.mesh.far || el.faces === 1));   // with mesh at every face there are no such bars
   return { ok: true, first, second, lost };
 }
 

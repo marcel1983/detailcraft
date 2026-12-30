@@ -170,7 +170,7 @@ const OPEN = [{ at: 500, sill: 0, w: 900, h: 2100 }, { at: 4000, sill: 900, w: 1
   same([a.a, a.b, b.a, b.b], [[0, 0], [2500, 0], [2500, 0], [6000, 0]], 'cut where it was asked'); ok(a.name === 'W1' && b.name === '' && a.phase === 2 && b.phase === 2, 'the first keeps the name, both the phase');
   same(boxes([a, b]), boxes([was]), 'the openings stay where they were'); ok(a.open.length === 2 && b.open.length === 1, 'each in its own piece');
   same(Rd.rcLabels(m.state.rc).get(m.state.rc.elements[1].id), labels.get(m.state.rc.elements[1].id), 'a wall with no name keeps its number');
-  same(r.lost, { mesh: false, laps: false, hand: 0 }, 'nothing to say'); ok(JSON.parse(m.toJSON()).version === v, 'the file version is as it was');
+  same(r.lost, { mesh: false, laps: false, filled: false, hand: 0, over: 0, sets: 0 }, 'nothing to say'); ok(JSON.parse(m.toJSON()).version === v, 'the file version is as it was');
   const back = new Md.Model(Md.emptyState('x')), opened = back.load(m.toJSON()); same(back.state.rc.elements, m.state.rc.elements, 'and the file reads back the same'); ok(!opened.warnings.length, 'with no warning', opened.warnings);
   const bars = Rd.rcBuild(m.state).items; ok(bars.every((i) => i.res.groups.length && !i.checks.some((c) => c.code === 'build')), 'both have their bars');
   const cross = bars.filter((i) => r.ids.includes(i.el.id)).flatMap((i) => i.res.groups.flatMap((g) => g.polys)).filter((p) => Pl.crossesCut(was, 2500, p)).length; ok(cross === 0, 'and none goes through the cut', cross);
@@ -200,11 +200,40 @@ const OPEN = [{ at: 500, sill: 0, w: 900, h: 2100 }, { at: 4000, sill: 900, w: 1
 }
 {   // the number of upright bars
   const n = (rule, s, more = {}) => { const r = Pl.splitWall(clean(wall({ v: { bar: '#5', s: 200, rule }, ...more })), s); return [r.first, r.second].map((p) => { const e = clean(p), res = Rd.rcBuild({ rc: { settings: Rd.cleanSettingsRc({}), elements: [{ id: 'r1', ...e }] } }).items[0].res; return [p.v.rule?.n ?? null, res.info.layers[0].dirs.v.n, res.info.setIssues.length]; }); };
-  same(n({ k: 'fixed', n: 21 }, 2000), [[7, 7, 0], [14, 14, 0]], 'a fixed number is shared by length'); same(n({ k: 'fixed', n: 3 }, 1000), [[2, 2, 0], [2, 2, 0]], 'at least two in each');
-  same(n({ k: 'nAt', n: 29 }, 3000), [[15, 15, 0], [14, 14, 0]], 'a number at a spacing too'); same(n({ k: 'nAt', n: 30 }, 1000), [[5, 5, 0], [25, 25, 0]], 'and it fits in both');
+  same(n({ k: 'fixed', n: 21 }, 2000), [[8, 8, 0], [15, 15, 0]], 'a fixed number: as many in each as keep them no farther apart'); same(n({ k: 'fixed', n: 3 }, 1000), [[2, 2, 0], [3, 3, 0]], 'at least two in each');
+  const gaps = (nn, len, s) => { const e = clean(wall({ b: [len, 0], v: { bar: '#5', s: 200, rule: { k: 'fixed', n: nn } } })), r = Pl.splitWall(e, s), gap = (x) => Rd.rcBuild({ rc: { settings: Rd.cleanSettingsRc({}), elements: [{ id: 'r1', ...x }] } }).items[0].res.info.layers[0].dirs.v; return [gap(e), gap(clean(r.first)), gap(clean(r.second))]; };
+  same(gaps(11, 3000, 1500).map((q) => q.n), [11, 6, 6], 'one bar more in all, for the two ends at the cut'); same(gaps(9, 3600, 1800).map((q) => q.n), [9, 5, 5], 'and in a wider wall');
+  let wide = 0; for (let k = 2; k <= 40; k++) for (const s of [300, 777.7, 1500, 2600]) { const [w, a, b] = gaps(k, 3000, Math.min(s, 2700)); if (a.spacing > w.spacing + 1e-6 || b.spacing > w.spacing + 1e-6) wide++; } ok(wide === 0, 'never farther apart than they were', wide);
+  same(n({ k: 'fixed', n: 500 }, 5700).map((q) => q[2]), [0, 0], 'nor more than the rule takes');
+  // a rule the wall refused gave it its typed spacing: so do the pieces
+  for (const k of ['fixed', 'nAt']) same(n({ k, n: 1 }, 3000), [[1, 16, 2], [1, 16, 2]], k + ': one bar was refused, and is in both, with its warning');
+  same(n({ k: 'nAt', n: 60 }, 3000), [[null, 16, 0], [null, 16, 0]], 'more than fit in the wall: refused there, not made to fit in the pieces');
+  // bars put together at the start stay there
+  const lostOf = (rule, s, more = {}) => Pl.splitWall(clean(wall({ v: { bar: '#5', s: 200, rule }, ...more })), s).lost.filled;
+  same(n({ k: 'nAt', n: 10 }, 3000), [[10, 10, 0], [null, 16, 0]], 'ten bars at the start of the wall stay in the first piece, and the second has the usual rule'); ok(lostOf({ k: 'nAt', n: 10 }, 3000), 'and that is said');
+  same(n({ k: 'nAt', n: 10 }, 1000), [[5, 5, 0], [5, 5, 0]], 'cut among them, the second has the rest'); ok(!lostOf({ k: 'nAt', n: 10 }, 1000) && !lostOf({ k: 'nAt', n: 60 }, 3000) && !lostOf({ k: 'fixed', n: 1 }, 3000) && !lostOf({ k: 'fixed', n: 3 }, 300), 'with nothing to say');
+  const sheet = { type: { name: 'A', dL: 8, dC: 8, pL: 200, pC: 200, length: 3000, width: 1500 } }; ok(!lostOf({ k: 'nAt', n: 10 }, 3000, { mesh: { near: sheet, far: sheet } }) && lostOf({ k: 'nAt', n: 10 }, 3000, { mesh: { near: sheet } }), 'nor where mesh stands in place of the bars');
+  same(n({ k: 'nAt', n: 29 }, 3000), [[15, 15, 0], [14, 14, 0]], 'a number at a spacing too'); same(n({ k: 'nAt', n: 30 }, 1000), [[5, 5, 0], [25, 25, 0]], 'and it fits in both'); ok(lostOf({ k: 'nAt', n: 8 }, 300, { v: { bar: '#5', s: 700, rule: { k: 'nAt', n: 8 } } }), 'one bar alone in a piece: said');
   same(n({ k: 'nAt', n: 8 }, 300, { v: { bar: '#5', s: 700, rule: { k: 'nAt', n: 8 } } })[0], [null, 2, 0], 'where two do not fit at the spacing, the usual rule');
   same(n({ k: 'clear', g: 150 }, 2000).map((q) => q[2]), [0, 0], 'a clear gap needs no change');
   const u = { bar: '#4', s: 300, rule: { k: 'fixed', n: 11 } }, r = Pl.splitWall(clean(wall({ u })), 2000); same([r.first.u, r.second.u], [u, u], 'the level bars keep their rule'); ok(clean(r.first).v.rule === undefined, 'no rule, none made');
+}
+{   // a piece shorter than the legs of its end U-bars
+  const made = (s) => { const m = fresh((tx) => tx.addRc(wall())), was = m.state.rc.elements[0], r = split(m, was.id, s); return [r.lost.over, Rd.rcBuild(m.state).items.flatMap((i) => i.res.groups.flatMap((g) => g.polys)).filter((p) => Pl.crossesCut(was, s, p)).length]; };
+  for (const s of [400, 5600]) { const [over, seen] = made(s); ok(over > 0 && over === seen, 'cut at ' + s + ': the bars that go through the cut are counted', [over, seen]); } same([850, 3000].map((s) => made(s)[0]), [0, 0], 'none where the legs fit');
+}
+{   // the end U-bars of any wall: in an opening, or longer than the wall
+  const checks = (more) => { const it = Rd.rcBuild({ rc: { settings: Rd.cleanSettingsRc({}), elements: [{ id: 'r1', ...clean(wall(more)) }] } }).items[0]; return { it, long: it.checks.filter((c) => c.code === 'edge-long'), open: it.checks.filter((c) => c.code === 'edge-open') }; }, none = (more) => { const q = checks(more); return !q.long.length && !q.open.length; };
+  /** The U-bars that stand in an opening, from their lines. */
+  const inside = ({ it }, [u0, v0, u1, v1]) => it.res.groups.filter((g) => g.role === 'edge').flatMap((g) => g.polys).filter((p) => { const u = p.map((q) => q[0]), z = p[0][2]; return Math.max(...u) > u0 && Math.min(...u) < u1 && z > v0 && z < v1; }).length;
+  const near = checks({ open: [{ at: 40, sill: 0, w: 900, h: 2100 }] }), end = checks({ open: [{ at: 2500, sill: 300, w: 300, h: 300 }, { at: 5000, sill: 900, w: 700, h: 1200 }] });
+  ok(near.open.length === 1 && near.open[0].status === 'fail' && near.open[0].severity === 'warning' && near.open[0].vars.n === 1 && near.open[0].vars.count === inside(near, [40, 0, 940, 2100]) && !near.long.length, 'a door at the start of a wall', near.open);
+  ok(end.open.length === 1 && end.open[0].vars.n === 2 && end.open[0].vars.count === inside(end, [5000, 900, 5700, 2100]), 'a window at its end: that one only', end.open);
+  ok(none({}) && none({ open: [{ at: 2500, sill: 0, w: 900, h: 2100 }] }) && none({ open: [{ at: 40, sill: 0, w: 900, h: 2100 }], ends: { on: false } }) && none({ b: [400, 0], ends: { on: false } }), 'nothing where they fit, or where there are none');
+  const short = checks({ b: [400, 0] }); ok(short.long.length === 1 && short.long[0].severity === 'warning' && short.long[0].vars.room === 350 && short.long[0].vars.leg > 350, 'a wall shorter than their legs', short.long);
+  const leg = short.long[0]?.vars.leg ?? 800; ok(none({ b: [leg + 50, 0] }) && checks({ b: [leg + 49, 0] }).long.length === 1, 'up to the cover at the other end');
+  const m = fresh((tx) => tx.addRc(wall({ open: [{ at: 3000, sill: 0, w: 900, h: 2100 }] }))), r = split(m, m.state.rc.elements[0].id, 2925); ok(Rd.rcBuild(m.state).items.find((i) => i.el.id === r.ids[1]).checks.some((c) => c.code === 'edge-open'), 'and of a wall that was divided beside a door');
+  for (const l of ['en', 'es-MX', 'es-ES']) { I.init({ strings: words(l) }); for (const c of [...near.open, ...short.long]) ok(!/[{}]|undefined|rc\.chk/.test(Rd.checkText(c)), l + ': in words', Rd.checkText(c)); } I.init({ strings: words('en') });
 }
 {   // laps
   const plan = { mode: 'at', at: [3000, 9000, 14000], free: [{ from: 5000, to: 8000, role: 'all' }], draw: 'ticks' }, long = (more) => clean(wall({ b: [18000, 0], lapPlan: plan, ...more }));
@@ -241,7 +270,12 @@ const OPEN = [{ at: 500, sill: 0, w: 900, h: 2100 }, { at: 4000, sill: 900, w: 1
     tx.addPlaced(bar(w, 2700, 1000, { set: { path: [[2700, 0, 500], [2700, 0, 1500]], rule: { kind: 'fixed', n: 3 } } })); tx.addPlaced(bar(null, 2000, 2000, { frame: { o: [2000, 3000, 1000], x: [1, 0, 0], y: [0, 1, 0] } }));
   }), text = JSON.stringify(m.state), [w, o] = m.state.rc.elements.map((e) => e.id), was = structuredClone(m.state.rc.placed), r = split(m, w, 3000);
   same(m.state.rc.placed.map((b) => b.host ?? null), [w, r.ids[1], w, o, null, w, null], 'each belongs to the piece it begins in'); same(m.state.rc.placed.map(({ host, ...b }) => b), was.map(({ host, ...b }) => b), 'and is left as it was');
-  ok(r.lost.hand === 4, 'one bar and a set of three cross the cut; one of the other wall does not', r.lost.hand); m.undo(); same(JSON.stringify(m.state), text, 'one undo puts all of it back');
+  ok(r.lost.hand === 4, 'one bar and a set of three cross the cut; one of the other wall does not', r.lost.hand); ok(r.lost.sets === 0, 'no set with bars on both sides'); m.undo(); same(JSON.stringify(m.state), text, 'one undo puts all of it back');
+}
+{   // a set of bars along the wall
+  const up = (host, path, n = 9) => ({ bar: '#5', shape: 'S', dims: { A: 1000 }, frame: { o: path[0], x: [0, 0, 1], y: [1, 0, 0] }, host, set: { path, rule: { kind: 'fixed', n } } });
+  const m = fresh((tx) => { const w = tx.addRc(wall()), o = tx.addRc(wall({ a: [0, 3000], b: [6000, 3000] })); tx.addPlaced(up(w, [[500, 0, 500], [4500, 0, 500]])); tx.addPlaced(up(w, [[4900, 0, 500], [2900, 0, 500]], 5)); tx.addPlaced(up(w, [[500, 0, 1500], [2000, 0, 1500]])); tx.addPlaced(up(o, [[500, 3000, 500], [4500, 3000, 500]])); }), w = m.state.rc.elements[0].id, was = structuredClone(m.state.rc.placed), r = split(m, w, 3000);
+  same([r.lost.sets, r.lost.hand], [2, 0], 'two sets of this wall have bars on both sides, and none goes through the cut'); same(m.state.rc.placed.map((b) => b.host), [w, r.ids[1], w, m.state.rc.elements[1].id], 'each stays whole with the piece it begins in'); same(m.state.rc.placed.map(({ host, ...b }) => b), was.map(({ host, ...b }) => b), 'as it was made');
 }
 
 // ---------------------------------------------------------------- what is caught of concrete
@@ -249,6 +283,12 @@ const OPEN = [{ at: 500, sill: 0, w: 900, h: 2100 }, { at: 4000, sill: 900, w: 1
   const m = fresh((tx) => { tx.addRc(wall()); tx.addRc({ kind: 'slab', x: 3000, y: 3000, z: 3000, L: 6000, B: 4000 }); }), src = (o) => Sn.sourcesOf(m.state, { parts: [] }, o);
   const none = src({}), all = src({ concrete: true }); ok(!none.lines.length && !none.solids.length, 'other tools catch no concrete'); ok(all.lines.length === 2 && all.solids.length === 2, 'the wall and slab tools do');
   const id = m.state.rc.elements[0].id; ok(src({ concrete: true, off: (k) => k === 'rc:' + id }).solids.length === 1 && src({ concrete: true, hidden: new Set([1]) }).solids.length === 0, 'not what is hidden');
+  // in 3D the top and the underside of a slab are a few pixels apart: only the top is caught
+  const project = ([x, y, z]) => ({ x: x * 0.05, y: 500 - y * 0.02 - z * 0.025, behind: false }), slab = fresh((tx) => tx.addRc({ kind: 'slab', x: 3000, y: 3000, z: 4000, L: 6000, B: 4000, t: 200 })), S = Sn.sourcesOf(slab.state, { parts: [] }, { concrete: true });
+  let low = 0, hits = 0; for (const [x, y] of [[0, 1000], [6000, 1000], [6000, 5000], [0, 5000]]) for (const dy of [0, 3, 5, 8]) { const p = project([x, y, 4000]), c = Sn.catchPoint(S, { x: p.x, y: p.y + dy, project, pxPerMm: () => 0.05 }); if (c?.kind === 'corner') { hits++; if (JSON.stringify(c.p) !== JSON.stringify([x, y, 4000])) low++; } }
+  ok(hits === 16 && low === 0, 'every corner of a slab is caught at its top', [hits, low]);
+  const e = project([3000, 1000, 3800]), c = Sn.catchPoint(S, { x: e.x, y: e.y, project, pxPerMm: () => 0.05, on: { corner: false } }); ok(c?.kind === 'edge' && c.p[2] === 4000, 'and its edges too', c);
+  const W = all.solids.find((q) => q.part.rc === id), at = project([0, 125, 0]), foot = Sn.catchPoint({ lines: [], solids: [W], rc: all.rc }, { x: at.x, y: at.y, project, pxPerMm: () => 0.05 }); ok(foot?.kind === 'corner' && foot.p[2] === 0, 'a wall still at its foot', foot);
 }
 
 console.log(`rc-place: ${pass} passed, ${fail} failed`);

@@ -27,7 +27,7 @@ Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Concrete
 3. Go on clicking: each click adds one more wall that starts where the last one ended, on the same base. Click the first point again to close the ring.
 4. Press {{key:Enter}} or choose {{ui:End the chain}} to stop. {{key:Esc}} ends the chain too, and pressed again it puts the tool away.
 
-Each wall is one undo step. The points are caught or typed as for steel: grid crossings, ends and corners, `6000, 0` or `@4000, 0` ([Draw off the grid and in a work plane](topic:work-planes)). While you draw walls and slabs, the center lines and corners of concrete walls and the corners of slabs are caught too. In an elevation the wall stands on the level at or just under your click, and its two ends must be at different places in plan.
+Each wall is one undo step. The points are caught or typed as for steel: grid crossings, ends and corners, `6000, 0` or `@4000, 0` ([Draw off the grid and in a work plane](topic:work-planes)). While you draw walls and slabs, the center lines and corners of concrete walls and the top corners of slabs are caught too. In an elevation the wall stands on the level at or just under your click, and its two ends must be at different places in plan.
 
 ### Slabs
 
@@ -54,7 +54,13 @@ A slab takes plain openings only, centered where you click. Places are rounded t
 A cut is refused through an opening or its cover, where a part would be shorter than 300 mm, and in a wall whose bars came from a file.
 
 :::warning
-No bar crosses the cut. If the two parts must work together, the engineer has to give dowels: DetailCraft does not add them. Look over the bars of both walls afterwards: the horizontal ones are shorter and get new marks. Where bars are set out by a number, the number is shared between the two. The status bar says when the places of the laps need checking, when mesh sheets went back to their usual places, and how many bars placed by hand still cross the cut.
+The bars of the wall are made again for each part and do not join them. If the two parts must work together, the engineer has to give dowels: DetailCraft does not add them. Look over the bars of both walls afterwards:
+
+- The horizontal bars are shorter and get new marks.
+- In a part shorter than the legs of the U-bars at its ends, those legs go through the cut into the other wall. The status bar says how many bars do.
+- With a **fixed number** of vertical bars, each part gets as many as keep them no farther apart than before. With a **number at a spacing**, the first part keeps the bars that fit in it and the second gets the rest; a part left with fewer than 2 has bars at that spacing over its whole length instead, and the status bar says so.
+- Bars placed by hand stay as they are, and a set stays whole with the wall it starts in. The status bar says how many bars placed by hand cross the cut and how many sets have bars in both walls.
+- The status bar also says when the places of the laps need checking and when mesh sheets went back to their usual places.
 :::
 
 ### What to know about drawn walls

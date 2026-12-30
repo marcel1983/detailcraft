@@ -7,12 +7,15 @@
  *   hover(n)         the outline of what a click there would make; the view draws it right after
  *   options()        the right-hand panel of the four tools: wall, slab, opening, wallcut
  *   key(e)           Enter ends the chain of walls → true when it was taken
+ *   endChain()       the same from the box of typed points (snap-ui.js) → false when no chain is open
  *   back()           Escape: one step back → false when there is nothing to go back from
  *   toolStarted(t)   a tool was chosen
  *   refreshed()      the model changed: an edit, an undo, a colleague's edit, another file
  *   grips            the openings of the one selected wall or slab, for the view's corner grips
- *   signAt(ref)      where the sign of a problem of the wall or slab with grips stands: at a corner, off the grips; null for all others
+ *   signAt(ref)      where the sign of a problem of a wall or slab stands when its middle has to be free (grips, an opening or a cut to come): at a corner; null for all others
+ *   signsNow()       a text that changes when signAt gives other places
  *   startCut(id)     the tool that divides this wall
+ *   inHand()         [ref] of the wall being divided, for the view's highlight; null with any other tool
  *
  * Walls go in a chain: each starts where the last one ended, on the base of the first click, and each is one undo step.
  */
@@ -31,27 +34,32 @@ export function mountRcPlace(ctx) {
   const { ST, opts, print, edit } = ctx;
   let chain = null;    // { model, first, z, last }: the first point, the height it was clicked at, the id of the last wall made
   let slab = null;     // { model }: the first corner is ST.pending
-  let next = null, cut = null, cutAtS = null;   // the wall to divide: asked for, in hand, and the place last shown
+  let next = null, cut = null, cutOf = null, cutAtS = null;   // the wall to divide: asked for, in hand, the model it is in (another file has the same ids), and the place last shown
   let mine = null, shown = '', planShown = null, leaves = false;
 
   const rec = (id) => ST.model.state.rc?.elements.find((x) => x.id === id) || null;
+  /** The wall being divided, or null: ids start again in every file, and there the same one may be a column. */
+  const cutWall = () => { const e = cut && cutOf === ST.model ? rec(cut) : null; return e?.kind === 'wall' ? e : null; };
   const plan = () => ST.view?.mode === 'plan';
   const levelZ = () => ST.view.modeOpts.level?.z ?? 0;
   const kindWord = (k) => tr('rc.kind.' + k);
   const why = (r) => tr(r.why === 'gone' ? 'rc.err.gone' : 'rc.draw.err.' + r.why, r.vars || {});
   const away = (key, e) => !!ST.view?.hiddenPhases?.has(e.phase || 1) || !!ST.hidden?.off?.(key);
 
-  /** The lines of the view and the faces between them (mark: on concrete, in the colour of the grips). Others use the lines too (follow-lines-ui.js), so only what was put there here is taken off. */
+  /** The lines of the view and the faces between them (mark: on concrete, in the colour of the grips). Others use the lines too (follow-lines-ui.js): while theirs are up nothing is drawn, and only what was put there here is taken off. → false when nothing was drawn for that reason */
   function show(lines, quads = [], mark = false) {
-    const v = ST.view; if (!v) return;
+    const v = ST.view; if (!v) return false;
+    if (v.preview?.length && v.preview !== mine) { if (mine) { v.previewFill = null; mine = null; } return false; }
     if (lines?.length) { v.preview = mine = lines; v.previewFill = { quads, mark }; }
     else { if (mine) v.previewFill = null; if (mine && v.preview === mine) v.preview = null; mine = null; }
+    return true;
   }
   /** The same while the view picks parts (opening, wallcut): nothing redraws for us then, and only a change is drawn. */
   function showNow(lines, quads) {
     const k = lines?.length ? JSON.stringify(lines) : '';
     if (k === shown && (!k || ST.view.preview === mine)) return;
-    shown = k; show(lines, quads, true); ST.view.drawOverlay();
+    if (!show(lines, quads, true)) { shown = ''; return; }
+    shown = k; ST.view.drawOverlay();
   }
   const mmPerPx = (p) => { const v = ST.view, c = v.camera, h = v.canvas.getBoundingClientRect().height; return c.isOrthographicCamera ? (c.top - c.bottom) * 1000 / (h * c.zoom) : 2 * Math.max(1, v.depthOf(p)) * Math.tan(c.fov * Math.PI / 360) / h; };
 
@@ -63,14 +71,16 @@ export function mountRcPlace(ctx) {
   }
   function stop(text) { drop(); ST.view?.drawOverlay(); ctx.renderProps(); print(text); }
 
-  /** Is this click the first point again? Told on the screen, as nothing catches a point of the sketch; a typed point has to be that place. */
+  /** Is this click the first point again? Told on the screen, as nothing catches a point of the sketch: it has to be nearer than what was caught by a pixel, as
+   *  another place can fall on the same one. In an elevation the first point has to be in its plane; a typed point has to be that place. */
   function closes(n) {
     if (!chain?.last) return false;
     if (flat(n.p, chain.first) < 1) return true;
     const v = ST.view; if (!v || n.kind === 'typed') return false;
-    const f = v.toScreen(chain.first), q = v.toScreen(n.p), at = v.lastPointer || q; if (f.behind) return false;
-    const d = Math.hypot(f.x - at.x, f.y - at.y);
-    return d <= (v.lastPointer ? CLOSE : CLOSE_TOUCH) && (at === q || d <= Math.hypot(q.x - at.x, q.y - at.y));
+    const at = v.lastPointer || v.lastTap, P = v.mode === 'elevation' ? v.modeOpts.plane : null; if (!at) return false;
+    if (P && Math.abs(P.n.reduce((s, c, i) => s + c * (chain.first[i] - P.o[i]), 0)) > 1) return false;
+    const f = v.toScreen(chain.first), q = v.toScreen(n.p), d = Math.hypot(f.x - at.x, f.y - at.y); if (f.behind) return false;
+    return d <= (v.lastPointer ? CLOSE : CLOSE_TOUCH) && (n.kind === 'free' || d + 1 < Math.hypot(q.x - at.x, q.y - at.y));   // free: nothing was caught
   }
   function wallClick(n) {
     const o = opts.wall, levels = ST.model.state.levels;
@@ -127,7 +137,7 @@ export function mountRcPlace(ctx) {
       if (e) return { e, p };
     }
     if (!ST.model.state.rc?.elements.length) return null;
-    const hit = v.pickRef(l, concrete, 'concrete'), e = hit.ref && rec(hit.ref.id);
+    const hit = v.pickRef(l, plan() ? (r, mat) => concrete(r, mat) && rec(r.id)?.kind === 'slab' : concrete, 'concrete'), e = hit.ref && rec(hit.ref.id);   // in plan the walls were asked for above: one met here is of the storey below
     return e ? { e, p: hit.point } : null;
   }
   const openingOf = (at) => openingAt(at.e, at.p, { ...opts.opening, inPlan: plan() });
@@ -152,7 +162,7 @@ export function mountRcPlace(ctx) {
   // ---------------------------------------------------------------- dividing a wall
   /** Where along the wall the pointer is, or null when it is away from it. Only this wall counts, whatever stands before it. */
   function cutPlace(l) {
-    const e = rec(cut); if (!e) return null;
+    const e = cutWall(); if (!e) return null;
     const v = ST.view, F = panelFrame(e), on = (p, i, k) => (p[0] - F.O[0]) * F[i][0] + (p[1] - F.O[1]) * F[i][1] + (p[2] - F.O[2]) * F[i][2] - k;
     let p = null;
     if (plan()) { p = v.rayPlane(l, [0, 0, 1], [0, 0, levelZ()]); if (p && Math.abs(on(p, 'en', F.t / 2)) > F.t / 2 + OFF * mmPerPx(p)) p = null; }
@@ -173,10 +183,16 @@ export function mountRcPlace(ctx) {
   }
   function cutClick(l) {
     const c = cutPlace(l), id = cut;
-    if (!c) { print(tr(rec(id) ? 'app.tool.how.wallcut' : 'rc.err.gone')); return; }
+    if (!c) { print(tr(cutWall() ? 'app.tool.how.wallcut' : 'rc.err.gone')); return; }
     const r = edit(tr('rc.draw.cut.undo'), (tx) => tx.splitRc(id, c.s)); if (!r) return;
     ctx.setTool('select'); ctx.setSelection(r.ids.map((x) => ({ kind: 'rc', id: x })));
-    print([r.lost.hand > 0 && tr('rc.draw.cut.hand', { n: r.lost.hand }), r.lost.laps && tr('rc.draw.cut.laps'), r.lost.mesh && tr('rc.draw.cut.mesh'), tr('rc.draw.cut.done')].filter(Boolean).join(' '));   // what is to be looked at comes first: a narrow status line cuts off the end
+    print(cutSaid(r.lost));
+  }
+  /** What a cut leaves to be looked at. It comes first: a narrow status line cuts off the end. */
+  function cutSaid(lost) {
+    const { over = 0, hand = 0, sets = 0 } = lost;
+    return [over > 0 && tr('rc.draw.cut.over', { n: over }), hand > 0 && tr('rc.draw.cut.hand', { n: hand }), sets > 0 && tr('rc.draw.cut.sets', { n: sets }), lost.filled && tr('rc.draw.cut.filled'), lost.laps && tr('rc.draw.cut.laps'), lost.mesh && tr('rc.draw.cut.mesh'),
+      tr(over > 0 || hand > 0 ? 'rc.draw.cut.done-some' : 'rc.draw.cut.done')].filter(Boolean).join(' ');
   }
   function startCut(id) {
     const e = rec(id); if (!e) { print(tr('rc.err.gone')); return; }
@@ -187,9 +203,11 @@ export function mountRcPlace(ctx) {
 
   // ---------------------------------------------------------------- the tools
   const PICKS = { opening: { click: (hit, l) => openClick(l), move: (l) => { if (ST.tool === 'opening') openMove(l); } }, wallcut: { click: (hit, l) => cutClick(l), move: (l) => { if (ST.tool === 'wallcut') cutMove(l); } } };
+  /** A level of another project, or one renamed or taken out since, is let go. */
+  function knownLevels() { const has = (n) => ST.model.state.levels.some((l) => l.name === n), o = opts.wall; if (!has(o.base)) o.base = ''; if (o.to !== TO_HEIGHT && !has(o.to)) o.to = ''; }
   function toolStarted(t) {
-    drop(); cut = t === 'wallcut' ? next : null; next = null; cutAtS = null; shown = ''; planShown = plan();
-    if (t === 'wall') { const has = (n) => ST.model.state.levels.some((l) => l.name === n), o = opts.wall; if (!has(o.base)) o.base = ''; if (o.to !== TO_HEIGHT && !has(o.to)) o.to = ''; }   // a level of another project
+    drop(); cut = t === 'wallcut' ? next : null; cutOf = cut ? ST.model : null; next = null; cutAtS = null; shown = ''; planShown = plan();
+    if (t === 'wall') knownLevels();
     const v = ST.view; if (!v) return;
     if (PICKS[t]) v.partPick = PICKS[t];
     if (cut) v.setSelection([{ kind: 'rc', id: cut }]);
@@ -197,8 +215,9 @@ export function mountRcPlace(ctx) {
   }
   function key(e) {
     if (e.key !== 'Enter' || ST.tool !== 'wall' || !chain || e.target?.closest?.('button, summary, a, input, select, textarea')) return false;
-    e.preventDefault(); stop(tr('rc.draw.chain-end')); return true;
+    e.preventDefault(); return endChain();
   }
+  function endChain() { if (ST.tool !== 'wall' || !chain) return false; stop(tr('rc.draw.chain-end')); return true; }
   function back() {
     if (ST.tool === 'wall' && chain) { stop(tr(chain.n ? 'rc.draw.chain-end' : 'app.place.cancelled')); return true; }
     if (ST.tool === 'slab' && slab) { stop(tr('app.place.cancelled')); return true; }
@@ -209,7 +228,8 @@ export function mountRcPlace(ctx) {
   /** The model is another one: a chain whose last wall is gone ends, a wall to divide that is gone is let go, and what was shown is shown anew. */
   function refreshed() {
     if (chain && (chain.model !== ST.model || (chain.last && !rec(chain.last)))) { drop(); print(tr('rc.draw.chain-end')); } else if (slab && slab.model !== ST.model) drop();
-    if (ST.tool === 'wallcut' && !rec(cut)) { ctx.setTool('select'); print(tr('rc.err.gone')); return; }
+    if (ST.tool === 'wall') knownLevels();
+    if (ST.tool === 'wallcut' && !cutWall()) { ctx.setTool('select'); print(tr('rc.err.gone')); return; }
     shown = ''; show(null);
     if (chain || slab) hover(ST.view?.hoverNode || null);
   }
@@ -271,11 +291,15 @@ export function mountRcPlace(ctx) {
     cancel() { if (held?.p) print(tr('drag.cancel')); held = null; },
   };
 
-  /** The signs of problems stand in the middle of a wall, over the grip of an opening there. */
+  /** The signs of problems stand in the middle of a wall, over the grip of an opening there and over the outline of what a click would make. */
   function signAt(r) {
-    if (r?.kind !== 'rc' || ST.sel?.id !== r.id || !grips.list().length) return null;
-    const F = panelFrame(rec(r.id)); return F.O.map((v, i) => v + F.ev[i] * F.V + F.en[i] * F.t);
+    const e = r?.kind === 'rc' ? rec(r.id) : null; if (e?.kind !== 'wall' && e?.kind !== 'slab') return null;
+    if (ST.tool !== 'opening' && !(ST.tool === 'wallcut' ? cutWall() === e : ST.sel?.id === e.id && grips.list().length)) return null;
+    const F = panelFrame(e); return F.O.map((v, i) => v + F.ev[i] * F.V + F.en[i] * F.t);
   }
 
-  return { click, hover, options, key, back, toolStarted, refreshed, grips, signAt, startCut };
+  const signsNow = () => (ST.tool === 'opening' ? 'opening' : ST.tool === 'wallcut' ? 'cut ' + cut : signAt(ST.sel)?.join() || '');
+  const inHand = () => (ST.tool === 'wallcut' && cutWall() ? [{ kind: 'rc', id: cut }] : null);
+
+  return { click, hover, options, key, endChain, back, toolStarted, refreshed, grips, signAt, signsNow, startCut, inHand };
 }

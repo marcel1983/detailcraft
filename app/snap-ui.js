@@ -128,7 +128,8 @@ export function mountSnaps(ctx) {
       const inp = el('input', { type: 'text', className: 'dc-input', id: 'dc-pt-type', autocomplete: 'off', spellcheck: false, placeholder: '@1500, 0' });   // i18n-ignore: coordinates
       const form = el('form', { className: 'dc-ptform', dataset: { ptForm: '' } }, el('label', { for: 'dc-pt-type' }, tr('point.type')), inp, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('point.go')));
       form.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); e.target.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });   // out of the box, and what Esc does in the view
-      form.addEventListener('submit', (e) => { e.preventDefault(); if (typed(inp.value)) { const i = ui.props.querySelector('#dc-pt-type'); if (i) { i.value = ''; i.focus(); } } });
+      form.addEventListener('submit', (e) => { e.preventDefault(); if ((!inp.value.trim() && ctx.endChain?.()) || typed(inp.value)) {   // Enter in the empty box ends a chain of walls, as it does in the view
+        const i = ui.props.querySelector('#dc-pt-type'); if (i) { i.value = ''; i.focus(); } } });
       fromBox = el('span', { className: 'dc-note', dataset: { ptFrom: '' } }, fromText());
       const P = planeNow();
       box.append(form, el('p', { className: 'dc-note' }, tr(P ? 'point.type.plane' : 'point.type.space')),

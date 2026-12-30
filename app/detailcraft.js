@@ -144,7 +144,7 @@ import { mountExports } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach, canMove } from './xf-ui.js';
 import { mountEdit, takesProfile } from './edit-ui.js';
-import { focusRefs } from './show-refs.js';
+import { focusRefs, cornersOf } from './show-refs.js';
 import { Hidden } from './view-hidden.js';
 import { cleanLook } from './view-look.js';
 import { mountTakeOut } from './scope-ui.js';
@@ -361,7 +361,7 @@ async function start(root) {
     get mm() { return mm; },
     get r1() { return r1; },
   });
-  const snapUi = mountSnaps({ ST, ui, print, placeAt, get renderProps() { return renderProps; }, get field() { return field; }, get numIn() { return numIn; } });
+  const snapUi = mountSnaps({ ST, ui, print, placeAt, endChain: () => rcPlace.endChain(), get renderProps() { return renderProps; }, get field() { return field; }, get numIn() { return numIn; } });
   try {
     const { View3D } = await import('./view3d.js');
     ST.view = new View3D(ui.canvas, {
@@ -593,7 +593,7 @@ async function start(root) {
     if (!ST.view) return;
     ST.view.showBolts = ST.settings.bolts;
     if (ST.view.barsMode !== ST.settings.bars3d) { ST.view.barsMode = ST.settings.bars3d; ST.view.styleBars(); }   // FX.1116
-    if (ST.built) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(selected()); }
+    if (ST.built) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(litRefs()); }
   }
   function syncSettingsForm() {
     if (!settingsDlg) return;
@@ -815,7 +815,7 @@ async function start(root) {
     recompute();
     rcPlace.refreshed();   // a chain of walls whose last one was undone ends
     ST.prodUi?.paint();
-    if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(selected()); ST.view.cornerMarks = plateUi.cornerMarks(); ST.view.cranes = ST.erection?.cranesForView() || []; ST.view.drawOverlay(); }   // FX.1098: the Erection tab's cranes in 3D
+    if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(litRefs()); ST.view.cornerMarks = plateUi.cornerMarks(); ST.view.cranes = ST.erection?.cranesForView() || []; ST.view.drawOverlay(); }   // FX.1098: the Erection tab's cranes in 3D
     announcePick();   // SC.5: a selection set without setSelection (a connection just added) and one that lost its object end here
     renderLeft();
     // while someone is typing or tabbing in the properties panel, redraw it once focus has settled
@@ -1067,6 +1067,9 @@ async function start(root) {
     window.ccSetDocTitle ? window.ccSetDocTitle(ST.model.state.name, ST.model.dirty) : (document.title = (ST.model.dirty ? '• ' : '') + ST.model.state.name + ' — DetailCraft | CadCraft');   // 2026-11-09: the shell's one title pattern
     ST.workspace?.refresh();
   }
+
+  /** What the view shows as selected: the wall being divided too, which is not selected while that tool is in hand. */
+  function litRefs() { return rcPlace.inHand() || selected(); }
 
   /** The id of the concrete wall selected, when it is the only thing selected. */
   function oneWall() { const p = selected(), e = p.length === 1 && p[0].kind === 'rc' && ST.model.state.rc?.elements.find((x) => x.id === p[0].id); return e && e.kind === 'wall' ? e.id : null; }
@@ -1695,7 +1698,7 @@ async function start(root) {
     get settings() { return ST.inForce; },
   });
   // ---- reports ----
-  ST.pickedRefs = selected; ST.markState = mountMarkState({ ST, edit, print });
+  ST.pickedRefs = litRefs; ST.markState = mountMarkState({ ST, edit, print });
   ST.followUi = mountFollow({ ST, root, edit, refForPart, restoreFocus });
   ST.markRules = mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refForPart });
   ST.boltLengths = mountBoltLengths({ ST, root, edit, print, restoreFocus });
@@ -1970,7 +1973,7 @@ async function start(root) {
   ST.barTables = mountBarTables({ ST, root, print, edit, download, safeName, restoreFocus, toPdf });
   ST.prodUi = mountProduction({
     ST, root, stage: ui.stage, print, edit, ask, renderReport, setTool, setSelection, selected, refForPart, download, safeName, restoreFocus, author: whoAmI,
-    redraw: () => { if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(selected()); ST.view.drawOverlay(); } }, dims: () => ST.inForce.dims,
+    redraw: () => { if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(litRefs()); ST.view.drawOverlay(); } }, dims: () => ST.inForce.dims,
     pickFile: async (types) => { const f = (await fileHost.openFile({ types }))?.[0]; return f ? { name: f.name, bytes: await bytesOf(f) } : null; },
     sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: officeOf(o.block), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
     drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets,
@@ -2321,10 +2324,12 @@ async function start(root) {
         checking: () => ST.late.busy(), settle: () => ST.late.settle(), whenDone: () => ST.late.whenDone(), working: (title, wait) => busy({ title, delayMs: 200, stop: false }, wait),   // the lists are whole when nothing is left to check (late-checks.js)
         saveAccepted: (list) => { edit(tr('problems.undo.accept'), (tx) => tx.setAcceptedProblems(list)); },
       });
+      // a concrete element that an elevation cuts away whole: its sign would stand in an empty place
+      const cutAway = (r) => { if (r.kind !== 'rc' || ST.view.mode !== 'elevation') return false; const e = ST.model.state.rc?.elements.find((x) => x.id === r.id), c = e ? cornersOf(e) : []; return c.length > 0 && ST.view.cutPlanes().some((q) => c.every((v) => v[0] * q.n[0] + v[1] * q.n[1] + v[2] * q.n[2] + q.d < 0)); };
       if (ST.view) P.markers({
         stage: ui.stage,
-        anchor: (p) => refs(p).filter((r) => (r.kind === 'weld' ? !handUi.away(r.id) : !ST.hidden.off?.(refKey(r)))).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : rcPlace.signAt(r) || anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
-        version: () => ST.model.version + ':' + ST.hidden.version + ':' + (rcPlace.signAt(ST.sel)?.join() || ''),   // where they are is worked out again only when the model, what is hidden, or the wall with grips changed
+        anchor: (p) => refs(p).filter((r) => (r.kind === 'weld' ? !handUi.away(r.id) : !ST.hidden.off?.(refKey(r)) && !cutAway(r))).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : rcPlace.signAt(r) || anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        version: () => ST.model.version + ':' + ST.hidden.version + ':' + rcPlace.signsNow() + (ST.view.mode === 'elevation' ? JSON.stringify(ST.view.cutPlanes()) : ''),   // where they are is worked out again only when the model, what is hidden, the elevation, or a wall whose middle has to be free changed
         frame: () => {   // toScreen for thousands at once: the rectangles are read one time
           const to = ST.view.screenFn(), c = ST.view.canvas?.getBoundingClientRect?.(), st = ui.stage.getBoundingClientRect(), dx = c ? c.left - st.left - ui.stage.clientLeft : 0, dy = c ? c.top - st.top - ui.stage.clientTop : 0;
           return (pt) => { const s = to(pt); s.x += dx; s.y += dy; return s; };
