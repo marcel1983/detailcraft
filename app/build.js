@@ -111,7 +111,7 @@ function boughtJoist(id, d, two, len, custom) {
   const put = (key, p, f, start, end, rotation) => ({ ...base, id: id + '.' + key, profile: p, profileName: p.name, frame: f, length: f.len, start, end, rotation, holes: [], cuts: [], endCuts: null, setback: { start: 0, end: 0 } });
   const more = joistParts(J, d.frame, d.profile, custom).flatMap((q) => { const f = frame(q.start, q.end, q.rotation); return q.pair ? twoAngles(q.profile, f, 0, 0, f.len).map((z, i) => put(q.key + (i + 1), q.profile.leg, z.frame, z.start, z.end, z.rotation)) : [put(q.key, q.profile, f, q.start, q.end, q.rotation)]; });
   const drawn = [...two, ...more].reduce((s, p) => s + p.profile.mass * p.length / 1000, 0);
-  Object.assign(two[0], { bought: true, profileName: J.name, kg: J.kg ? J.kg * len / 1000 : drawn }); Object.assign(two[1], { bought: true, within: id, kg: 0 });
+  Object.assign(two[0], { bought: true, joist: J, profileName: J.name, kg: J.kg ? J.kg * len / 1000 : drawn }); Object.assign(two[1], { bought: true, within: id, kg: 0 });
   return more;
 }
 /** The part a member is cut to, from its draft: what is the same for a straight one and for one of several runs or a helix (`curve`). */

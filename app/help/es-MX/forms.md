@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: b81e7d2d
+from: 43a31c84
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -76,7 +76,7 @@ Si en {{ui:Miembros}} elige vigas continuas con joists, una viga pasa sobre cada
 
 {{ui:Los joists son}} comprados o fabricados en el taller. Un joist **comprado** es una sola pieza en las listas, con su designación; sus ángulos y redondos se dibujan para ver el espacio que ocupa, y no lleva plano de taller. Escriba su peso si el proveedor se lo dio. Un joist **fabricado en el taller** tiene cada ángulo, redondo y soldadura.
 
-En cada columna hay un joist atornillado, con una placa estabilizadora para su cuerda inferior, como pide OSHA 1926.757. El formulario avisa de lo demás que pide: tornillos en entrejes de 12.2 m o más, puenteo, y joists de más de 18.3 m.
+En cada columna hay un joist atornillado, con una placa estabilizadora para su cuerda inferior, como pide OSHA 1926.757. La excepción es una cumbrera sobre una columna interna con las vigas a lo ancho: hay un joist atornillado a cada lado de la columna, sin placa, y el formulario lo avisa. El formulario avisa de lo demás que pide: tornillos en entrejes de 12.2 m o más, puenteo, y joists de más de 18.3 m.
 
 **La resistencia de estas vigas, columnas y joists no se revisa.** Los joists los diseña el proveedor o su ingeniero.
 

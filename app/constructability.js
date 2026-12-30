@@ -112,7 +112,7 @@ export function* constructSteps(state, built, optsIn = {}) {
   const push = (code, severity, vars, about, key, words = '') => out.push({ id: 'cons:' + code + ':' + key, code: 'cons.' + code, severity, msg: { key: 'cons.prob.' + code + (words && '-' + words), vars }, about, source });
 
   if (on.has('access') || on.has('bolts')) {
-    const seats = new Set(state.connections.filter((c) => c.type === 'joistseat').map((c) => c.id));   // their bolts are under the joist's chord: the nut is turned, below the beam's flange
+    const seats = new Map(state.connections.filter((c) => c.type === 'joistseat').map((c) => [c.id, c.joist]));   // their bolts are under the joist's chord: the nut is turned, below the beam's flange
     const byConn = new Map();
     for (const b of built.bolts) {
       if (b.kind !== 'BOLT' || !b.conn || !b.head || !b.axis) continue;
@@ -121,7 +121,7 @@ export function* constructSteps(state, built, optsIn = {}) {
     }
     for (const [conn, list] of byConn) {
       const { hits, worst } = jointAnswer(conn, list);
-      if (on.has('access')) for (const h of hits) if (h.side !== 'head' || !seats.has(conn) || hits.some((q) => q.side === 'nut')) push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part);
+      if (on.has('access')) for (const h of hits) if (h.side !== 'head' || !seats.has(conn) || (h.part !== seats.get(conn) && h.part !== seats.get(conn) + '.2') || hits.some((q) => q.side === 'nut')) push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part);
       if (on.has('bolts') && worst) push('bolts', 'warning', { conn, spacing: r1(worst.lat), need: r1(worst.need), d: worst.d }, [{ kind: 'conn', id: conn }], conn);
       yield;
     }

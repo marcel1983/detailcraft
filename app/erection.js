@@ -118,6 +118,13 @@ export function middleOf(boxes) {
 /** The highest point of a part's box: its line can be along the section's middle or bottom, not only its top. */
 const topOf = (b) => Math.max(b.a[2], b.b[2]) + b.v[2] * b.voff + Math.abs(b.u[2]) * b.w / 2 + Math.abs(b.v[2]) * b.d / 2;
 
+/** What each part weighs, for the middle of a lift: a bought joist's weight is all on its first part in the lists, and here on what is drawn of it. */
+function loads(parts) {
+  if (!parts.some((p) => p.joist)) return parts.map((p) => p.weight);
+  const of = (p) => (p.joist ? p.id : p.within), steel = (p) => p.profile.mass * p.length, sum = new Map(), kg = new Map(parts.filter((p) => p.joist).map((p) => [p.id, p.weight]));
+  for (const p of parts) if (kg.has(of(p))) sum.set(of(p), (sum.get(of(p)) || 0) + steel(p));
+  return parts.map((p) => (kg.has(of(p)) ? kg.get(of(p)) * steel(p) / sum.get(of(p)) : p.weight));
+}
 /** What the crane lifts: one pick per assembly. */
 export function picks(state, built, marks) {
   const groups = new Map();
@@ -135,7 +142,7 @@ export function picks(state, built, marks) {
     const st = shopStuds(built, mainId), extra = st ? st.at.length * st.weight : 0;   // the studs the shop welded on (studs.js) are lifted with it
     const weight = parts.reduce((t, q) => t + q.weight, 0) + extra;
     // the centre of gravity of the assembly: weight-weighted centres of its parts (bolts and welds add to the rigging percentage, not here)
-    const cg = [0, 1, 2].map((i) => (parts.reduce((t, q, k) => t + q.weight * mid[k][i], 0) + (st ? st.weight * st.at.reduce((t, a) => t + studPoint(main, st, a).foot[i], 0) : 0)) / (weight || 1));
+    const load = loads(parts), cg = [0, 1, 2].map((i) => (parts.reduce((t, q, k) => t + load[k] * mid[k][i], 0) + (st ? st.weight * st.at.reduce((t, a) => t + studPoint(main, st, a).foot[i], 0) : 0)) / (weight || 1));
     out.push({
       id: mainId, mark: marks.byRule?.posOf(mainId) || marks.asmMark?.get(mainId) || marks.partMark?.get(mainId) || mainId, type: main.type, member: main.member || null, stair: main.stair || null,
       profile: main.profileName, phase: main.phase || 1, parts: parts.map((q) => q.id), weight, cg, lo, hi, top: Math.max(...bx.map(topOf)), boxes: bx,

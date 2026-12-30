@@ -96,7 +96,8 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const leaves = { c: new Set(), w: new Set(), b: new Set() };   // connections, welds and bolts that stay as they are and leave the form: changed or taken out by hand, or on a piece that is out of it
   if (!fresh) for (const [list, [name]] of Object.entries(LISTS)) { const by = new Map((st[name] || []).map((x) => [x.id, x])); for (const [k, v] of Object.entries(was[list])) { const x = by.get(v[0]); if ((keep && !seen.other(list, k)) || (x && !k.startsWith('end.') && onOut(list, x))) { leaves[list].add(k); det.add(list + '--' + k); } } }
   const stays = (list, k) => leaves[list].has(k) || det.has(list + '--' + k);
-  const want = res.members.filter((m) => !det.has(m.key)), keys = new Set(want.map((m) => m.key));
+  const whole = new Set([...det].filter((k) => st.members.find((m) => m.id === loose[k])?.joist && !res.members.find((m) => m.key === k)?.joist));   // a bought joist that was changed by hand stays: the form's own webs and chord are not put in it
+  const want = res.members.filter((m) => !det.has(m.key) && !whole.has(m.attach)), keys = new Set(want.map((m) => m.key));
   // out: the welds, the bolts and holes of the supports, the connections the form no longer makes, the members it no longer has
   const weldNo = new Map((st.welds || []).map((w) => [w.id, w.no])), weldsOut = Object.entries(was.w).filter(([k]) => !stays('w', k)).map(([, v]) => v[0]); if (weldsOut.length) tx.removeWelds(weldsOut);
   dropSupports(tx, was, (k) => stays('b', k));
@@ -135,7 +136,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   }
   // welds: on the steel as it is made
   if (res.welds.length) {
-    const need = new Set(res.welds.flatMap((w) => [whose(w.a), whose(w.b)])), ms = st.members.filter((m) => need.has(m.id)), b = build({ ...st, members: ms.map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: [], footings: [], stairs: [], bolts: [], plant: [], welds: [] }), memberOf = (pid) => ms.find((m) => m.id === pid) || null;
+    const need = new Set(res.welds.flatMap((w) => [whose(w.a), whose(w.b)])), ms = st.members.filter((m) => need.has(m.id)), b = build({ ...st, members: ms.map((m) => (m.attach && !need.has(m.attach) ? { ...m, attach: undefined } : m)), connections: [], footings: [], stairs: [], bolts: [], plant: [], welds: [] }), memberOf = (pid) => ms.find((m) => m.id === pid || m.id + TWIN === pid) || null;
     let missed = 0;
     const found = new Map();
     for (const w of res.welds) {

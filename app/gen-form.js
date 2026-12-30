@@ -26,7 +26,7 @@ function divide(r, count) {
   const l = spacings(r.spans, 10); if (!l || count === l.length - 1) return; const w = l.reduce((a, d) => a + d, 0), one = r3(w / (count + 1));
   Object.assign(r, { spans: count ? count + 1 + 'x' + one : String(r3(w)), on: '', ...(count && r.roof === 'duo' && l.length === 1 ? { roof: 'gable' } : {}) });
 }
-const haunched = (r) => noTruss(r) && r.haunchD > 0, split = (r) => r.rs > 1 && r.build !== 'joist', walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', trussed = (r) => r.build === 'truss', joisted = (r) => r.build === 'joist', noTruss = (r) => !trussed(r) && !joisted(r), noJoist = (r) => !joisted(r), framed = (r) => !trussed(r) && !(joisted(r) && r.jrun === 'across'), made = (r) => r.jby === 'shop', plates = (r) => trussed(r) && r.tjoint !== 'weld', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
+const haunched = (r) => noTruss(r) && r.haunchD > 0, split = (r) => r.rs > 1 && r.build !== 'joist', walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', trussed = (r) => r.build === 'truss', joisted = (r) => r.build === 'joist', noTruss = (r) => !trussed(r) && !joisted(r), noJoist = (r) => !joisted(r), rods = (r) => (noJoist(r) && r.sag > 0) || r.sagW > 0, framed = (r) => !trussed(r) && !(joisted(r) && r.jrun === 'across'), made = (r) => r.jby === 'shop', plates = (r) => trussed(r) && r.tjoint !== 'weld', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
 
 export const FORMS = Object.freeze({
   truss: [
@@ -45,10 +45,10 @@ export const FORMS = Object.freeze({
     { group: 'joist', open: true, when: joisted, fields: [c('jrun', JOIST_RUNS), c('jby', MAKERS), x('jname', (r) => !made(r)), n('jkg', 0, 500, (r) => !made(r)), n('jd', 200, 3000, made), n('jseat', 40, 250, made), s('jtop', { kinds: KINDS.angle }), s('jbot', { kinds: KINDS.angle }), n('jw', 8, 50), n('jp', 200, 3000), ['jmat', 'm', { when: made }], n('jstep', 400, 4000), c('jfix', SEATS), b('jstab'), n('jbr', 0, 8), s('jbs', { kinds: KINDS.angle, when: (r) => r.jbr > 0 }), n('jct', 8, 60), n('jsp', 0, 6000, (r) => (spacings(r.jrun === 'across' ? r.bays : r.spans, 10)?.length || 1) > 1)] },
     { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000, noTruss), n('haunchL', 200, 10000, haunched), n('htw', 0, 60, haunched), n('htf', 0, 80, haunched), n('tp', 5, 80, framed), n('boltD', 8, 40), n('rows', 1, 12, framed), n('gauge', 0, 500, framed), n('weld', 3, 30), b('stiff', framed)] },
     { group: 'base', fields: [b('base'), ...[n('bt', 6, 120), n('bl', 100, 3000), n('bw', 80, 2000), n('rod', 8, 80), n('sx', 0, 2900), n('sy', 0, 1900), n('embed', 50, 3000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
-    { group: 'purlins', fields: [s('purlin', { kinds: KINDS.cold, blank: true, when: noJoist }), l('pstep', (r) => noJoist(r) && !(trussed(r) && r.tnode)), n('pe', 0, 5000, noJoist), n('pr', 0, 5000), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld')] },
+    { group: 'purlins', fields: [s('purlin', { kinds: KINDS.cold, blank: true, when: noJoist }), l('pstep', (r) => noJoist(r) && !(trussed(r) && r.tnode)), n('pe', 0, 5000, noJoist), n('pr', 0, 5000, (r) => noJoist(r) || (r.jrun !== 'across' && r.roof !== 'mono')), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld')] },
     { group: 'endwalls', fields: [c('ends', ENDS), l('epos', walled), s('post', { kinds: KINDS.I, when: walled }), n('pbt', 6, 120, (r) => walled(r) && r.base)] },
     { group: 'doors', fields: [x('doors'), s('jamb', { kinds: KINDS.jamb, when: (r) => !!r.doors })] },
-    { group: 'steady', fields: [n('sag', 0, 3, noJoist), b('sagRidge', (r) => noJoist(r) && r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly', noTruss), s('flySec', { kinds: KINDS.angle, when: (r) => !!r.fly && noTruss(r) })] },
+    { group: 'steady', fields: [n('sag', 0, 3, noJoist), b('sagRidge', (r) => noJoist(r) && r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', rods), n('sagD', 8, 40, rods), x('fly', noTruss), s('flySec', { kinds: KINDS.angle, when: (r) => !!r.fly && noTruss(r) })] },
     { group: 'along', fields: [n('rs', 0, 12, noJoist), s('rsec', { kinds: KINDS.roofStrut, when: (r) => split(r) && noJoist(r) }), b('rsb', (r) => split(r) && trussed(r)), x('rb'), n('rbn', 1, 6, (r) => !!r.rb && !split(r)), x('rbp', (r) => !!r.rb && split(r)), c('rbk', CROSSES, (r) => !!r.rb), s('strut', { blank: true, kinds: KINDS.strut }), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), c('wbk', CROSSES, (r) => !!r.wb), n('rbd', 8, 50, (r) => (!!r.rb && r.rbk === 'rod') || (!!r.wb && r.wbk === 'rod')), ...[s('brace', { kinds: KINDS.angle }), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => (!!r.rb && r.rbk !== 'rod') || (!!r.wb && r.wbk !== 'rod') }]), x('wm'), s('wmsec', { kinds: KINDS.I, when: (r) => !!r.wm }), n('wmz', 0, 40000, (r) => !!r.wm)] },
     { group: 'canopy', fields: [n('can', 0, 4000), c('cans', CANOPIES, (r) => r.can > 0), s('cansec', { kinds: KINDS.I, when: (r) => r.can > 0 && noJoist(r) }), n('over', 0, 2000)] },
   ],
@@ -78,9 +78,13 @@ export const FORMS = Object.freeze({
   ],
   tank: TANK_FIELDS,
 });
+/** Labels and hints that say it another way where the roof is carried by joists. */
+const WITH_JOISTS = new Set(['gen.f.portal.over', 'gen.f.portal.raf', 'gen.hint.portal.canopy']);
+export const wordKey = (k, r) => (WITH_JOISTS.has(k) && joisted(r) ? k + '-joist' : k);
 /** Every key of the language file these forms use (tests ask for them all). */
 export function formKeys() {
   const out = new Set();
   for (const [kind, groups] of Object.entries(FORMS)) for (const g of groups) { out.add('gen.g.' + g.group); for (const [k, t, o] of g.fields) { out.add(`gen.f.${kind}.${k}`); if (t === 'c') for (const v of o.list) out.add(`gen.c.${kind}.${k}.${v}`); } }
+  for (const k of WITH_JOISTS) out.add(k + '-joist');
   return [...out];
 }

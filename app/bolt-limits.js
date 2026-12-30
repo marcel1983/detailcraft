@@ -195,11 +195,12 @@ export function boltLimits(state, built) {
   const codeOf = (b) => { if (!b.conn) return boltCode(state, b.grade); if (!codes.has(b.conn)) codes.set(b.conn, connCode(state, conns.get(b.conn))); return codes.get(b.conn); };
   const all = boltedHoles(built, (b) => !b.conn || codeOf(b) === 'aisc' || !!conns.get(b.conn)?.extra?.own), holes = all.filter((q) => codeOf(q.bolt) === 'aisc');
   const worst = new Map();   // one line for each kind, connection and part: the worst of its places
-  const named = new Set(state.connections.filter((c) => (c.type === 'endplate' && seismicOf(c)) || c.type === 'capplate').map((c) => c.id));   // their rows are held to AISC 358-22 Table 6.1, which spaces them round the beam's flanges; a cap plate's two groups have the column between them
+  const named = new Set(state.connections.filter((c) => c.type === 'endplate' && seismicOf(c)).map((c) => c.id));   // their rows are held to AISC 358-22 Table 6.1, which spaces them round the beam's flanges
   const say = (by, kind, x, key, fills) => {
     const ref = by.bolt.conn || by.part.member || by.bolt.stair || by.part.conn || null, k = [kind, ref, by.part.role || by.part.id].join('|'), had = worst.get(k);
     if (!had || x > had.x + 1e-9) worst.set(k, { x, ref, key, fills: { part: by.part.role || by.part.name || by.part.id, ...fills } });
   };
+  const columnGap = (c, a, b) => { const p = c?.type === 'capplate' && a * b < 0 && built.parts.find((q) => q.id === c.column)?.profile; return p ? Math.max(p.depth, p.width) + 2 * (c.params.weld + 1.25 * c.params.boltD + 5) + 12 : 0; };   // a cap plate's two groups have the column between them: as far apart as that needs
   const byFace = (list) => {   // the holes come part by part
     const out = []; let part = null, own = [];
     for (const q of list) { if (q.part !== part) { part = q.part; own = []; } const l = own.find((x) => x[0].h.face === q.h.face); if (l) l.push(q); else { const x = [q]; own.push(x); out.push(x); } }
@@ -256,6 +257,7 @@ export function boltLimits(state, built) {
       const ring = circled(group); for (const l of ring ? [ring] : long === 'x' ? xs : ys) for (let i = 1; i < l.length; i++) {
         const A = thin.get(l[i - 1].q.bolt).in; if (!thin.get(l[i].q.bolt).in.some((id) => id !== part.id && A.includes(id))) continue;   // the same two parts: a stringer's bolts from one tread to the next hold nothing together
         const s = ring ? Math.hypot(l[i].h.x - l[i - 1].h.x, l[i].h.y - l[i - 1].h.y) : l[i].h[long] - l[i - 1].h[long], th = Math.min(thin.get(l[i].q.bolt).t, thin.get(l[i - 1].q.bolt).t), cap = minEdge(l[i].d).table === 'J3.4' ? 12 * IN : 300, max = Math.min(24 * th, cap);
+        if (s <= columnGap(conns.get(by), l[i - 1].h.x - part.length / 2, l[i].h.x - part.length / 2)) continue;
         if (s > max + TOL) say(l[i].q, 'space-max', s / max, 'conn.warn.aisc-space-max', { s: r1(s), max: r1(max), t: r1(th), cap: r1(cap) });
       }
     }

@@ -77,7 +77,7 @@ With {{ui:Members}} set to beams over the columns, with joists, a beam goes over
 
 {{ui:The joists are}} bought or made in the shop. A **bought** joist is one piece in the lists, by its designation; its angles and bars are drawn to see the room it takes, and it has no shop drawing. Give its weight if the supplier told you. A joist **made in the shop** has every angle, bar and weld.
 
-There is a joist at every column, bolted, with a stabilizer plate for its bottom chord, as OSHA 1926.757 asks. The form says what else it asks: bolts in bays of 40 ft or more, bridging, and joists over 60 ft.
+There is a joist at every column, bolted, with a stabilizer plate for its bottom chord, as OSHA 1926.757 asks. The exception is a ridge over an inside column with the beams across: there is a joist on each side of the column, bolted, with no plate, and the form says so. The form says what else it asks: bolts in bays of 40 ft or more, bridging, and joists over 60 ft.
 
 **The strength of these beams, columns and joists is not checked.** The supplier or your engineer designs the joists.
 

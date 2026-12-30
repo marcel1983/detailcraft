@@ -1007,6 +1007,7 @@ class Tx {
     }
     if (patch.shell !== undefined && !patch.shell) next.shell = undefined;
     if (patch.joist !== undefined) next.joist = cleanJoist(patch.joist) || undefined;
+    else if (m.joist && !patch.rigid && (patch.start || patch.end)) next.joist = joistOfLength(m.joist, lineLength(next) - lineLength(m));
     if (patch.bends !== undefined) {   // bend.js
       const b = cleanBends(patch.bends);
       if (b.length !== (patch.bends || []).length) throw new Error(t('bend.err.values', { max: MAX_BENDS }));
@@ -1594,6 +1595,9 @@ function tiedFrame(m, custom) {
   const prof = getProfile(m.profile, custom);
   return { f: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, prof.depth), t: prof.t };
 }
+const lineLength = (m) => Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]);
+/** A bought joist made longer or shorter: what is inside keeps its distance to both ends. */
+const joistOfLength = (J, d) => (Math.abs(d) < 0.01 ? J : { ...J, s1: J.s1 + d, b1: J.b1 + d });
 function checkMember(m, custom) {
   if (!getProfile(m.profile, custom)) throw new Error(t('model.err.profile-unknown', { name: m.profile }));
   if (!MATERIALS.includes(m.material) && !cleanText(m.material, 30)) throw new Error(t('model.err.material'));
@@ -1605,7 +1609,8 @@ function checkMember(m, custom) {
   if (Math.hypot(dx, dy, dz) < 1) throw new Error(t('model.err.same-points'));
   if (m.shell) { const pl = getProfile(m.profile, custom); if (m.type !== 'plate' || pl.kind !== 'PL') throw new Error(t('shell.err.plate')); shellMember(m, pl.t); }
   if (m.outline) shapeMember(m, custom);
-  if (m.joist && getProfile(m.profile, custom).kind !== '2L') delete m.joist;
+  if (m.joist && (m.type !== 'beam' || getProfile(m.profile, custom).kind !== '2L')) delete m.joist;
+  if (m.joist && !cleanJoist(m.joist, Math.hypot(dx, dy, dz) + 1)) throw new Error(t('model.err.joist'));   // its webs or its bottom chord would go on past its end
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve) { const why = curveFault(m, Math.hypot(dx, dy, dz), custom); if (why) throw new Error(why); }
   if ((m.camber || m.studs) && m.type !== 'beam') { delete m.camber; delete m.studs; }

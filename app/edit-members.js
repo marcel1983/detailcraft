@@ -439,7 +439,7 @@ export function splitMembers(tx, ids, how, { gap = 0 } = {}) {
   if (!['equal', 'distance', 'point', 'member', 'level', 'grid', 'plane'].includes(how?.kind)) throw no('target');
   const r = each(ids.filter((id) => !(how.kind === 'member' && id === how.id && ids.length > 1)), (id) => {
     const state = tx.s, m = state.members.find((x) => x.id === id), why = refusal(m, m && getProfile(m.profile, state.profiles), locked);
-    if (why) throw why;
+    if (why) throw why; if (m.joist) throw no('joist');
     if (m.builtup) { const B = splitBuiltup(KIT, state, built, id, how, g, locked); return () => pieces.push(...B.run(tx)); }
     const S = look(state, built, m), cuts = stationsOf(state, S, how, g);
     if (cuts.some((x) => x <= 0 || x >= S.L)) throw no('split-off');
@@ -642,7 +642,7 @@ function meetEnds(A, B) {
 /** b becomes part of a. Returns how many splices between them went. */
 function joinTwo(tx, aId, bId) {
   const state = tx.s, locked = lockedIds(state), A0 = state.members.find((m) => m.id === aId), B0 = state.members.find((m) => m.id === bId);
-  for (const m of [A0, B0]) { const why = refusal(m, m && getProfile(m.profile, state.profiles), locked, true); if (why) throw why; }
+  for (const m of [A0, B0]) { const why = refusal(m, m && getProfile(m.profile, state.profiles), locked, true); if (why) throw why; if (m.joist) throw no('joist'); }
   const built = builtAround(state, [aId, bId]), A = look(state, built, A0), B = look(state, built, B0), a = A.m, b = B.m;
   if (a.type !== b.type || a.profile.toUpperCase() !== b.profile.toUpperCase()) throw no('join-profile');
   if (a.material.toUpperCase() !== b.material.toUpperCase()) throw no('join-material');

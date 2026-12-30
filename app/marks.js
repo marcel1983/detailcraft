@@ -62,7 +62,8 @@ const VARIANTS = {
   Z: ['id', 'rx'],
   none: ['id'],
 };
-function variantsFor(profile) {
+function variantsFor(profile, joist = null) {
+  if (joist) return VARIANTS.T;   // a bought joist: the part is one angle of its top chord, the piece is even about its web
   if (profile.kind === 'C' || profile.kind === 'LC') return VARIANTS.C;
   if (profile.kind === 'T') return VARIANTS.T;   // end for end about its stem
   if (profile.kind === 'Z') return VARIANTS.Z;   // half round about its own axis
@@ -186,12 +187,14 @@ function partSig(p, v, tol) {
   const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
   const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(p.curve?.kind ? p : q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(p.threads ? [{ th: threadForm(p, v) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(p.threads ? [{ th: threadForm(p, v) }] : []), ...(p.joist ? [{ joist: joistForm(p, v, L, tol) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
 }
 /** A piece that is painted or galvanized is not a bare one (a member's `finish`); nothing where none is said (older marks unchanged). */
 const finishForm = (p) => (p.finish ? [{ finish: p.finish.toUpperCase().replace(/\s+/g, ' ') }] : []);
 /** A beam with a protected zone (conn-seismic.js) is not one without: its sheet says where nothing may be welded. */
 const zoneForm = (p, v, tol) => { const e = ['start', 'end'].map((k) => r(p.protect[k] || 0, tol)); return FLIPS[v][0] ? e.reverse() : e; };
+/** What is inside a bought joist (joist-shape.js): one with a longer bottom chord is another piece, and one turned end for end is the same. */
+const joistForm = ({ joist: J }, v, L, tol) => { const [s0, s1, b0, b1] = FLIPS[v][0] ? [L - J.s1, L - J.s0, L - J.b1, L - J.b0] : [J.s0, J.s1, J.b0, J.b1]; return [J.bot.toUpperCase(), r(J.d, tol), r(J.w, 0.1), r(J.p, tol), J.kg || 0, ...[s0, s1, b0, b1].map((q) => r(q + 1e-4, tol))]; };
 /** The threaded ends of a bar (conn-tierod.js): how far, and which hand. */
 const threadForm = (p, v) => { const e = ['start', 'end'].map((k) => { const q = p.threads[k]; return q ? (q.left ? -1 : 1) * r(q.l, 0.1) : 0; }); return FLIPS[v][0] ? e.reverse() : e; };
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
@@ -213,7 +216,7 @@ function waysToLie(p, tol, own) {
   // a shaped part: its own canonical ways of lying (turned over = the side coordinate changes sign); a round tube's turns about itself; else the box's turns
   if (p.outline) return shapeOf(p, tol).maps.map((m) => (c) => { const [x, u] = m.at(c.x, c.u); return { x, u, v: m.flip ? -c.v : c.v }; });
   if (isTubeForm(p)) return tubeForm(p, tol).maps;
-  const had = PART_SIG.get(p), kept = had && had.tol === tol && had.best === own ? had : null, ways = kept?.ways || variantsFor(p.profile).filter((v) => partSig(p, v, tol) === own), L = straight(p).length;   // only turns that give the part's own canonical form
+  const had = PART_SIG.get(p), kept = had && had.tol === tol && had.best === own ? had : null, ways = kept?.ways || variantsFor(p.profile, p.joist).filter((v) => partSig(p, v, tol) === own), L = straight(p).length;   // only turns that give the part's own canonical form
   if (kept) kept.ways = ways;
   return ways.map((v) => (c) => turnPoint(c, v, L));
 }
@@ -234,7 +237,7 @@ export function settleHoles(parts, near, tol = 1) {
         ways.push({ to: (h) => { const [x, y] = m.at(h.x, h.y); return { x, y, rest: JSON.stringify([rest({ ...h, slot: undefined, cone: undefined }), slotEnds(h).map((e) => m.at(e[0], e[1]).map((v, i) => r(v - [x, y][i], tol))).sort(cmpArr), h.cone ? [r(h.cone.D, 0.1), r(h.cone.angle, 0.1), (h.cone.side === 'far') !== m.flip] : 0]) }; }, back: (q) => { const x = q.x - o[0], y = q.y - o[1]; return { x: n4(a[0] * x + a[1] * y), y: n4(b[0] * x + b[1] * y) }; } });
       }
     } else {
-      const L = p.length, all = variantsFor(p.profile).map((v) => [v, partSig(body, v, tol)]); key = all.map((q) => q[1]).sort()[0];
+      const L = p.length, all = variantsFor(p.profile, p.joist).map((v) => [v, partSig(body, v, tol)]); key = all.map((q) => q[1]).sort()[0];
       for (const [v, s] of all) if (s === key) ways.push({ to: (h) => { const q = turnHole(h, v, L); return { x: q.x, y: q.y, face: q.face, rest: rest(q) }; }, back: (q) => { const h = turnHole({ face: q.face, x: q.x, y: q.y, d: 1 }, v, L); return { x: n4(h.x), y: n4(h.y) }; } });
     }
     key += '#' + p.holes.length;
@@ -261,7 +264,7 @@ export function settleHoles(parts, near, tol = 1) {
  * form they share: seen as they lie, two such pieces can round to different numbers.
  */
 export function turnsOnto(p, q, tol = 1) {
-  const all = VARIANTS.all, onto = (s) => { const sigs = variantsFor(s.profile).map((v) => [partSig(s, v, tol), v]), best = sigs.map((a) => a[0]).sort()[0]; return sigs.filter((a) => a[0] === best).map((a) => all.indexOf(a[1])); };
+  const all = VARIANTS.all, onto = (s) => { const sigs = variantsFor(s.profile, s.joist).map((v) => [partSig(s, v, tol), v]), best = sigs.map((a) => a[0]).sort()[0]; return sigs.filter((a) => a[0] === best).map((a) => all.indexOf(a[1])); };
   const back = onto(q);
   return [...new Set(onto(p).flatMap((a) => back.map((b) => all[a ^ b])))];   // two turns one after the other: the numbers in VARIANTS.all, exclusive or
 }
@@ -347,11 +350,11 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) return had.best;
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.threads ? [{ th: p.threads }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.joist ? [p.joist] : []), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.threads ? [{ th: p.threads }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;
-      for (const v of variantsFor(p.profile)) { const s = partSig(p, v, tol); if (best === null || s < best) best = s; }
+      for (const v of variantsFor(p.profile, p.joist)) { const s = partSig(p, v, tol); if (best === null || s < best) best = s; }
       if (SIG_CACHE.size > SIG_CACHE_MAX) SIG_CACHE.clear();
       SIG_CACHE.set(fp, best);
     }
