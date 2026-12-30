@@ -26,10 +26,9 @@ import { makeCopies, COPIES_ROOM } from './issue-copies.js';
 import { rehome, sheetOf } from './sheet-anchor.js';
 import { heldMarks } from './sheet-gen-ui.js';
 import { sheetRows, sameNow } from './sent-marks.js';
-import { partOf, boltHomes, sheetsOfPart, asmMarkOf } from './prod-part.js';
+import { partOf, boltHomes, sheetsOfPart, asmMarkOf, jointsAcross } from './prod-part.js';
 import { piecesOf, revsOf, progress, mark as markStage, entryOf } from './prod-state.js';
 import { stagesOf } from './prod-rec.js';
-import { membersOf, kindAsk } from './conn-kinds.js';
 import { packParcel, clockNow } from './send-files.js';
 import { cleanSending, printsOf, frozenIds, putSendings, nextNo, freshId, live, roomFor, partCount, saySending } from './send-rec.js';
 import { t } from './i18n.js';
@@ -101,7 +100,7 @@ export async function planSend(w, o) {
 
   // what to look at before
   const home = new Map(w.pieces.flatMap((p) => p.parts.map((id) => [id, p.id]))), went = (id) => want.has(home.get(id)), sentBefore = new Set([...held]);
-  out.joints = (state.connections || []).map((c) => ({ c, l: [...new Set([...membersOf(c), ...(kindAsk(c, 'carried', state, c) || []).map((q) => q[0])].map((m) => home.get(m)).filter(Boolean))] })).filter((q) => q.l.some((id) => want.has(id)) && q.l.some((id) => !want.has(id) && !sentBefore.has(id))).map((q) => ({ id: q.c.id, went: q.l.filter((id) => want.has(id)).map((id) => m3.asmMark.get(id)), stay: q.l.filter((id) => !want.has(id)).map((id) => m3.asmMark.get(id)) }));
+  out.joints = jointsAcross(state, home, want, sentBefore).map((q) => ({ id: q.id, went: q.in.map((id) => m3.asmMark.get(id)), stay: q.out.map((id) => m3.asmMark.get(id)) }));
   const refs = new Set([...ids, ...built.parts.filter((p) => want.has(home.get(p.id))).flatMap((p) => [p.member, p.conn, p.stair]).filter(Boolean)]); out.hard = [...new Set(built.problems.filter((q) => q.hard && refs.has(q.ref)).map((q) => q.text))];
   const split = new Set(out.moves.map((q) => (q.of === 'asm' ? 'assembly:' : 'shop:') + q.from)), noted = new Set(['annots', 'userViews', 'backgrounds', 'sheetEdits', 'dimEdits'].flatMap((k) => (s3[k] || []).map((r) => sheetOf(r.on ? { sheet: r.on, own: r.onOwn, piece: r.onPiece } : r, m3)))); out.notes = drawn.filter((s) => noted.has(s.id) && split.has(s.id.split('#')[0])).map((s) => s.number);
   const has = new Set([...drawn.filter((s) => s.kind === 'assembly').map((s) => 'a' + asmMarkOf(s)), ...drawn.flatMap((s) => (s.partMarks || []).map((m) => 'p' + m))]); out.bare = [...now.asm.filter((r) => !has.has('a' + r.m) && !(first.part.some((q) => q.ids.includes(r.ids[0]) && has.has('p' + q.m)) && w.pieces.find((p) => p.id === r.ids[0]).parts.length === 1)).map((r) => r.m), ...now.part.filter((r) => !has.has('p' + r.m)).map((r) => r.m)];

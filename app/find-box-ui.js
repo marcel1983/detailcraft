@@ -11,11 +11,10 @@ import { t as tr } from './i18n.js';
 import { indexOf, find, suggest } from './find-box.js';
 import { kindTypes } from './conn-kinds.js';
 import { connPhases } from './model.js';
-import { cornersOf, focusRefs } from './show-refs.js';
+import { zOf, focusRefs } from './show-refs.js';
 
 const STORE = 'detailcraft.find', LAST = 8, KEPT = 20;
 const words = (k) => tr(k).split(',').map((w) => w.trim()).filter(Boolean), icon = (n) => el('i', { className: 'bi bi-' + n, 'aria-hidden': 'true' });
-const zOf = (e) => { const zs = cornersOf(e).map((p) => p[2]); return zs.length ? [Math.min(...zs), Math.max(...zs)] : null; };
 
 export function mountFindBox({ ST, stage, selected, setSelection, setTool, print, hiddenPhases }) {
   let kept = { last: [], star: [] }, X = null, on = null, before = null, list = [], at = -1, mine = '', shown = false, open = false, timer = 0, wait = 0;

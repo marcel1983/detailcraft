@@ -58,7 +58,7 @@ export function indexOf(state, { built = null, marks = null, words = {}, rcBox =
   for (const set of [words.keys || {}, EN.keys]) for (const [k, l] of Object.entries(set)) for (const w of l) if (!keys.has(key(w))) keys.set(key(w), k);
   const vals = Object.fromEntries(Object.entries(FACETS).map(([f, of]) => [f, [...new Set(pieces.flatMap(of))].filter(Boolean).map((v) => ({ v, p: plain(v), t: f === 'mark' ? plain(v) : tight(v) }))]));   // each value once, ready to compare
   const phases = (state.phases || []).map((p) => ({ n: p.n, name: p.name || '' })), own = (k) => words.keys?.[k]?.[0] || EN.keys[k][0];
-  return { pieces, vals, kinds, say, keys, own, asm: (v) => asm.has(v) && !parts.has(v), levels: levels.map((l) => l.name), phases, longest: Math.max(1, ...[...kinds.keys(), ...levels.map((l) => key(l.name)), ...phases.map((p) => key(p.name))].map((w) => w.split(' ').length)) };
+  return { pieces, levelAt: (z) => near(z)?.name || '', vals, kinds, say, keys, own, asm: (v) => asm.has(v) && !parts.has(v), levels: levels.map((l) => l.name), phases, longest: Math.max(1, ...[...kinds.keys(), ...levels.map((l) => key(l.name)), ...phases.map((p) => key(p.name))].map((w) => w.split(' ').length)) };
 }
 
 const RUN = 4;   // the most words of a profile, a material or a mark

@@ -34,6 +34,7 @@ import { barNames } from './bar-rows.js';
 import { barListOn } from './sheet-gen.js';
 import { tieNotes, unbendable } from './rc-ties.js';
 import { frameRows } from './rc-frame.js';
+import { sheetsOfScope } from './scope.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // MW.1795
 
 /** Is there anything an IFC file would hold: a part, a footing, concrete, a loose bar or one placed by hand? */
@@ -43,6 +44,9 @@ export function mountExports(ctx) {
   const { print, safeName, download, nestResult, ask } = ctx;
 
   // ---- exports ----
+  // each takes a part of the job (scope.js), or none for all of it; what is not one, such as the click of a button, is none
+  const of = (part) => (part?.built?.parts && part.marks ? part : { state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, rcb: ctx.rcb, name: '' });
+  const stem = (P) => safeName() + (P.name ? ' ' + P.name.replace(/[\\/:*?"<>|]+/g, '-') : '');
   /** 0.11 IFC43.2: the IFC version. `o.ifcSchema` (the Export set's answer) skips the question; null = the person cancelled. */
   async function pickIfcSchema(o) {
     if (o && IFC_CHOICES.includes(o.ifcSchema)) return o.ifcSchema;
@@ -53,25 +57,25 @@ export function mountExports(ctx) {
     return k;
   }
   async function exportIfc(o = {}) {
-    if (!hasSolid(ctx)) { print(tr('app.export.nothing')); return; }
+    const P = of(o.part); if (!hasSolid({ built: P.built, model: { state: P.state }, rcb: P.rcb })) { print(tr('app.export.nothing')); return; }
     const schema = await pickIfcSchema(o);
     if (!schema) return;
     let txt;
-    try { txt = writeIfc(ctx.model.state, ctx.built, ctx.marks, ctx.schedule, {}); }
+    try { txt = writeIfc(P.state, P.built, P.marks, P.schedule, {}); }
     catch (err) { print(String(err.message || err)); return; }
-    const lost = gridsLeftOut(ctx.model.state), grids = lost ? tr('ifcout.warn.grids', { n: lost }) : '', ties = unbendable(ctx.rcb, (n) => barLabel(n, ctx.settings.barNames)), note = [grids, ties].filter(Boolean).map((s) => ' ' + s).join('');
+    const lost = gridsLeftOut(P.state), grids = lost ? tr('ifcout.warn.grids', { n: lost }) : '', ties = unbendable(P.rcb, (n) => barLabel(n, ctx.settings.barNames)), note = [grids, ties].filter(Boolean).map((s) => ' ' + s).join('');
     if (schema !== 'IFC4') {
       const r = await exportInSchema(txt, schema);
       if (r.refused) { print(tr('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
       txt = r.text;
-      if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
-      print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: safeName() + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '') + note);
+      if (!(await download(stem(P) + '.ifc', txt, 'application/x-step'))) return;
+      print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: stem(P) + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '') + note);
       return;
     }
-    if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
-    const studs = [...(ctx.built.studs?.values() || [])].reduce((n, q) => n + q.at.length, 0);   // fasteners in the file as the bolts are (ifc.js)
-    print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
-    if (ctx.rcb.items.length || ctx.rcb.loose.length || ctx.rcb.hand?.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + [...ctx.rcb.loose, ...(ctx.rcb.hand || [])].reduce((s, g) => s + g.count, 0) }) + note);
+    if (!(await download(stem(P) + '.ifc', txt, 'application/x-step'))) return;
+    const studs = [...(P.built.studs?.values() || [])].reduce((n, q) => n + q.at.length, 0);   // fasteners in the file as the bolts are (ifc.js)
+    print(tr('app.export.ifc', { parts: P.built.parts.length, bolts: P.built.bolts.length + studs, footings: P.state.footings.length, bars: P.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
+    if (P.rcb.items.length || P.rcb.loose.length || P.rcb.hand?.length) print(tr('app.export.ifc', { parts: P.built.parts.length, bolts: P.built.bolts.length + studs, footings: P.state.footings.length, bars: P.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: P.rcb.items.length, bars: P.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + [...P.rcb.loose, ...(P.rcb.hand || [])].reduce((s, g) => s + g.count, 0) }) + note);
   }
   // 0.7 XF.8 (session usd): the steel model as USD — usd-detailcraft.js on cc-usd (./usd/, lib/usd synced)
   async function exportUsd() {
@@ -117,102 +121,118 @@ export function mountExports(ctx) {
    *   ncRefusal(part), writeNc(part, { order, mark, count, phase }) (nc1.js), zip(files) }. Its write() returns the file's data, or
    * { data, name?, message? } (data null = nothing to save; the message is said either way).
    */
-  function exportInput(unsigned = new Set()) {
+  function exportInput(unsigned = new Set(), P = of()) {
     const ids = [];
     for (const r of ctx.selection || []) {
       if (r.kind === 'member') ids.push(r.id);
-      else if (r.kind === 'conn') for (const p of ctx.built.parts) if (p.conn === r.id) ids.push(p.id);
+      else if (r.kind === 'conn') for (const p of P.built.parts) if (p.conn === r.id) ids.push(p.id);
     }
-    return { name: safeName(), order: ctx.model.state.name, built: ctx.built, marks: ctx.marks, selection: ids.filter((id) => ctx.built.byId.has(id)), ncRefusal, writeNc: (part, info) => { const data = writeNc1(part, info); if (info.sign !== false && !hasSign(data)) unsigned.add(info.mark); return data; }, zip };
+    return { name: stem(P), order: ctx.model.state.name, built: P.built, marks: P.marks, selection: ids.filter((id) => P.built.byId.has(id)), ncRefusal, writeNc: (part, info) => { const data = writeNc1(part, info); if (info.sign !== false && !hasSign(data)) unsigned.add(info.mark); return data; }, zip };
   }
-  async function exportWith(ex) {
+  async function exportWith(ex, P = of()) {
     try {
-      const unsigned = new Set(), out = await ex.write(exportInput(unsigned));
+      const unsigned = new Set(), out = await ex.write(exportInput(unsigned, P));
       const plain = out && typeof out === 'object' && !(out instanceof Uint8Array) && !(out instanceof ArrayBuffer) && !(out instanceof Blob);
       const o = plain ? out : { data: out };
       if (o.data === null || o.data === undefined) { print(o.message ? String(o.message) : tr('app.export.addon.nothing', { label: ex.label })); return; }
-      const name = String(o.name || safeName() + ex.extension);
+      const name = String(o.name || stem(P) + ex.extension);
       if (!(await download(name, o.data instanceof Blob ? o.data : new Blob([o.data], { type: ex.mime })))) return;
       print((o.message ? String(o.message) : tr('app.export.addon.done', { file: name })) + ncNotes({ unsigned: [...unsigned] }));
     } catch (err) { print(tr('app.export.addon.failed', { label: ex.label, error: String(err && err.message || err) })); }
   }
   const ncMachine = () => { const { now } = readMachines(ncStore()); return now ? ' ' + tr('ncui.machine.used', { name: now }) : ''; };
-  async function exportNc1() { const s = await saveNc(ncFiles(), ncMachine()); if (s) print(s); }
+  async function exportNc1(P = of()) { const s = await saveNc(ncFiles(undefined, P), ncMachine(), P); if (s) print(s); }
   /** Puts a set of NC files in one zip: what the person is told, or '' when it was not saved. */
-  async function saveNc(made, by = '') {
+  async function saveNc(made, by = '', P = of()) {
     const files = [...made.files], { pieces } = made;
-    if (!files.length) return tr(ctx.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing');
+    if (!files.length) return tr(P.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing');
     if (pieces.length) files.push({ name: tr('nest.tr.file') + '.csv', data: '\ufeff' + toCsv(withUnits(ctx.settings.dims, () => spliceTable(pieces))) });
-    if (!(await download(safeName() + ' NC.zip', new Blob([zip(files)], { type: 'application/zip' })))) return '';
+    if (!(await download(stem(P) + ' NC.zip', new Blob([zip(files)], { type: 'application/zip' })))) return '';
     return tr('app.export.nc.done', { n: files.length - (pieces.length ? 1 : 0) }) + (pieces.length ? ' ' + tr('nest.tr.done', { file: tr('nest.tr.file') + '.csv' }) : '') + ncNotes(made) + by + ' ' + tr('app.export.nc.check');
   }
   // the window that shows each file as it is read back, and has the choices of each machine
   let ncWin = null;
   const checkNc = (mark) => (ncWin ||= mountNc({ get built() { return ctx.built; }, get marks() { return ctx.marks; }, get settings() { return ctx.settings; }, set: ncFiles, zipped: (made) => saveNc(made), print, download, fileHost: ctx.fileHost, storage: ncStore })).open(mark);
   // NC files: with an add-on that writes another file set switched on (window.ccAddons.exporters()), ask which; with none, the DSTV files at once, as before
-  function exportNc() {
+  function exportNc(part) {
+    const P = of(part);
     const extra = (window.ccAddons && typeof window.ccAddons.exporters === 'function' ? window.ccAddons.exporters() : []) || [];
-    if (!extra.length) return exportNc1();
+    if (!extra.length) return exportNc1(P);
     return ask({ title: tr('app.export.nc.ask.title'), text: tr('app.export.nc.ask.text'),
       buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ...extra.map((x) => [x.id, x.label, 'btn-line']), ['nc1', tr('app.export.nc.ask.nc1'), 'btn-plot']] }).then((k) => {
-      if (k === 'nc1') return exportNc1();
+      if (k === 'nc1') return exportNc1(P);
       const ex = extra.find((x) => x.id === k);
-      return ex ? exportWith(ex) : undefined;
+      return ex ? exportWith(ex, P) : undefined;
     });
   }
   /** FX.852: one DXF per plate mark, the true outline and holes at full size, zipped. */
-  async function exportCutDxf() {
-    const files = cutFiles(ctx.built, ctx.marks);
+  async function exportCutDxf(part) {
+    const P = of(part);
+    const files = cutFiles(P.built, P.marks);
     if (!files.length) { print(tr('app.export.cutdxf.none')); return; }
-    if (!(await download(safeName() + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' })))) return;
+    if (!(await download(stem(P) + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' })))) return;
     print(tr('app.export.cutdxf.done', { n: files.length }));
   }
-  async function exportBom() {
-    const t = bomTables(ctx.marks, ctx.built.bolts, ctx.settings.dims, ctx.built), w = withUnits(ctx.settings.dims, weightCols);
-    if (!(await download(safeName() + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts], [tr('xlsx.notes'), [tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net'), ...fastenerNotes(ctx.built.bolts, studList(ctx.built))].map((n) => [n])]]), 'text/csv'))) return;
-    print(tr('app.export.bom', { n: ctx.marks.parts.length }));
+  async function exportBom(part) {
+    const P = of(part);
+    const t = bomTables(P.marks, P.built.bolts, ctx.settings.dims, P.built), w = withUnits(ctx.settings.dims, weightCols);
+    if (!(await download(stem(P) + ' BOM.csv', '﻿' + sectionsCsv([[tr('app.k.parts'), t.parts], [tr('app.k.assemblies'), t.assemblies], [tr('app.rep.bolts'), t.bolts], [tr('xlsx.notes'), [tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net'), ...fastenerNotes(P.built.bolts, studList(P.built))].map((n) => [n])]]), 'text/csv'))) return;
+    print(tr('app.export.bom', { n: P.marks.parts.length }));
   }
 
   /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
-  async function exportXlsx() {
-    if (!hasLists(ctx)) { print(tr('app.export.nothing')); return; }
-    const sheets = listSheets({ state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, nest: nestResult(), dims: ctx.settings.dims, plates: ctx.settings.nest });
-    if (!(await download(safeName() + ' ' + tr('xlsx.file') + '.xlsx', new Blob([writeXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))) return;
-    print(tr('xlsx.saved', { n: sheets.length - 1 }));   // the last one holds the notes
+  async function exportXlsx(part) {
+    const P = of(part); if (!hasLists(P)) { print(tr('app.export.nothing')); return; }
+    const sheets = listSheets({ state: P.state, built: P.built, marks: P.marks, schedule: P.schedule, nest: nestResult(undefined, P), dims: ctx.settings.dims, plates: ctx.settings.nest }), n = sheets.length - 1;   // the last one holds the notes
+    if (P.name) sheets.push({ name: tr('prod.x.about'), head: 0, rows: [[tr('prod.x.project'), P.state.name || ''], [tr('tout.of'), P.name], [localDay()]] });
+    if (!(await download(stem(P) + ' ' + tr('xlsx.file') + '.xlsx', new Blob([writeXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))) return;
+    print(tr('xlsx.saved', { n }));
   }
 
-  async function exportNest() {
-    const T = cutListTables(nestResult(), ctx.settings.dims), plates = plateCutTable(ctx.built, ctx.marks, ctx.settings.dims);
-    const sheets = plateSheetTable(ctx.built, ctx.marks, ctx.settings.nest, ctx.settings.dims).table;   // FX.1358
-    if (!(await download(safeName() + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : []), ...(sheets.length ? [[tr('nest.sheet.title', { n: sheets.length - 1 }), sheets]] : [])]), 'text/csv'))) return;
+  async function exportNest(part) {
+    const P = of(part);
+    const T = cutListTables(nestResult(undefined, P), ctx.settings.dims), plates = plateCutTable(P.built, P.marks, ctx.settings.dims);
+    const sheets = plateSheetTable(P.built, P.marks, ctx.settings.nest, ctx.settings.dims).table;   // FX.1358
+    if (!(await download(stem(P) + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : []), ...(sheets.length ? [[tr('nest.sheet.title', { n: sheets.length - 1 }), sheets]] : [])]), 'text/csv'))) return;
     print(tr('nest.saved'));
   }
-  async function exportReport() {
-    const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
-    if (!(await download(safeName() + ' ' + tr('rep.file') + '.csv', '\ufeff' + reportCsv(rep, ctx.settings.dims), 'text/csv'))) return;
+  async function exportReport(part) {
+    const P = of(part);
+    const rep = phaseReport(P.state, P.built, P.marks, P.schedule);
+    if (!(await download(stem(P) + ' ' + tr('rep.file') + '.csv', '\ufeff' + reportCsv(rep, ctx.settings.dims), 'text/csv'))) return;
     print(tr('rep.saved.csv', { n: rep.phases.length }));
   }
-  async function exportReportPdf() {
-    const rep = phaseReport(ctx.model.state, ctx.built, ctx.marks, ctx.schedule);
-    const pages = reportSheets(rep, { paper: ctx.settings.paper, model: ctx.model.state.name, date: localDay(), dims: ctx.settings.dims });   // the units and the weights of the list on screen
+  async function exportReportPdf(part) {
+    const P = of(part);
+    const rep = phaseReport(P.state, P.built, P.marks, P.schedule);
+    const pages = reportSheets(rep, { paper: ctx.settings.paper, model: P.state.name + (P.name ? ' · ' + P.name : ''), date: localDay(), dims: ctx.settings.dims });   // the units and the weights of the list on screen
     const { bytes, missing } = await toPdf(pages, { title: tr('rep.title') });
-    if (!(await download(safeName() + ' ' + tr('rep.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
+    if (!(await download(stem(P) + ' ' + tr('rep.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
     print(tr('rep.saved.pdf', { n: pages.length, paper: paperLabel(ctx.settings.paper) }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
   }
-  async function exportKiss() {
-    if (!ctx.built.parts.length) { print(tr('kiss.empty')); return; }
+  async function exportKiss(part) {
+    const P = of(part);
+    if (!P.built.parts.length) { print(tr('kiss.empty')); return; }
     const metric = ctx.settings.kiss === 'auto' ? kissMetric(ctx.built) : ctx.settings.kiss === 'metric';
-    const r = kissFile(ctx.model.state, ctx.built, ctx.marks, { metric, revs: revsByNumber(ctx.model.state.issues) });
-    if (!(await download(safeName() + '.kss', r.text, 'text/plain'))) return;
+    const r = kissFile(P.state, P.built, P.marks, { metric, revs: revsByNumber(P.state.issues) });
+    if (!(await download(stem(P) + '.kss', r.text, 'text/plain'))) return;
     print(tr('kiss.saved', { job: r.job, units: tr(metric ? 'kiss.metric' : 'kiss.imperial'), d: r.counts.D, m: r.counts.M }));
   }
-  async function exportBending() {
-    if (!ctx.schedule.rows.length) { print(tr('app.export.bending.none')); return; }
-    const names = barListOn(ctx.model.state) ? barNames({ state: ctx.model.state, marks: ctx.marks, built: ctx.built }, ctx.schedule) : null;
-    const rows = scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')), fittings: ctx.schedule.fittings, barOf: rcBarOf });
-    if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv([...rows, ...frameRows(ctx.model.state, rows[0].length)]), 'text/csv'))) return;   // under the total, and only where a frame was chosen
-    print([tr('app.export.bending', { n: ctx.schedule.rows.length }), ...tieNotes(ctx.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
+  async function exportBending(part) {
+    const P = of(part);
+    if (!P.schedule.rows.length) { print(tr('app.export.bending.none')); return; }
+    const names = barListOn(P.state) ? barNames({ state: P.state, marks: P.marks, built: P.built }, P.schedule) : null;
+    const rows = scheduleTable(P.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')), fittings: P.schedule.fittings, barOf: rcBarOf });
+    if (!(await download(stem(P) + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv([...rows, ...frameRows(P.state, rows[0].length)]), 'text/csv'))) return;   // under the total, and only where a frame was chosen
+    print([tr('app.export.bending', { n: P.schedule.rows.length }), ...tieNotes(P.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
   }
 
-  return { exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
+  /** The drawings of the job that show a part of it (a lot, or what the window "Take out information" is asked for), in one PDF. */
+  async function exportSheets(part, { stem: file = stem(part), name = part.name } = {}) {
+    const sheets = sheetsOfScope(part, ctx.drawings(), ctx.shopDrawings()); if (!sheets.length) { print(tr('app.dwg.empty')); return; }
+    const { bytes, missing } = await toPdf(sheets, { title: safeName() + ' ' + name });
+    if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(tr('prod.lot.did.dwg', { name, n: sheets.length }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
+  }
+
+  return { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
 }

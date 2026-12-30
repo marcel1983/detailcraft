@@ -3,6 +3,7 @@
  * show-refs.js: brings pieces to the middle of the view, whatever they are: the found ones of the selection box and what is selected (Show selection). No DOM.
  *
  *   cornersOf(e)                            the corners of the body of a concrete element, or []
+ *   zOf(e)                                  its lowest and its highest point, or null
  *   spanOf(state, refs, { built, extra })   { lo, hi } of all of them, or null when none has a place. extra(ref) → a point for a kind that is not known here (a weld put in by hand)
  *   focusRefs(view, state, refs, o)         → false when there is nothing to show
  */
@@ -11,6 +12,9 @@ import { anchorOf } from './problems-detailcraft.js';
 import { rcAnchor } from './rc-detail.js';
 
 export const cornersOf = (e) => { try { const B = bodyOf(e); return [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => [0, 1, 2].map((q) => B.o[q] + i * B.ex[q] * B.size[0] + j * B.ey[q] * B.size[1] + k * B.ez[q] * B.size[2])))); } catch { return []; } };
+
+/** The lowest and the highest point of a concrete element, or null. */
+export const zOf = (e) => { const zs = cornersOf(e).map((p) => p[2]); return zs.length ? [Math.min(...zs), Math.max(...zs)] : null; };
 
 export function spanOf(state, refs, { built = null, extra = null } = {}) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], by = new Map((state.members || []).map((m) => [m.id, m])), foot = new Map((state.footings || []).map((f) => [f.id, f])), rc = new Map((state.rc?.elements || []).map((e) => [e.id, e])), stairs = new Set(refs.filter((r) => r.kind === 'stair').map((r) => r.id));
