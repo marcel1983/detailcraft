@@ -162,6 +162,7 @@ import { mountMemberProps } from './member-props-ui.js';
 import { mountManyProps } from './many-props-ui.js';
 import { mountToolOptions } from './tool-options-ui.js';
 import { mountConnAdd } from './conn-add-ui.js';
+import { mountConnNodes } from './conn-nodes-ui.js';   // the connections of each node, one by one
 import { mountOwnUi } from './own-ui.js';   // the user's own connections
 import { isOwn } from './conn-own.js';
 import { olderModel } from './older-copy.js';
@@ -351,6 +352,7 @@ async function start(root) {
       onNode: (n) => (ST.tool === 'bar' ? placeAt(n) : snapUi.take(n)),   // the bar tool finds its own points (bar-ui.js)
       onHoverNode: (n) => { if (ST.tool !== 'bar') { snapUi.hovered(n); return; } ui.node.value = n ? nodeName(ST.model.state, n.p) : ''; barUi.hover(n); },
       onWindow: windowPicked,
+      onOpenConn: (id) => { if (ST.tool === 'select') openConn(id, null); },
     });
   } catch (err) {
     ui.nogl.hidden = false;
@@ -512,7 +514,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', connBoxes: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -530,7 +532,8 @@ async function start(root) {
         if (typeof v.conns === 'boolean') out.conns = v.conns;
         if (typeof v.bolts === 'boolean') out.bolts = v.bolts;
         if (typeof v.cuts3d === 'boolean') out.cuts3d = v.cuts3d;
-        if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
+        if (typeof v.connBoxes === 'boolean') out.connBoxes = v.connBoxes;
+    if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
         if (isPaperKey(v.paper)) out.paper = v.paper;
         if (['all', 'plates', 'locate'].includes(v.asmDims)) out.asmDims = v.asmDims;
@@ -754,7 +757,7 @@ async function start(root) {
     if (e.key === CLIP_KEY || e.key === null) renderBar();
   });
   applySteel();
-  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; }
+  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.connBoxes.on = ST.settings.connBoxes; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; }
   syncSettingsForm();
 
   // ---- model → parts → marks; then redraw ----
@@ -859,6 +862,7 @@ async function start(root) {
   // on the controls themselves, not the bar: a workspace layout moves the 3D / Plan / Elevation picker into its info box (0.7 WS.13)
   root.querySelector('.dc-viewbar .dc-seg').addEventListener('click', (e) => { const v = e.target.closest('[data-view]'); if (v) setView(v.dataset.view); });
   root.querySelector('.dc-viewbar [data-act="fit"]').addEventListener('click', () => ST.view?.fit());
+  root.querySelector('.dc-viewbar [data-act="connboxes"]')?.addEventListener('click', () => act('connboxes'));
   function act(a) {
     if (a.startsWith('tool:')) return setTool(a.slice(5));
     if (a.startsWith('conn:')) return addOffered(kindOfType(a.slice(5)));
@@ -874,6 +878,8 @@ async function start(root) {
       case 'save-older': return saveOlder();   // 0.11 DC.27
       case 'sample': return openSample();
       case 'sample-tank': return openSample('app.file.sample-tank', sampleTank);
+      case 'connect-node': return nodeUi.start();
+      case 'connboxes': { const on = !ST.settings.connBoxes; setSetting('connBoxes', on, tr(on ? 'conn.boxes.on' : 'conn.boxes.off')); ST.view?.connBoxes.show(on); renderBar(); return; }
       case 'endplates': return addEndPlates();
       case 'baseplate': return addBasePlate();
       case 'sheartabs': return addShearTabs();
@@ -952,6 +958,7 @@ async function start(root) {
       case 'fit': return ST.view?.fit();
     }
   }
+  const NODE_ACTS = new Set(['endplates', 'sheartabs', 'clipangles', 'moments', 'weldflanges', 'splice', 'gusset', 'purlins', 'baseplate']);   // the page's own commands of Connect that conn-nodes.js answers for
   function renderBar() {
     const btn = (a) => ui.tools.querySelector('[data-act="' + a + '"]');
     // the Edit buttons and their twins in the More menu: disabled with the reason in the title
@@ -996,6 +1003,16 @@ async function start(root) {
     btn('splice').disabled = !picked.some((r) => r.kind === 'member' && ['beam', 'column'].includes(ST.model.member(r.id)?.type));
     btn('mitre').disabled = picked.filter((r) => r.kind === 'member').length < 2 && !(ST.sel?.kind === 'conn' && ST.model.connection(ST.sel.id)?.type === 'mitre');
     btn('similar').disabled = !(ST.sel?.kind === 'conn');
+    // what does not go with the selected members is off: told by the joints they have (conn-nodes.js)
+    { const can = nodeUi.can(), plate = lk.some((m) => m.type === 'plate');
+      for (const b of ui.tools.querySelectorAll('[data-act]')) {
+        const a = b.dataset.act, cmd = a.startsWith('conn:') ? a.slice(5) : a; if (!(a.startsWith('conn:') || NODE_ACTS.has(a))) continue;
+        b.dataset.title ??= b.title; const why = can && !plate && !can.has(cmd);
+        if (can && !why && ST.multi.length && NODE_ACTS.has(a) && a !== 'baseplate') b.disabled = false;
+        if (a.startsWith('conn:')) b.disabled = !!why; else if (why) b.disabled = true;
+        b.title = why ? tr('app.bar.why', { title: b.dataset.title, why: tr('conn.nodes.why') }) : b.dataset.title;
+      }
+      const box = root.querySelector('[data-act="connboxes"]'); if (box) box.setAttribute('aria-pressed', String(ST.settings.connBoxes)); }
     { const own = ownUi.can(); btn('ownsave').disabled = !own.save; btn('ownapart').disabled = !own.apart; }
     const part = selectedPart();
     btn('shop').disabled = !ST.built.parts.length;   // no selection needed: the dialog holds every part mark
@@ -1240,7 +1257,7 @@ async function start(root) {
     io.close(); setSelection([{ kind: 'picture', id }]);
     return tr('myobj.use.done', { name: card.name, w: mm(r.widthMm), h: mm(r.heightMm), level: lv.name });
   } }] });
-  const { addThroughPlates, tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
+  const { finish, addThroughPlates, tieFootings, weldFlanges, cutSlots, addEndPlates, addShearTabs, addClipAngles, addMoments, addPurlins, addSplices, addGussets, addMitres, addBasePlate, addOffered, applySimilar } = mountConnAdd({
     ST, selected, print, refresh, edit,
     get openMitre() { return openMitre; },
   });
@@ -1252,6 +1269,8 @@ async function start(root) {
     get sel() { return ST.sel; }, set sel(v) { ST.sel = v; },
     get multi() { return ST.multi; }, set multi(v) { ST.multi = v; },
   });
+
+  const nodeUi = mountConnNodes({ ST, print, edit, selected, finish, openMitre, openConn: (id) => openConn(id, null), typeName: (k) => typeName(k), panel: () => ui.props });
 
   // ---- left panel ----
   /** MW.659: the spot weld marks of the 3D view follow the model and the shown phases. */
@@ -1443,7 +1462,7 @@ async function start(root) {
     else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help')), el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id: 'dc-move-copy', checked: !!ST.moveCopy, onchange: (e) => { ST.moveCopy = e.target.checked; } }), ' ' + tr('xf.copy')), ...snapUi.block()); }
     else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point')), ...snapUi.block()); }
     else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); const o = toolOptions(), at = ['beam', 'column', 'brace', 'plate', 'taper'].includes(ST.tool) ? 1 : o.length; body.push(...o.slice(0, at), ...snapUi.block(), ...o.slice(at)); }
-    else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...multiProps(), ...(ST.multi.every((r) => r.kind === 'member') ? stairDlg.beamsBlock(ST.multi.map((r) => r.id)) : [])); }
+    else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...nodeUi.block(ST.multi.filter((r) => r.kind === 'member').map((r) => r.id)), ...multiProps(), ...(ST.multi.every((r) => r.kind === 'member') ? stairDlg.beamsBlock(ST.multi.map((r) => r.id)) : [])); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
     if (ST.tool === 'select') ST.central?.reserveProps?.(selected(), body);   // reserve-ui.js
@@ -1504,6 +1523,7 @@ async function start(root) {
   const { openPlant } = mountPlant({ ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus });   // 0.13 FX.745
   const { memberProps } = mountMemberProps({
     plateUi, get openPlant() { return openPlant; }, get openGen() { return openGen; }, renderProps,
+    nodesBlock: (ids) => nodeUi.block(ids), nodeCan: () => nodeUi.can(),
     ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addClipAngles, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock,
     get openShop() { return openShop; },
     get r1() { return r1; },
@@ -1964,20 +1984,20 @@ async function start(root) {
   ST.askChange = askChange;
   /** A parameter that is not a length on the steel (a count, a choice, a size of hole, bolt or weld): never what a dimension shows. */
   function notLength(k) { return !!PARAM_CHOICES[k] || /hole|rows|cols|count|grade|weld|bolt|rod|slope|angle|^n$/i.test(k); }
-  /** Selects the connection and marks the fields of `keys` in its properties (the first gets the focus); the caller has closed its window. */
+  /** Selects the connection and marks the fields of `keys` in its properties (the first gets the focus); the caller has closed its window. keys null: opened to be changed, at its first setting. */
   function openConn(id, keys = []) {
     if (ST.tool !== 'select') setTool('select');
     select({ kind: 'conn', id });
-    const names = new Set(keys.map((k) => paramLabel(ST.model.connection(id)?.type, k)));
+    const names = new Set((keys || []).map((k) => paramLabel(ST.model.connection(id)?.type, k)));
     setTimeout(() => {   // after the dialog's close, which gives the focus back
       const side = ui.props.closest('[data-sheet-side]')?.getAttribute('data-sheet-side');   // on a phone the properties are a sheet: open it
       if (side && window.ccShellPhone?.on?.()) window.ccShellPhone.open(side);
       const marked = [...ui.props.querySelectorAll('label')].filter((l) => names.has(l.textContent));
       for (const l of marked) { l.classList.add('dc-param-hit'); l.ownerDocument.getElementById(l.htmlFor)?.classList.add('dc-param-hit'); }
-      const first = marked[0] && ui.props.ownerDocument.getElementById(marked[0].htmlFor);
+      const first = keys ? marked[0] && ui.props.ownerDocument.getElementById(marked[0].htmlFor) : ui.props.querySelector('.dc-props.dc-block input, .dc-props.dc-block select');
       if (first) { first.scrollIntoView({ block: 'center' }); first.focus(); }
     }, 50);
-    print(keys.length ? tr('dwg.adj.conn.opened', { list: [...names].join(', ') }) : tr('dwg.adj.conn.opened-none'));
+    if (!keys) print(tr('conn.boxes.opened', { what: describeRef({ kind: 'conn', id }) })); else print(keys.length ? tr('dwg.adj.conn.opened', { list: [...names].join(', ') }) : tr('dwg.adj.conn.opened-none'));
   }
 
   // ---- in-page question dialog (never window.confirm) ----

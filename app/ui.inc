@@ -112,6 +112,7 @@ $__tools = [
         ['plant', 'diagram-3', Lang::t('page.tool.plant'), Lang::t('page.tool.plant.title')],   // 0.13 FX.745: pipe racks, platforms, guard rails, ladders
     ]],
     'connect' => [Lang::t('page.group.connect'), [
+        ['connect-node', 'diagram-2', Lang::t('page.tool.connnode'), Lang::t('page.tool.connnode.title')],
         ['endplates', 'layout-sidebar-inset', Lang::t('page.tool.endplates'), Lang::t('page.tool.endplates.title')],
         ['baseplate', 'border-bottom', Lang::t('page.tool.baseplate'), Lang::t('page.tool.baseplate.title')],
     ]],
@@ -292,6 +293,7 @@ $__tools = [
         <button type="button" class="dc-vbtn btn-icon-cc" data-wplane-look title="<?= Lang::e('wp.look.title') ?>" hidden><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('wp.look') ?></span></button>
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="<?= Lang::e('page.view.fit.title') ?>"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.fit') ?></span></button>
+      <button type="button" class="dc-vbtn btn-icon-cc" data-act="connboxes" aria-pressed="true" title="<?= Lang::e('page.view.connboxes.title') ?>"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.connboxes') ?></span></button>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="<?= Lang::e('page.stage.canvas') ?>"></canvas>
     <div class="dc-hint" data-hint>

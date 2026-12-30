@@ -396,6 +396,9 @@
           <div class="dc-tool-group" role="group" aria-label="Connect">
         <span class="dc-tool-label" aria-hidden="true">Connect</span>
         <div class="dc-tool-row">
+                      <button type="button" class="dc-tool" data-act="connect-node" title="Shows the nodes of the selected pieces, and at each one only the connections that fit there">
+              <i class="bi bi-diagram-2" aria-hidden="true"></i><span>Connect at the node</span>
+            </button>
                       <button type="button" class="dc-tool" data-act="endplates" title="Bolted end plates where the selected beam meets columns, and on the web alone where it meets another beam&#039;s web">
               <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i><span>End plates</span>
             </button>
@@ -583,6 +586,7 @@
         <button type="button" class="dc-vbtn btn-icon-cc" data-wplane-look title="Look square at the work plane" hidden><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">Look at it</span></button>
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="Fit the model in the view"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden">Fit</span></button>
+      <button type="button" class="dc-vbtn btn-icon-cc" data-act="connboxes" aria-pressed="true" title="A box around each connection in the view. Double-click in a box to change that connection"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><span class="visually-hidden">Connection boxes</span></button>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="Model in 3D. Drag to turn, wheel to zoom, right-drag to pan. Click a part to select it."></canvas>
     <div class="dc-hint" data-hint>

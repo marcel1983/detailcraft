@@ -89,6 +89,12 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-sub { grid-column: 1 / -1; margin: .55rem 0 0; font-size: .8125rem; font-weight: 700; color: var(--ink-2); }
 .dc-props + .dc-props, .dc-block + .dc-block { margin-top: .9rem; padding-top: .75rem; border-top: var(--pen-1) solid var(--grid); }
 .dc-xyz { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
+.dc-nodes { margin-bottom: .9rem; padding-bottom: .75rem; border-bottom: var(--pen-1) solid var(--grid); }   /* conn-nodes-ui.js */
+.dc-node { margin-top: .55rem; padding-left: .55rem; border-left: 3px solid var(--grid); }
+.dc-node-at { margin: 0 0 .25rem; font-size: .8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.dc-node-row { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-bottom: .3rem; font-size: .875rem; }
+.dc-node-row > .dc-select { flex: 1 1 8rem; min-width: 0; }
+.dc-node-row > strong { flex: 1 1 auto; }
 .dc-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
 .dc-actions:not(:last-child) { margin-bottom: .6rem; }   /* a button row keeps a gap above the block under it */
 

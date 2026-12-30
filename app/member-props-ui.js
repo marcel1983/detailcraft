@@ -105,6 +105,7 @@ export function mountMemberProps(ctx) {
       p.append(...field(tr('camber.f'), cb));
     }
     out.push(p);
+    out.unshift(...(ctx.nodesBlock?.([m.id]) || []));   // conn-nodes-ui.js
     const ends = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.member.ends')));
     for (const end of ['start', 'end']) {
       const row = el('div', { className: 'dc-xyz' }, ...[0, 1, 2].map((k) => numIn(m[end][k], (v) => { const pt = [...m[end]]; pt[k] = v; upd(tr('app.undo.move.' + end), { [end]: pt }); }, { id: 'dc-' + end + k })));

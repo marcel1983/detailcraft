@@ -34,7 +34,7 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
   ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
   ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
-  ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
+  ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
   ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
 ];
