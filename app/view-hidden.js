@@ -2,6 +2,7 @@
 /**
  * view-hidden.js — pieces put out of sight one by one: isolate, hide, show all, invert. DOM-free; nothing of the model is changed.
  *   keyOf(ref) → 'kind:id'        pieceKey(part), boltKey(bolt) → the key a built part or bolt is hidden by
+ *   boltOff(off, bolt)            is it hidden: a bolt two joints share stays while one of them is seen
  *   allKeys(state) → Set          everything that can be hidden
  *   family(state, refs) → Set     what was picked and what goes with it
  *   new Hidden()                  the hidden set of one page: .off, .size, .count, .version, isolate, hide, invert, clear, prune
@@ -14,6 +15,7 @@ export const keyOf = (r) => r.kind + ':' + r.id;
 /** A part of a deck, guard rail or ladder is nobody's member and no connection's: it goes by its platform. */
 export const pieceKey = (p) => (p.member ? 'member:' + p.member : p.stair ? 'stair:' + p.stair : p.plant ? 'plant:' + p.plant : 'conn:' + p.conn);
 export const boltKey = (b) => (b.conn ? 'conn:' + b.conn : b.member ? 'member:' + b.member : b.stair ? 'stair:' + b.stair : 'bolt:' + b.loose);
+export const boltOff = (off, b) => off(boltKey(b)) && !(b.also && !off('conn:' + b.also));
 
 const LISTS = [['member', (s) => s.members], ['conn', (s) => s.connections], ['footing', (s) => s.footings], ['stair', (s) => s.stairs], ['plant', (s) => s.plant], ['bolt', (s) => s.bolts], ['rc', (s) => s.rc?.elements], ['rcbar', (s) => s.rc?.loose], ['rchand', (s) => s.rc?.placed]];
 export function allKeys(state) { const out = new Set(); for (const [kind, of] of LISTS) for (const x of of(state) || []) out.add(kind + ':' + x.id); return out; }

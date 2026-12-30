@@ -229,6 +229,8 @@ export function mountHandWeldUi(ctx) {
     const p = record(id)?.on.map(partOf).find(Boolean);
     return p ? p.start.map((v, i) => (v + p.end[i]) / 2) : null;
   }
+  /** Every part of it that is there is hidden by itself: its problem has no sign in the view then. */
+  const away = (id) => { const off = ST.hidden.off, L = off ? (record(id)?.on || []).map(partOf).filter(Boolean) : []; return L.length > 0 && L.every((p) => off(pieceKey(p))); };
   const describe = (id) => { const w = record(id); return tr('hweld.ref', { id: weldName(w), type: tr('hweld.type.' + w.type), a: nameOf(w.on[0]), b: nameOf(w.on[1]) }); };
   /** The weld under a point of the view, unless steel is in front of it. hit: what the view found there (view3d.js pickRef). */
   function weldAt(l, hit) {
@@ -239,5 +241,5 @@ export function mountHandWeldUi(ctx) {
   }
 
   const name = (id) => weldName(record(id) || { id });
-  return { toolStarted, name, options, props, list, describe, anchor, weldAt, back, redraw, record, say, placeAgain };
+  return { toolStarted, name, options, props, list, describe, anchor, away, weldAt, back, redraw, record, say, placeAgain };
 }

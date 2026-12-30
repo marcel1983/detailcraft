@@ -580,7 +580,7 @@ async function start(root) {
     opts.footing.starters.bar = eu ? 'H20' : FOOTING_DEFAULTS.starters.bar;
     opts.footing.concrete = eu ? 'C30/37' : FOOTING_DEFAULTS.concrete;
   }
-  function syncLook() { const v = ST.view, to = { steel: ST.settings.lookSteel, concrete: ST.settings.lookConcrete }; if (v && (v.look.steel !== to.steel || v.look.concrete !== to.concrete)) v.setLook(to); }
+  function syncLook() { const v = ST.view, to = { steel: ST.settings.lookSteel, concrete: ST.settings.lookConcrete }; if (v && (v.look.steel !== to.steel || v.look.concrete !== to.concrete)) { v.setLook(to); if (ST.built) renderBar(); } }
   function applyBolts() {
     if (!ST.view) return;
     ST.view.showBolts = ST.settings.bolts;
@@ -1219,12 +1219,12 @@ async function start(root) {
     if (ST.tool !== 'select') setTool('select');
     takeLike(similarRefs(ST.model.state, selected(), hiddenPhases, ST.hidden.off), 'app.sel.similar.none', (what) => tr('app.sel.similar.done', { what }) + hiddenNote());
   }
-  /** what = 'material', 'phase' (the whole phase, shown or not) or 'mark' (the assembly mark). */
+  /** what = 'material', 'phase' (the whole phase, shown or not, but not what is hidden piece by piece) or 'mark' (the assembly mark). */
   function selectSame(what) {
     if (ST.tool !== 'select') setTool('select');
     const got = sameRefs(ST.model.state, selected(), what, ST.marks, hiddenPhases, ST.hidden.off);
     const none = selected().some((r) => r.kind === 'member') ? 'app.sel.like.unmarked' : 'app.sel.same.none';   // a member that could not be built has no mark
-    takeLike(got, none, (n) => tr('app.sel.same.done', { what: n, by: got.by.map((v) => (what === 'phase' ? phaseName(v) : v)).join(', ') }) + (what === 'phase' ? '' : hiddenNote()));
+    takeLike(got, none, (n) => tr('app.sel.same.done', { what: n, by: got.by.map((v) => (what === 'phase' ? phaseName(v) : v)).join(', ') }) + (what === 'phase' ? (ST.hidden.size ? ' ' + tr('app.hide.leftout') : '') : hiddenNote()));
   }
   function describeRef(r) {
     if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(ST.marks.asmOf.get(r.id) || r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
@@ -1396,6 +1396,7 @@ async function start(root) {
     }
     ST.view.off = H.off; ST.view.setModel(s, ST.built, ST.marks);
     const left = picked.filter((r) => !H.has(refKey(r))); if (left.length < picked.length) setSelection(left);   // what is hidden cannot stay selected
+    if (ST.moveRefs?.some((r) => H.has(refKey(r)))) setTool('select');   // nothing is moved or split unseen
     ST.findBox?.refresh(); syncSpots(); renderBar(); print(say);
   }
   /** Phase select for the properties panel: puts refs (members, footings, stairs, concrete elements) in a phase, one undo step. */
@@ -2304,7 +2305,7 @@ async function start(root) {
       });
       if (ST.view) P.markers({
         stage: ui.stage,
-        anchor: (p) => refs(p).filter((r) => !ST.hidden.off?.(refKey(r))).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        anchor: (p) => refs(p).filter((r) => (r.kind === 'weld' ? !handUi.away(r.id) : !ST.hidden.off?.(refKey(r)))).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
         version: () => ST.model.version + ':' + ST.hidden.version,   // where they are is worked out again only when the model or what is hidden changed
         frame: () => {   // toScreen for thousands at once: the rectangles are read one time
           const to = ST.view.screenFn(), c = ST.view.canvas?.getBoundingClientRect?.(), st = ui.stage.getBoundingClientRect(), dx = c ? c.left - st.left - ui.stage.clientLeft : 0, dy = c ? c.top - st.top - ui.stage.clientTop : 0;

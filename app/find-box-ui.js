@@ -80,7 +80,9 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   function put(refs) { shown = false; if (ST.tool !== 'select') setTool('select'); setSelection(refs); mine = keysOf(); }
   /** What is typed, against the model as it is this moment: before anything is done with it. */
   function now() { if (timer) update(false); else api.refresh(); }
-  function select() { now(); if (!on?.n) { if (on && !on.empty) print(tr(on.bad.length ? 'find.bad' : 'find.none', { word: on.bad[0] })); return; } const was = before || selected(); remember(); put(on.refs); before = was; shut(); tell(); print(tr(on.n === 1 ? 'find.done.one' : 'find.done', { n: on.n })); }
+  /** Said when a piece that fits is hidden by itself. */
+  const leftOut = () => (ST.hidden.size && find(index(), input.value, { hidden: hiddenPhases }).n > on.n ? ' ' + tr('app.hide.leftout') : '');
+  function select() { now(); if (!on?.n) { if (on && !on.empty) print(on.bad.length ? tr('find.bad', { word: on.bad[0] }) : tr('find.none') + leftOut()); return; } const was = before || selected(); remember(); put(on.refs); before = was; shut(); tell(); print(tr(on.n === 1 ? 'find.done.one' : 'find.done', { n: on.n }) + leftOut()); }
   /** To what was selected before the search: right after Enter that is the selection Enter took the place of. */
   function change(how) { now(); if (!on?.n) return; const base = before || selected(), F = new Set(on.refs.map(same)), had = new Set(base.map(same)), next = how === 'add' ? [...base, ...on.refs.filter((r) => !had.has(same(r)))] : base.filter((r) => !F.has(same(r))); remember(); put(next); before = null; shut(); tell(); print(tr('find.now', { n: selected().length })); }
   function show() { now(); if (on?.n && ST.view) focusRefs(ST.view, ST.model.state, on.refs, { built: ST.built }); }

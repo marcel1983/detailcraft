@@ -58,14 +58,14 @@ export function mountClashFollow(ctx) {
     const v = ST.view; if (!v) return; if (!quiet) { if (ST.tool !== 'select') ctx.setTool('select'); if (v.mode !== '3d') ctx.setView('3d'); at = x.id; }
     if (!quiet) ctx.setSelection([x.a, x.b].map((p) => p.ref).filter((r) => r.kind !== 'refmodel' && r.kind !== 'cloud' && ctx.exists(r))); v.modelLayer?.clash([x.a, x.b].map((p, i) => [p, COLORS[i]]).filter(([p]) => p.mesh).map(([p, c]) => [p.mesh(), c])); v.focusPoint(x.at, spanOf(x)); if (!quiet) { globalThis.ccShellPhone?.close(); print(sayPiece(x.a) + ' – ' + sayPiece(x.b) + ': ' + sayWhat(x)); again(); }
   }
-  /** The view from the camera the exchange gives, as a JPEG; the view is put back by who asked. */
+  /** The view from the camera the exchange gives, as a JPEG; the view is put back by who asked. Pieces hidden one by one are in the check, so they are in its pictures. */
   async function shoot(x, w = 640, h = 432) {
     const v = ST.view, C = cameraAt(x.at, spanOf(x)), m = 0.001; v.modelLayer?.clash([x.a, x.b].map((p, i) => [p, COLORS[i]]).filter(([p]) => p.mesh).map(([p, c]) => [p.mesh(), c])); v.persp.position.set(...C.eye.map((q) => q * m)); v.controls.target.set(...x.at.map((q) => q * m)); v.controls.update(); v.renderNow();
     const src = v.canvas, c = document.createElement('canvas'), k = Math.min(src.width / w, src.height / h), sw = w * k, sh = h * k; c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h); await pause(); return { data: c.toDataURL('image/jpeg', 0.85), pw: w, ph: h };
   }
   async function pictures(items, tell) {
-    const out = new Map(), v = ST.view; if (!v || !items.length) return out; const mode = v.mode; if (mode !== '3d') ctx.setView('3d'); const pos = v.persp.position.clone(), aim = v.controls.target.clone(), sel = v.selection; v.setSelection([]);
-    try { for (const [i, x] of items.slice(0, MOST_PICTURES).entries()) { out.set(x.id, await shoot(x)); if (i % 5 === 0) tell?.(i); } } finally { v.modelLayer?.clash(null); v.persp.position.copy(pos); v.controls.target.copy(aim); v.controls.update(); v.setSelection(sel); if (mode !== '3d') ctx.setView(mode); v.render(); } return out;
+    const out = new Map(), v = ST.view; if (!v || !items.length) return out; const mode = v.mode; if (mode !== '3d') ctx.setView('3d'); const pos = v.persp.position.clone(), aim = v.controls.target.clone(), sel = v.selection, whole = !!v.off, redraw = (off) => { v.off = off; v.setModel(S(), ST.built, ST.marks); }; v.setSelection([]);
+    try { if (whole) redraw(null); for (const [i, x] of items.slice(0, MOST_PICTURES).entries()) { out.set(x.id, await shoot(x)); if (i % 5 === 0) tell?.(i); } } finally { if (whole) redraw(ST.hidden.off); v.modelLayer?.clash(null); v.persp.position.copy(pos); v.controls.target.copy(aim); v.controls.update(); v.setSelection(sel); if (mode !== '3d') ctx.setView(mode); v.render(); } return out;
   }
   const chosen = () => { const L = seen(); return marked.size ? L.filter((x) => marked.has(x.id)) : L; }, file = (end) => ctx.safeName() + ' - ' + tr('clash.x.file') + end;
   async function excel() { if (stale()) { print(tr('clash.stale')); return; } const items = chosen(); if (await ctx.download(file('.xlsx'), new Blob([writeXlsx(clashSheets(res, S(), { items }))], { type: XLSX }))) print(tr('clash.x.saved', { n: items.length })); }

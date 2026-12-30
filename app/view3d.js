@@ -41,7 +41,7 @@
  *     catches while a point is asked for (snap-ui.js); without it, a grid crossing. v.dragSpots() → [point]: the ends a drag within a plane catches too.
  * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
  */
-import { pieceKey, boltKey } from './view-hidden.js';
+import { pieceKey, boltOff } from './view-hidden.js';
 import { applyLook } from './view-look.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
@@ -317,7 +317,7 @@ export class View3D {
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
     this.trueCuts.pause();
-    if (this.updateParts(state, built, marks)) { this.connBoxes.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { if (this.mode === 'elevation' && (this.lastUpdate.added || this.lastUpdate.removed)) drawElevationMarks(this); this.connBoxes.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -406,7 +406,7 @@ export class View3D {
       this.root.add(holeMesh);
     }
     // bolts and rods
-    const bolts = built.bolts.filter((b) => shown(b.phase) && !this.off?.(boltKey(b))), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+    const bolts = built.bolts.filter((b) => shown(b.phase) && !(this.off && boltOff(this.off, b))), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
     g.translate(0, 0.5, 0);               // from the head along +y
     this.zones = null;
     if (batch) {
@@ -699,7 +699,7 @@ export class View3D {
     }
     const usedE = inc.edgeLines.geometry.userData.used;
     if (usedE + edgeNeed > arr.length) return false;
-    const bolts = built.bolts.filter((b) => shown(b.phase) && !this.off?.(boltKey(b)));
+    const bolts = built.bolts.filter((b) => shown(b.phase) && !(this.off && boltOff(this.off, b)));
     // the bytes that go to the GPU: one range per part changed (a part that went sits anywhere in the buffer; one range from it to the end would send nearly all of it)
     const eR = [];
     const touchE = (a, b) => eR.push([a, b - a]);
@@ -1320,7 +1320,7 @@ export class View3D {
       normal = [nm.x, nm.y, nm.z].map((v) => (Math.abs(v) < 1e-6 ? 0 : Math.abs(Math.abs(v) - 1) < 1e-6 ? Math.sign(v) : v));
     }
     let ref;
-    if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.conn } : b && b.member ? { kind: 'member', id: b.member } : null; }
+    if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.also && this.off?.('conn:' + b.conn) ? b.also : b.conn } : b && b.member ? { kind: 'member', id: b.member } : null; }
     else if (h.object.userData.refs) ref = h.object.userData.refs[h.batchId] || null;   // a batch of parts: the instance hit
     else ref = h.object.userData.ref;
     return { ref, point: [h.point.x / MM, h.point.y / MM, h.point.z / MM], normal };
