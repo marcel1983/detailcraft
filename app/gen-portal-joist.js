@@ -8,7 +8,7 @@
  * The joists go from frame to frame on seats (conn-joistseat.js), square to the slope, one on each line of columns, in place of the purlins.
  *   jby      shop: every angle, bar and weld of a joist is the shop's     bought: one piece by its name (joist-shape.js), its seats with it
  *   jstab    beside each column a plate that holds the bottom chord of its joist, with a hole for the cables that plumb it (OSHA 1926.757(a)(1))
- *   jbk      rows of bridging in each bay: code, as many as SJI and OSHA ask for the joist and its span      own, as many as jbr says (gen-joist-bridge.js); jeq: the designation a joist of the shop's is like
+ *   jbk      rows of bridging in each bay: code, as many as SJI and OSHA ask for the joist and its span      own, as many as jbr says (gen-joist-bridge.js); jeq: the designation a joist of the shop's is like; jbt, jbu: their kind and how they are fixed
  * No strength is worked out, neither the beams' nor the joists'.
  *
  *   JOIST_FRAME, cleanJoistFrame(raw)      joistPlan(B) → what the columns need of it, or null      joistSteel(B, plan)
@@ -19,11 +19,11 @@ import { capSizes } from './conn-capplate.js';
 import { SPLICE_DEFAULTS } from './connections.js';
 import { rodName } from './rod-section.js';
 import { readJoist, joistLines, pairName } from './joist-shape.js';
-import { bridging, sayBridging, COUNTS } from './gen-joist-bridge.js';
+import { bridging, sayBridging, COUNTS, TYPES, JOINTS } from './gen-joist-bridge.js';
 import { sectionOf } from './joist-bridging.js';
 
 export const RUNS = ['along', 'across'], MAKERS = ['shop', 'bought'], SEATS = ['bolt', 'weld'];
-export const JOIST_FRAME = Object.freeze({ jrun: 'along', jby: 'bought', jname: '18K4', jkg: 0, jd: 450, jseat: 64, jtop: 'L2x2x3/16', jbot: 'L2x2x3/16', jmat: 'A572 Gr 50', jw: 19, jp: 600, jstep: 1500, jfix: 'bolt', jstab: true, jbk: 'code', jbr: 2, jeq: '', jup: true, jbs: 'L2x2x1/8', jct: 20, jsp: 1500 });
+export const JOIST_FRAME = Object.freeze({ jrun: 'along', jby: 'bought', jname: '18K4', jkg: 0, jd: 450, jseat: 64, jtop: 'L2x2x3/16', jbot: 'L2x2x3/16', jmat: 'A572 Gr 50', jw: 19, jp: 600, jstep: 1500, jfix: 'bolt', jstab: true, jbk: 'code', jbr: 2, jbt: 'code', jbu: 'code', jeq: '', jup: true, jbs: 'L2x2x1/8', jct: 20, jsp: 1500 });
 const D = JOIST_FRAME, sp = SPLICE_DEFAULTS;
 export const FAR = 12190, LONGEST = 12200, PLUMB = 21, TORCH = 45, BELOW = 80, PLATE = 153, SPLICE_HALF = Math.max(2 * sp.flangeEdge + (sp.flangeRows - 1) * sp.flangePitch, 2 * sp.webEdge + (sp.webCols - 1) * sp.webPitchX) + sp.jointGap / 2;   // FAR: 40 ft, from there on every joist is bolted (OSHA 1926.757(a)(8)); PLUMB: 13/16 in; BELOW, PLATE: 3 in and 6 in, how far a plate beside a column goes on under the chord it holds and its least size (OSHA 1926.757(a)(1)(i)); TORCH: the room under a cap plate for the weld of the column to it
 const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mul2 = (a, k) => [a[0] * k, a[1] * k];
@@ -31,7 +31,7 @@ const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mul2 = (a, k) => [a[0] * k, a
 export function cleanJoistFrame(raw) {
   if (raw.build !== 'joist') return {};
   const f = (k, lo, hi) => num(raw[k], lo, hi, D[k]), s = (k, n = 40) => txt(raw[k], D[k], n);
-  return { jrun: pick(raw.jrun, RUNS, D.jrun), jby: pick(raw.jby, MAKERS, D.jby), jname: s('jname', 24), jkg: f('jkg', 0, 500), jd: f('jd', 200, 3000), jseat: f('jseat', 40, 250), jtop: s('jtop'), jbot: s('jbot'), jmat: s('jmat', 30), jw: f('jw', 8, 50), jp: f('jp', 200, 3000), jstep: f('jstep', 400, 4000), jfix: pick(raw.jfix, SEATS, D.jfix), jstab: raw.jstab === undefined ? true : raw.jstab === true, jbk: pick(raw.jbk, COUNTS, raw.jbr === undefined ? D.jbk : 'own'), jbr: Math.round(f('jbr', 0, 12)), jeq: s('jeq', 24), jup: raw.jup === undefined ? true : raw.jup === true, jbs: s('jbs'), jct: f('jct', 8, 60), jsp: f('jsp', 0, 6000) };
+  return { jrun: pick(raw.jrun, RUNS, D.jrun), jby: pick(raw.jby, MAKERS, D.jby), jname: s('jname', 24), jkg: f('jkg', 0, 500), jd: f('jd', 200, 3000), jseat: f('jseat', 40, 250), jtop: s('jtop'), jbot: s('jbot'), jmat: s('jmat', 30), jw: f('jw', 8, 50), jp: f('jp', 200, 3000), jstep: f('jstep', 400, 4000), jfix: pick(raw.jfix, SEATS, D.jfix), jstab: raw.jstab === undefined ? true : raw.jstab === true, jbk: pick(raw.jbk, COUNTS, raw.jbr === undefined ? D.jbk : 'own'), jbr: Math.round(f('jbr', 0, 12)), jbt: pick(raw.jbt, TYPES, D.jbt), jbu: pick(raw.jbu, JOINTS, D.jbu), jeq: s('jeq', 24), jup: raw.jup === undefined ? true : raw.jup === true, jbs: s('jbs'), jct: f('jct', 8, 60), jsp: f('jsp', 0, 6000) };
 }
 
 /** The joist that is asked for: its depth, seats and chords; null after saying what is wrong with it. */

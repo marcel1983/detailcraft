@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: e1e2af0b
+from: b10a8a23
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -83,7 +83,9 @@ En cada pilar hay una vigueta atornillada, con una chapa estabilizadora para su 
 - **Según la vigueta y la luz.** La tabla 5.5-1 de SJI 100 da las filas según la designación y la luz. Si la vigueta se hace en el taller, escriba la designación a la que equivale; sin ella, las filas solo se separan para sujetar el cordón superior, y su ingeniero debe decir si bastan.
 - **Las que usted diga.** El formulario las compara con la tabla y avisa si son menos. Donde la fila del centro debe ser atornillada, un número par lleva una más. Ponga 0 si el proveedor envía el arriostramiento.
 
-Las filas son angulares horizontales, arriba y abajo, soldados en obra. Desde las luces de las tablas A y B de OSHA 1926.757, la fila cercana al centro de la luz es de angulares en cruz con tornillos, y también donde la luz supera 24 veces el canto de la vigueta, que SJI 100 no permite. Con más de 18,3 m lo son todas. En cada extremo, las dos últimas viguetas se unen con angulares en cruz y una celosía horizontal, que anclan las líneas. Para la succión del viento hay además una línea en el cordón inferior cerca de cada extremo de las viguetas, como pide SJI 100. **No se comprueba la resistencia del arriostramiento ni la de sus anclajes.**
+Si lo deja según SJI y OSHA, las filas son angulares horizontales, arriba y abajo, soldados en obra. Desde las luces de las tablas A y B de OSHA 1926.757, la fila cercana al centro de la luz es de angulares en cruz con tornillos, y también donde la luz supera 24 veces el canto de la vigueta, que SJI 100 no permite. Con más de 18,3 m lo son todas. En cada extremo, las dos últimas viguetas se unen con angulares en cruz y una celosía horizontal, que anclan las líneas. Para la succión del viento hay además una línea en el cordón inferior cerca de cada extremo de las viguetas, como pide SJI 100. **No se comprueba la resistencia del arriostramiento ni la de sus anclajes.**
+
+También puede elegir el tipo de todas las filas, horizontal o en cruz (X), y si van soldadas o atornilladas. Los angulares horizontales atornillados y todos los que van en cruz se fijan a chapas en las viguetas; la celosía horizontal de los extremos siempre va soldada. Las filas que OSHA exige en cruz y atornilladas quedan fijas, elija lo que elija, y el formulario se lo avisa.
 
 **La resistencia de estas vigas, pilares y viguetas no se comprueba.** Las viguetas las diseña el proveedor o su ingeniero.
 
