@@ -765,8 +765,8 @@ class Tx {
     const was = this._s.levels;
     this._s.levels = out.sort((a, b) => a.z - b.z);
     if (!this._s.moreGrids && !this._s.gridLevels) return;
-    // a grid keeps its levels: one with another name at the same height is the same level
-    followLevels(this.s, new Map(was.filter((l) => !names.has(l.name)).map((l) => [l.name, out.find((n) => Math.abs(n.z - l.z) < 0.5 && !was.some((o) => o.name === n.name))?.name || null])));
+    // a grid keeps its levels: one with another name is the same level when the form says so (was), or at the same height
+    followLevels(this.s, new Map(was.filter((l) => !names.has(l.name)).map((l) => [l.name, cleanText(levels.find((n) => n.was === l.name)?.name ?? '', 40) || out.find((n) => Math.abs(n.z - l.z) < 0.5 && !was.some((o) => o.name === n.name))?.name || null])));
   }
 
   // ---- MW.659: weld execution class and treatment, spot welds (weld-list.js) ----

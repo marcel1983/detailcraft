@@ -46,10 +46,16 @@ export function strengthOf(f) {
 
 const made = new WeakMap();   // built → the last answer: a report is written again many times over
 export function concreteVolumes(state, built, marks) {
+  if (built.whole) {   // some of the job (scope.js): what each element shares with the others, and its name, are those of all of it
+    const W = concreteVolumes(built.whole.state, built.whole.built, built.whole.marks); if (!W) return null;
+    const own = new Set([...state.footings, ...(state.rc?.elements || [])].map((x) => x.id)), rows = W.rows.map((r) => { const ids = r.ids.filter((id) => own.has(id)); return { ...r, ids, count: ids.length }; }).filter((r) => r.count), names = new Set(rows.map((r) => r.name));
+    const left = leftOut(state, rcLabels(built.whole.state.rc)), pans = panFill(state);
+    return rows.length || left.length || pans ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside: W.inside.filter((n) => names.has(n)), left, pans } : null;
+  }
   const feet = built.footings || [], els = state.rc?.elements || [], loose = state.rc?.loose || [], was = made.get(built);
   const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.rc?.placed, state.dappedEnds, state.corbels, state.stairs, marks?.footingMark, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
   if (was && was.from.every((x, i) => x === from[i])) return was.v;
-  const own = els.filter((e) => e.bars !== 'imported'), placed = placedOf(state), read = els.length - own.length, labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
+  const own = els.filter((e) => e.bars !== 'imported'), placed = placedOf(state), labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
   const all = [
     ...feet.map((ft) => ({ id: ft.f.id, kind: 'footing', phase: ft.f.phase || 1, name: marks?.footingMark?.get(ft.f.id) || ft.f.id, strength: strengthOf(ft.f), pieces: footingPieces(ft.f, ft.pockets) })),
     ...own.map((el) => ({ id: el.id, kind: el.kind, phase: el.phase || 1, name: labels.get(el.id), strength: { key: fc + '|', text: fc + ' MPa' }, pieces: elementPieces(el, placed.get(el.id)) })),
@@ -62,12 +68,17 @@ export function concreteVolumes(state, built, marks) {
     if (r) { r.count++; r.ids.push(x.id); continue; }
     const row = { ids: [x.id], phase: x.phase, kind: x.kind, name: x.name, strength: x.strength, count: 1, gross, net }; alike.set(key, row); rows.push(row);
   }
-  const left = [];
-  if (read) left.push(t('bar2.vol.left.read', { n: read, list: few(els.filter((e) => e.bars === 'imported').map((e) => labels.get(e.id))) }));
-  if (loose.length) { const hosts = [...new Set(loose.map((b) => b.host?.name || b.host?.guid || '').filter(Boolean))]; left.push(hosts.length ? t('bar2.vol.left.hosts', { n: loose.length, list: few(hosts) }) : t('bar2.vol.left.loose', { n: loose.length })); }
+  const left = leftOut(state, labels);
   const pans = panFill(state), v = all.length || left.length || pans ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside, left, pans } : null;
   made.set(built, { from, v });
   return v;
+}
+/** What the volumes do not hold: concrete whose bars were read from a file, and bars whose element is not in the model. */
+function leftOut(state, labels) {
+  const loose = state.rc?.loose || [], read = (state.rc?.elements || []).filter((e) => e.bars === 'imported'), left = [];
+  if (read.length) left.push(t('bar2.vol.left.read', { n: read.length, list: few(read.map((e) => labels.get(e.id))) }));
+  if (loose.length) { const hosts = [...new Set(loose.map((b) => b.host?.name || b.host?.guid || '').filter(Boolean))]; left.push(hosts.length ? t('bar2.vol.left.hosts', { n: loose.length, list: few(hosts) }) : t('bar2.vol.left.loose', { n: loose.length })); }
+  return left;
 }
 const few = (l) => l.slice(0, 8).join(', ') + (l.length > 8 ? ' …' : '');
 /** m³ in the pans of steel stairs and landings: known, but poured with the stair and not with the structure. */

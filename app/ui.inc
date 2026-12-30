@@ -62,6 +62,7 @@ $__groupMore = [
         ['ownapart', Lang::t('page.tool.ownapart'), Lang::t('page.tool.ownapart.title')],
     ]],
     'output' => [Lang::t('tool.out.more.title'), [
+        ['takeout', Lang::t('tout.menu'), Lang::t('tout.menu.title')],   // scope-ui.js: of everything, the selection, a phase or a level
         ['measure', Lang::t('page.tool.measure'), Lang::t('page.tool.measure.title')],   // rmod-ui.js
         ['markrules', Lang::t('mrule.menu'), Lang::t('mrule.menu.title')],   // mark-rules-ui.js: Numbering
         ['bending', Lang::t('page.tool.bending'), Lang::t('page.tool.bending.title')],

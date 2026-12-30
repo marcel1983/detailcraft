@@ -4,6 +4,7 @@
  *
  *   boltHomes(state, built, pieces) → { of: Map(bolt → piece id), none: how many are held by no piece }      a site bolt goes with the piece that is carried (a beam, a brace), one placed by hand with the lightest it holds, one put in at the shop with the piece that has all it joins
  *   partOf({ state, built, marks }, ids, homes) → { state, built, marks }       marks and numbers stay as they are in the whole job; the counts are those of these pieces
+ *   jointsAcross(state, home, want, skip) → [{ id, in: [piece id], out: [piece id] }]   the connections with some of their pieces in `want` and others not; home: Map(part or member → piece id), skip: pieces that do not count as out
  *   sheetsOfPart(part, drawings, shopDrawings) → those of the sheets that show its assemblies and its parts
  *   boltRows(bolts, spare) → [{ item, d, l, g, n, more }]       bolts with their nuts and washers (fasteners.js); more: how many of n are spare
  */
@@ -36,6 +37,11 @@ export function partOf({ state, built, marks }, ids, homes) {
   const keep = (map) => (map ? new Map([...map].filter(([id]) => inIt(id))) : map);
   const part = { ...built, parts: built.parts.filter((p) => inIt(p.id)), bolts: built.bolts.filter((b) => want.has(homes.of.get(b))), welds: built.welds.filter((w) => w.between.some(inIt)), studs: keep(built.studs), footings: [], ...(built.forms ? { forms: { ...built.forms, rods: keep(built.forms.rods) } } : {}) };
   return { state: { ...state, footings: [], ...(state.spotWelds ? { spotWelds: state.spotWelds.filter((s) => inIt(s.on)) } : {}), ...(state.edgeWelds ? { edgeWelds: state.edgeWelds.filter((w) => inIt(w.on)) } : {}) }, built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
+}
+
+export function jointsAcross(state, home, want, skip = new Set()) {
+  return (state.connections || []).map((c) => ({ id: c.id, l: [...new Set([...membersOf(c), ...(kindAsk(c, 'carried', state, c) || []).map((q) => q[0])].map((m) => home.get(m)).filter(Boolean))] }))
+    .filter((q) => q.l.some((id) => want.has(id)) && q.l.some((id) => !want.has(id) && !skip.has(id))).map((q) => ({ id: q.id, in: q.l.filter((id) => want.has(id)), out: q.l.filter((id) => !want.has(id)) }));
 }
 
 export function sheetsOfPart(part, drawings, shopDrawings) {

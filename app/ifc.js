@@ -400,9 +400,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     kept.set(k, items); return items;
   };
   const boltNo = new Map(), kept = new Map();   // kept: the solids of the bolts that are the same, written once   // numbered within its own connection or stair, so a change to another one leaves its id as it was
-  built.bolts.forEach((b) => {
+  const some = built.whole && new Set(built.bolts);   // some of the job (scope.js): a bolt keeps the id it has in the file of all of it
+  (built.whole?.built || built).bolts.forEach((b) => {
     const by = b.conn || b.loose || b.stair, i = boltNo.get(by) || 0;
     boltNo.set(by, i + 1);
+    if (some && !some.has(b)) return;
     const st = storeyFor(Math.min(b.head[2], b.head[2] + b.axis[2] * b.length));
     const lift = b.pack?.head || 0, lp = place(st, lift ? b.head.map((v, k) => v - b.axis[k] * lift) : b.head, b.axis, anyPerp(b.axis));   // washers over a slot lift its head off the steel
     const label = (b.kind === 'ANCHORBOLT' ? 'Anchor rod ' : 'Bolt ') + b.d + ' x ' + b.length + (b.std && b.kind === 'BOLT' && inchLength(b) ? ' (' + inchLength(b) + ')' : '') + ' ' + b.grade;   // i18n-ignore (IFC element name, a data format)

@@ -136,6 +136,7 @@ export const COMMANDS = [
   C('output.usd', 'output', 'bi-box-arrow-up-right', T('usd')),   // 0.7 XF.8 (session usd)
   C('output.nc', 'output', 'bi-gear-wide-connected', T('nc')),
   C('output.nc-send', 'output', 'bi-send', T('nc-send')),   // 0.8 round 3 (EG.40)
+  C('output.takeout', 'output', 'bi-dc-takeout', M('data-output-menu', 'takeout')),   // scope-ui.js
   C('output.markrules', 'output', 'bi-dc-numbering', M('data-output-menu', 'markrules')),   // mark-rules-ui.js
   C('output.production', 'output', 'bi-list-check', M('data-output-menu', 'production')),   // prod-ui.js
   C('output.send', 'output', 'bi-send-check', M('data-output-menu', 'send')),   // send-ui.js
@@ -205,7 +206,7 @@ const HOME = [
     ['connect.autopilot', 'connect.similar', ...connectOrder().filter((k) => !HOME_CONN.includes(k)).map((k) => 'connect.' + k), 'connect.ownlist', ...REBAR.slice(1)]],
   ['modify', [lg('place.select'), lg('edit.move'), lg('edit.duplicate'), sm('edit.trim'), sm('edit.split'), sm('edit.profile')],
     ['edit.join', 'edit.holes-array', 'edit.rotate', 'edit.mirror', 'edit.array', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-similar', 'edit.select-filter', 'edit.lock', 'edit.unlock', 'edit.delete']],
-  ['review', [lg('review.problems'), lg('output.drawings'), lg('output.markrules'), sm('output.shop'), sm('review.bom'), sm('review.clashes')],
+  ['review', [lg('review.problems'), lg('output.drawings'), lg('output.markrules'), lg('output.takeout'), sm('output.shop'), sm('review.bom'), sm('review.clashes')],
     ['review.measure', 'output.rc-sheets', 'output.bending', 'output.weldlist', 'output.report', 'output.xlsx', 'output.nc', 'output.ifc']],
 ];
 const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'place.refmodel', 'place.cloud', 'file.sample', 'file.sample-tank', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
@@ -231,7 +232,7 @@ export const STYLES = {
       tab('assist', ASSIST),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit', 'view.selection', 'view.connboxes']]]),
       tab('review', [['check', ['review.problems', 'review.clashes', 'review.measure']]]),
-      tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['review.bom', 'output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
+      tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.takeout', 'review.bom', 'output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
     ],
     labels: { 'output.drawings': 'input.lbl.drafting.drawings' },
     keys: { ...CTRL_KEYS },
@@ -244,7 +245,7 @@ export const STYLES = {
       'edit.paste-in-place': ['PASTEORIG'], 'edit.duplicate': ['DUPLICATE', 'DUP'], 'edit.move': ['MOVE', 'M'], 'edit.delete': ['ERASE', 'E'], 'edit.select-all': ['SELECTALL', 'AI_SELALL'], 'edit.select-similar': ['SELECTSIMILAR'],
       'edit.trim': ['TRIM', 'TR', 'EXTEND', 'EX'], 'edit.split': ['BREAK', 'BRK', 'SPLIT'], 'edit.join': ['JOIN', 'J'], 'edit.holes-array': ['HOLEARRAY', 'HA'], 'edit.profile': ['PROFILE'], 'edit.rotate': ['ROTATE', 'RO'], 'edit.mirror': ['MIRROR', 'MI'], 'edit.array': ['ARRAY', 'AR'], 'edit.select-filter': ['FILTER', 'FI', 'QSELECT'],
       'output.ifc': ['IFCOUT', 'IFC'], 'output.ids': ['IDS', 'IDSCHECK'], 'output.usd': ['USDOUT', 'USD'], 'output.nc': ['NC', 'DSTV'], 'output.bom': ['BOM'], 'output.shop': ['SHOP', 'SHOPDRAWING'],
-      'output.drawings': ['DRAWINGS', 'PLOT'], 'output.bending': ['BENDING'], 'output.report': ['REPORT'], 'output.xlsx': ['XLSX'], 'output.weldlist': ['WELDLIST'], 'output.kiss': ['KISS'], 'output.exchange': ['EXCHANGE'], 'output.bcf': ['BCF'], 'output.cutdxf': ['CUTDXF'], 'output.nc-check': ['NCCHECK'],
+      'output.drawings': ['DRAWINGS', 'PLOT'], 'output.bending': ['BENDING'], 'output.takeout': ['TAKEOUT', 'SACAR'], 'output.report': ['REPORT'], 'output.xlsx': ['XLSX'], 'output.weldlist': ['WELDLIST'], 'output.kiss': ['KISS'], 'output.exchange': ['EXCHANGE'], 'output.bcf': ['BCF'], 'output.cutdxf': ['CUTDXF'], 'output.nc-check': ['NCCHECK'],
       'review.problems': ['PROBLEMS'], 'review.clashes': ['CLASH'], 'review.measure': ['DIST', 'MEASURE'], 'review.bom': ['PARTSLIST'],
       'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'], 'view.selection': ['ZOOMSEL', 'ZS'], 'view.connboxes': ['CONNBOXES'],
       'file.new': ['NEW'], 'file.open': ['OPEN'], 'file.import': ['IMPORT', 'IFCIN'], 'file.save': ['SAVE', 'QSAVE'], 'file.sample': ['SAMPLE'], 'file.sample-tank': ['SAMPLETANK'],
@@ -264,7 +265,7 @@ export const STYLES = {
       tab('detailing', [['connections', [lg('connect.node'), 'connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', [lg('connect.autopilot'), sm('connect.similar'), sm('connect.boltlengths')]], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]], ['rebar', REBAR.map((id, i) => (i < 2 ? lg(id) : sm(id)))]]),
       tab('modify', [['transform', [lg('edit.move'), lg('edit.duplicate'), lg('edit.trim'), lg('edit.split'), sm('edit.profile'), sm('edit.join'), sm('edit.delete'), sm('edit.rotate'), sm('edit.mirror'), sm('edit.array'), sm('edit.holes-array')]], ['clipboard', [lg('edit.copy'), lg('edit.paste'), sm('edit.cut'), sm('edit.paste-in-place')]], ['selection', ['edit.select-similar', 'edit.select-all', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects', 'edit.lock', 'edit.unlock']]]),
       tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']]]),
-      tab('review', [['check', [lg('review.problems'), lg('review.clashes'), lg('review.measure')]], ['reports', [lg('review.bom'), lg('output.report'), lg('output.xlsx'), sm('output.bending'), sm('output.rc-mesh'), sm('output.weldlist'), sm('output.weldreport'), sm('output.ownreports'), sm('output.bom')]]]),
+      tab('review', [['check', [lg('review.problems'), lg('review.clashes'), lg('review.measure')]], ['reports', [lg('output.takeout'), lg('review.bom'), lg('output.report'), lg('output.xlsx'), sm('output.bending'), sm('output.rc-mesh'), sm('output.weldlist'), sm('output.weldreport'), sm('output.ownreports'), sm('output.bom')]]]),
       tab('fabrication', [['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.selection', 'view.connboxes']]]),
     ],

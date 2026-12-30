@@ -39,7 +39,7 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
-  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
+  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.takeout', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
 ];
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];
 const CONN_KINDS = kindTypes();

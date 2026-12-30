@@ -3,6 +3,7 @@
  * prod-state.js — where each piece is in the shop and on site, read from the log of the model (prod-rec.js), and what may be said next. No DOM.
  *
  *   piecesOf(state, built, marks) → [piece] in the order of the lists: { id (its main part), mark, pos (its own mark, as B5/2, or its mark), print, type, profile, name (what it is), phase, length, kg, place, parts: [id], at: [x, y, z] its middle }
+ *   pickedPieces(built, marks, pieces, refs) → those of the pieces that are picked: of a connection or a stair, the ones its parts are in
  *   revsOf(state) → Map(drawing number → { rev, n }): the last revision issued, and how many times; `sent` in it: Map(piece → the same, of the drawings it was sent to production with)
  *   progress(state, pieces, revs) → { by: Map(piece id → { st: Map(stage id → { d, by, note, bad: [why] }), log: [event] }), gone: [{ id, m, why, st: [stage ids] }], check: [{ p, why: [why], st: [stage ids] }] }
  *       why: { k: 'changed' | 'mark' | 'rev', was, now, no? } a stage with one is "to check": it is counted apart and never as done. gone: 'deleted' or { on: mark } when it is welded to another now
@@ -43,6 +44,12 @@ export function piecesOf(state, built, marks) {
   }
   KEPT.set(marks, { built, state, names: state.levels, list: out });
   return out;
+}
+
+export function pickedPieces(built, marks, pieces, refs) {
+  const ids = new Set(), want = { member: new Set(), conn: new Set(), stair: new Set() }; for (const r of refs) want[r.kind]?.add(r.id); if (!refs.length) return [];
+  for (const p of built.parts) if (want.member.has(p.member) || want.conn.has(p.conn) || want.stair.has(p.stair)) ids.add(marks.asmOf.get(p.id));
+  return pieces.filter((p) => ids.has(p.id));
 }
 
 export function revsOf(state) {
