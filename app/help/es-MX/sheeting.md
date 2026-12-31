@@ -1,8 +1,8 @@
 ---
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: láminas, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, traslape longitudinal, traslape transversal, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: d6754b98
+keywords: láminas, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape longitudinal, traslape transversal, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
+from: 40bf9bbb
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -50,8 +50,24 @@ La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Ningún documento públ
 
 Las crestas de algunas formas se dibujan solo como idea, porque su documento no da todas las medidas. El panel lo dice cuando es así. El ancho efectivo y los largos no dependen de eso.
 
+## Marcas y listas
+
+Las láminas iguales tienen una sola marca: RS1, RS2… en techos y WS1, WS2… en muros. Un clic en una lámina muestra su marca. La marca que está en un plano emitido se conserva.
+
+La pestaña {{ui:Láminas}}, abajo, tiene las láminas por pedir con su marca, largo, ancho, piezas, área, peso y cortes, y debajo los tornillos con los de repuesto. {{ui:Por superficie}} y {{ui:Por fase}} dividen la lista. Se puede guardar como CSV. {{ui:Excel, todas las listas}} trae las mismas dos tablas, y [sus propios reportes](topic:own-reports) también pueden listar las láminas.
+
+Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superficie falta. Las láminas que no se pudieron colocar bien están en {{ui:Problemas}}.
+
+## El plano de colocación
+
+{{ui:Planos}} tiene un plano de cada superficie, con número SH-01, SH-02… La muestra de frente, para que los largos en una pendiente sean reales: los apoyos, el lado donde va la primera lámina, las marcas, los traslapes, los vanos y sus cotas. Las láminas iguales que van juntas se escriben una vez, como `12 x RS1`.
+
+El mismo plano trae la tabla de sus láminas, la regla de los tornillos y los detalles que tiene esa superficie: traslape longitudinal, traslape transversal, alero, cumbrera, orillas, y parte alta y lado de un vano. Los detalles que no caben pasan a un segundo plano, SH-01.2. Cuando los fabricantes no publican las medidas de la cresta, el detalle dice que su forma es indicativa.
+
+Si mueve el inicio de las láminas en una superficie cuyo plano ya se emitió, el programa pregunta antes, porque las láminas se numeran de nuevo.
+
 ## Conviene saber
 
-- Las láminas llevan su propio peso. No se suma al peso del acero.
-- Todavía no se hacen los remates, los canalones ni la lámina para losa. Las listas, los planos y el archivo IFC tampoco tienen todavía las láminas.
+- Las láminas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas ni para otros programas.
+- Todavía no se hacen los remates, los canalones ni la lámina para losa. El archivo IFC tampoco tiene todavía las láminas.
 - De cerca, las láminas muestran sus crestas. De lejos se dibujan lisas, para que un techo grande gire tan rápido como el acero solo.

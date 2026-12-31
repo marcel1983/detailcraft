@@ -3,7 +3,7 @@ title: Cover a roof or a wall with sheets
 summary: Click a roof slope or a wall of a building and the ribbed steel sheets are laid on its purlins or girts, cut at doors and edges, lapped over the supports and counted. They follow the building when it changes.
 section: tasks
 order: 40
-keywords: sheeting, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, side lap, end lap, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
+keywords: sheeting, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
 ---
 
 {{ui:Roof and wall sheets}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `SHEETING`.
@@ -51,8 +51,24 @@ The list has R-101, R-72, PBR and the 7/8 in corrugated sheet. No public paper g
 
 The ribs of some shapes are drawn only to give an idea, because their paper does not give all the sizes. The panel says when it is so. The cover width and the lengths do not depend on it.
 
+## Marks and lists
+
+Equal sheets have one mark: RS1, RS2… on roofs and WS1, WS2… on walls. A click on a sheet shows its mark. A mark that is on an issued drawing stays.
+
+The tab {{ui:Sheets}}, at the bottom, lists the sheets to order with their mark, length, width, pieces, area, weight and cuts, and below them the screws with their spares. {{ui:By surface}} and {{ui:By phase}} divide the list. It can be saved as CSV. {{ui:Excel, every list}} has the same two tables, and [your own reports](topic:own-reports) can list the sheets too.
+
+What was not given is not counted, and a note under the list says which surface it is. Sheets that could not be laid well are in {{ui:Problems}}.
+
+## The layout drawing
+
+{{ui:Drawings}} has a drawing for each surface, numbered SH-01, SH-02… It shows the surface square on, so that lengths on a slope are true: the supports, the side where the first sheet goes, the marks, the laps, the openings and their dimensions. Equal sheets side by side are written once, such as `12 x RS1`.
+
+The same drawing has the table of its sheets, the rule of the screws and the details that this surface has: side lap, end lap, eave, ridge, edges, and head and side of an opening. Details with no room go on to a second one, SH-01.2. When the makers do not print the sizes of the rib, the detail says that its shape is indicative.
+
+If you move the start of the sheets on a surface whose drawing was issued, the program asks first, because the sheets are numbered again.
+
 ## Good to know
 
-- The sheets have their own weight. It is not added to the weight of the steel.
-- Trims, gutters and steel deck under a slab are not made yet. The lists, the drawings and the IFC file do not have the sheets yet either.
+- The sheets have their own weight. It is not added to the weight of the steel, and they are not in the files for machines or for other programs.
+- Trims, gutters and steel deck under a slab are not made yet. The IFC file does not have the sheets yet either.
 - Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof turns as quickly as the steel alone.
