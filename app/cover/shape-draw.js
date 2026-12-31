@@ -17,8 +17,10 @@ import { boxOf } from './legs.js';
 const W = 720, M = 34, r2 = (v) => Math.round(v * 100) / 100 + 0;
 const line = (c, ...pts) => ({ k: 'line', c, pts: pts.map((p) => p.map(r2)) }), text = (x, y, s, at = 'middle', c = 'dim') => ({ k: 'text', x: r2(x), y: r2(y), s: String(s), at, c });
 
+/** A wave as round as it is, not with the few points that do for the model: it has a crest at 0. */
+const round = (shape, pts) => { const P = measuresOf(shape).pitch, a = pts[0][0], b = pts.at(-1)[0], n = Math.min(4000, Math.ceil((b - a) / P * 48)); return Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return [x, shape.depth / 2 * (1 + Math.cos(2 * Math.PI * x / P))]; }); };
 /** The section with its left edge at 0: a rib of a shape with equal ribs has its middle there, and a hem runs back. */
-const outline = (shape) => { const { pts } = shapeProfile(shape), x = Math.min(...pts.map((p) => p[0])), free = shape.form === 'free'; return { pts: pts.map((p) => [p[0] - x, p[1]]), first: free ? (shape.lapped && ribsOf(pts).at[0]) || 0 : -x }; };   // first: the middle of the first rib or wave, where the cover begins
+const outline = (shape) => { const p0 = shapeProfile(shape).pts, pts = shape.form === 'wave' ? round(shape, p0) : p0, x = Math.min(...pts.map((p) => p[0])), free = shape.form === 'free'; return { pts: pts.map((p) => [p[0] - x, p[1]]), first: free ? (shape.lapped && ribsOf(pts).at[0]) || 0 : -x }; };   // first: the middle of the first rib or wave, where the cover begins
 /** The words of the cover: with how many ribs or waves it holds, when that is a whole number. */
 const coverSays = (shape, say, d) => { const n = countOf(shape); return n !== null && Number.isInteger(n) ? say(shape.form === 'wave' ? 'cover.wave' : 'cover.rib', { d, n }) : say('cover', { d }); };
 /** What of a line lies between x0 and x1: one or more lines. */

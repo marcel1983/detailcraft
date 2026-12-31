@@ -134,6 +134,14 @@ await part('the longest sheet of a shape of the project', async () => {
   g.type('w-max', 6000); g.type('w-max', ''); eq(rec().max, 6000, 'with a shape that does not say it, an empty box changes nothing'); g.ctx.edit('to it', (tx) => tx.editCover(id, { shape: k })); eq(max(), 6000, 'what the surface says goes first'); g.type('w-max', ''); eq([rec().max, max()], [undefined, 7500], 'an empty box follows the shape again');
 });
 
+await part('what its shape says is in the panel', () => {
+  const g = make(), base = { source: 'Leaflet 1', use: ['roof'] }, add = (o) => { let k; g.ctx.edit('own', (tx) => { k = tx.addCoverShape({ ...base, ...o }); }); return k; }, says = () => g.panel.querySelector('[data-cv-data]')?.textContent;
+  const wave = add({ name: 'Wave', form: 'wave', cover: 1050, pitch: 210, depth: 42, sideLap: 80, gauges: [{ label: '26', t: 0.45, span: 1200 }, { label: '24', t: 0.6 }], maxSpan: 1800 }), seam = add({ name: 'Pan', form: 'seam', cover: 400, depth: 50, seam: 90, clips: { n: 2, kind: 'sliding', screws: 3 } }), bare = add({ name: 'Bare', form: 'seam', cover: 400, depth: 50, seam: 180 }), old = add({ name: 'Old', form: 'wave', cover: 798, pitch: 76, depth: 18, lapped: 1.5 });
+  g.ctx.setTool('cover'); g.click(g.over('S1')); g.ui.key(enter('Enter')); const id = g.covers()[0].id, to = (o) => { g.ctx.edit('to', (tx) => tx.editCover(id, o)); g.ctx.setSelection([{ kind: 'cover', id }]); return says(); }; g.ctx.setSelection([{ kind: 'cover', id }]);
+  eq([to({ shape: wave, t: 0.45, label: '26' }), to({ t: 0.6, label: '24' })], ['5 waves in the cover width, 210 mm apart. Side lap 80 mm. Supports up to 1,200 mm apart, as its supplier says.', '5 waves in the cover width, 210 mm apart. Side lap 80 mm. Supports up to 1,800 mm apart, as its supplier says.'], 'waves, lap, and the limit of the gauge or of the shape');
+  eq(to({ shape: seam, label: null }), 'Seam closed at 90°. Clips: 2 per support, sliding, 3 screws in each.', 'a seam and its clips'); eq(to({ shape: bare }), 'Seam closed at 180°.', 'clips nobody gave are not made up'); eq(to({ shape: old }), 'Side lap 114 mm.', 'half a wave is no number of waves');
+});
+
 await part('problems, and a building that goes', async () => {
   const g = make(); g.ctx.setTool('cover'); g.click(g.over('S1')); g.click(g.over('R')); g.ui.key(enter('Enter')); eq(g.ui.problems(), [], 'a good roof has none'); const id = g.covers()[0].id; g.ctx.setSelection([{ kind: 'cover', id }]); g.type('w-max', 1000); const P = g.ui.problems(); eq([P.length, P[0].code, P[0].severity, P[0].about[0].id], [1, 'cover.reach', 'error', id], 'one line for all sheets that are too long'); ok(P[0].text.includes('1,000'), 'in words', P[0].text);
   g.ctx.setSelection([]); ok(g.ui.showProblem(P[0]) && g.ST.sel.id === id && g.shown.mark && g.shown.focus, 'a click goes to the sheet', g.shown.mark); ok(!g.ui.showProblem({ id: 'cover:l999:reach:' }), 'one that is gone goes nowhere');

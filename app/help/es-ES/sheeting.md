@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: ba47e605
+from: c7323912
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -64,16 +64,28 @@ Cuando un perfil dice la separación máxima de apoyos que recomienda su proveed
 
 ## Hacer un perfil de chapa propio
 
-{{ui:Nuevo perfil de chapa}} es un asistente de cuatro pasos. Está en la lista de perfiles y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de delineación puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas discontinuas, como ejemplo.
+{{ui:Nuevo perfil de chapa}} es una sola pantalla. Está en la lista de perfiles y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de delineación puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas discontinuas, como ejemplo.
 
 :::warning
 No se comprueba la resistencia ni se da la luz admisible. Tómelas de las tablas de carga del proveedor.
 :::
 
-1. {{ui:Forma}}: grecada, ondulada, colaborante o libre. {{ui:Empezar con}} copia un perfil del programa, del proyecto o de su lista. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la chapa. De una chapa dibujada con su espesor se toma la línea media.
-2. {{ui:Medidas}}: ancho útil, separación, altura y anchos de las grecas. Un perfil libre se escribe tramo a tramo, cada uno con su longitud y su ángulo. Un perfil que se cruza, o que retrocede demasiado, se rechaza y se dice por qué. Escriba también lo que publica el proveedor, y se le avisa cuando el perfil dibujado no coincide.
-3. {{ui:Solapes}}: cuántas grecas u ondas quedan sobre la chapa siguiente. La chapa es la misma, así que el ancho útil es el ancho total menos el solape. En el ancho útil cabe un número entero de grecas u ondas. El solape de extremo va según la pendiente, fila a fila. Aquí están también la pendiente mínima y la chapa más larga.
-4. {{ui:Espesores y fijación}}: el nombre de cada espesor con su medida real y su peso, los tornillos, y de dónde salen los datos. La fuente es obligatoria.
+Rellene lo que está siempre a la vista. Deje plegado lo demás si el proveedor no lo dice.
+
+1. Elija el tipo: grecada, ondulada, de junta alzada o colaborante.
+2. Escriba el nombre, el {{ui:Ancho útil}} y cuántas grecas u ondas caben en él. Cuéntelas en el dibujo del proveedor: siempre es un número entero. El programa calcula su separación.
+3. Escriba la altura y elija el {{ui:Solape lateral}}: una o dos grecas u ondas, o {{ui:Por ancho total}}. Con el ancho total, el solape lateral es el ancho total menos el ancho útil. La de junta alzada pide en su lugar 90 o 180 grados.
+4. Escriba el espesor nominal con su medida real, y la fuente. {{ui:Otro espesor}} añade más. La fuente es obligatoria; el espesor, no.
+5. Cuando diga {{ui:Listo para guardar.}}, pulse {{ui:Guardar el perfil}}.
+
+Una parte plegada muestra en una línea lo que tiene. Se abre sola cuando algo en ella se debe corregir.
+
+- {{ui:Empezar con una copia o un archivo}}: un perfil del programa, del proyecto o de su lista, o un archivo de perfiles.
+- {{ui:Medidas exactas de la greca}}: los anchos de la greca arriba y en la base, la chapa lisa y los pesos. Escriba también lo que publica el proveedor, y se le avisa cuando el perfil dibujado no coincide. {{ui:Escribirla tramo a tramo}} hace un perfil libre, cada tramo con su longitud y su ángulo. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la chapa. De una chapa dibujada con su espesor se toma la línea media. Un perfil que se cruza, o que retrocede demasiado, se rechaza y se dice por qué.
+- {{ui:Solape de extremo y pendiente}}: un solape de extremo, o varios según la pendiente, y la pendiente mínima. La pendiente mínima queda vacía hasta que usted la escribe.
+- {{ui:Tornillos}}: cuántos en cada apoyo y a qué separación en el solape lateral. La de junta alzada tiene {{ui:Clips}} en su lugar.
+- {{ui:Límites del proveedor}}: la separación máxima de apoyos y la chapa más larga.
+- {{ui:Uso y dónde guardarlo}}: cubierta, fachada o losa, y el proyecto o su lista.
 
 En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
 
@@ -83,7 +95,7 @@ Guarde el perfil en el proyecto, en su lista de este ordenador, o en los dos. {{
 
 ### Un perfil anterior que termina en media onda
 
-Las chapas nunca se voltean, así que en el ancho útil debe caber un número entero de ondas. Un perfil guardado antes con 10.5 ondas, por ejemplo, se abre igual y no cambia solo. {{ui:Problemas}} nombra las superficies que lo usan, y el asistente no lo guarda hasta que se corrige a 10 u 11.
+Las chapas nunca se voltean, así que en el ancho útil debe caber un número entero de ondas. Un perfil guardado antes con 10.5 ondas, por ejemplo, se abre igual y no cambia solo. {{ui:Problemas}} nombra las superficies que lo usan, y el asistente no lo guarda hasta que se corrige. Le ofrece 10 u 11 ondas: pulse la que tiene el ancho útil o la separación de su chapa.
 
 ### Cambiar, copiar o eliminar uno
 

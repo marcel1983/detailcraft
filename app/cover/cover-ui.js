@@ -15,7 +15,7 @@
  */
 import { el } from '../ui-util.js';
 import { t as tr, locale } from '../i18n.js';
-import { SHAPES, shapeOf, proposed, lapFor } from './shapes.js';
+import { SHAPES, shapeOf, proposed, lapFor, measuresOf, countOf, spanFor } from './shapes.js';
 import { coverName, shapeName, coverWhy, problemSays } from './cover-words.js';
 import { mountShapeUi } from './shape-ui.js';
 import { unitsOf } from './unit-box.js';
@@ -179,7 +179,7 @@ export function mountCover(ctx) {
       ...F('start', ctx.selectIn(['left', 'right'].map((k) => [k, tr('cover.v.start.' + k)]), O.start, set('start'), id('start'))), ...F('max', ctx.numIn(O.max, set('max'), { ...id('max'), min: RANGE.max[0], max: RANGE.max[1] })));
     const more = opened(el('details', { className: 'dc-bg-more', open: unfolded, dataset: { cvMore: '' } }, el('summary', {}, tr('cover.lapfix')), el('div', { className: 'dc-props' }, ...(roof ? [...(seam ? [] : F('lap', ctx.numIn(O.lap, set('lap'), { ...id('lap'), min: 0, max: RANGE.lap[1], empty: !!s?.laps }))), ...F('eave', ctx.numIn(O.eave, set('eave'), { ...id('eave'), min: RANGE.over[0], max: RANGE.over[1] }))] : []),
       ...(seam ? [] : [...F('fix.ends', ctx.numIn(O.ends, set('ends'), { ...id('ends'), ...count })), ...F('fix.field', ctx.numIn(O.field, set('field'), { ...id('field'), ...count })), ...F('stitch', ctx.numIn(O.stitch, set('stitch'), { ...id('stitch'), min: RANGE.stitch[0], max: RANGE.stitch[1], empty: true }))]), ...['screw', ...(seam ? [] : ['stitchScrew'])].flatMap((k) => F(k, ctx.textIn(O[k], set(k), { ...id(k), max: 60 }))))));
-    const out = [how, main, shapeActs(O.shape), more];
+    const out = [how, main, ...shapeData(s, { t: O.t, label: s?.gauges ? O.label : undefined }), shapeActs(O.shape), more];
     out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-plot btn-sm-dc', disabled: !trial.length, dataset: { cvPut: '' }, onclick: put }, tr('cover.put')), ...(chosen.size || pts.length ? [go('cover.back', 'cvBack', stepBack)] : [])));   // over the numbers: it stays where it is while they grow
     if (trial.length) out.push(sums(trial), ...said(trial)); out.push(note(tr('cover.note')));
     return out;
@@ -188,6 +188,12 @@ export function mountCover(ctx) {
   /** The gauges a shape has a table of, with their thickness. */
   const gaugesOf = (s, had = '') => { const U = unitsOf(ctx.dims()), L = s.gauges.map((g) => [g.label, tr('cover.gauge.pick', { label: g.label, t: U.ft ? U.len(g.t) : tr('cover.mm', { v: nf(g.t, 3) }) })]); return [['', tr('cover.none')], ...L, ...(had && !s.gauges.some((g) => g.label === had) ? [[had, had]] : [])]; };
   const kept = (key) => { if (ST.tool === 'cover' && shapesFor().some(([k]) => k === key)) { useShape(key); again(false); } else ctx.renderProps(); };
+  /** What the shape says of itself, in one line: how many ribs or waves its cover holds, its side lap, its seam and clips, and how far apart its supplier lets the supports be. With sizes nobody gave there is none. */
+  function shapeData(s, w = {}) {
+    if (!s?.cover) return []; const U = unitsOf(ctx.dims()), long = (v) => (U.ft ? U.len(v) : tr('cover.mm', { v: nf(v, 1) })), n = countOf(s), m = s.form === 'seam' || s.rough ? null : measuresOf(s), span = spanFor(s, w), C = s.clips, lapped = s.lapped !== undefined || s.sideLap !== undefined, side = !lapped ? null : s.sideLap ?? m?.lap ?? null;
+    const L = [Number.isInteger(n) ? tr('cover.data.' + (s.form === 'wave' ? 'wave' : 'rib'), { n, p: long(s.cover / n) }) : '', side === null ? '' : tr('cover.data.side', { d: long(side) }), s.form === 'seam' ? tr('cover.data.seam', { a: s.seam }) : '', C ? tr('cover.sum.k.clips') + ': ' + tr('cover.sp.in.clips', { n: C.n, kind: tr('cover.v.clips.kind.' + C.kind) }) + ', ' + tr('cover.sp.in.clipscrews', { n: C.screws }) + '.' : '', span ? tr('cover.data.span', { d: long(span) }) : ''].filter(Boolean);
+    return L.length ? [el('p', { className: 'dc-note', dataset: { cvData: '' } }, L.join(' '))] : [];
+  }
   /** The assistant for a new profile (shape-ui.js): in the tool it is the shape in use when it is made. */
   const newShape = () => profiles.open({ done: kept });
   /** What can be done with the shape that is chosen: one of the project is changed and deleted too. */
@@ -242,7 +248,7 @@ export function mountCover(ctx) {
     const put = (to) => { const patch = asked(to)(w); if (Object.keys(patch).length) moved([w.id], patch, () => set(w, patch)); }, p = piece && m.laid.pieces.find((q) => q.key === piece.key), out = [sums([m]), ...said([m], true)];
     if (p) out.push(sheetNote(m, p));
     out.push(el('p', { className: 'dc-note', dataset: { cvOn: '' } }, tr(w.on?.gen ? 'cover.on.gen' : w.on?.steel ? 'cover.on.steel' : w.on?.slab ? 'cover.on.slab' : 'cover.on.none', { gen: w.on?.gen || '' })),
-      el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put), shapeActs(w.shape, true),
+      el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put), ...shapeData(m.shape, w), shapeActs(w.shape, true),
       el('div', { className: 'dc-actions' }, ...(w.joints ? [go('cover.joints.back', 'cvJoints', () => put({ joints: null }))] : []), ...(m.laid.columns > 1 ? [go('cover.divide', 'cvDivide', () => start('covercut', w.id))] : []), ...(w.on ? [go('cover.points', 'cvPoints', () => letLoose(w, m))] : [])),
       el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, put, corner(m))), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => start('coveropen', w.id))),
       el('div', { className: 'dc-props dc-block' }, ...ctx.phaseField([{ kind: 'cover', id: w.id }], w.phase || 1)), el('div', { className: 'dc-actions' }, go('app.btn.delete', 'cvDelete', () => ctx.deleteSelection(), 'btn-line btn-danger')), ...ctx.xfBlock([{ kind: 'cover', id: w.id }]), el('p', { className: 'dc-note' }, tr('cover.note')));

@@ -65,16 +65,28 @@ When a shape says the greatest support spacing that its supplier recommends, for
 
 ## Make a sheet profile of your own
 
-{{ui:New sheet profile}} is an assistant with four steps. It is in the list of shapes, and also in {{ui:Assistants}} › {{ui:More}}; in the classic order it is at the end of {{ui:Place}} › {{ui:More}}, and in the drafting menus you can type `SHEETPROFILE`. The drawing beside the boxes is made again after each change, and it is never stretched. A size that you have not typed yet is drawn with broken lines, as an example.
+{{ui:New sheet profile}} is one screen. It is in the list of shapes, and also in {{ui:Assistants}} › {{ui:More}}; in the classic order it is at the end of {{ui:Place}} › {{ui:More}}, and in the drafting menus you can type `SHEETPROFILE`. The drawing beside the boxes is made again after each change, and it is never stretched. A size that you have not typed yet is drawn with broken lines, as an example.
 
 :::warning
 No strength is checked, and no span is given. Take them from the supplier's load tables.
 :::
 
-1. {{ui:Shape}}: ribbed, wavy, deck or free. {{ui:Start from}} copies a shape of the program, of the project or of your list. {{ui:Read a DXF outline…}} takes the shape from a drawing: say its units if the file does not, and choose the line that is the sheet. A sheet drawn with its thickness gives its middle line.
-2. {{ui:Sizes}}: cover width, rib spacing, rib height and rib widths. A free shape is typed leg by leg, each with a length and an angle. A shape that crosses itself, or that runs back too far, is refused and the reason is said. Type what the supplier prints as well, and you are told when the drawn shape does not match it.
-3. {{ui:Laps}}: how many ribs or waves lie over the next sheet. The sheet stays the same, so the cover width is the total width less the lap. The cover width holds a whole number of ribs or waves. The end lap goes by slope, line by line. Here are also the least slope and the longest sheet.
-4. {{ui:Gauges and fixing}}: the name of each gauge with its real thickness and its weight, the screws, and where the data comes from. The source is required.
+Fill in what is always in view. Leave the rest folded when the supplier says nothing about it.
+
+1. Choose the kind: ribbed, wavy, standing seam or deck.
+2. Type the name, the {{ui:Cover width}} and how many ribs or waves it holds. Count them in the supplier's drawing: it is always a whole number. The program works out their spacing.
+3. Type the height, and choose the {{ui:Side lap}}: one or two ribs or waves, or {{ui:By total width}}. With the total width, the side lap is the total width less the cover width. A standing seam asks for 90 or 180 degrees instead.
+4. Type the gauge with its real thickness, and the source. {{ui:Another gauge}} adds more. The source is required, the gauge is not.
+5. When it says {{ui:Ready to save.}}, press {{ui:Save the profile}}.
+
+A folded part shows in one line what it has. It opens by itself when something in it has to be corrected.
+
+- {{ui:Start from a copy or a file}}: a shape of the program, of the project or of your list, or a file of profiles.
+- {{ui:Exact rib sizes}}: the rib widths at the top and at the base, the flat sheet and the weights. Type what the supplier prints as well, and you are told when the drawn shape does not match it. {{ui:Type it leg by leg}} makes a free shape, each leg with a length and an angle. {{ui:Read a DXF outline…}} takes the shape from a drawing: say its units if the file does not, and choose the line that is the sheet. A sheet drawn with its thickness gives its middle line. A shape that crosses itself, or that runs back too far, is refused and the reason is said.
+- {{ui:End lap and slope}}: one end lap, or several by slope, and the least slope. The least slope stays empty until you type it.
+- {{ui:Screws}}: how many at each support, and how far apart on the side lap. A standing seam has {{ui:Clips}} instead.
+- {{ui:Limits of the supplier}}: the greatest support spacing and the longest sheet.
+- {{ui:Use, and where to keep it}}: roof, wall or slab, and the project or your list.
 
 In a project in feet and inches, a number without a unit is in inches.
 
@@ -84,7 +96,7 @@ Keep the profile in the project, in your list on this computer, or in both. {{ui
 
 ### An old profile that ends at half a wave
 
-Sheets are never turned over, so the cover width has to hold a whole number of waves. A profile saved before with 10.5 waves, for example, still opens and is not changed by itself. {{ui:Problems}} names the surfaces that use it, and the assistant does not save it until it is corrected to 10 or 11.
+Sheets are never turned over, so the cover width has to hold a whole number of waves. A profile saved before with 10.5 waves, for example, still opens and is not changed by itself. {{ui:Problems}} names the surfaces that use it, and the assistant does not save it until it is corrected. It offers 10 or 11 waves: press the one whose cover width or spacing is the one of your sheet.
 
 ### Change, copy or delete one
 

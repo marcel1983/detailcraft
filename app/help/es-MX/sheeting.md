@@ -2,7 +2,7 @@
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: ba47e605
+from: c7323912
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -64,16 +64,28 @@ Cuando una forma dice la separación máxima de apoyos que recomienda su proveed
 
 ## Hacer un perfil de lámina propio
 
-{{ui:Nuevo perfil de lámina}} es un asistente de cuatro pasos. Está en la lista de formas y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de dibujo puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas punteadas, como ejemplo.
+{{ui:Nuevo perfil de lámina}} es una sola pantalla. Está en la lista de formas y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de dibujo puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas punteadas, como ejemplo.
 
 :::warning
 No se revisa la resistencia ni se da el claro permitido. Tómelos de las tablas de carga del proveedor.
 :::
 
-1. {{ui:Forma}}: con crestas, ondulada, para losa o libre. {{ui:Empezar con}} copia una forma del programa, del proyecto o de su lista. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media.
-2. {{ui:Medidas}}: ancho útil, separación, altura y anchos de las crestas. Una forma libre se escribe tramo por tramo, cada uno con su largo y su ángulo. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide.
-3. {{ui:Traslapes}}: cuántas crestas u ondas quedan sobre la lámina siguiente. La lámina es la misma, así que el ancho útil es el ancho total menos el traslape. En el ancho útil cabe un número entero de crestas u ondas. El traslape de extremo va según la pendiente, renglón por renglón. Aquí están también la pendiente mínima y la lámina más larga.
-4. {{ui:Calibres y fijación}}: el nombre de cada calibre con su espesor real y su peso, los tornillos, y de dónde salen los datos. La fuente es obligatoria.
+Llene lo que está siempre a la vista. Deje plegado lo demás si el proveedor no lo dice.
+
+1. Elija el tipo: con crestas, ondulada, engargolada o para losa.
+2. Escriba el nombre, el {{ui:Ancho útil}} y cuántas crestas u ondas caben en él. Cuéntelas en el dibujo del proveedor: siempre es un número entero. El programa calcula su separación.
+3. Escriba la altura y elija el {{ui:Traslape lateral}}: una o dos crestas u ondas, o {{ui:Por ancho total}}. Con el ancho total, el traslape lateral es el ancho total menos el ancho útil. La engargolada pide en su lugar 90 o 180 grados.
+4. Escriba el calibre con su espesor real, y la fuente. {{ui:Otro calibre}} agrega más. La fuente es obligatoria; el calibre, no.
+5. Cuando diga {{ui:Listo para guardar.}}, oprima {{ui:Guardar el perfil}}.
+
+Una parte plegada muestra en un renglón lo que tiene. Se abre sola cuando algo en ella se debe corregir.
+
+- {{ui:Empezar con una copia o un archivo}}: una forma del programa, del proyecto o de su lista, o un archivo de perfiles.
+- {{ui:Medidas exactas de la cresta}}: los anchos de la cresta arriba y en la base, la lámina lisa y los pesos. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide. {{ui:Escribirla tramo por tramo}} hace una forma libre, cada tramo con su largo y su ángulo. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué.
+- {{ui:Traslape de extremo y pendiente}}: un traslape de extremo, o varios según la pendiente, y la pendiente mínima. La pendiente mínima queda vacía hasta que usted la escribe.
+- {{ui:Tornillos}}: cuántos en cada apoyo y a qué separación en el traslape lateral. La engargolada tiene {{ui:Clips}} en su lugar.
+- {{ui:Límites del proveedor}}: la separación máxima de apoyos y la lámina más larga.
+- {{ui:Uso y dónde guardarlo}}: techo, muro o losa, y el proyecto o su lista.
 
 En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
 
@@ -83,7 +95,7 @@ Guarde el perfil en el proyecto, en su lista de esta computadora, o en los dos. 
 
 ### Un perfil anterior que termina en media onda
 
-Las láminas nunca se voltean, así que en el ancho útil debe caber un número entero de ondas. Un perfil guardado antes con 10.5 ondas, por ejemplo, se abre igual y no cambia solo. {{ui:Problemas}} nombra las superficies que lo usan, y el asistente no lo guarda hasta que se corrige a 10 u 11.
+Las láminas nunca se voltean, así que en el ancho útil debe caber un número entero de ondas. Un perfil guardado antes con 10.5 ondas, por ejemplo, se abre igual y no cambia solo. {{ui:Problemas}} nombra las superficies que lo usan, y el asistente no lo guarda hasta que se corrige. Le ofrece 10 u 11 ondas: oprima la que tiene el ancho útil o la separación de su lámina.
 
 ### Cambiar, copiar o eliminar uno
 
