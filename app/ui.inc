@@ -38,6 +38,7 @@ $__groupMore = [
     'assist' => [Lang::t('tool.assist.more.title'), [
         ['gen:truss', Lang::t('gen.kind.truss'), Lang::t('page.tool.form.title')],
         ['gen:purlins', Lang::t('gen.kind.purlins'), Lang::t('page.tool.form.title')],
+        ['cover:sheets', Lang::t('cover.menu'), Lang::t('cover.menu.title')],   // sheets of roofs and walls, by clicking the faces (cover/cover-ui.js)
         ['plant:platform', Lang::t('plant.kind.platform'), Lang::t('page.tool.form.title')],
         ['gen:spiral', Lang::t('gen.kind.spiral'), Lang::t('page.tool.form.title')],
         ['plant:rack', Lang::t('plant.kind.rack'), Lang::t('page.tool.form.title')],

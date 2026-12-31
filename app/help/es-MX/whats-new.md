@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 900ef5ec
+from: ba70cedb
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Láminas en techos y muros.** Haga clic en un agua o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en las puertas, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia. No se revisa su resistencia, y las listas y los planos todavía no las tienen. Vea [Cubrir un techo o un muro con láminas](topic:sheeting).
 - **Una placa arriba de una columna sin nada encima.** {{ui:Placa de sombrero}} cierra el extremo superior de columnas de cualquier perfil usual, a plomo o inclinadas. Sus medidas siguen al perfil con el sobreancho que usted da. Puede ir a escuadra con la columna, seguir su corte de extremo, o tener una pendiente que usted escribe o toma de una viga o un plano, con un agujero de ventilación o agujeros de pernos. No se revisa su resistencia. Un proyecto que la tiene necesita esta versión. Vea [Una columna sin nada encima](topic:beams-on-top#a-column-with-nothing-over-it).
 - **{{ui:Conectar todo}} ya no deja uniones fuera sin decirlo.** Las vigas que llegan a trabes reciben una placa de cortante, los empalmes se proponen solo donde dos miembros de verdad se encuentran de punta, y una viga sobre una columna recibe su placa de tapa. Lo que no puede conectar se cuenta y se enumera con el motivo, como los tubos sin conexión que les quede o las piezas bloqueadas o enviadas, y lo demás se agrega en un solo paso para deshacer. Vea [El piloto automático](topic:connection-checks#the-autopilot).
 - **Asientos de joists de gran peralte, corregidos.** Para los joists LH y DLH de sección 18 a 25, con asientos de 191 mm de peralte, el programa aceptaba 102 mm de apoyo sobre el acero; ahora pide 152 mm, y 102 mm de soldadura de cada lado. Al abrir el proyecto avisa si un asiento tiene menos: revise los que ya envió.

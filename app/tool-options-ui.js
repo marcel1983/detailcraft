@@ -40,6 +40,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);
     if (['wall', 'slab', 'opening', 'wallcut', 'walltrim'].includes(ST.tool)) return ctx.rcPlace.options();   // rc-place-ui.js
     if (ST.tool === 'gwall' || ST.tool === 'gwallcut') return ctx.gwall.options();   // gwall-ui.js
+    if (['cover', 'coveropen', 'covercut'].includes(ST.tool)) return ctx.cover.options();   // cover/cover-ui.js
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });
     if (ST.tool === 'plate') {
@@ -160,6 +161,7 @@ export function mountToolOptions(ctx) {
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
     if (of('rcbar').length) acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => ctx.barUi.fromLoose(of('rcbar')) }, tr('rc.hand.lap.loose.make')));   // MW.1514
     const phaseRow = phasedRefs(ST.multi).length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, samePhase(ST.model.state, ST.multi)))] : [];
+    if (ST.multi.every((r) => r.kind === 'cover')) return [dl, ...ctx.cover.many(of('cover')), ...phaseRow, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];   // roofs and walls of sheets are changed together
     return [dl, ...(ST.markState?.whyBlock(mem.map((m) => m.id)) || []), ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), ...ctx.concreteBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
   }
 

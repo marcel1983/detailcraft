@@ -21,6 +21,8 @@ import { formed, breaks } from './bend.js';
 import { toWorld } from './geom.js';
 import { edgesOf } from './gwall.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
+import { edgeOf } from './cover/body.js';
+import { pointAt } from './cover/cover-rec.js';
 import { spotOf } from './foot-rec.js';   // the pedestals of a footing
 
 const corner = (o, x, u, v, a, b, c) => [0, 1, 2].map((i) => o[i] + x[i] * a + u[i] * b + v[i] * c);
@@ -79,6 +81,7 @@ export function selectionItems(state, built, hiddenPhases = null, off = null) {
     else if (!B.profile) segs.push(...boxSegs(B.o, B.ex, B.ey, B.ez, ...B.size.map((s) => [0, s])));
     push({ kind: 'rc', id: el.id }, segs);
   }
+  for (const m of built.covers?.values() || []) if (shown(m.w.phase) && !off?.('cover:' + m.id)) push({ kind: 'cover', id: m.id }, edgeOf(m).map((p, i, l) => [pointAt(m.plane, p), pointAt(m.plane, l[(i + 1) % l.length])]));   // a surface of sheets, by its edge
   // MW.1513: bars placed by hand, by their centre lines
   for (const g of built.rc?.hand || []) {
     if (!shown(g.phase) || off?.('rchand:' + g.recId)) continue;

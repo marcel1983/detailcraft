@@ -157,7 +157,7 @@ Each form has a **setting-out sheet** at the end of the drawing set. It says whi
 
 ## Good to know
 
-- Not made here: crane brackets, cladding, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor.
+- Not made here: crane brackets, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor. The sheets of the roof and walls have [their own command](topic:sheeting).
 - Haunches, tapered members, truss joints and the bracing plates have no connection check. Where a joint is one of the program's own connections, such as an end plate, its checks work as usual.
 - The plates that join a truss to its columns and its bearing plates have no strength check either.
 - The nuts of sag rods are in the lists but are not drawn.

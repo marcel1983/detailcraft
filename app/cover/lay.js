@@ -38,7 +38,7 @@ export function outlineWith(ring, over = {}) {
 // ---- a strip of the surface, as pieces with straight ends ----
 
 /** What the rings leave of the strip u0…u1: trapezoids { a, b, lo: [at a, at b], hi: [at a, at b] }. The first ring is the edge, the others are holes. */
-function strip(rings, u0, u1) {
+export function strip(rings, u0, u1) {
   const at = new Set([u0, u1]), lines = [];
   rings.forEach((P, k) => P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (p[0] > u0 + EPS && p[0] < u1 - EPS) at.add(p[0]); if (Math.abs(p[0] - q[0]) > EPS && Math.max(p[0], q[0]) > u0 && Math.min(p[0], q[0]) < u1) lines.push({ k, x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y: (u) => p[1] + (q[1] - p[1]) * (u - p[0]) / (q[0] - p[0]), m: (q[1] - p[1]) / (q[0] - p[0]) }); }));
   for (let i = 0; i < lines.length; i++) for (let j = 0; j < i; j++) { const A = lines[i], B = lines[j]; if (A.k === B.k || Math.abs(A.m - B.m) < 1e-12) continue; const u = (B.y(0) - A.y(0)) / (A.m - B.m); if (u > Math.max(u0, A.x0, B.x0) + EPS && u < Math.min(u1, A.x1, B.x1) - EPS) at.add(u); }   // where a hole crosses the edge

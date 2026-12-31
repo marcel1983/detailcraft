@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 900ef5ec
+from: ba70cedb
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Chapas en cubiertas y fachadas.** Pulse un faldón o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en las puertas, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia. No se comprueba su resistencia, y las listas y los planos todavía no las tienen. Véase [Cubrir una cubierta o una fachada con chapas](topic:sheeting).
 - **Una chapa sobre un pilar sin nada encima.** {{ui:Chapa de sombrero}} cierra la cabeza de pilares de cualquier perfil habitual, a plomo o inclinados. Sus medidas siguen al perfil con el sobreancho que usted da. Puede ir a escuadra con el pilar, seguir su corte de extremo, o tener una pendiente que usted escribe o toma de una viga o un plano, con un agujero de ventilación o agujeros de tornillos. No se comprueba su resistencia. Un proyecto que la tiene necesita esta versión. Consulte [Un pilar sin nada encima](topic:beams-on-top#a-column-with-nothing-over-it).
 - **{{ui:Conectar todo}} ya no deja uniones fuera sin decirlo.** Las vigas que llegan a jácenas reciben una chapa de cortante, los empalmes se proponen solo donde dos elementos de verdad se encuentran de punta, y una viga sobre un pilar recibe su chapa de cabeza. Lo que no puede conectar se cuenta y se enumera con el motivo, como los tubos sin conexión que les valga o las piezas bloqueadas o enviadas, y lo demás se añade en un solo paso para deshacer. Consulte [El piloto automático](topic:connection-checks#the-autopilot).
 - **Asientos de viguetas de celosía de gran canto, corregidos.** Para las viguetas LH y DLH de sección 18 a 25, con asientos de 191 mm de canto, el programa aceptaba 102 mm de apoyo sobre el acero; ahora pide 152 mm, y 102 mm de soldadura a cada lado. Al abrir el proyecto avisa si un asiento tiene menos: revise los que ya envió.

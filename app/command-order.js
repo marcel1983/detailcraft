@@ -56,7 +56,7 @@ export const TOOLBAR = {
     row: ['tool:select', 'tool:beam', 'tool:column', 'tool:brace', 'tool:plate', 'tool:footing', 'tool:stair', 'plant', 'gen'],
     more: ['tool:shape', 'tool:taper', 'tool:bolt', 'tool:weld', 'tool:handweld', 'background', 'cloud', 'refmodel',
       'rc:wall', 'rc:slab', 'tool:opening', '-', 'tool:gwall', '-', 'rc:column', 'rc:beam', 'tool:bar', 'grids',
-      'gen:portal', 'gen:truss', 'gen:purlins', 'plant:platform', 'gen:spiral', 'plant:rack', 'gen:tank', 'gen:shell'],
+      'gen:portal', 'gen:truss', 'gen:purlins', 'plant:platform', 'gen:spiral', 'plant:rack', 'gen:tank', 'gen:shell', 'cover:sheets'],
   },
   assist: null,
   connect: {
