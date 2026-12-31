@@ -127,7 +127,7 @@ export function spliceList(res) {
   return [...out.values()].sort((a, b) => a.mark.localeCompare(b.mark, 'en', { numeric: true }) || a.at[0] - b.at[0]);
 }
 
-/** The plates of plateCutTable, one entry per mark and grade: { r: the row of marks.parts, p: a part of it, a: its face, m², shape }. */
+/** The plates of plateCutTable, one entry per mark and grade (grating is a plate in the model, but bought to size: not one of them): { r: the row of marks.parts, p: a part of it, a: its face, m², shape }. */
 export function plateRows(built, marks) {
   const rows = marks.parts.filter((p) => { const q = p.type === 'plate' && built.byId.get(p.ids[0]); return q && q.profile.kind === 'PL' && !q.bought; });
   return byGrade(marks, rows).map((r) => { const p = built.byId.get(r.ids[0]); return { r, p, a: (p.outline ? outlineArea(p.outline) : p.length * p.profile.b) / 1e6, shape: p.shell ? 'formed' : p.outline ? 'shaped' : 'rect' }; });
@@ -151,7 +151,7 @@ export function plateCutTable(built, marks, dims = null) {
 
 /**
  * FX.1358: the plate blanks on sheets: one row per sheet with each blank's mark and its corner from the sheet's lower left
- * (header first). { table: [] when there are no plates, tooBig: [marks larger than the sheet], count }. A quick count for buying;
+ * (header first), of the same plates as plateCutTable. { table: [] when there are none, tooBig: [marks larger than the sheet], count }. A quick count for buying;
  * the nests that are cut, on the shop's own sheets and to the true shape, are pnest-job.js.
  */
 export function plateSheetTable(built, marks, { sheet = [3000, 1500], kerf = 3, trim = 0 } = {}, dims = null) {

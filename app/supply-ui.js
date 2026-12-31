@@ -10,7 +10,8 @@
  */
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
-import { readNum, localDay } from './numtext.js';
+import { readNum } from './numtext.js';
+import { localDay } from './local-date.js';
 import { readSupplyCsv, addSource, check, problemsOf, emptySupply, readSupply, writeSupply } from './lib-supply/supply.js';
 
 /** What the model buys, per section: stock bars (ea), their length in metres and their weight in kilograms (the profile's kg/m). */

@@ -4,10 +4,10 @@
  * mountClipboard(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { CLIP_KEY, readClip, copyClip, copiesOver, overlaps, pasteInto, notHeld, heldRefs, tiesOf, tiesLost, leaveHome, isBack } from './clipboard.js';
+import { CLIP_KEY, readClip, copyClip, pasteInto, notHeld, heldRefs, tiesOf, tiesLost, leaveHome, isBack } from './clipboard.js';
 import { kindsOf } from './groups.js';
 import { looseLeft } from './rc-move.js';
-import { overText } from './xf-ui.js';
+import { overSaid } from './xf-ui.js';
 import { t as tr } from './i18n.js';
 import { cleanAreaClip, AREA_KEY, sameImage } from './areaclip.js';
 import { areaClipNewer, pictureFromClip, pictureSizeMm, pictureCorners } from './picture.js';
@@ -183,7 +183,6 @@ export function mountClipboard(ctx) {
   /** One undo step: the clip's contents at base + offset, selected afterwards. how: at | offset | in-place | duplicate
    * (the undo label and the message); fills: node (at) or x, y, z (offset, duplicate). */
   function pasteClipAt(c, offset, how, fills = {}, more = '') {
-    const members = overlaps(ctx.model.state, c, offset);
     const label = tr(how === 'duplicate' ? 'app.undo.duplicate' : how === 'in-place' ? 'app.undo.paste-in-place' : 'app.undo.paste');
     const way = comesBack(c, offset), r = edit(label, (tx) => pasteInto(tx, c, offset, way));
     if (!r) return;
@@ -191,7 +190,7 @@ export function mountClipboard(ctx) {
     if (ctx.tool !== 'select') setTool('select');
     setSelection(r.refs);
     const n = { members: c.members.length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length, rcbars: (c.loose || []).length, generic: (c.genericWalls || []).length, covers: (c.covers || []).length };
-    const over = overText({ ...copiesOver(ctx.model.state, r.refs), members });
+    const over = overSaid(ctx, r.refs);
     print(tr('app.paste.done.' + how, { ...fills, what: countText(n) }) + over
       + (r.profilesKept ? ' ' + tr('app.paste.profiles-kept') : '')
       + (c.warnings?.length ? ' ' + c.warnings.join(' ') : '') + more + ' ' + tr('app.paste.undo-hint'), !!over, true);

@@ -2,7 +2,7 @@
 title: Lista de corte
 summary: Agrupe las vigas, pilares, riostras y zancas en longitudes comerciales con ancho de corte, con empalmes de taller si los quiere, y vea cuántas barras comprar y el desperdicio.
 keywords: lista de corte, optimización de corte, anidado, longitud comercial, barra, ancho de corte, sierra, recorte, retal, desperdicio, combinar, compra, varias, empalme, empalme de taller
-from: 8d404efe
+from: 8826259c
 ---
 
 La pestaña {{ui:Lista de corte}}, bajo la vista, calcula cómo cortar las piezas lineales del modelo a partir de barras comerciales: cuántas barras de cada longitud comprar para cada perfil y material, qué va en cada barra y el desperdicio.
@@ -23,7 +23,8 @@ Estos valores se guardan en este navegador, como los demás [ajustes](topic:sett
 
 ## Cómo optimiza
 
-- Cada viga, pilar, riostra, zanca de escalera y ángulo de alma, por marca de pieza y número; las placas se cortan de chapa, así que no van aquí; se listan en {{ui:Chapas por cortar}} con su área y peso reales (véase [Chapas de cualquier forma](topic:shaped-plates)).
+- Cada viga, pilar, riostra, zanca de escalera y ángulo de alma, por marca de pieza y número. Las placas no se cortan de barras: se listan en {{ui:Chapas por cortar}} con su área y peso reales (véase [Chapas de cualquier forma](topic:shaped-plates)). {{ui:Chapas de placas}}, debajo de esa lista, coloca en chapas sus piezas en bruto; el [anidado de chapas](topic:plate-nesting) coloca su forma real en sus propias chapas.
+- Las rejillas (tableros de plataformas, peldaños y descansillos) se compran a medida, no se cortan de placa: no aparecen en {{ui:Chapas por cortar}} ni en {{ui:Chapas de placas}}. Sus marcas, medidas y pesos están en la {{ui:Lista de materiales}}.
 - Cada perfil y material por separado.
 - Las piezas más largas primero, cada una en la primera barra donde quepa; una barra nueva empieza con la longitud comercial más larga. Después, cada barra se compra con la longitud comercial más corta que aún admite sus cortes.
 - Cada corte consume el ancho de corte (ninguno después de un corte que termina exactamente en el extremo de la barra); cada barra pierde el recorte de extremo.
@@ -53,4 +54,4 @@ La lista dice dónde va un empalme, no cómo se hace. Calcule la soldadura y hag
 
 {{ui:Descargar CSV}} guarda las tablas como `<nombre> lista de corte.csv`. {{ui:Excel, todas las listas}} las guarda con todas las demás listas en un libro.
 
-En una misma barra no se mezclan perfiles ni materiales. Para colocar piezas en chapas, consulte [Colocar piezas en chapas para corte](topic:plate-nesting).
+En una misma barra no se mezclan perfiles ni materiales, ni en una misma chapa espesores ni materiales. En {{ui:Chapas de placas}}, una placa con forma ocupa toda su pieza en bruto, el rectángulo en el que cabe; para colocar las placas por su forma real, consulte [Colocar piezas en chapas para corte](topic:plate-nesting).

@@ -2,7 +2,7 @@
 title: Catálogo de perfiles
 summary: Todos los tamaños de acero incluidos, cómo se escriben los nombres de perfil, de dónde proceden las dimensiones y cómo se nombran las placas y las secciones a medida.
 keywords: perfiles, secciones, catálogo, tamaños, perfiles W, ala ancha, perfiles S, perfil en U, cantonera, hss, tubo, tubería, ipe, hea, heb, upn, uk, británico, ub, uc, pfc, ea, uea, cantonera de lados desiguales, shs, rhs, chs, conformado en frío, acabado en caliente, libro azul, placa, perfil en t, wt, mt, st, mc, hp, perfil z, montante, aisc, en 10365, nomenclatura
-from: 51634a89
+from: 7415d2e4
 ---
 
 DetailCraft tiene 3,137 tamaños incorporados, cada uno copiado de una tabla publicada y comprobado por las pruebas de la aplicación: el área calculada a partir de las dimensiones debe coincidir con el área publicada, y el peso publicado debe coincidir con esa área por la densidad del acero. Las placas y los perfiles a medida se generan a partir de sus dimensiones.
@@ -14,7 +14,7 @@ DetailCraft tiene 3,137 tamaños incorporados, cada uno copiado de una tabla pub
 - **Perfiles de EE. UU. conformados en frío** se escriben como en el manual AISI: 8CS2.5x105 (C con labios), 800S162-54 (montante), 800T200-54 (canal sin labios), 8ZS2.25x105 (Z con labios), 8ZU1.25x060 (Z sin labios).
 - **Los perfiles europeos** se escriben como en EN 10365: IPE200, HEA240, HEB300, UPN200 (sin espacio).
 - **Los perfiles británicos** se escriben con la familia primero y luego el tamaño del Blue Book: UB305x165x40, UC203x203x46, PFC200x90x30, EA100x100x10.0, UEA150x90x10.0, SHS100x100x5.0, RHS200x100x8.0, CHS88.9x5.0. Los perfiles huecos conformados en frío empiezan por CF: CFSHS100x100x5.0. Escribirlos como suelen decirlo los planos también funciona: 305x165x40 UB, L100x100x10, SHS100x5.
-- **Las placas** son `PL<espesor>x<ancho>` en milímetros: PL20x200 tiene 20 mm de espesor y 200 mm de ancho. Cualquier tamaño de la herramienta {{ui:Placa}} es válido.
+- **Las placas** son `PL<espesor>x<ancho>` en milímetros: PL20x200 tiene 20 mm de espesor y 200 mm de ancho. Es válido cualquier tamaño de hasta 500 mm de espesor y 5000 mm de ancho.
 - **Los perfiles a medida** tienen el nombre que usted les dé, siempre que no sea un nombre del catálogo ni parezca un nombre de placa.
 
 MC, M, HP, las tes y los perfiles conformados en frío, y los perfiles a medida de estas dos últimas clases, son más nuevos que el resto: una versión de DetailCraft anterior a ellos no abre un modelo que use alguno, y dice que se guardó con una más reciente.

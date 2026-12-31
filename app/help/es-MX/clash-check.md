@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: 9f666650
+from: 8b2ed502
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -92,11 +92,12 @@ Las placas y los ángulos de una conexión pueden tocar sus miembros y tocarse e
 
 {{ui:Crear incidencias (BCF)}}, junto a {{ui:Revisar ahora}}, hace una incidencia por cada par de piezas, con su vista, para enviarla como archivo BCF: [Intercambiar incidencias con otras especialidades](topic:coordination-issues).
 
-Si las interferencias se encontraron [por reglas](topic:clash-check#revisar-por-reglas-con-otras-disciplinas), el botón toma las que marcó, o las que están en la lista, y la incidencia lleva lo que se decidió: {{ui:Nueva}} es {{ui:Abierta}}, {{ui:Revisada}} es {{ui:En curso}}, {{ui:Aceptada}} es {{ui:Cerrada}}, y una interferencia resuelta es una incidencia {{ui:Resuelta}}, con la nota, el nombre y la fecha como respuesta. Dos interferencias de las mismas dos piezas son una sola incidencia, con el estado de la menos resuelta. Cada línea de la lista tiene entonces un enlace a su incidencia. Pulse otra vez el botón después de otra revisión: las incidencias ya hechas se ponen al día, también las de interferencias resueltas.
+Si las interferencias se encontraron [por reglas](topic:clash-check#check-by-rules-with-other-trades), el botón toma las que marcó, o las que están en la lista, y la incidencia lleva lo que se decidió: {{ui:Nueva}} es {{ui:Abierta}}, {{ui:Revisada}} es {{ui:En curso}}, {{ui:Aceptada}} es {{ui:Cerrada}}, y una interferencia resuelta es una incidencia {{ui:Resuelta}}, con la nota, el nombre y la fecha como respuesta. Dos interferencias de las mismas dos piezas son una sola incidencia, con el estado de la menos resuelta. Cada línea de la lista tiene entonces un enlace a su incidencia. Pulse otra vez el botón después de otra revisión: las incidencias ya hechas se ponen al día, también las de interferencias resueltas.
 
 Si alguien le envía un archivo BCF con interferencias revisadas o aceptadas en otra copia del modelo, aparece {{ui:Tomar sus estados}} sobre la lista. Solo toma el estado de una interferencia cuyas dos piezas están como estaban cuando se decidió.
 
 ## Bueno saber
 
+- {{ui:Causas y propuestas}} no revisa las zapatas entre sí; las [reglas](topic:clash-check#check-by-rules-with-other-trades) sí. Dos en el mismo lugar aparecen además en {{ui:Problemas}} ([Colocar zapatas](topic:footings-and-rebar#change-a-placed-footing)).
 - El solapamiento mide la profundidad dentro del material, así que un miembro que se mete en el alma o el patín delgado de una columna muestra solo unos pocos milímetros aunque entre mucho.
 - Las partes se revisan tal como están cortadas: se toman en cuenta los recortes, los extremos cortados en ángulo y el corte de una viga en sus placas de extremo. Los agujeros redondos no. Un miembro curvo se revisa por su forma verdadera, a no más de 0.5 mm de su curva. Si se roló solo por su flecha, sus conexiones están a escuadra con la línea entre sus extremos, así que esas placas y pernos se revisan contra esa línea, y las notas lo dicen. Una placa doblada se revisa como queda doblada, y sus pernos en los agujeros de cada tramo. Las muescas, aberturas y ranuras son espacio libre. Contra los [modelos de referencia](topic:reference-models) se revisan como son.

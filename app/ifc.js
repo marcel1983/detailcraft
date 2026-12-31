@@ -58,6 +58,7 @@ import { shellSoup } from './shell-solid.js';   // a plate rolled, conical or tw
 import { worldMesh } from './shell-mesh.js';
 import { rolledBody, rolledProps, holeSeat, copeBody, copeSaid } from './ifc-curve.js';   // a rolled member
 import { edgeWeldPath } from './edge-weld.js';   // FX.1358
+import { localStamp } from './local-date.js';
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 
@@ -643,7 +644,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
 
   if (state.genericWalls) writeGeneric(state, { w, S, R, seed, storeyFor, place, shape, extrude, loopCurve, DZ, DX });   // last of all, so that nothing of the rest is another for them (gwall-ifc.js)
 
-  const stamp = now.toISOString().slice(0, 19);
+  const stamp = localStamp(now);
   const header = [
     'ISO-10303-21;', 'HEADER;',
     "FILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');",

@@ -54,7 +54,7 @@ Si se escaneó menos de un cuarto de un tubo, su diámetro es incierto, y el pro
 
 ## Revisar el acero contra él
 
-{{ui:Interferencias}}, {{ui:Reglas y seguimiento}}, tiene dos reglas más cuando hay un escaneo: acero que se mete en él, y acero más cerca de él que una distancia que usted pone (apagada hasta que la encienda). Los resultados se revisan, se aceptan, se imprimen y se envían como los demás ([Interferencias](topic:clash-check#revisar-por-reglas-con-otras-disciplinas)).
+{{ui:Interferencias}}, {{ui:Reglas y seguimiento}}, tiene dos reglas más cuando hay un escaneo: acero que se mete en él, y acero más cerca de él que una distancia que usted pone (apagada hasta que la encienda). Los resultados se revisan, se aceptan, se imprimen y se envían como los demás ([Interferencias](topic:clash-check#check-by-rules-with-other-trades)).
 
 El escaneo no sabe a qué pertenecen sus puntos. Si el acero modelado ya está montado y se escaneó, cada pieza aparece contra sí misma: compare ese acero como se explica abajo, o déjelo fuera con una caja.
 

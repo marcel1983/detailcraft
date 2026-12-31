@@ -1,8 +1,8 @@
 ---
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
-keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste, tamaño propio, vertical, cajetín, nombre de la oficina, dirección, dibujado por
-from: a246020f
+keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste, tamaño propio, vertical, cajetín, nombre de la oficina, dirección, dibujado por, configuración de hojas, guardar ajustes, cargar ajustes, exportar ajustes, importar ajustes, compartir ajustes, compañero, estándar de la oficina
+from: f3152b21
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -76,7 +76,31 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 
 ## Su oficina {#your-office}
 
-**Nombre de la oficina**, **Dirección** (tres líneas) y **Dibujado por**: se imprimen en el cajetín de los planos de disposición general, de conjunto y de taller. Rellene los que quiera; los demás se dejan fuera. Consulte [Planos de disposición general y de conjunto](topic:drawings#put-your-office-on-the-title-block).
+**Nombre de la oficina**, **Dirección** (tres líneas) y **Dibujado por**: se imprimen en el cajetín de los planos de disposición general, de conjunto y de taller. Rellene los que quiera; los demás se dejan fuera. Consulte [Planos de disposición general y de conjunto](topic:drawings#put-your-office-on-the-title-block). Un número de obra, un cliente y otras palabras de una sola obra no son ajustes: van en el modelo ([Añadir un número de obra, un cliente o un campo propio](topic:drawings#add-a-job-number-a-client-or-a-field-of-your-own)).
+
+## Dar su configuración de hojas a un compañero {#give-your-sheet-set-up-to-a-colleague}
+
+{{ui:Archivo de configuración de hojas}} pone los ajustes de sus hojas en un archivo pequeño, para que una oficina no los escriba otra vez en cada ordenador.
+
+1. Elija {{ui:Guardar configuración de hojas}}. El archivo se llama `Configuración de hojas de DetailCraft.json`. Cámbiele el nombre si quiere y envíelo como cualquier archivo.
+2. En el otro ordenador, abra {{ui:Ajustes}}, pestaña {{ui:DetailCraft}}, y elija {{ui:Cargar configuración de hojas…}}. ({{ui:Abrir}} es para modelos y no acepta este archivo.)
+3. Lea la lista: cada ajuste distinto, con su valor de ahora y el del archivo. Todavía no ha cambiado nada. Elija {{ui:Usar esta configuración}} para tomarlo todo, o {{ui:Cancelar}}. Cerrar la ventana de ajustes también es un no.
+
+En el archivo van el tamaño de hoja, el lugar del cajetín, cómo se acotan los planos, las unidades de los planos y las listas, los nombres de capas de los archivos DWG y DXF, los nombres de las barras ASTM, los códigos de forma de la tabla de doblado, y el nombre y la dirección de su oficina.
+
+No van en el archivo:
+
+- **Dibujado por**. Cada persona escribe el suyo, y cargar un archivo no lo toca.
+- Un cajetín propio: su dibujo, su logotipo y los datos escritos para él. Dé también [su archivo](topic:drawings#use-your-offices-title-block).
+- Las [reglas por tipo de pieza](topic:drawings#rules-by-kind-of-part-and-sheet), la numeración de marcas, las barras de compra y los empalmes. Los lleva la {{ui:Plantilla de proyecto}}.
+- Nada del modelo abierto: su nombre, sus piezas, sus emisiones de hojas ni las cotas que movió en un plano.
+- Los demás ajustes de esta página, como el acero de las piezas nuevas, la vista 3D, los archivos KISS y NC, y las longitudes de compra de la lista de corte.
+
+Para volver atrás, elija {{ui:Volver a la configuración anterior}}. Retrocede un archivo, y está disponible hasta que cierre o recargue la aplicación o restablezca los ajustes. Un ajuste que haya cambiado a mano desde entonces conserva su cambio. Para guardar su propia configuración más tiempo, guárdela en un archivo antes de cargar otra.
+
+El nombre y la dirección de la oficina van juntos: un archivo que los trae cambia las cuatro líneas, y uno que no los trae deja las suyas. Un valor que esta versión no conoce se queda como está en su ordenador y se nombra; una entrada que no es un ajuste de hojas se omite y se cuenta. Un archivo que no es una configuración de hojas, o que viene de una versión más nueva del formato, se rechaza y no cambia nada.
+
+Las hojas se vuelven a hacer con los ajustes nuevos, así que las hojas ya emitidas pueden aparecer como cambiadas, igual que tras cambiar a mano estos ajustes. Si alguna va a aparecer así, DetailCraft pregunta antes. Un ajuste que el proyecto abierto guarda por sí mismo se cambia en el proyecto; los demás, en este navegador.
 
 ## Armadura
 

@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 6359cd9a
+from: 6592fc65
 ---
 
 Las piezas se colocan con clics: un pilar en un punto, una viga o una diagonal entre dos. Los puntos son intersecciones de rejilla, o extremos, puntos medios y otros sitios del acero, o puntos escritos: consulte [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes). Configure antes las [rejillas y niveles](topic:grids-and-levels). Los muros y las losas de hormigón también se dibujan con clics: consulte [Dibujar muros, losas y huecos en la vista](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view). Después puede [recortar un muro a la viga que está sobre él](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
@@ -143,6 +143,12 @@ La pestaña {{ui:Problemas}} avisa cuando:
 DetailCraft no calcula cuántos conectores necesita la viga: ese número lo da el ingeniero.
 
 Una versión de DetailCraft anterior a la contraflecha y los conectores de perno no abre un modelo que los tenga, y dice que se guardó con una más reciente. Un modelo sin ellos se abre ahí como antes.
+
+## La misma pieza dos veces
+
+Una pieza colocada exactamente donde ya está la misma (el mismo perfil entre los mismos extremos, también si hizo clic en los extremos en el orden contrario) no se rechaza: quizá quiera moverla después. Pero las dos se cuentan en los pesos, las listas y las exportaciones. Después de las herramientas Pilar, Viga, Riostra y Placa, y después de pegar, la barra de estado indica "1 elemento queda ahora exactamente sobre elementos que ya estaban". {{ui:Problemas}} muestra la que va después en el modelo hasta que se mueve o se borra una de las dos, sin importar cómo se colocó.
+
+Así solo se encuentra el mismo perfil en el mismo sitio. Una pieza de otro tamaño, o una que cubre solo parte de la otra, la encuentra la [comprobación de interferencias](topic:clash-check) cuando usted la ejecuta. No se encuentran las escaleras puestas dos veces en un sitio. Los elementos de hormigón no aparecen por eso en {{ui:Problemas}}, pero la barra de estado lo indica cuando copia o pega uno sobre otro.
 
 ## Borrar una pieza
 

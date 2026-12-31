@@ -57,11 +57,14 @@ import { writeIfc, guidFor, guidSeed } from './ifc.js';
 import { mountIds } from './ids-ui.js';   // 0.7.1 71.25: Output › Check against IDS… (cc-ids in ./ids/)
 import { shopRefusal } from './shop.js';
 import { cleanFields, officeTyped, officeFill, OFFICE_BOXES } from './office.js';   // the office's name, address lines and drawn by (title blocks)
+import { cleanLabels } from './title-fields.js';   // the model's own title block fields
+import { mountTitleFields } from './title-fields-ui.js';
+import { officeFor } from './drawings.js';
 import { toPdf } from './pdf.js';
 import { sampleModel } from './sample.js';
 import { sampleTank } from './sample-tank.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey, customKey, paperOf } from './paper.js';
-import { DIM_DEFAULTS, cleanDims, withUnits } from './dim-style.js';   // how the drawings are dimensioned
+import { CURVE_DEFAULTS, DIM_DEFAULTS, cleanDims, withUnits } from './dim-style.js';   // how the drawings are dimensioned
 import { builtinTemplate, cleanTemplate, settingsWith, setupWith, templateOf } from './project-template.js';
 import { SETUP_KEYS, browserDims, cleanNest, hasSetup, patchFor } from './draw-setup.js';
 import { drawOptions } from './sheet-state.js';
@@ -78,6 +81,7 @@ import { barWays } from './bars2.js';
 import { mountBarSent } from './bar-sent-ui.js';
 import { mountBarTables } from './bar-cutting-ui.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
+import { mountSheetSetup } from './sheet-setup-ui.js';   // the settings about sheets as a file
 import { phaseReport, reportTables } from './report.js';
 import { NO_BARS } from './rc-phases.js';
 import { phaseCount, phasedRefs, countKinds } from './phase-use.js';
@@ -99,7 +103,8 @@ import { mountGrids } from './grids-ui.js';   // turned, skewed and radial grids
 import { straightLines } from './grids.js';
 import { mergeRows, gridForm } from './form-merge.js';   // a form filled before somebody else's edit
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
-import { readNum, localDay } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
+import { readNum } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
+import { localDay } from './local-date.js';
 import { mountBarUi } from './bar-ui.js';   // MW.1513
 import { rcPoints } from './rc-move.js';
 import { handPoints, moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
@@ -568,7 +573,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', lookSteel: 'fill', lookConcrete: 'fill', connBoxes: true, genericWalls: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', lookSteel: 'fill', lookConcrete: 'fill', connBoxes: true, genericWalls: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [], titleLabels: null };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -609,6 +614,7 @@ async function start(root) {
         if (['dc', 'aci', 'bs8666'].includes(v.shapeCodes)) out.shapeCodes = v.shapeCodes;
         { const sc = cleanScheme(v.scheme); if (sc) out.scheme = sc; const ru = cleanRules(v.rules); if (ru) out.rules = ru; }   // the numbering of the last project template: models made here start with it
         out.office = cleanFields(v.office);
+        out.titleLabels = cleanLabels(v.titleLabels);
       }
     } catch { /* private window or a damaged value: the defaults */ }
     return out;
@@ -674,6 +680,7 @@ async function start(root) {
     if (q('dcPaperW')) q('dcPaperW').value = String(Math.round(sz.w));
     if (q('dcPaperH')) q('dcPaperH').value = String(Math.round(sz.h));
     officeFill(ST.settings.office, q, document.activeElement);
+    ST.sheetSetup?.refresh();
   }
   /** The title blocks: the program's two and the templates (title-block-ui.js). One this browser does not have shows as the generic one. */
   function fillBlocks(sel) {
@@ -729,6 +736,21 @@ async function start(root) {
   }
   /** The open list again when what it is written with (units, weights, bar names and shape codes) is not as it was. */
   function listsFollow(prev) { if (['dims', 'barNames', 'shapeCodes'].some((k) => JSON.stringify(prev[k]) !== JSON.stringify(ST.settings[k]))) renderReport(); }
+  /** A whole set of settings at once (a sheet set-up file, sheet-setup-ui.js), made from those in force: what the project keeps itself is changed there, in one undo
+   *  step, the rest in this browser. Issued sheets that would change are asked about first, as with one setting. → false when nothing was done */
+  async function takeSettings(next) {
+    const m = ST.model, at = m.version, was = ST.inForce, own = {}, mine = { ...next, dims: { ...ST.settings.dims } }, kept = m.state.sheetSetup || {}, a = cleanDims(was.dims), b = cleanDims(next.dims);
+    for (const k of SETUP_KEYS) if (k !== 'dims') { if (JSON.stringify(next[k]) === JSON.stringify(was[k])) mine[k] = ST.settings[k]; else if (kept[k] !== undefined) { own[k] = next[k]; mine[k] = ST.settings[k]; } }
+    for (const [k, v] of Object.entries({ ...CURVE_DEFAULTS, ...b })) if (v !== (a[k] ?? CURVE_DEFAULTS[k])) { if (kept.dims && Object.hasOwn(kept.dims, k)) own.dims = { ...(own.dims || kept.dims), [k]: v }; else mine.dims[k] = v; }
+    mine.dims = cleanDims(mine.dims);
+    const said = await ST.askChange(Object.keys(own).length ? { setup: own } : {}, { nextSettings: mine }), moved = ST.model !== m || m.version !== at;
+    if (said && moved) print(tr('drule.moved'));
+    if (!said || moved || ((said.setup || said.sheets?.length) && !edit(tr('drule.undo.setup'), (tx) => makeChange(tx, said)))) { syncSettingsForm(); return false; }
+    ST.setupIn = said.setup ? m : null;   // the step back is of this model alone
+    ST.settings = mine; persistSettings();
+    renderProps(); renderReport(); syncSettingsForm();
+    return true;
+  }
   /** Settings changed elsewhere (another tab, or before the dialog opened): take them, re-applying only what moved. */
   function reloadSettings() {
     const prev = ST.settings;
@@ -813,9 +835,10 @@ async function start(root) {
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
-    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncLook(); syncCorner(); if (!prev.genericWalls) { gwall.applyShown(); renderBar(); } if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
+    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncLook(); syncCorner(); if (!prev.genericWalls) { gwall.applyShown(); renderBar(); } if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); ST.titleForm?.render(); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
+    ST.sheetSetup = mountSheetSetup({ dlg: settingsDlg, settings: () => ST.inForce, take: takeSettings, mine: () => !ST.setupIn || ST.setupIn === ST.model, blocks: () => ST.titles?.options() || [], download: (...a) => download(...a), print: (s) => print(s) });
   }
   window.addEventListener('storage', (e) => {
     if (e.key === SET_KEY) reloadSettings();
@@ -1111,7 +1134,7 @@ async function start(root) {
     for (const b of ui.tools.querySelectorAll('[data-act^="tool:"]')) b.setAttribute('aria-pressed', String(b.dataset.act === 'tool:' + ST.tool));
     for (const k of ['wall', 'slab']) btn('rc:' + k)?.setAttribute('aria-pressed', String(ST.tool === k));
     const steel = ST.built.parts.reduce((s, p) => s + p.weight, 0), bars = ST.schedule.rows.reduce((s, r) => s + r.totalWeight, 0);
-    ui.counts.textContent = tr('app.bar.counts', { parts: ST.built.parts.length, bolts: ST.built.bolts.length, steel: kg(steel) }) + (bars ? ' ' + tr('app.bar.counts.rebar', { rebar: kg(bars) }) : '');
+    ui.counts.textContent = tr('app.bar.counts', { parts: tr('app.count.parts', { n: ST.built.parts.length }), bolts: tr('app.count.bolts', { n: ST.built.bolts.length }), steel: kg(steel) }) + (bars ? ' ' + tr('app.bar.counts.rebar', { rebar: kg(bars) }) : '');
     if (ST.hidden.size) { const s = picked.filter((r) => ST.hidden.has(refKey(r))).length; ui.counts.textContent += ' · ' + tr(s ? 'app.hide.count.sel' : 'app.hide.count', { n: ST.hidden.count, s }); }   // a list can still select what is not seen
     window.ccSetDocTitle ? window.ccSetDocTitle(ST.model.state.name, ST.model.dirty) : (document.title = (ST.model.dirty ? '• ' : '') + ST.model.state.name + ' — DetailCraft | CadCraft');   // 2026-11-09: the shell's one title pattern
     ST.workspace?.refresh();
@@ -1303,7 +1326,7 @@ async function start(root) {
     if (r.kind === 'conn') { const c = ST.model.connection(r.id); return tr('app.ref.' + connKind(c), { id: c.id }); }
     if (r.kind === 'stair') { const x = ST.model.stair(r.id); if (x.gen === 3) return tr('stair.rl.own.ref', { mark: stairName(ST.model.state, x), len: mm(Math.round(x.pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - x.pts[i][0], p[1] - x.pts[i][1]), 0))) }); return tr('app.ref.stair', { mark: x.gen > 1 ? stairName(ST.model.state, x) : ST.marks.asmMark.get(r.id + '.' + mainKey(x)) || '', rise: mm(riseOf(x)), width: mm(x.width) }); }
     if (r.kind === 'picture') { const p = ST.model.picture(r.id), [w, h] = pictureSizeMm(p); return tr('pic.ref', { name: p.name || tr('pic.unnamed'), w: mm(w), h: mm(h) }); }
-    if (r.kind === 'rc') { const x = ST.model.state.rc.elements.find((q) => q.id === r.id), it = ST.rcb?.byId.get(r.id); return tr('rc.ref', { name: ST.rcb?.labels.get(r.id) || r.id, n: it ? it.res.groups.reduce((a, g) => a + g.count, 0) : 0, fails: it ? it.checks.filter((c) => c.status === 'fail').length : 0, kind: tr('rc.kind.' + x.kind) }); }
+    if (r.kind === 'rc') { const x = ST.model.state.rc.elements.find((q) => q.id === r.id), it = ST.rcb?.byId.get(r.id); return tr('rc.ref', { name: ST.rcb?.labels.get(r.id) || r.id, bars: it ? it.res.groups.reduce((a, g) => a + g.count, 0) : 0, n: it ? it.checks.filter((c) => c.status === 'fail').length : 0, kind: tr('rc.kind.' + x.kind) }); }
     if (r.kind === 'rchand') return barUi.describe(r.id);   // MW.1513
     if (r.kind === 'rcbar') { const b = ST.model.state.rc.loose.find((q) => q.id === r.id); return tr('rc.ref.loose', { bar: barLabel(b.bar, ST.settings.barNames), mark: b.mark || '—', host: b.host?.name || b.host?.cls || tr('rc.loose.nohost') }); }
     if (r.kind === 'weld') return handUi.describe(r.id);
@@ -1348,6 +1371,7 @@ async function start(root) {
     get clipRaw() { return ST.clipRaw; }, set clipRaw(v) { ST.clipRaw = v; },
     get clip() { return ST.clip; }, set clip(v) { ST.clip = v; },
     get model() { return ST.model; },
+    get built() { return ST.built; },
     get settings() { return ST.settings; },
     get tool() { return ST.tool; },
     get viewMode() { return ST.viewMode; },
@@ -1399,6 +1423,7 @@ async function start(root) {
     const s = ST.model.state;
     const focused = ui.name.ownerDocument.activeElement;   // the panel's own document: it may be in the panels window
     if (focused !== ui.name) ui.name.value = s.name;
+    ST.titleForm?.render();
     const inGrid = ui.gridForm.contains(focused);
     if (!inGrid) fillGrids(s);
     if (!ui.edepthForm.contains(focused)) renderDepths(s);   // DC.132
@@ -1560,6 +1585,7 @@ async function start(root) {
     print([formSaid('app.grids.done', said), res.said].filter(Boolean).join(' ')); if (ST.view) { ST.view.fitted = false; ST.view.fit(); }
   });
   ui.name.addEventListener('change', () => edit(tr('app.undo.rename-model'), (tx) => tx.setName(ui.name.value)));
+  ST.titleForm = mountTitleFields({ after: ui.name.closest('section'), model: () => ST.model, edit, labels: () => ST.settings.titleLabels, setLabels: (v) => setSetting('titleLabels', v) });
 
   // custom profiles
   const DIM_LABEL = { d: 'depth', bf: 'flange-width', tw: 'web', tf: 'flange', r: 'fillet', b: 'width', t: 'thickness', h: 'height', D: 'diameter', c: 'lip', ri: 'bend', lipA: 'lip-angle' };   // app.dim.<name>
@@ -1625,7 +1651,7 @@ async function start(root) {
   ST.fid = 0;
   /** A labeled field row pair for a .dc-props grid. */
   function field(label, input) { if (!input.id) input.id = 'dc-f' + (++ST.fid); return [el('label', { for: input.id }, label), input]; }
-  // a number box reads arithmetic too (0.6 DF.3, numtext.js: 2*450, 4500/3) and keeps to o.min and o.max (num-box.js): a text box, refusals say where they went wrong
+  // a number box reads arithmetic too (0.6 DF.3, numtext.js: 2*450, 4500/3) and keeps to o.min and o.max, o.count: a whole number (num-box.js): a text box, refusals say where they went wrong
   function numIn(value, onSet, o = {}) { return numBox(print, value, onSet, o); }
   function textIn(value, onSet, o = {}) {
     const i = el('input', { type: 'text', className: 'dc-input', value: value ?? '', maxLength: o.max || 40, id: o.id, autocomplete: 'off' });
@@ -1662,6 +1688,7 @@ async function start(root) {
   const { xfBlock, runXf, whatText, staysText, notesText } = mountXf({
     print: (msg, all) => print(msg, all, true), edit: (...x) => { const r = edit(...x); if (r === null) told(); return r; }, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), awaitMember: (ids, fn) => editUi.awaitMember(ids, fn), marks: () => ST.marks, startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
     get model() { return ST.model; },
+    get built() { return ST.built; },
     get settings() { return ST.settings; },
   });
 
@@ -1900,7 +1927,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (ST.model.state.groups?.length ? ' ' + tr('grp.older') : '') + (ST.model.state.connRules ? ' ' + tr('rules.older') : '') + (usesReact(ST.model.state) ? ' ' + tr('react.older') : '') + (ST.model.state.genericWalls ? ' ' + tr('gwall.older') : '') + (ST.model.state.covers ? ' ' + tr('cover.older', { n: ST.model.state.covers.length }) : '') + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.frame ? ' ' + tr('frame.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.filler ? ' ' + tr('wfill.older') : '') + (old.rods ? ' ' + tr('gen.tank.older.rods', { n: old.rods }) : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (ST.model.state.groups?.length ? ' ' + tr('grp.older') : '') + (ST.model.state.connRules ? ' ' + tr('rules.older') : '') + (usesReact(ST.model.state) ? ' ' + tr('react.older') : '') + (ST.model.state.genericWalls ? ' ' + tr('gwall.older') : '') + (ST.model.state.covers ? ' ' + tr('cover.older', { n: ST.model.state.covers.length }) : '') + (ST.model.state.titleFields ? ' ' + tr('page.left.tf.older') : '') + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.frame ? ' ' + tr('frame.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.filler ? ' ' + tr('wfill.older') : '') + (old.rods ? ' ' + tr('gen.tank.older.rods', { n: old.rods }) : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -2050,7 +2077,7 @@ async function start(root) {
     ST, root, stage: ui.stage, print, edit, ask, renderReport, setTool, setSelection, selected, refForPart, download, safeName, restoreFocus, author: whoAmI,
     redraw: () => { if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(litRefs()); ST.view.drawOverlay(); } }, dims: () => ST.inForce.dims,
     pickFile: async (types) => { const f = (await fileHost.openFile({ types }))?.[0]; return f ? { name: f.name, bytes: await bytesOf(f) } : null; },
-    sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: officeOf(o.block), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
+    sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: officeFor(officeOf(o.block), ST.model.state.titleFields), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
     drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets,
     listSheets: (part) => listSheets({ ...part, schedule: NO_BARS, nest: nestResult(ST.inForce.nest, part), dims: ST.inForce.dims, plates: ST.inForce.nest }),
     saveSheets: exportSheets, nc: (part) => ncOf(part), sendMake: { drawings: (s, m) => makeDrawings(undefined, null, s, m), shop: (s, m) => makeShop(s, m) },
@@ -2118,7 +2145,7 @@ async function start(root) {
   // ---- title block templates, the office's logo and the project's data: kept in this browser only ----
   ST.titles = mountTitleBlocks({ get settings() { return ST.inForce; }, setSetting, modelName: () => ST.model.state.name, print, download, fileHost: { openFile: (o) => fileHost.openFile(o) }, drawList: (c, l) => drawList(c, l), changed: () => { syncSettingsForm(); refreshDrawings(); } });
   /** What the sheets print of the office: its own title block when `block` is one, else its words for the program's (Settings). */
-  const officeOf = (block) => ST.titles.office(block) || ST.settings.office;
+  const officeOf = (block) => ST.titles.office(block) || ST.settings.office;   // officeFor (drawings.js) adds the model's own fields
   for (const b of document.querySelectorAll('[data-title-blocks-open]')) b.addEventListener('click', () => ST.titles.open());
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;

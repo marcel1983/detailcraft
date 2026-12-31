@@ -24,7 +24,8 @@ These are kept in this browser, like the other [settings](topic:settings).
 
 ## How it nests
 
-- Every beam, column, brace, stair stringer and clip angle, by part mark and count; plates are cut from sheet, so they are not here; they are listed under {{ui:Plates to cut}} with their true area and weight and are laid out on sheets in [Plate nesting](topic:plate-nesting) (see also [Plates of any shape](topic:shaped-plates)).
+- Every beam, column, brace, stair stringer and clip angle, by part mark and count. Plates are not cut from bars: they are listed under {{ui:Plates to cut}} with their true area and weight (see [Plates of any shape](topic:shaped-plates)). {{ui:Plate sheets}}, below that list, lays their blanks on sheets; [Plate nesting](topic:plate-nesting) lays their true shapes on your own sheets.
+- Grating (platform decks, stair treads and landings) is bought to size, not cut from plate: it is not under {{ui:Plates to cut}} and not on the {{ui:Plate sheets}}. Its marks, sizes and weights are in the {{ui:Bill of materials}}.
 - Each profile and material on its own.
 - Longest pieces first, each into the first bar it fits; a new bar starts as the longest stock length. Then every bar is bought as the shortest stock length that still takes its cuts.
 - Each cut takes the kerf (none after a cut that ends exactly at the bar's end); each bar loses the end trim.
@@ -54,4 +55,4 @@ The list says where a splice goes, not how it is made. Design the weld, and have
 
 {{ui:Download CSV}} saves the tables as `<name> cut list.csv`. {{ui:Excel, every list}} saves them with every other list in one workbook.
 
-Profiles and materials are not mixed on a bar. To lay plates out on sheets, see [Lay plates out on sheets for cutting](topic:plate-nesting).
+Profiles and materials are not mixed on a bar, nor thicknesses or materials on a plate sheet. Under {{ui:Plate sheets}} a shaped plate takes its whole blank, the rectangle it fits in; to lay plates out by their true shape, see [Lay plates out on sheets for cutting](topic:plate-nesting).

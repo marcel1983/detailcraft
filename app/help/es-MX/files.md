@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 744a4d5f
+from: c1b0d0f0
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
@@ -11,7 +11,7 @@ DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. 
 
 {{ui:Cerrar}} en el grupo {{ui:Archivo}} cierra el modelo abierto, preguntando primero cuando hay cambios sin guardar; un modelo nuevo (ejes 1–3 × A–B, dos niveles) ocupa su lugar.
 
-Un modelo de DetailCraft se guarda como `<name>.detailcraft` (las versiones anteriores guardaban `<name>.detailcraft.json`; esos archivos se abren igual y contienen lo mismo), donde `<name>` es el nombre del modelo en el panel {{ui:Modelo}}. Contiene los {{ui:Ejes}}, los {{ui:Niveles}}, los miembros (con sus agujeros y recortes), las conexiones y su configuración, las zapatas, sus perfiles personalizados, las clases y tratamientos de ejecución de soldaduras y las soldaduras de punto leídas de un archivo CSV (vea [Lista de soldaduras](topic:weld-list)).
+Un modelo de DetailCraft se guarda como `<name>.detailcraft` (las versiones anteriores guardaban `<name>.detailcraft.json`; esos archivos se abren igual y contienen lo mismo), donde `<name>` es el nombre del modelo en el panel {{ui:Modelo}}. Contiene los {{ui:Ejes}}, los {{ui:Niveles}}, los miembros (con sus agujeros y recortes), las conexiones y su configuración, las zapatas, sus perfiles personalizados, los [campos del cuadro de datos](topic:drawings#add-a-job-number-a-client-or-a-field-of-your-own), las clases y tratamientos de ejecución de soldaduras y las soldaduras de punto leídas de un archivo CSV (vea [Lista de soldaduras](topic:weld-list)).
 
 Las piezas, las marcas, los pernos, las soldaduras y las varillas no se guardan: DetailCraft los calcula de nuevo a partir del modelo cada vez que lo abre. Por eso un archivo de modelo es pequeño.
 

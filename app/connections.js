@@ -198,6 +198,21 @@ export function plateSizeError(k, n, type = null) {
   const name = paramLabel(type, k).replace(/ *\(mm\)$/, '');   // the message gives the unit after the range
   return t(zero ? 'model.err.plate-size-or-0' : 'model.err.plate-size', { name, lo: 1, hi: max });
 }
+/** Settings that count things: each a whole number, 1 or more. */
+export const COUNT_KEYS = new Set(['rows', 'fpRows', 'flangeRows', 'webRows', 'webCols', 'cols', 'bolts', 'tubeCols', 'rodNx', 'rodNy', 'rodN', 'cpRows', 'spRows', 'emRows', 'emCols', 'brRows', 'brCols', 'brTabCols']);
+/** Settings that count things too, where 0 says none (or, for stiffN, as chosen by the other setting): each a whole number. */
+export const COUNT_OR_NONE_KEYS = new Set(['stiffN', 'hpNx', 'hpNy', 'brStitch']);
+/** The typed forces' boxes, which the EN check names (joint-check-ui.js). */
+const FORCE_LABELS = { forceV: 'frame.joint.f-v', forceN: 'frame.joint.f-n', forceM: 'frame.joint.f-m' };
+/**
+ * Why `n` cannot be the number setting `k` of a connection of this type, said with the name of its box and the range, as the Mitre dialog says it
+ * of the same settings; null when it can. A plate's size has its own range (above), and a count that is too low is left to model.js.
+ */
+export function settingError(type, k, n) {
+  const size = plateSizeError(k, n, type), signed = SIGNED_KEYS.has(k), name = paramLabel(type, k);
+  if (size || (COUNT_KEYS.has(k) ? !(n > 10000) : n >= (signed ? -10000 : 0) && n <= 10000)) return size;
+  return t(signed ? 'model.err.setting-signed' : 'mitre.dlg.bad', { name: name === k && FORCE_LABELS[k] ? t(FORCE_LABELS[k]) : name });
+}
 /** Numbers that may be under 0. */
 export const SIGNED_KEYS = new Set(['ev', 'lift']);
 /** Settings that mean something only where the support is a girder. */

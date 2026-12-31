@@ -12,7 +12,7 @@
  * stay the analysis's own); the unbraced lengths run along the drawn member from one node something holds to the next (heldRuns: a load
  * holds nothing), times the design settings' share and K; the steel of each member is the one its own material
  * names (memberSteel), and the project's grade only where the material names none. A member whose section is not an I shape or a tube, a welded shape to EN,
- * one whose steel is not known or whose main force has no check (a slender or class-4 part, torsion) is reported "not checked" with the reason — never a number.
+ * one whose steel is not known or whose main force has no check (a class-4 part, a slender part in bending, torsion) is reported "not checked" with the reason — never a number.
  * What a member may be called, and what counts as its main force: frame-status.js.
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
  *
