@@ -9,6 +9,9 @@
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { readNum } from './numtext.js';
+import { tooManyBolts } from './autopilot-left.js';
+import { planSteps } from './conn-rules-plan.js';
+import { rulesProblems } from './conn-rules-say.js';
 import { propose, proposeSteps, apply, autopilotProblems, leftKey, leftVars } from './autopilot.js';
 
 export function mountAutopilot(app) {
@@ -23,6 +26,7 @@ export function mountAutopilot(app) {
   };
   let of = null;   // the model the choices were made in: they say nothing about another (its members have the same ids)
   const ask = () => { if (of !== app.getModel()) { of = app.getModel(); Object.assign(o, START, { moment: [] }); } return [app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 }]; };
+  let ruled = null;   // { v: the model, at: its version, plan }: what its rules say of it
   let last = null;   // { key, pr }: the proposal for the model as it is (its version is never another model's) and these choices: the tab, its button and Problems ask for the same one
   const keyNow = () => app.getModel().version + ':' + JSON.stringify(o);
   const kept = () => { ask(); const key = keyNow(); return last?.key === key ? last.pr : null; };
@@ -30,7 +34,8 @@ export function mountAutopilot(app) {
   const asProblems = (pr) => autopilotProblems(pr, { labelOf: app.label, t: (k, v) => t(k, v) });
   const problems = () => asProblems(run());
   /** The same list a search at a time, for late-checks.js. */
-  function* problemSteps() { let pr = kept(); if (!pr) { pr = yield* proposeSteps(...ask()); last = { key: keyNow(), pr }; } return asProblems(pr); }
+  function* problemSteps() { if (app.getModel().state.connRules) { const m = app.getModel(); if (ruled?.v !== m || ruled.at !== m.version) ruled = { v: m, at: m.version, plan: yield* planSteps(m.state) }; return [...rulesProblems(ruled.plan, m.state, app.label), ...asProblems({ left: [], tight: tooManyBolts(m.state) })]; }   // a project with rules: what they leave, and nothing of what the program would put by itself
+    let pr = kept(); if (!pr) { pr = yield* proposeSteps(...ask()); last = { key: keyNow(), pr }; } return asProblems(pr); }
 
   function panel() {
     const pr = run(), out = [];
@@ -52,7 +57,7 @@ export function mountAutopilot(app) {
     out.push(el('p', { className: 'dc-note' }, t('auto.moment', { n: o.moment.length }), ' ',
       el('button', { type: 'button', className: 'dc-linkbtn', dataset: { autoMoment: '' }, disabled: !sel.length, onclick: () => { o.moment = [...new Set([...o.moment, ...sel])]; app.rerender(); } }, t('auto.moment.add', { n: sel.length })), ' ',
       el('button', { type: 'button', className: 'dc-linkbtn', disabled: !o.moment.length, onclick: () => { o.moment = []; app.rerender(); } }, t('auto.moment.clear'))));
-    app.setProblems?.(asProblems(pr));
+    if (!app.getModel().state.connRules) app.setProblems?.(asProblems(pr));
     out.push(el('p', { className: 'dc-note', dataset: { autoCount: '' } }, t('auto.count', { left: pr.left.length, free: pr.free.length })));
     if (!pr.items.length && !pr.left.length && !pr.tight.length && !pr.free.length) { out.push(el('p', { className: 'dc-note', dataset: { autoNone: '' } }, t('auto.none'))); return out; }
     // what waits for the person first: under a thousand proposals nobody would see it

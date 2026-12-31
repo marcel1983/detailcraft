@@ -13,12 +13,13 @@
  *       within Set of member ids to look in (the selection); null = the whole model
  *   combine(current, found, mode) → refs   mode 'replace' | 'add' | 'remove' | 'keep' (of the selection, only what was found); anything that is
  *       not a member stays with 'add' and 'remove' and goes with the others
+ *   listed(text), anyOf(words)(text)   the words of such a text, and whether one of them fits: the rules for connections read theirs the same way (conn-rules.js)
  */
 import { membersOf } from './conn-kinds.js';
 import { lockedIds } from './lock.js';
 
 export const MODES = ['replace', 'add', 'remove', 'keep'];
-const list = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+export const listed = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 /** Does text v fit the words of w between its *s, in order? Counted by hand, not with a regular expression: many *s in one would hold the page up. */
 function fits(w, v) {
   const bits = w.split('*'), last = bits.pop();
@@ -28,16 +29,16 @@ function fits(w, v) {
   for (const b of bits.slice(1)) { const i = v.indexOf(b, at); if (i < 0) return false; at = i + b.length; }
   return v.length - last.length >= at && v.endsWith(last);
 }
-const some = (words, exact = false) => { const f = exact ? (x) => x : (x) => x.toLowerCase(), W = words.map(f); return (v) => W.some((w) => fits(w, f(v))); };
+export const anyOf = (words, exact = false) => { const f = exact ? (x) => x : (x) => x.toLowerCase(), W = words.map(f); return (v) => W.some((w) => fits(w, f(v))); };
 
 export function filterMembers(state, crit = {}, { built = null, marks = null, hidden = new Set(), off = null, within = null } = {}) {
   const tests = [], has = (v) => v !== undefined && v !== null && v !== '';
   if (crit.types?.length) tests.push((m) => crit.types.includes(m.type));
-  for (const k of ['profile', 'material']) { const w = list(crit[k]); if (w.length) { const is = some(w); tests.push((m) => is(String(m[k] || '').trim())); } }
-  const w = list(crit.mark);
+  for (const k of ['profile', 'material']) { const w = listed(crit[k]); if (w.length) { const is = anyOf(w); tests.push((m) => is(String(m[k] || '').trim())); } }
+  const w = listed(crit.mark);
   if (w.length) {
     const of = (m) => [marks?.partMark.get(m.id), marks?.asmMark.get(marks.asmOf.get(m.id))].filter(Boolean);
-    const every = state.members.flatMap(of), is = w.map((x) => { const exact = some([x], true); return every.some(exact) ? exact : some([x]); });
+    const every = state.members.flatMap(of), is = w.map((x) => { const exact = anyOf([x], true); return every.some(exact) ? exact : anyOf([x]); });
     tests.push((m) => of(m).some((k) => is.some((f) => f(k))));
   }
   if (crit.phases?.length) tests.push((m) => crit.phases.includes(m.phase || 1));

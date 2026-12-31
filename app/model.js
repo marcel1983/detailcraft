@@ -93,6 +93,7 @@
  *   copyOf: { project, q, w }   w: its own clock (copy-clock.js); only in a copy taken from the shop's server (server/): which project and which moment, so it can be brought back. An older build drops it
  *   edgeWelds: [{ id, on, edge, from, length, size, side }]   (FX.1358, edge-weld.js) fillet welds along plate edges; optional; written as version 55
  *   A loose bolt may carry `on` (a plate member's id), as a spot weld does: it then moves with that plate.
+ *   connRules: { v, rules, after?, from? }   (conn-rules.js) which connection goes at each place; optional, file version 65; a connection one of them made has `by` (conn-by.js)
  *   groups: [{ id 'o<n>', name, of: [{ p: the id of a piece }] }]   (groups.js) named groups of pieces, for selecting them; optional, file version 62
  *   seq: next id number
  * }
@@ -103,6 +104,8 @@
  * `load(json)` checks an untrusted file field by field.
  */
 import { usesNewerAnalysis, usesSaid, usesHeld } from './analysis-newer.js';
+import { usesConnRules, cleanRules as cleanConnRules, RULES_MAX as CONN_RULES_MAX } from './conn-rules.js';   // which connection goes where
+import { cleanBy, ruleIdOk, stamp } from './conn-by.js';   // what a connection remembers of its rule
 import { usesGroups, readGroups, tidyGroups, joinGroupOf } from './groups.js';
 import { MATERIALS } from './materials.js';
 import { boltsWith } from './bolt-holes.js';
@@ -264,7 +267,8 @@ export const VERSION_SLOPED = 61;   // written only when a concrete wall has a s
 export const VERSION_GROUPS = 62;   // written only when the project has named groups (groups.js): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_GENERIC = 63;   // written only when the project has generic walls, says that its sheets are without them or has a clash rule for them (gwall.js usesGeneric): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_HAT = 64;   // written only when a column has a cap plate with nothing over it (conn-kinds.js usesHat): an older build would leave the plate out with a warning, and the column would be longer. It says it cannot read the file
-export const VERSION_LAST = VERSION_HAT, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_RULED = 65;   // written only when the project has rules for its connections, or a connection remembers the one that made it (conn-rules.js usesConnRules): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_RULED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -618,7 +622,8 @@ export class Model {
     if (usesShapes(this.state)) out.version = VERSION_SLOPED;
     if (usesGroups(this.state)) out.version = VERSION_GROUPS;
     if (usesGeneric(out)) out.version = VERSION_GENERIC;
-    if (usesHat(this.state)) out.version = VERSION_HAT;   // the highest last
+    if (usesHat(this.state)) out.version = VERSION_HAT;
+    if (usesConnRules(this.state)) out.version = VERSION_RULED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -631,7 +636,7 @@ export class Model {
   /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut, left }. Throws a plain message. */
   load(text) {
     const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut, left } = readModel(text);   // cut: the file held more than this app opens; left: [{ what, n, max }], what a list of FILE_MAX or 'other'
-    this.state = state;
+    this.state = state; if (!state.connRules) for (const c of state.connections) delete c.by;   // without rules there is nothing to remember
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
     if (idsText) this.idsTexts.put(idsText);
@@ -1256,6 +1261,7 @@ class Tx {
     for (const k of Object.keys(fresh)) if (row.params[k] === fresh[k]) delete row.params[k];   // says nothing more than leaving it out does
     if (!kind.fits(row, (m) => this._mem(m))) throw new Error(t('model.err.conn-gone'));
     Object.assign(row, cleanFields(row, c)); ownRow(this._s, row);
+    if (c.by && ruleIdOk(c.by.r)) { if (c.by.p === undefined) stamp(row, c.by.r, c.by.q); else { const by = cleanBy(c.by); if (by) row.by = by; } }   // by: { r, q? } of one a rule makes now; with p, of a copy, as it was
     const { taken } = this._conTable();
     if (kind.takes(row).some((k) => taken.has(k))) throw new Error(t(kind.taken));
     this._s.connections.push(row); this._conPushed(row);
@@ -1287,6 +1293,19 @@ class Tx {
     const next = cleanFields(c, { extra: c.extra, design: c.design, ...fields });
     for (const k of ['extra', 'design']) { delete c[k]; if (next[k]) c[k] = next[k]; }
     this.keys.add('e:connections:' + id);
+  }
+  /** The connection is as rule by.r made it (conn-by.js); by.q: the print of what it asked for. null: as one put by hand. */
+  stampConnection(id, by) {
+    const c = byNumber(this._s, 'connections', id); if (!c) throw new Error(t('model.err.conn-gone'));
+    if (by && ruleIdOk(by.r)) stamp(c, by.r, by.q); else delete c.by;
+    this.keys.add('e:connections:' + id);
+  }
+  /** The rules for the connections of the project (conn-rules.js), whole; null, or a list with none in it: no rules, and no connection remembers one. A new rule comes without its id. → how many there are */
+  setConnRules(raw) {
+    const had = new Set(), rec = raw ? cleanConnRules(raw, { uid: (id) => { const v = id && !had.has(id) ? id : this.nextId('l'); had.add(v); return v; } }) : { rec: null, dropped: 0 };
+    if (rec.dropped) throw new Error(raw?.rules?.length > CONN_RULES_MAX ? t('rules.err.many', { n: CONN_RULES_MAX }) : t('rules.err.read'));
+    if (rec.rec) this.s.connRules = rec.rec; else { delete this.s.connRules; for (const c of this._s.connections) delete c.by; }
+    return rec.rec?.rules.length || 0;
   }
   /** What names a member or a connection that is gone leaves the `extra` of the others. */
   _dropConnIds() {
@@ -2080,7 +2099,7 @@ export function readModel(text) {
     const placed = kind.place(c), late = Object.fromEntries((kind.late || []).map((k) => [k, placed[k]]));
     for (const k of kind.late || []) delete placed[k];
     const conn = { id: uid(c.id, 'j'), type: c.type, ...placed, params, ...late };   // in the order the files have had
-    Object.assign(conn, cleanFields(conn, c));
+    Object.assign(conn, cleanFields(conn, c)); { const by = c.by && cleanBy(c.by); if (by) conn.by = by; }
     s.connections.push(conn);
   }
   agree(s, false);   // the file's joints say what its connections of the user's do
@@ -2137,7 +2156,12 @@ export function readModel(text) {
   if (setup) s.sheetSetup = setup;
   if (badSheets) warnings.push(t('model.warn.sheets', { n: badSheets }));
   s.connTemplates = [];   // 0.14 MW.502
-  for (const x of first(j.connTemplates, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) s.connTemplates = withTemplate(s.connTemplates, { ...c, id: uid(x.id, 't') }); }
+  const tplIds = new Map();   // the file's number → the one it has here: the rules name them
+  for (const x of first(j.connTemplates, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (!c) continue; const id = uid(x.id, 't'); s.connTemplates = withTemplate(s.connTemplates, { ...c, id }); if (typeof x.id === 'string' && !tplIds.has(x.id)) tplIds.set(x.id, s.connTemplates.find((q) => q.type === c.type && q.name.toLowerCase() === c.name.toLowerCase()).id); }
+  if (j.connRules !== undefined) {
+    const r = cleanConnRules(j.connRules, { uid, tpl: tplIds }); if (r.rec) s.connRules = r.rec; if (r.dropped) warnings.push(t('rules.warn.read', { n: r.dropped }));
+    if (r.ids?.size) for (const c of s.connections) if (c.by && r.ids.has(c.by.r)) c.by = { ...c.by, r: r.ids.get(c.by.r) };
+  }
   if (!s.connTemplates.length) delete s.connTemplates;
   s.issues = first(j.issues, 20000).map(cleanIssue).filter(Boolean).map(issueIds());
   if (typeof j.regs === 'string' && j.regs.length < 2e5) s.regs = j.regs;   // 0.8 REG.1 step 4: the model's own regulation ticks (JSON text, add-on regs)

@@ -19,14 +19,10 @@ import { getProfile } from './profiles.js';
 import { findBeamEnds, findBraceEnds, findSplices } from './connections.js';
 import { membersOf, endsOf, endAt, holdsEnd, connectOrder, offeredKinds } from './conn-kinds.js';
 import { rowsAt, placeOf, commandOf, lowEnd, spliceable } from './conn-nodes.js';
+import { NODE_TYPES, TYPE_KINDS } from './conn-types.js';
 import { heldEnds, looseEnds, pairOf } from './autopilot-left.js';
 
-export const NODE_TYPES = Object.freeze(['foot', 'head', 'column', 'girder', 'line', 'corner', 'brace', 'over', 'concrete']);
-/** The commands that go at each type of node: what a rule for it may choose. */
-export const TYPE_KINDS = Object.freeze({
-  foot: ['baseplate'], head: ['capplate', 'hatplate'], column: ['endplates', 'sheartabs', 'clipangles', 'tee', 'moments', 'weldflanges'], girder: ['endplates', 'sheartabs', 'clipangles', 'tee'],
-  line: ['splice', 'turnbuckle'], corner: ['mitre'], brace: ['gusset', 'bracing'], over: ['purlins', 'joistseat'], concrete: ['embed'],
-});
+export { NODE_TYPES, TYPE_KINDS };
 const typeOfCmd = new Map(Object.entries(TYPE_KINDS).flatMap(([t, l]) => (t === 'column' || t === 'girder' ? [] : l.map((c) => [c, t]))));
 const QUIET = new Set(['hatplate', 'mitre', 'beamplate', 'embed']);
 const lying = (c) => c.purlin || c.joist || null;   // the piece that passes over the other
