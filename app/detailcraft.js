@@ -33,6 +33,8 @@
  * (areaclip.js sameImage) uses the clip's size too. Selected alone, moved by dragging, deleted, one undo step each.
  * window.detailcraft exposes the model and actions for the browser check.
  */
+import { order, REPORTS } from './command-order.js';   // first: it looks at what earlier visits left before anything here writes
+import { mountCommandOrder } from './command-order-ui.js';
 import { byName } from './conn-names.js';
 import { el, fillDl } from './ui-util.js';
 import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhases, connPhases, recoverText, overFile, usedProfiles } from './model.js';
@@ -221,6 +223,12 @@ async function start(root) {
     dwgOneLabel: $('[data-dwg-one-label]'), dwgAllLabel: $('[data-dwg-all-label]'),
     issueStatus: $('[data-issue-status]'), issueNote: $('[data-issue-note]'), issueOne: $('[data-issue-one]'), issueAll: $('[data-issue-all]'),
   };
+  // the order of the commands (command-order.js), here because the shell reads the toolbar and the ribbons as soon as start() waits for something
+  const reportOrder = () => tabs.arrange(order() === 'classic' ? REPORTS : null);
+  const cmdOrder = mountCommandOrder({ root, tools: ui.tools, print: (s) => print(s), changed() {
+    reportOrder(); syncSettingsForm();   // which draws the layout again
+    setTimeout(() => ST.workspace?.refresh?.(), 1700);   // a menu bar is made again at most every 1.5 s (app-workspace-vector.js)
+  } });
   // 0.11 PERF.78 (perf-finish-11 r2): the Properties panel section for each kind of selected thing (was an else-if chain in renderProps; same
   // order of work, same nodes). Each entry sets the panel head and pushes its rows into `body`.
   // Declared up here (it only names closure bindings inside the entries) so renderProps can run at any point of the start-up.
@@ -629,6 +637,7 @@ async function start(root) {
     settingsDlg.querySelectorAll('input[name="dcKiss"]').forEach((r) => { r.checked = r.value === ST.settings.kiss; });
     settingsDlg.querySelectorAll('input[name="dcDragSel"]').forEach((r) => { r.checked = r.value === ST.settings.dragSel; });
     settingsDlg.querySelectorAll('input[name="dcPrefer"]').forEach((r) => { r.checked = r.value === ST.settings.prefer; }); ST.workspace?.refresh?.();
+    settingsDlg.querySelectorAll('input[name="dcOrder"]').forEach((r) => { r.checked = r.value === order(); });
     settingsDlg.querySelectorAll('input[name="dcBarNames"]').forEach((r) => { r.checked = r.value === ST.settings.barNames; });
     settingsDlg.querySelectorAll('input[name="dcShapeCodes"]').forEach((r) => { r.checked = r.value === ST.settings.shapeCodes; });
     if (q('dcAsmDims')) q('dcAsmDims').value = now.asmDims;
@@ -738,6 +747,7 @@ async function start(root) {
       else if (t.name === 'dcBarNames') { setSetting('barNames', t.value === 'metric' ? 'metric' : 'imperial'); renderProps(); renderReport(); }
       else if (t.name === 'dcShapeCodes') { setSetting('shapeCodes', ['dc', 'aci', 'bs8666'].includes(t.value) ? t.value : 'dc'); renderReport(); }
       else if (t.name === 'dcPrefer') setSetting('prefer', ['steel', 'concrete'].includes(t.value) ? t.value : 'both');
+      else if (t.name === 'dcOrder') cmdOrder.set(t.value);
     else if (t.name === 'dcDragSel') { setSetting('dragSel', t.value === 'lasso' ? 'lasso' : 'rect'); if (ST.view) ST.view.lasso = ST.settings.dragSel === 'lasso'; }
       else if (OFFICE_BOXES[t.name]) setSetting('office', officeTyped(ST.settings.office, t.name, t.value, tr));
       else if (t.name === 'dcKiss') setSetting('kiss', ['auto', 'imperial', 'metric'].includes(t.value) ? t.value : 'auto');
@@ -2020,6 +2030,7 @@ async function start(root) {
   ST.nestUi = mountNesting({ ST, root, print, edit, ask, renderReport, download, safeName, kit: ST.prodUi.kit, pickFile: ST.prodUi.kit.pickFile, sheetInfo: ST.prodUi.kit.sheetInfo });
   ST.takeOut = mountTakeOut({ ST, root, kit: ST.prodUi.kit, selected, refForPart, setTool, setSelection, restoreFocus, exports: { exportXlsx, exportReportPdf, exportBom, exportNest, exportBending, exportSheets, exportNc, exportCutDxf, exportKiss, exportIfc } });
   ST.reportTab = tabs.restore() || ST.reportTab;   // the tab open the last time, now that every tab has its panel
+  if (order() === 'classic') reportOrder();
 
   /** Cut list (D24): the linear parts nested into stock lengths; the stock, kerf, trim and keep length are settings. */
   function nestResult(o = ST.inForce.nest, { built, marks } = ST) {

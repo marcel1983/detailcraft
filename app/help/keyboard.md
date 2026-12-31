@@ -65,7 +65,7 @@ None of these keys do anything while a dialog (the shop drawing preview or a que
 |---|---|
 | {{key:Enter}} or {{key:Tab}} | Apply a typed value (each change is one undo step) |
 | {{key:Enter}} in a {{ui:Grids}}, {{ui:Levels}}, {{ui:Custom profile}}, hole or cope field | The same as choosing that form's button |
-| {{key:Left}} {{key:Right}} | Move between the stages, or between the tabs of the open stage, in the bottom panel when one has focus |
+| {{key:Left}} {{key:Right}} | Move between the stages, or between the tabs of the open stage (all the tabs in the classic order), in the bottom panel when one has focus |
 | {{key:Esc}} | Close the shop drawing preview or a question dialog (the same as {{ui:Cancel}}) |
 
 ## Screen and help

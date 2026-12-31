@@ -2,14 +2,14 @@
 title: Pernos y soldaduras sueltos, colocados libremente
 summary: Coloque un perno, un ancla o una soldadura de punto exactamente donde quiera, con un clic o escribiendo sus coordenadas, sin una conexión.
 keywords: perno, ancla, soldadura, soldadura de punto, perno suelto, soldadura suelta, libre, colocar, coordenadas, perno suelto, placa, ifc
-from: 2f057a8c
+from: 483f73d8
 ---
 
 La mayoría de los pernos y soldaduras vienen de una conexión. Cuando necesita un perno más, un ancla o una soldadura de punto que ninguna conexión crea, colóquela usted mismo.
 
 ## Colocar un perno
 
-1. Elija {{ui:Perno individual}} en el grupo {{ui:Colocar}}.
+1. Elija {{ui:Perno individual}} en el grupo {{ui:Colocar}} (en su menú {{ui:Más}} en el orden clásico).
 2. En el panel {{ui:Propiedades}} fije el {{ui:Tipo}} ({{ui:Perno}} o {{ui:Ancla}}), el {{ui:Diámetro}}, la {{ui:Longitud}} y el {{ui:Grado}}.
 3. Elija el plano en el que seleccionar ({{ui:Dibujar en}}: un nivel, un eje, un plano con nombre o el [plano de trabajo](topic:work-planes)). La vista gira para coincidir. Un clic cerca de una intersección de rejilla la toma exactamente; en otro sitio el punto se redondea al paso de selección.
 4. Haga clic donde va la cabeza. El perno corre a lo largo de la normal del plano. Marque {{ui:Apuntar al otro lado}} para que vaya contra la normal.

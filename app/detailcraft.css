@@ -5,7 +5,7 @@
 .dc {
   display: grid;
   grid-template-columns: 16rem minmax(0, 1fr) 19rem;
-  grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, 14.5rem) auto;
+  grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, var(--dc-rep-own, 14.5rem)) auto;
   grid-template-areas:
     "tools tools tools"
     "left stage right"
@@ -62,6 +62,9 @@
 .dc-set-text { width: 100%; min-width: 0; box-sizing: border-box; }
 
 body.app-shell .sp-tab { bottom: 16.5rem; }
+.dc[data-order="classic"] { --dc-rep-own: 13rem; }   /* the classic order (command-order.js) has one row of report tabs */
+body.app-shell:has(.dc[data-order="classic"]) .sp-tab { bottom: 15rem; }
+.dc-tools .dc-menu-list button > i { display: none; }   /* a button of a row that stands in a menu in this order */
 
 /* ---- Panels ---- */
 .dc-panel { overflow-y: auto; min-height: 0; background: var(--sheet-2); }
@@ -152,9 +155,10 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 @media (max-width: 48rem) { .dc-reports-split { display: none; } }
 /* 0.11 UI.17: on a window under 900 px tall the reports row gives the drawing more room (13rem left the 3D view 18 % of a 1280 x 800 window in the
    Toolbox layout); the tabs and three or four rows still show and the table scrolls */
-@media (max-height: 56.25rem) and (min-width: 48.0625rem) { .dc { grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, 10.5rem) auto; } }
+@media (max-height: 56.25rem) and (min-width: 48.0625rem) { .dc { grid-template-rows: auto minmax(0, 1fr) var(--dc-rep-h, var(--dc-rep-own, 10.5rem)) auto; } .dc[data-order="classic"] { --dc-rep-own: 9rem; } }
 /* the stages of the work, over the tabs of the one that is open (report-tabs.js) */
 .dc-tabgroups { display: flex; gap: .125rem; padding: .2rem .5rem 0; overflow-x: auto; flex: 0 0 auto; }
+.dc[data-order="classic"] .dc-tabgroups { display: none; }
 .dc-tabgroup { font: inherit; font-size: .75rem; font-weight: 600; line-height: 1.25; color: var(--ink-2); background: transparent; border: 0; border-radius: var(--radius); padding: .15rem .75rem; white-space: nowrap; cursor: pointer; }
 .dc-tabgroup:hover { color: var(--ink); }
 .dc-tabgroup[aria-selected="true"] { color: var(--ink); background: color-mix(in srgb, var(--action) 16%, transparent); }

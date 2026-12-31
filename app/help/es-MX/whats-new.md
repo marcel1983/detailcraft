@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 94c03111
+from: 7ad6edf8
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Elija el orden de los comandos.** {{ui:Configuración}} › {{ui:DetailCraft}} › {{ui:Orden de los comandos}} tiene dos valores: {{ui:Por flujo de trabajo}}, donde la barra de herramientas, las cintas y las pestañas de informes siguen el trabajo, y {{ui:Clásico}}, el orden de antes. Si ya usaba DetailCraft, su pantalla sigue en el orden clásico hasta que elija el nuevo. Vea [Orden de los comandos](topic:settings#order-of-the-commands).
 - **Muros genéricos.** Dibuje un muro que solo representa algo que no se detalla aquí: existente, de tablaroca, de mampostería, una fachada. Recto o curvo, con puertas y ventanas, y sin varillas, marcas, pesos ni listas. Las plantas y elevaciones generales lo muestran con una línea tenue, y {{ui:Reglas y seguimiento}} encuentra el acero y los pernos que se meten en él. Un proyecto con muros genéricos necesita esta versión. Vea [Muros genéricos](topic:reinforced-concrete#generic-walls).
 - **Varillas en U en los bordes de muros y losas, corregidas.** Junto a una abertura cercana al borde, y en un muro corto, sus patas atravesaban la abertura o salían del concreto. Ahora terminan en el recubrimiento, o van estribos cerrados en su lugar, o una advertencia dice que no cabe ninguna varilla. Un ingeniero debe confirmar esos lugares. Un proyecto que los tiene muestra otras varillas, pesos y listas al abrirlo: revise las listas que ya envió. Vea [Vanos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars).
 - **Refuerzos que terminan en la abertura siguiente.** Con una ventana justo encima de una puerta, o dos aberturas muy juntas, los refuerzos de una se metían en la otra: ahora terminan en su recubrimiento, y una advertencia dice dónde quedan cortos, así que un proyecto que tiene este caso muestra otras varillas, pesos y listas al abrirlo. Vea [Vanos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars).

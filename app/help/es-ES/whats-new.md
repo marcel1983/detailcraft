@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 94c03111
+from: 7ad6edf8
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Elija el orden de los comandos.** {{ui:Ajustes}} › {{ui:DetailCraft}} › {{ui:Orden de los comandos}} tiene dos valores: {{ui:Por flujo de trabajo}}, donde la barra de herramientas, las cintas y las pestañas de informes siguen el trabajo, y {{ui:Clásico}}, el orden de antes. Si ya usaba DetailCraft, su pantalla sigue en el orden clásico hasta que elija el nuevo. Consulte [Orden de los comandos](topic:settings#order-of-the-commands).
 - **Muros genéricos.** Dibuje un muro que solo representa algo que no se detalla aquí: existente, de placa de yeso, de ladrillo o bloque, una fachada. Recto o curvo, con puertas y ventanas, y sin barras, marcas, pesos ni listas. Las plantas y alzados generales lo muestran con una línea tenue, y {{ui:Reglas y seguimiento}} encuentra el acero y los tornillos que se meten en él. Un proyecto con muros genéricos necesita esta versión. Consulte [Muros genéricos](topic:reinforced-concrete#generic-walls).
 - **Horquillas en los bordes de muros y losas, corregidas.** Junto a un hueco cercano al borde, y en un muro corto, sus patas atravesaban el hueco o salían del hormigón. Ahora terminan en el recubrimiento, o van cercos cerrados en su lugar, o una advertencia dice que no cabe ninguna barra. Un ingeniero debe confirmar esos sitios. Un proyecto que los tiene muestra otras barras, pesos y listas al abrirlo: compruebe las listas que ya ha enviado. Consulte [Huecos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars).
 - **Refuerzos que terminan en el hueco siguiente.** Con una ventana justo encima de una puerta, o dos huecos muy juntos, los refuerzos de uno se metían en el otro: ahora terminan en su recubrimiento, y una advertencia dice dónde quedan cortos, así que un proyecto que tiene este caso muestra otras barras, pesos y listas al abrirlo. Consulte [Huecos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars).

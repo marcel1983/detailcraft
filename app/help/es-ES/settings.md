@@ -2,7 +2,7 @@
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
 keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste, tamaño propio, vertical, cajetín, nombre de la oficina, dirección, dibujado por
-from: 184a65b2
+from: a246020f
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -25,6 +25,17 @@ Los perfiles US (AISC) son el punto de partida. {{ui:Tubos HSS nuevos (acero de 
 Un pilar y una viga tienen un solo botón para acero y hormigón. Elija {{ui:Acero}} u {{ui:Hormigón}} en {{ui:Material que se muestra primero}} y el botón abre siempre con ese material, y la lista de piezas del Explorador, en los diseños con cinta, empieza por él. El otro sigue en la flecha. {{ui:Ambos}}, que es el inicio, muestra el último que ha usado.
 
 Los estilos de menú del diseño clásico conservan el último usado.
+
+## Orden de los comandos {#order-of-the-commands}
+
+Dónde está cada comando en la barra de herramientas, en las pestañas de las cintas y en las pestañas de informes. Los comandos, sus teclas, las palabras que escribe y el menú del botón derecho son los mismos en los dos.
+
+- {{ui:Por flujo de trabajo}}: los grupos siguen el trabajo, desde el modelado hasta el montaje. Un usuario nuevo empieza con este.
+- {{ui:Clásico}}: el orden que DetailCraft tenía antes. También tiene los comandos más nuevos, casi todos en {{ui:Más}} o en una flecha.
+
+Si ya usaba DetailCraft, se queda en {{ui:Clásico}} y un aviso ofrece el orden nuevo una sola vez. El cambio se aplica al momento, y su modelo, su selección y la herramienta en uso quedan como están. {{ui:Restablecer los ajustes de DetailCraft}} no cambia este ajuste.
+
+Una barra de herramientas que usted ordenó a su gusto sigue así en los dos. Si la ordena otra vez en uno de ellos, los botones de los grupos que solo tiene el otro vuelven a su lugar original.
 
 ## Duplicar y pegar
 

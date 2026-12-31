@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 35a37c1a
+from: 067d4452
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -20,7 +20,7 @@ La zapata se dibuja transparente para que vea sus varillas, que se dibujan como 
 
 ## Zapatas bajo muchas columnas
 
-Elija {{ui:Desde un formulario}} en el grupo {{ui:Asistentes}} y luego {{ui:Zapatas bajo columnas…}}. Sin nada seleccionado toma todas las columnas verticales con placa base; si quiere solo algunas, selecciónelas antes.
+Elija {{ui:Desde un formulario}} en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico) y luego {{ui:Zapatas bajo columnas…}}. Sin nada seleccionado toma todas las columnas verticales con placa base; si quiere solo algunas, selecciónelas antes.
 
 - Las columnas de un mismo perfil con placas de la misma medida forman un grupo, con su propia zapata y su dado (pedestal). Con su casilla puede dejar fuera un grupo. La planta las muestra con la letra de su grupo.
 - Cada zapata va a lo largo del alma de la columna, con su centro bajo ella. La parte superior del dado queda en la cara inferior del grout, y la placa base se une a la zapata.

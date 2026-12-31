@@ -27,12 +27,13 @@ import { createViewports } from './viewports-detailcraft.js';   // 0.12 FX.306
 import { connKind, kindTypes, connectOrder } from './conn-kinds.js';
 import './conn-all.js';
 import { mainKey } from './stair-model.js';
-import { TAB_IDS } from './input-detailcraft.js';
+import { TAB_IDS, groupId } from './input-detailcraft.js';
+import { order } from './command-order.js';
 import { nameOf } from './gwall.js';
 import { faceOf as faceFor, settled } from './material-first.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
-const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, then the tools
+const TOOLBOX = { work: [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, then the tools
   ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.trim', 'edit.split', 'edit.profile', 'edit.delete']],
   ['view', ['view.fit', 'view.selection', 'view.3d', 'view.plan', 'view.elevation']],
@@ -41,7 +42,14 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
   ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.takeout', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
-];
+], classic: [   // the toolbox as it was (command-order.js); what came later is under More of its group
+  ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
+  ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.delete']],
+  ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
+  ['place', ['place.select', 'place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.plant', 'place.gen', 'place.concrete']],
+  ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
+  ['output', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.cutdxf']],
+] };
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];
 const CONN_KINDS = kindTypes();
 const VIEW_ICON = { '3d': 'bi-box', plan: 'bi-dc-plan', elevation: 'bi-dc-elevation' };
@@ -99,7 +107,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
         // FX.750: the rest of a split and the panel's own `more` list sit under the group's arrow, so the ribbon carries every command
         const shown = new Set([...large, ...stacks.flat()]);
         const more = [...new Set([...rest, ...(pn.more || []).flatMap((x) => (typeof x === 'string' ? [x] : Array.isArray(x?.split) ? x.split : x?.id ? [x.id] : []))])].filter((id) => byId.has(id) && !shown.has(id));
-        return { id: sid + '-' + tabId(tab, ti) + '-' + pi, label: tx(pn.label), large, stacks, ...(more.length ? { more } : {}), ...(Object.keys(splits).length ? { splits } : {}) };
+        return { id: sid + '-' + tabId(tab, ti) + '-' + groupId(style.id, tab, pn, pi), label: tx(pn.label), large, stacks, ...(more.length ? { more } : {}), ...(Object.keys(splits).length ? { splits } : {}) };
       }).filter((g) => g.large.length || g.stacks.length || g.more?.length),
     })).filter((t) => t.groups.length);
   }
@@ -255,12 +263,12 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     hide: ['.dc-viewbar'],
     fill: '.dc-canvas',
     ribbon,
-    ribbonKey: () => JSON.stringify([ribbonStyle()?.id, faces, prefer()]),
+    ribbonKey: () => JSON.stringify([ribbonStyle()?.id, order(), faces, prefer()]),
     rowsMore: true,   // FX.750
     // FX.750: the registry's other commands of a group are the group's More list (Edit › Paste in place, Connect › Gusset …)
     toolbox: () => {
-      const listed = new Set(TOOLBOX.flatMap(([, tools]) => tools));
-      return TOOLBOX.map(([g, tools]) => ({ id: g, label: tr('page.group.' + g), tools: tools.filter((id) => byId.has(id)),
+      const box = TOOLBOX[order()], listed = new Set(box.flatMap(([, tools]) => tools));
+      return box.map(([g, tools]) => ({ id: g, label: tr('page.group.' + g), tools: tools.filter((id) => byId.has(id)),
         more: I.commands.filter((c) => c.group === g && !listed.has(c.id)).map((c) => c.id) }));
     },
     tool(id, block) { const t = base.tool(id, block); return { ...t, label: label(MAP[id] || id) }; },
