@@ -197,13 +197,14 @@ const bound = (A) => [...(A.supports || []), ...(A.cases || []).flatMap((c) => c
 
 /** A member's start alone moved along its line, which is `by` longer now: its holes, and the slots in its wall, stay where they are in the building. For updateMember. */
 export const heldFromEnd = (m, by) => ({ ...(m.holes?.length ? { holes: m.holes.map((h) => ({ ...h, x: tidy(h.x + by) })) } : {}), ...(m.cuts?.some((c) => isPartCut(c) && !c.end) ? { cuts: m.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(c.x + by) } : c)) } : {}) });
-/** The same for the frame analysis' loads on it and the supports in the middle of it, once it is that long. */
-export function restretch(tx, id, by) {
-  const m = tx.s.members.find((x) => x.id === id); if (!m) return; const L = len(sub(m.end, m.start));
+/** The same for the frame analysis' loads on them and the supports in the middle of them, once they are that long: [{ id, by }], each member once. The settings are copied once for all of them. */
+export function restretch(tx, list) {
+  if (!list.length || !tx.s.analysis) return; const by = new Map(list.map((q) => [q.id, q.by])), of = new Map();
+  for (const m of tx.s.members) if (by.has(m.id)) of.set(m.id, { L: len(sub(m.end, m.start)), by: by.get(m.id) });
   withAnalysis(tx, (A) => {
-    for (const x of A.supports || []) if (midOn(x, id)) x.on.a = tidy(Math.min(L, Math.max(0, x.on.a + by)));
+    for (const x of A.supports || []) { const q = x.on && of.get(x.on.member); if (q && midOn(x, x.on.member)) x.on.a = tidy(Math.min(q.L, Math.max(0, x.on.a + q.by))); }
     mapLoads(A, (l) => {
-      if (l.member !== id) return [l]; if (l.type === 'point') return [{ ...l, a: tidy(Math.min(L, Math.max(0, l.a + by))) }];
+      const q = of.get(l.member); if (!q) return [l]; const { L, by } = q; if (l.type === 'point') return [{ ...l, a: tidy(Math.min(L, Math.max(0, l.a + by))) }];
       if (l.a === undefined && l.b === undefined && (l.w2 === undefined || l.w2 === l.w)) return [l];   // over the whole member
       const c = clipLoad(l, L - by, -by, L - by); return c ? [c] : [];
     });
