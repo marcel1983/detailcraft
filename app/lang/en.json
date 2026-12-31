@@ -25444,6 +25444,8 @@
   "rules.set.its": "In the set: {text}",
   "rules.set.mine": "In the project: {text}",
   "rules.set.off": "Off.",
+  "rules.set.next": "If none can be built, the next rule is tried.",
+  "rules.set.inside": "What is not the same are the settings of its templates or of its drawn connection.",
   "rules.set.which": "Which one to use: {name}",
   "rules.set.use.mine": "Keep the project's",
   "rules.set.use.its": "Use the set's",

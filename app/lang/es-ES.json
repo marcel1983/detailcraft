@@ -24500,6 +24500,8 @@
   "rules.set.its": "En el juego: {text}",
   "rules.set.mine": "En el proyecto: {text}",
   "rules.set.off": "Apagada.",
+  "rules.set.next": "Si ninguna se puede armar, se prueba la regla siguiente.",
+  "rules.set.inside": "Lo que cambia son los datos de sus plantillas o de su conexión dibujada.",
   "rules.set.which": "Cuál usar: {name}",
   "rules.set.use.mine": "Dejar la del proyecto",
   "rules.set.use.its": "Usar la del juego",
