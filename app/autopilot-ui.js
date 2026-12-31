@@ -9,7 +9,7 @@
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { readNum } from './numtext.js';
-import { propose, proposeSteps, apply, autopilotProblems } from './autopilot.js';
+import { propose, proposeSteps, apply, autopilotProblems, leftKey, leftVars } from './autopilot.js';
 
 export function mountAutopilot(app) {
   const START = { uniformKNm: 0, reactionKN: 0, grade: 'A325', code: 'project', moment: [], mitres: false };
@@ -53,9 +53,14 @@ export function mountAutopilot(app) {
       el('button', { type: 'button', className: 'dc-linkbtn', dataset: { autoMoment: '' }, disabled: !sel.length, onclick: () => { o.moment = [...new Set([...o.moment, ...sel])]; app.rerender(); } }, t('auto.moment.add', { n: sel.length })), ' ',
       el('button', { type: 'button', className: 'dc-linkbtn', disabled: !o.moment.length, onclick: () => { o.moment = []; app.rerender(); } }, t('auto.moment.clear'))));
     app.setProblems?.(asProblems(pr));
-    if (!pr.items.length && !pr.left.length) { out.push(el('p', { className: 'dc-note', dataset: { autoNone: '' } }, t('auto.none'))); return out; }
-    const rows = pr.items.map((i) => el('tr', {}, el('td', {}, t('auto.type.' + i.conn.type)), el('td', {}, app.label(i.about)), el('td', {}, t('auto.rule.' + i.rule, i.vars))));
-    for (const l of pr.left) rows.push(el('tr', { className: 'is-hard' }, el('td', {}, t('auto.left')), el('td', {}, app.label(l.about[0].id)), el('td', {}, t('auto.prob.' + l.code, { ...l.vars, mark: app.label(l.about[0].id) }))));
+    out.push(el('p', { className: 'dc-note', dataset: { autoCount: '' } }, t('auto.count', { left: pr.left.length, free: pr.free.length })));
+    if (!pr.items.length && !pr.left.length && !pr.tight.length && !pr.free.length) { out.push(el('p', { className: 'dc-note', dataset: { autoNone: '' } }, t('auto.none'))); return out; }
+    // what waits for the person first: under a thousand proposals nobody would see it
+    const row = (cls, kind, label, why) => el('tr', { className: cls }, el('td', {}, kind), el('td', {}, label), el('td', {}, why));
+    const rows = [...pr.tight.map((x) => row('is-hard', t('auto.check'), app.label(x.beam), t('auto.prob.web-rows', { ...x.vars, mark: app.label(x.beam) }))),
+      ...pr.left.map((l) => row('is-hard', t('auto.left'), app.label(l.about[0].id), t(leftKey(l), leftVars(l, app.label))))];
+    for (const i of pr.items) rows.push(el('tr', {}, el('td', {}, t('auto.type.' + i.conn.type)), el('td', {}, app.label(i.about)), el('td', {}, t('auto.rule.' + i.rule, i.vars))));
+    for (const f of pr.free) rows.push(row('', t('auto.free'), app.label(f.id), t('auto.free.' + f.end)));
     out.push(el('table', { className: 'dc-table', dataset: { autoTable: '' } }, el('thead', {}, el('tr', {}, ...['type', 'about', 'why'].map((k) => el('th', {}, t('auto.col.' + k))))), el('tbody', {}, ...rows)));
     out.push(el('p', { className: 'dc-note' }, t('auto.note')));
     return out;

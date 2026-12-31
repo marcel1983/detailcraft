@@ -220,6 +220,7 @@ body.app-shell:has(.dc[data-order="classic"]) .sp-tab { bottom: 15rem; }
 .dc-report-body p { margin: 0 0 .5rem; }
 .dc-report-body .dc-table { min-width: 0; }
 .dc-report-body .dc-table td { white-space: normal; }
+.dc-table[data-auto-table] td:last-child { white-space: normal; }
 .dc-gen-chk-table td { white-space: normal; vertical-align: top; } .dc-gen-chk-table td:nth-child(2), .dc-gen-chk-table td:nth-child(3) { white-space: nowrap; }
 .dc-report-body .dc-warn, .dc-props .dc-warn { padding-left: .5rem; border-left: var(--pen-2) solid var(--layer-red); }
 

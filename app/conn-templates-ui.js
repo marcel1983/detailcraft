@@ -7,12 +7,12 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { isBeamEnd } from './conn-kinds.js';
-import { templateFromConn, withTemplate, planUse, templateFileText, readTemplateFile, readLocal, writeLocal } from './conn-templates.js';
+import { templateFromConn, withTemplate, wouldReplace, planUse, templateFileText, readTemplateFile, readLocal, writeLocal } from './conn-templates.js';
 
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
 export function mountConnTemplates(ctx) {
-  const { ST, print, edit, field, textIn, selectIn, renderProps } = ctx;
+  const { ST, print, edit, field, textIn, selectIn, renderProps } = ctx, cancel = () => ['cancel', tr('app.ask.cancel'), 'btn-line'];
   let report = null;   // { ids, lines } what the last use did: shown under the block until another is made
 
   const projectList = () => ST.model.state.connTemplates || [];
@@ -70,9 +70,15 @@ export function mountConnTemplates(ctx) {
       acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplSave: '' }, onclick: () => {
         const tpl = templateFromConn(c, name.value);
         if (!tpl) { print(tr('tpl.need-name')); return; }
-        if (where.value === 'project') { if (edit(tr('tpl.undo.save', { name: tpl.name }), (tx) => tx.addTemplate(tpl)) === null) return; }   // edit says why
-        else { const s = storage(); if (!s || !writeLocal(s, withTemplate(localList(), tpl))) { print(tr('tpl.local-failed')); return; } renderProps(); }
-        print(tr('tpl.saved', { name: tpl.name, where: tr('tpl.src.' + where.value) }));
+        const to = where.value, model = ST.model, had = wouldReplace(to === 'project' ? projectList() : localList(), tpl);
+        const save = () => {
+          if (to === 'project') { if (edit(tr('tpl.undo.save', { name: tpl.name }), (tx) => tx.addTemplate(tpl)) === null) return; }   // edit says why
+          else { const s = storage(); if (!s || !writeLocal(s, withTemplate(localList(), tpl))) { print(tr('tpl.local-failed')); return; } renderProps(); }
+          print(tr('tpl.saved', { name: tpl.name, where: tr('tpl.src.' + to) }));
+        };
+        if (!had) { save(); return; }
+        ctx.ask({ title: tr('tpl.replace.title'), text: tr('tpl.replace.text', { name: had.name, where: tr('tpl.src.' + to) }), buttons: [cancel(), ['yes', tr('tpl.replace.yes'), 'btn-plot']] })
+          .then((a) => { if (a === 'yes' && ST.model === model) save(); else print(tr('tpl.replace.no', { name: had.name })); });
       } }, tr('tpl.save')));
     }
     box.append(acts);
@@ -88,8 +94,14 @@ export function mountConnTemplates(ctx) {
         if (!files?.[0]) return;
         let r;
         try { r = readTemplateFile(await files[0].text(), (code) => new Error(tr('tpl.file-bad.' + code))); } catch (err) { print(err.message); return; }
-        if (edit(tr('tpl.undo.load'), (tx) => { for (const x of r.list) tx.addTemplate(x); }) === null) return;
-        print(tr('tpl.file-loaded', { n: r.list.length, dropped: r.dropped }));
+        const model = ST.model, had = r.list.map((x) => wouldReplace(projectList(), x)), there = had.filter(Boolean); let list = r.list;
+        if (there.length) {
+          const a = await ctx.ask({ title: tr('tpl.replace.title'), text: tr('tpl.replace.file', { n: there.length, list: there.slice(0, 10).map((x) => '“' + x.name + '”').join(', ') + (there.length > 10 ? ' …' : '') }), buttons: [cancel(), ['keep', tr('tpl.replace.keep'), 'btn-line'], ['yes', tr('tpl.replace.yes'), 'btn-plot']] });
+          if ((a !== 'yes' && a !== 'keep') || ST.model !== model) return;
+          if (a === 'keep') list = r.list.filter((x, i) => !had[i]);
+        }
+        if (list.length && edit(tr('tpl.undo.load'), (tx) => { for (const x of list) tx.addTemplate(x); }) === null) return;
+        print(tr('tpl.file-loaded', { n: list.length, dropped: r.dropped }));
       } }, tr('tpl.file-load'))));
     box.append(el('p', { className: 'dc-note' }, tr('tpl.note')));
     if (report && report.ids.some((id) => ids.includes(id)) && report.lines.length) box.append(el('ul', { className: 'dc-msgs', dataset: { tplReport: '' } }, ...report.lines.map((l) => el('li', {}, l))));

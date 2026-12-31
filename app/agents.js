@@ -71,6 +71,8 @@ import { HAND_TYPES, HAND_SIDES, seams, cutLine } from './hand-welds.js';   // w
 
 const FOOT_MORE = { lap: { type: ['object', 'null'] }, upper: { type: ['object', 'null'] }, more: { type: ['array', 'null'], maxItems: 12 }, peds: { type: ['array', 'null'], maxItems: 12 }, band: { type: ['boolean', 'null'] }, fy: { type: 'number', minimum: 200, maximum: 700 } };
 
+/** What the connection autopilot leaves for the person: the joints with no connection, and the connections whose bolts no longer fit their beam. */
+const autopilotRest = (p) => ({ left: p.left.map((l) => ({ about: l.about[0].id, reason: l.code, ...(l.about[1] ? { with: l.about[1].id } : {}), ...(l.vars.why ? { why: l.vars.why } : {}) })), ...(p.tight.length ? { tight: p.tight.map((x) => ({ conn: x.conn, beam: x.beam, ...x.vars })) } : {}) });
 const LIMIT = 1000;
 const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -396,17 +398,17 @@ export function detailTools(app) {
     },
     {
       name: 'connection_autopilot', group: 'edit', title: 'Connect every open joint',
-      description: 'Adds a connection at every joint that has none: base plates under columns, shear tabs (or end plates for the moment beams you list) at beam ends on columns, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added and the joints left for the person.',
+      description: 'Adds a connection at every joint that has none: base plates under columns, cap plates where a beam runs over a column, shear tabs (or end plates for the moment beams you list) at beam ends on columns and girders, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added, the joints left for the person with the reason, and the connections whose bolts no longer fit their beam (tight).',
       inputSchema: obj({ moment: { description: 'Ids of beams whose ends are moment connections (end plates).', type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 500 },
         uniformKNm: { description: 'A uniform load on every beam in kilonewtons per metre: end shear = w times length over two.', type: 'number', minimum: 0, maximum: 100000 },
         reactionKN: { description: 'One end shear for every beam in kilonewtons.', type: 'number', minimum: 0, maximum: 1000000 },
         grade: { description: 'Bolt grade.', type: 'string', enum: ['A325', 'A490'] }, mitres: { description: 'true also adds miters where members meet end to end at an angle (default false).', type: 'boolean' } }),
-      preview: (a) => { const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, left: p.left.map((l) => ({ about: l.about[0].id, reason: l.code })) }; },
+      preview: (a) => { const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, ...autopilotRest(p) }; },
       run: (a) => {
         const p = autopilotPropose(M().state, a);
         if (!p.items.length) throw new Error('No open joint to connect' + (p.left.length ? ' (' + p.left.length + ' left for the person: see problems_list)' : '') + '.');
         const ids = step('connection autopilot', (tx) => autopilotApply(tx, p));
-        return { added: ids, counts: p.counts, left: p.left.map((l) => ({ about: l.about[0].id, reason: l.code })), startingValues: true };
+        return { added: ids, counts: p.counts, ...autopilotRest(p), startingValues: true };
       },
     },
     {

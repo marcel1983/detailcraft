@@ -26,7 +26,7 @@ import { pictureSizeMm, OPACITY_MIN } from './picture.js';
 export function mountConnProps(ctx) {
   const { ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn } = ctx;
 
-  const { templateBlock } = mountConnTemplates({ ST, print, edit, field, textIn, selectIn, renderProps, label: (k, type) => paramLabel(type, k), get r1() { return ctx.r1; }, get download() { return ctx.download; }, get fileHost() { return ctx.fileHost; } });
+  const { templateBlock } = mountConnTemplates({ ST, print, edit, field, textIn, selectIn, renderProps, ask: ctx.ask, label: (k, type) => paramLabel(type, k), get r1() { return ctx.r1; }, get download() { return ctx.download; }, get fileHost() { return ctx.fileHost; } });
 
   function connProps(c) {
     const out = [];

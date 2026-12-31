@@ -61,3 +61,10 @@ The forces come from the end of the member the connection is on. A shear tab is 
 ## The autopilot
 
 In the {{ui:Connect all}} tab, {{ui:Count the bolts by}} {{ui:EN 1993-1-8}} gives the number of bolts from the smaller of one bolt's single shear and its bearing, class 8.8 and S355 plates. The connections it adds carry those EN values. It still sizes bolts only: check the result, which may flag the weld.
+
+It proposes only a connection that can be made at that joint. The tab counts the joints that stay without one and lists each with the reason, for example a tube beam, a girder too shallow for the bolts, a purlin with no cleat, or two sizes in line. The ends of beams and braces that meet no other piece are listed after the proposals as {{ui:Free end}}.
+
+- Beams that end at a column or a girder are connected to it, not spliced through it. A splice that is already there stays, and the tab says which beam it leaves without a connection.
+- A beam that runs over the top of a column gets a cap plate, unless another piece is joined to the column at that height.
+- Nothing is added to a locked piece or to one already sent to production: those joints are listed, and the others are still added.
+- After you change a beam's profile, a shear tab, a clip angle or the web plate of a moment connection may have more bolts than the new web takes. The connection stays as you left it: the tab and {{ui:Problems}} say how many bolts fit.

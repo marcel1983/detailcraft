@@ -57,6 +57,12 @@ export function withTemplate(list, tpl) {
   return out.slice(0, MAX_TEMPLATES);
 }
 
+/** The template in `list` that `tpl` would take the place of, when it says something else; null when nothing would be lost. */
+export function wouldReplace(list, tpl) {
+  const had = list.find((x) => x.type === tpl.type && x.name.toLowerCase() === tpl.name.toLowerCase()), says = (x) => { const c = cleanTemplate(x); return c && JSON.stringify([Object.entries(c.params).sort(([a], [b]) => (a < b ? -1 : 1)), c.extra || null, c.design || null]); };
+  return had && says(had) !== says(tpl) ? had : null;
+}
+
 /** The file: { format, version, templates: [{ name, type, params, extra?, design? }] }. Version 2, 3 or 4 only when a build before it would lose something. */
 const listText = (list, version) => JSON.stringify({ format: TEMPLATE_FORMAT, version, templates: list.map(({ name, type, params, extra, design }) => ({ name, type, params, ...(extra ? { extra } : {}), ...(design ? { design } : {}) })) }, null, 1);
 export const templateFileText = (list) => listText(list, list.some(newerConn) ? 4 : list.some(usesSeismic) ? 3 : list.some(needsConnVersion) ? 2 : 1);

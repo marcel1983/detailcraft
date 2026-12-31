@@ -2,7 +2,7 @@
 title: Revisar una conexión según EN 1993-1-8
 summary: Escriba las fuerzas en una placa de cortante, placa de extremo, placa base o placa de nudo atornillada y vea revisados sus pernos, placas y soldaduras, o revise todas las conexiones a la vez con las fuerzas del análisis.
 keywords: revisión de conexión, EN 1993-1-8, Eurocódigo 3, cortante en pernos, aplastamiento, desgarro en bloque, placa de cortante, placa de extremo, placa base, anclas, soldadura, JRC, resistencia, utilización, ingeniero
-from: a6e5e04e
+from: 125bd9ee
 ---
 
 :::warning
@@ -60,3 +60,10 @@ Las fuerzas vienen del extremo del miembro en el que está la conexión. Una pla
 ## El piloto automático
 
 En la pestaña {{ui:Conectar todo}}, {{ui:Contar los pernos por}} {{ui:EN 1993-1-8}} da el número de pernos a partir del menor entre el cortante de un perno y su aplastamiento, con clase 8.8 y placas S355. Las conexiones que agrega llevan esos valores EN. Sigue dimensionando solo los pernos: revise el resultado, que puede marcar la soldadura.
+
+Solo propone una conexión que se pueda armar en esa unión. La pestaña cuenta las uniones que se quedan sin conexión y lista cada una con el motivo, por ejemplo una viga de tubo, una trabe con poco peralte para los pernos, un larguero sin placa o dos tamaños en línea. Los extremos de vigas y arriostramientos que no llegan a ninguna otra pieza se listan después de las propuestas como {{ui:Extremo libre}}.
+
+- Las vigas que terminan en una columna o en una trabe se conectan a ella; no se empalman a través de ella. Un empalme que ya está ahí se queda, y la pestaña dice qué viga deja sin conexión.
+- Una viga que pasa sobre una columna recibe una placa de tapa, salvo que otra pieza esté unida a la columna a esa altura.
+- No se agrega nada a una pieza bloqueada ni a una que ya se envió a producción: esas uniones se listan y las demás sí se agregan.
+- Al cambiar el perfil de una viga, una placa de cortante, un ángulo de conexión o la placa de alma de una conexión de momento puede tener más pernos de los que caben en la nueva alma. La conexión queda como usted la dejó: la pestaña y {{ui:Problemas}} dicen cuántos pernos caben.
