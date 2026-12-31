@@ -8,7 +8,7 @@
  *     no        its number: what it is called by without a `name`                      kind     'roof' | 'wall' | 'deck'
  *     on        what it stands on: { gen, face } a slope or a wall of a building made by a form · { slab } a concrete slab · { steel: [ids] } members that were picked. Absent: it stays where it was drawn
  *     plane     { o, u, s }     u runs across the sheets, s along their ribs, uphill; u × s looks out. outline [[u, s], …]
- *               Both are needed without a host. With one, `outline` is there only when a person changed it, and `was: { plane, outline }` is the place it had when a person last changed the record
+ *               Both are needed without a host. With one, `outline` is there only when a person changed it, and `was: { plane, outline, doors?: [[u, s, w, h], …] }` is the place it had when a person last changed the record or its form was made again (cover-build.js refreshPlaces), with the doors of its host
  *     shape     a key of shapes.js or the id of one of state.coverShapes               wide     the cover of one sheet, for a shape whose makers do not agree
  *     t, label, kg, finish, colour      thickness · the gauge as a NAME · weight of one metre of a sheet, typed. None is worked out from another here
  *     start 'left' | 'right' | 'middle' | u, way 1 | -1, last 'cut' | 'lap', ends 'lap' | 'butt', lap, bearing, max, min, step, siteHole, over { eave, ridge, left, right }, joints { column: [s] }      rules of lay.js
@@ -86,7 +86,7 @@ export function checkCover(x) {
   const own = !on || !!on.steel, plane = own && given(x.plane) ? checkPlane(x.plane) : null; if (own && given(x.plane) && !plane) return no('plane');
   let outline = null, was = null;
   if (given(x.outline)) { const r = checkOutline(x.outline); if (r.why) return r; outline = r.P; }
-  if (on && given(x.was)) { const p = checkPlane(x.was?.plane), r = checkOutline(x.was?.outline); if (!p || r.why) return no('plane'); was = { plane: p, outline: r.P }; }
+  if (on && given(x.was)) { const p = checkPlane(x.was?.plane), r = checkOutline(x.was?.outline); if (!p || r.why) return no('plane'); const doors = (Array.isArray(x.was.doors) ? x.was.doors.slice(0, LIMITS.open) : []).filter((d) => Array.isArray(d) && d.length === 4 && d.every((v) => isNum(v) && Math.abs(v) <= FAR) && d[2] >= RANGE.size[0] && d[3] >= RANGE.size[0] && d[2] <= RANGE.size[1] && d[3] <= RANGE.size[1]).map((d) => d.map(r3)); was = { plane: p, outline: r.P, ...(doors.length ? { doors } : {}) }; }
   if (!on && !(plane && outline)) return no('place');
   const start = isNum(x.start) ? (Math.abs(x.start) <= FAR ? { start: r3(x.start) } : {}) : one(x, 'start', ['left', 'right', 'middle']);
   const over = isObj(x.over) ? Object.assign({}, ...SIDES.map((k) => num(x.over, k, 'over'))) : {}, joints = {};
@@ -132,7 +132,7 @@ export function middleOf(w) { const p = placeOf(w); if (!p) return null; const m
 export function moveCover(w, p, mirror = false) {
   const out = { ...w }, k = mirror ? -1 : 1, plane = ({ o, u, s }) => { const q = p(o), way = (d) => { const e = p(o.map((v, i) => v + d[i] * 1000)); return e.map((v, i) => (v - q[i]) / 1000); }; return { o: q, u: way(u).map((v) => v * k), s: way(s) }; };
   const ring = (l) => (mirror ? l.map(([u, s]) => [-u + 0, s]).reverse() : l), n = (w.outline || w.was?.outline)?.length || 0;
-  if (w.plane) out.plane = plane(w.plane); if (w.outline) out.outline = ring(w.outline); if (w.was) out.was = { plane: plane(w.was.plane), outline: ring(w.was.outline) };
+  if (w.plane) out.plane = plane(w.plane); if (w.outline) out.outline = ring(w.outline); if (w.was) out.was = { plane: plane(w.was.plane), outline: ring(w.was.outline), ...(w.was.doors ? { doors: mirror ? w.was.doors.map(([u, s, a, b]) => [-(u + a) + 0, s, a, b]) : w.was.doors } : {}) };
   if (!mirror) return out;
   const other = { left: 'right', right: 'left' }, swap = (e) => other[e] || (/^c\d/.test(e) && n ? 'c' + (2 * n - 2 - Number(e.slice(1))) % n : e), first = (start) => (start === 'right' ? -1 : 1);
   if (w.start !== undefined) out.start = typeof w.start === 'number' ? -w.start + 0 : swap(w.start); else out.start = 'right';
@@ -159,7 +159,7 @@ export function steelUnder(w, members) {
 }
 /** Without its host: on steel when some of it is there, else by points. null: nobody knows where it was. */
 export function letGo(w, members = []) {
-  const p = placeOf(w); if (!p) return null; const { on, was, plane, outline, ...rest } = w, steel = steelUnder(w, members), at = { plane: p.plane, outline: p.outline };
+  const p = placeOf(w); if (!p) return null; const { on, was, plane, outline, ...own } = w, steel = steelUnder(w, members), at = { plane: p.plane, outline: p.outline }, open = [...(own.open || []), ...(was?.doors || []).map(([u, s, a, b]) => ({ kind: 'door', u, s, w: a, h: b }))].slice(0, LIMITS.open), rest = { ...own, ...(open.length ? { open } : {}) };   // the doors of the building stay open
   return cleanCover(steel.length ? { ...rest, on: { steel }, ...at, was: at } : { ...rest, ...at });
 }
 const hosts = (s) => ({ gens: new Set((s.gens || []).map((g) => g.id)), slabs: new Set((s.rc?.elements || []).filter((e) => e.kind === 'slab').map((e) => e.id)), steel: new Set((s.members || []).map((m) => m.id)) });

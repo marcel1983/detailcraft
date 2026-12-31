@@ -21,7 +21,7 @@
  * Joints are only on supports. Of all the ways to divide a column the one is taken with the fewest sheets, then the fewest different lengths, then (a deck) the fewest sheets over less than three spans, then the
  * shortest longest sheet.
  */
-const EPS = 1e-6, SAME_S = 3, ON_SUPPORT = 10, MOST_WAYS = 300;
+const EPS = 1e-6, SAME_S = 3, ON_SUPPORT = 10, SHORT_BY = 160, BETWEEN = 130, MOST_WAYS = 300;   // SHORT_BY: a jamb and the gap beside it; BETWEEN: two purlins end to end over a frame
 export const MOST_COLUMNS = 5000;
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 const signed = (P) => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
@@ -102,11 +102,15 @@ function linesOf(supports) {
   const lines = []; for (const p of [...supports].sort((a, b) => a.s - b.s)) { const l = lines.at(-1); if (l && p.s - l.s <= SAME_S) l.parts.push(p); else lines.push({ s: p.s, parts: [p] }); }
   for (const l of lines) l.parts.sort((a, b) => a.u0 - b.u0); return lines;
 }
-/** Those that go all the way across a run where they meet it: pieces of one line that touch count as one. */
-function supportsAcross(lines, run) {
+/** Those that go across a run where they meet it: pieces of one line with a joint between them count as one. On a side a girt may end before the sheet does, at the jamb of a door, and at the sides of the surface
+ *  the purlins end where the overhang begins: free = { lo, hi, left, right }, the sides and how far the sheets go past them. */
+function supportsAcross(lines, run, free) {
   return lines.flatMap(({ s, parts }) => {
     const W = widthAt(run, s); if (!W.length) return [];
-    for (const [a, b] of W) { let to = a; for (const p of parts) if (p.u0 <= to + ON_SUPPORT) to = Math.max(to, p.u1); if (to < b - ON_SUPPORT) return []; }
+    for (const [a, b] of W) {
+      const near = Math.max(ON_SUPPORT, Math.min(SHORT_BY, (b - a) / 3)), from = a + near + (a < free.lo + 1 ? free.left : 0), until = b - near - (b > free.hi - 1 ? free.right : 0), on = parts.filter((p) => p.u1 > a + EPS && p.u0 < b - EPS); if (!on.length || on[0].u0 > from) return [];
+      let to = on[0].u1; for (const p of on) if (p.u0 <= to + BETWEEN) to = Math.max(to, p.u1); if (to < until) return [];
+    }
     const lo = Math.min(...W.map((q) => q[0])), hi = Math.max(...W.map((q) => q[1])), on = parts.filter((p) => p.u1 > lo && p.u0 < hi), wide = on.map((p) => p.width).filter((v) => Number.isFinite(v)); return [{ s, id: on[0]?.id, width: wide.length ? Math.min(...wide) : null }];
   });
 }
@@ -135,7 +139,7 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
   const none = (why) => ({ pieces: [], joints: [], problems: [{ why }], columns: 0, area: { covered: 0, bought: 0, waste: 0 } }), num = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
   if (!isRing(ring) || !(shape?.cover > 0)) return none('what');
   const R = { ends: rules.ends === 'butt' ? 'butt' : 'lap', lap: num(rules.lap, 0), bearing: num(rules.bearing, 0), max: num(rules.max, 12000), min: num(rules.min, 0), step: num(rules.step, 1), spans3: !!rules.spans3, siteHole: num(rules.siteHole, 0) };
-  const edge = outlineWith(ring, rules.over), us = edge.map((p) => p[0]), cols = columnsOf(Math.min(...us), Math.max(...us), shape, rules); if (!cols) return none('what');
+  const edge = outlineWith(ring, rules.over), us = edge.map((p) => p[0]), free = { lo: Math.min(...us), hi: Math.max(...us), left: num(rules.over?.left, 0), right: num(rules.over?.right, 0) }, cols = columnsOf(Math.min(...us), Math.max(...us), shape, rules); if (!cols) return none('what');
   const box = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
   const all = (holes || []).filter(isRing).map((P) => ({ P, box: box(P) })), small = all.filter(({ box: b }) => R.siteHole && b[1] - b[0] <= R.siteHole + EPS && b[3] - b[2] <= R.siteHole + EPS), large = all.filter((h) => !small.includes(h));
   const lines = linesOf((supports || []).filter((p) => [p?.s, p?.u0, p?.u1].every(Number.isFinite))), pieces = [], joints = [], problems = [], known = new Map(); let covered = 0;
@@ -143,7 +147,7 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
     const col = i + 1, { u0, u1 } = c, near = large.filter(({ box: b }) => b[1] > u0 + EPS && b[0] < u1 - EPS), T = strip([edge, ...near.map((h) => h.P)], u0, u1), byHand = (rules.joints?.[col] || []).filter(Number.isFinite).sort((a, b) => a - b);
     covered += T.reduce((s, t) => s + size(t), 0); let row = 0;
     for (const run of runsOf(T).sort((p, q) => Math.min(...p.flatMap((t) => t.lo)) - Math.min(...q.flatMap((t) => t.lo)))) {
-      const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = supportsAcross(lines, run), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
+      const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = supportsAcross(lines, run, free), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
       if (!here.length) problems.push({ why: 'bare', col, row: row + 1 });
       let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = byHand.filter((s) => s > lo && s < hi);
       if (hand.length) {

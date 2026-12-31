@@ -184,6 +184,7 @@ import { mountRcPlace } from './rc-place-ui.js';
 import { mountGwall } from './gwall-ui.js';   // walls that only stand for something not detailed
 import { nameOf as gwallName } from './gwall.js';
 import { coverName, shapeName } from './cover/cover-words.js';
+import { coversMade } from './cover/cover-build.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
 import { mountFreeUi } from './free-ui.js';   // FX.852: single bolts and single welds placed freely
 import { mountPlateUi } from './plate-ui.js';   // FX.852: plates by their outline, the tapered beam, welded assemblies
@@ -816,7 +817,7 @@ async function start(root) {
   syncSettingsForm();
 
   // ---- model → parts → marks; then redraw ----
-  const buildCache = {};
+  const buildCache = {}, coverCache = new Map();
   ST.buildVer = -1;
   function madeOf(state, dirty) {
     const built = build(state, { cache: buildCache, dirty });
@@ -827,6 +828,7 @@ async function start(root) {
     const m = ST.model, made = m.made && m.made.v === m.version ? m.made : madeOf(m.state, m.dirtySince?.(ST.buildVer) ?? null);
     m.made = null;
     ST.built = made.built; ST.marks = made.marks;
+    ST.built.covers = coversMade(ST.model.state, ST.built, { cache: coverCache });   // the sheets on this steel (cover/cover-build.js)
     ST.buildVer = ST.model.version;
     ST.marks.footingPits = pocketForms(ST.built.footings);
     ST.marks.footingMark = markFootings(ST.model.state.footings, { ...markOpts(ST.model.state), pits: ST.marks.footingPits });

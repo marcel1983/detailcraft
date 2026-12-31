@@ -24,6 +24,7 @@ import { usedProfiles } from './model.js';
 import { buildOpts } from './gen-opts.js';
 import { makeGrid, startingGrid, roofLevel } from './gen-grid.js';
 import { lenText } from './dim-style.js';
+import { refreshPlaces } from './cover/cover-build.js';
 
 // ---- prints ----
 function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
@@ -173,6 +174,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const left = [...det]; if (!Array.isArray(st.gens)) st.gens = [];   // taking the last of its members out may have dropped it on the way
   const i = st.gens.findIndex((g) => g.id === entry.id);
   st.gens[i < 0 ? st.gens.length : i] = { id: entry.id, kind: rec.kind, rec: kept, phase: entry.phase, made: next, ...(ruled ? { boltStd: true } : {}), ...(left.length ? { detached: left } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(unusedOut(tx, sections)) };
+  if (st.covers && !fresh) refreshPlaces(tx, entry.id);   // its surfaces of sheets are where the new steel is
   return { id: entry.id, ...out, problems: res.problems, stats: res.stats, lines: res.lines || null, ...(res.at ? { at: res.at } : {}) };
 }
 /** The sections a form brought that nothing uses any more go with it. → { sections } of those that stay, or {} */
