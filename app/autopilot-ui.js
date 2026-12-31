@@ -14,6 +14,7 @@ import { tooManyBolts } from './autopilot-left.js';
 import { rulesProblems } from './conn-rules-say.js';
 import { propose, proposeSteps, apply, autopilotProblems, leftKey, leftVars } from './autopilot.js';
 import { mountRuleViews } from './conn-rules-views.js';
+import { openRuleSets } from './conn-rules-sets-ui.js';
 
 export function mountAutopilot(app) {
   const START = { uniformKNm: 0, reactionKN: 0, grade: 'A325', code: 'project', moment: [], mitres: false };
@@ -72,5 +73,5 @@ export function mountAutopilot(app) {
     return out;
   }
   const views = mountRuleViews(app, { propose: run, today });
-  return { panel: views.panel, problems, problemSteps, options: o, views };
+  return { panel: views.panel, problems, problemSteps, options: o, views, openSets: () => openRuleSets(app, { done: () => views.setView('nodes') }) };
 }

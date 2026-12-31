@@ -70,7 +70,7 @@ export function mountRuleViews(app, { propose, today }) {
   const redraw = (q) => { last = q ? { q, at: Date.now() } : null; app.rerender(); if (q) focusOn(q); };
   /** The tab is drawn anew while something in it has the focus: it goes to the same thing of the new one. */
   function keepFocus() {
-    const box = app.report?.(), a = box?.ownerDocument?.activeElement; let q = null; if (last && Date.now() - last.at < 50) return; if (a && box.contains?.(a)) { const k = a.getAttributeNames().find((n) => /^data-(rule|node|draft)/.test(n)); if (k) q = '[' + k + '="' + CSS.escape(a.getAttribute(k)) + '"]'; } else if (last && Date.now() - last.at < 3000 && a === box?.ownerDocument?.body) q = last.q;
+    const box = app.report?.(), a = box?.ownerDocument?.activeElement; let q = null; if (last && Date.now() - last.at < 50) q = last.q; else if (a && box.contains?.(a)) { const k = a.getAttributeNames().find((n) => /^data-(rule|node|draft)/.test(n)); if (k) q = '[' + k + '="' + CSS.escape(a.getAttribute(k)) + '"]'; } else if (last && Date.now() - last.at < 3000 && a === box?.ownerDocument?.body) q = last.q;
     if (q) queueMicrotask(() => focusOn(q));
   }
 
