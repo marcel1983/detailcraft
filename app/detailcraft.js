@@ -378,7 +378,7 @@ async function start(root) {
   });
   // sheets of roofs and walls (cover/cover-ui.js)
   const cover = ST.coverUi = mountCover({
-    ST, opts, print: (msg) => { print(msg); told(); }, edit: (...a) => { const r = edit(...a); if (r === null) told(); return r; }, setTool, deleteSelection, ask,
+    ST, opts, print: (msg) => { print(msg); told(); }, edit: (...a) => { const r = edit(...a); if (r === null) told(); return r; }, setTool, deleteSelection, ask, root, restoreFocus, download: (...a) => download(...a), fileHost: () => fileHost, dims: () => ST.inForce.dims, storage: () => { try { return window.localStorage; } catch { return null; } },   // the last ones are for the window of a sheet profile
     get renderProps() { return renderProps; }, get setSelection() { return setSelection; }, get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; }, get textIn() { return textIn; }, get phaseField() { return phaseField; }, get xfBlock() { return xfBlock; },
   });
   /** What is not seen: hidden piece by piece, or a generic wall while they are switched off. → off(key) or null */
@@ -951,6 +951,7 @@ async function start(root) {
       case 'connect-node': return nodeUi.start();
       case 'connboxes': { const on = !ST.settings.connBoxes; setSetting('connBoxes', on, tr(on ? 'conn.boxes.on' : 'conn.boxes.off')); ST.view?.connBoxes.show(on); renderBar(); return; }
       case 'cover:sheets': setTool('cover'); return;   // cover/cover-ui.js
+      case 'cover:profile': cover.newProfile(); return;   // cover/shape-ui.js
       case 'gwall-show': gwall.setShown(!ST.settings.genericWalls); print(tr(ST.settings.genericWalls ? 'gwall.view.on' : 'gwall.view.off')); return;
       case 'endplates': return addEndPlates();
       case 'baseplate': return addBasePlate();
