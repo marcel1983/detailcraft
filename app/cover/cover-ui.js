@@ -102,6 +102,8 @@ export function mountCover(ctx) {
   const free = () => { if (!points() || pts.length < 3) return null; const r = planeThrough(pts, stand()); if (r.why) return null; const { o, u, s } = r.plane; return { o, n: [u[1] * s[2] - u[2] * s[1], u[2] * s[0] - u[0] * s[2], u[0] * s[1] - u[1] * s[0]], u, v: s }; };
 
   // ---------------------------------------------------------------- an opening by two corners, and dividing
+  /** Where the surface begins, at its left and at its foot: a person measures from there, the record from the zero of its plane. */
+  const corner = (m) => [0, 1].map((k) => Math.min(...m.ring.map((p) => p[k])));
   const inHand = () => (hand && ['coveropen', 'covercut'].includes(ST.tool) ? madeOf(hand) : null);
   function on(l) { const m = inHand(), ray = m && l && ST.view.ray(l); if (!ray) return null; const g = faceAt([{ plane: m.plane, ring: edgeOf(m), holes: [] }], ray); return g && { m, ...g }; }
   function openMove(l) {
@@ -132,7 +134,7 @@ export function mountCover(ctx) {
   function picks() { const v = ST.view; if (v) v.partPick = ST.tool === 'cover' && O.how === 'face' ? { click: faceClick, move: faceMove } : ST.tool === 'coveropen' ? { click: openClick, move: openMove } : ST.tool === 'covercut' ? { click: cutClick, move: cutMove } : null; }
   function toolStarted(t) {
     if (chosen.size || pts.length || trial.length || first || mine) drop(); hand = ['coveropen', 'covercut'].includes(t) ? next : null; next = null; first = null;
-    if (['cover', 'coveropen', 'covercut'].includes(t)) { picks(); if (t === 'cover' && !shapeOf(O.shape, S().coverShapes)) O.shape = 'R101'; if (hand) ST.view?.setSelection([{ kind: 'cover', id: hand }]); }
+    if (['cover', 'coveropen', 'covercut'].includes(t)) { picks(); if (t === 'cover' && !shapeOf(O.shape, S().coverShapes)) O.shape = 'R101'; if (hand) ST.view?.setSelection([{ kind: 'cover', id: hand }]); if (t === 'coveropen' && O.open === 'door' && rec(hand)?.kind === 'roof') O.open = 'hole'; }   // a roof has no doors
   }
   const started = () => tell(waits());
   function setHow(to) { O.how = to; drop(); picks(); ST.view?.updateHover(); ctx.renderProps(); tell(waits()); }
@@ -221,7 +223,7 @@ export function mountCover(ctx) {
     const size = (k) => ({ min: RANGE[k][0], max: RANGE[k][1] });
     return [el('div', { className: 'dc-props' }, ...pick('shape', shapes, (x) => x.shape, (v) => (x) => reshape(x, v, S().coverShapes)), ...(nowide ? num('wide', (x) => x.wide, (v) => ({ wide: v }), { ...size('wide'), empty: true }) : []), ...num('t', (x) => x.t, (v) => (x) => ({ t: v, ...(x.kg !== undefined && x.t !== undefined && x.t !== v ? { kg: null } : {}) }), { ...size('t'), empty: true }),
       ...(many ? [] : [...F('label', ctx.textIn(w.label || '', (v) => put({ label: v || null }), { ...id('w-label'), max: 12 }))]),
-      ...pick('start', [...['left', 'right', 'middle'].map((k) => [k, tr('cover.v.start.' + k)]), ...(st === 'at' ? [['at', tr('cover.v.start.at', { u: many ? '…' : nf(w.start) })]] : [])], () => st, (v) => (v === 'at' ? {} : { start: v, way: null, joints: null })), ...num('max', (x) => R(x).max, (v) => ({ max: v, joints: null }), size('max'))),
+      ...pick('start', [...['left', 'right', 'middle'].map((k) => [k, tr('cover.v.start.' + k)]), ...(st === 'at' ? [['at', tr('cover.v.start.at', { u: many || !madeOf(w.id) ? '…' : nf(w.start - corner(madeOf(w.id))[0]) })]] : [])], () => st, (v) => (v === 'at' ? {} : { start: v, way: null, joints: null })), ...num('max', (x) => R(x).max, (v) => ({ max: v, joints: null }), size('max'))),
     opened(el('details', { className: 'dc-bg-more', open: unfolded, dataset: { cvMore: '' } }, el('summary', {}, tr('cover.lapfix')), el('div', { className: 'dc-props' },
       ...num('lap', (x) => R(x).lap, (v) => ({ lap: v }), size('lap')), ...num('eave', (x) => x.over?.eave ?? 0, (v) => ({ over: { eave: v } }), size('over')), ...(roof ? num('ridge', (x) => x.over?.ridge ?? 0, (v) => ({ over: { ridge: v } }), size('over')) : []), ...num('left', (x) => x.over?.left ?? 0, (v) => ({ over: { left: v } }), size('over')), ...num('right', (x) => x.over?.right ?? 0, (v) => ({ over: { right: v } }), size('over')),
       ...pick('last', ['cut', 'lap'].map((k) => [k, tr('cover.v.last.' + k)]), (x) => x.last || 'cut', (v) => ({ last: v })), ...num('step', (x) => R(x).step, (v) => ({ step: v }), size('step')),
@@ -234,7 +236,7 @@ export function mountCover(ctx) {
     out.push(el('p', { className: 'dc-note', dataset: { cvOn: '' } }, tr(w.on?.gen ? 'cover.on.gen' : w.on?.steel ? 'cover.on.steel' : w.on?.slab ? 'cover.on.slab' : 'cover.on.none', { gen: w.on?.gen || '' })),
       el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put),
       el('div', { className: 'dc-actions' }, ...(w.joints ? [go('cover.joints.back', 'cvJoints', () => put({ joints: null }))] : []), ...(m.laid.columns > 1 ? [go('cover.divide', 'cvDivide', () => start('covercut', w.id))] : []), ...(w.on ? [go('cover.points', 'cvPoints', () => letLoose(w, m))] : [])),
-      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, put)), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => start('coveropen', w.id))),
+      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, put, corner(m))), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => start('coveropen', w.id))),
       el('div', { className: 'dc-props dc-block' }, ...ctx.phaseField([{ kind: 'cover', id: w.id }], w.phase || 1)), el('div', { className: 'dc-actions' }, go('app.btn.delete', 'cvDelete', () => ctx.deleteSelection(), 'btn-line btn-danger')), ...ctx.xfBlock([{ kind: 'cover', id: w.id }]), el('p', { className: 'dc-note' }, tr('cover.note')));
     return out;
   }
@@ -242,8 +244,8 @@ export function mountCover(ctx) {
     const cut = p.wide < m.shape.cover - 0.5, L = [sheetText(m, p)]; if (cut) L.push(tr('cover.sheet.ripped')); if (p.kind === 'lap') L.push(tr('cover.sheet.lapped', { d: nf(p.back) })); if (!isPlain(p)) L.push(tr('cover.sheet.site'));
     const kg = m.metre === null ? null : p.order / 1000 * m.metre; L.push(kg === null ? tr('cover.sum.noweight') : tr('cover.sum.weight', { kg: nf(kg, 1) })); return el('p', { className: 'dc-note', dataset: { cvSheet: p.key } }, L.join(' '));
   }
-  function opening(w, o, i, put) {
-    const to = (patch) => put({ open: w.open.map((q, j) => (j === i ? { ...q, ...patch } : q)) }), N = (k, label, size) => ctx.field(tr(label), ctx.numIn(o[k], (v) => to({ [k]: v }), { ...id('op' + i + '-' + k), ...(size ? { min: RANGE.size[0], max: RANGE.size[1] } : {}) }));
+  function opening(w, o, i, put, [left, foot]) {
+    const to = (patch) => put({ open: w.open.map((q, j) => (j === i ? { ...q, ...patch } : q)) }), N = (k, label, size) => { const from = k === 'u' ? left : k === 's' ? foot : 0; return ctx.field(tr(label), ctx.numIn(r1(o[k] - from), (v) => { if (Number.isNaN(v)) ctx.renderProps(); else to({ [k]: v + from }); }, { ...id('op' + i + '-' + k), ...(size ? { min: RANGE.size[0], max: RANGE.size[1] } : {}) })); };
     return el('details', { className: 'dc-bg-more', dataset: { cvOpening: String(i) } }, el('summary', {}, tr('gwall.open.row', { n: i + 1, kind: tr('cover.v.open.' + o.kind), w: r1(o.w), h: r1(o.h) })), el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn([...new Set([...OPENS, o.kind])].map((k) => [k, tr('cover.v.open.' + k)]), o.kind, (v) => to({ kind: v }), id('op' + i + '-kind'))), ...N('u', 'cover.open.u'), ...N('s', 'cover.open.s'), ...N('w', 'rc.open.wall.w', true), ...N('h', 'rc.open.wall.h', true)),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'dc-linkbtn', dataset: { cvOpenOff: String(i) }, onclick: () => { const l = w.open.filter((_, j) => j !== i); set(w, { open: l.length ? l : null }, 'cover.undo.open'); } }, tr('rc.open.remove'))));
   }
@@ -277,7 +279,7 @@ export function mountCover(ctx) {
   // ---------------------------------------------------------------- grips
   const heldNow = () => { const m = held && madeOf(held.g.id); return m && held.model === ST.model && JSON.stringify(m.w) === held.was ? m : null; };
   const strip = (m, a, b, c, d) => at3(m.plane, [[a, c], [b, c], [b, d], [a, d]], 40);
-  function dragged(m, g, p) { const [u, s] = flat(m.plane, p); if (g.part === 'start') { const patch = startAt(m, u); return { patch, loop: strip(m, patch.start - 15, patch.start + 15, g.s0, g.s1), text: tr('cover.v.start.at', { u: nf(patch.start) }) }; } const r = moveJoint(m, g.j, s); return r && { patch: r.patch, loop: strip(m, g.u0, g.u1, r.s - Math.max(20, m.rules.lap / 2), r.s + Math.max(20, m.rules.lap / 2)), text: tr('cover.joint.at', { s: nf(r.s) }) }; }
+  function dragged(m, g, p) { const [u, s] = flat(m.plane, p); if (g.part === 'start') { const patch = startAt(m, u); return { patch, loop: strip(m, patch.start - 15, patch.start + 15, g.s0, g.s1), text: tr('cover.v.start.at', { u: nf(patch.start - corner(m)[0]) }) }; } const r = moveJoint(m, g.j, s); return r && { patch: r.patch, loop: strip(m, g.u0, g.u1, r.s - Math.max(20, m.rules.lap / 2), r.s + Math.max(20, m.rules.lap / 2)), text: tr('cover.joint.at', { s: nf(r.s - corner(m)[1]) }) }; }
   const grips = {
     list() {
       if (ST.tool !== 'select' || ST.multi.length || ST.sel?.kind !== 'cover') return []; const m = madeOf(ST.sel.id), w = m?.w; if (!m || !m.laid.pieces.length || ST.view?.hiddenPhases?.has(w.phase || 1) || ST.hidden?.off?.('cover:' + w.id)) return [];

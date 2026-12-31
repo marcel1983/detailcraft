@@ -34,7 +34,11 @@ export function layoutOf(made, of) {
   return { groups, columns, laps: uniq(L.joints.map((j) => j.s)) };
 }
 
+/** Where along a sheet its mark may stand, the best first; the finer steps are for one beside a door. */
+const PLACES = [0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72, 0.8, 0.2, ...Array.from({ length: 40 }, (_, i) => 0.5 + (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 1) * 0.02)];
 const doorOf = (made, H) => span(H, 1)[0] <= span(made.ring, 1)[0] + 1;
+/** What an opening is called: as the person said, and a door when it came with the building. */
+const calledOf = (made, H) => { const own = made.w.open || [], k = made.clear.indexOf(H) - (made.clear.length - own.length); return 'cover.v.open.' + (k >= 0 ? own[k].kind : 'door'); };
 /** What this surface has details of. Each says where it is cut. */
 export function detailsOf(made) {
   const { w, laid, shape, rules, ring } = made, out = [], P = laid.pieces; if (!P.length) return out;
@@ -115,7 +119,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     S.taken.push({ x0: X(u1) + 0.5, x1: X(u1) + right, y0: Y(s0) - 6, y1: Y(s1) + 6 }); const boxes = [], shut = holes.map((h) => { const [a, b] = span(h, 0), [c, d] = span(h, 1); return [X(a), X(b), Y(c), Y(d)]; });
     for (const g of G.groups) {
       const say = g.n > 1 ? g.n + ' x ' + g.mark : g.mark, a = X(g.u0), b = X(g.u1), mid = (a + b) / 2, tw = textWidth(say, 2.5, true), tv = textWidth(say, 2, true), long = (g.s1 - g.s0) / k, hit = (m, hw, y, hh) => shut.some((q) => m - hw < q[1] && m + hw > q[0] && y - hh < q[3] && y + hh > q[2]) || made.supports.some((q) => Y(q.s) > y - hh && Y(q.s) < y + hh);
-      const free = (m, hw, hh) => [0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72, 0.8, 0.2].map((f) => Y(g.s0 + (g.s1 - g.s0) * f)).find((y) => !hit(m, hw, y, hh) && y - hh > Y(g.s0) && y + hh < Y(g.s1)) ?? Y((g.s0 + g.s1) / 2);
+      const free = (m, hw, hh) => PLACES.map((f) => Y(g.s0 + (g.s1 - g.s0) * f)).find((y) => !hit(m, hw, y, hh) && y - hh > Y(g.s0) && y + hh < Y(g.s1)) ?? Y((g.s0 + g.s1) / 2);
       if (tw + 1.5 < b - a && long > 5) {
         const y = free(mid, tw / 2 + 0.5, 2.6); S.label(say, mid, y + 0.3, 2.5, { align: 'center', bold: true }); boxes.push([mid - tw / 2 - 0.7, mid + tw / 2 + 0.7, y - 0.4, y + 2.7]);
         if (g.n > 1) { S.P([[a + 0.4, y - 1], [b - 0.4, y - 1]], THIN); for (const [q, m] of [[a + 0.4, 1], [b - 0.4, -1]]) S.P([[q, y - 1], [q + m * 2, y - 0.5], [q + m * 2, y - 1.5]], { w: 0.1, closed: true, fill: true }); }
@@ -135,7 +139,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     S.P(E.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true });
     for (const h of holes) {
       const [a, b] = span(h, 0), [c, d] = span(h, 1), size = lenText(b - a) + ' x ' + lenText(d - c), wide = (b - a) / k, high = (d - c) / k; S.P(h.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true }); S.P([[X(a), Y(c)], [X(b), Y(d)]], THIN); S.P([[X(a), Y(d)], [X(b), Y(c)]], THIN);
-      const say = t(doorOf(made, h) ? 'cover.v.open.door' : 'cover.v.open.hole'), tw = Math.max(textWidth(size, 2.2), textWidth(say, 2.2)); if (tw + 2 < wide && high > 8) { S.T(say, X((a + b) / 2), Y(c) + high * 0.22 + 0.4, 2.2, { align: 'center' }); S.T(size, X((a + b) / 2), Y(c) + high * 0.22 - 2.6, 2.2, { align: 'center' }); } else S.labelFree(size, [[X(b) + 1, Y(d) + 1, {}]], 2.2, [[X((a + b) / 2), Y((c + d) / 2)]], true);
+      const say = t(calledOf(made, h)), tw = Math.max(textWidth(size, 2.2), textWidth(say, 2.2)); if (tw + 2 < wide && high > 8) { S.T(say, X((a + b) / 2), Y(c) + high * 0.22 + 0.4, 2.2, { align: 'center' }); S.T(size, X((a + b) / 2), Y(c) + high * 0.22 - 2.6, 2.2, { align: 'center' }); } else S.labelFree(size, [[X(b) + 1, Y(d) + 1, {}]], 2.2, [[X((a + b) / 2), Y((c + d) / 2)]], true);
     }
     // the first sheet and the way of laying
     const fx = X(start), fy = Y(s0) - 3.4, say = t('cdwg.first'), out1 = way > 0 ? Math.min(fx, X(u1) - 14 - textWidth(say, 2.2)) : Math.max(fx, X(u0) + 14 + textWidth(say, 2.2));

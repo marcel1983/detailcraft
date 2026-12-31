@@ -725,7 +725,7 @@
   "cover.undo.shape": "Añadir un perfil de chapa",
   "cover.undo.start": "Mover el inicio de las chapas",
   "cover.undo.joint": "Mover un solape",
-  "cover.v.start.at": "A {u} mm",
+  "cover.v.start.at": "A {u} mm de la izquierda",
   "cover.v.open.door": "Puerta",
   "cover.v.open.window": "Ventana",
   "cover.v.open.hole": "Hueco",
