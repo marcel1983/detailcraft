@@ -88,7 +88,11 @@ await part('a shape without a width, and one of the project', () => {
 
 await part('by points, on the screen', () => {
   const g = make(null); g.ctx.setTool('cover'); g.press('[data-cv-how="points"]'); eq([g.ST.view.partPick, g.ui.typed()], [null, true], 'now points are asked for'); for (const p of [[0, 0, 4000], [6000, 0, 4000], [6000, 6000, 4000]]) g.ui.click({ p }); g.ui.click({ p: [0, 6000, 4600] }); ok(g.last().includes('600'), 'a point out of the plane is refused', g.last()); g.ui.click({ p: [0, 6000, 4000] }); ok(/6 sheets/.test(g.last()), 'shown while it grows', g.last());
-  g.ui.key(enter('Backspace')); g.ui.click({ p: [0, 6000, 4000] }); g.ui.click({ p: [0, 0, 4000] }); eq([g.covers().length, g.covers()[0]?.outline.length, g.covers()[0]?.on], [1, 4, undefined], 'a click on the first point closes it');
+  const lines = (p) => { g.ui.hover({ p }); return JSON.stringify(g.ST.view.preview); }; g.ui.key(enter('Backspace')); ok(lines([1000, 6000, 4000]) !== lines([2000, 6000, 4000]), 'the line follows the pointer'); g.ui.click({ p: [0, 6000, 4000] }); g.ui.click({ p: [0, 0, 4000] }); eq([g.covers().length, g.covers()[0]?.outline.length, g.covers()[0]?.on], [1, 4, undefined], 'a click on the first point closes it');
+});
+
+await part('a wall by points looks to where one stood', () => {
+  const g = make(null), look = (y) => { g.ST.view.ray = () => ({ o: [3000, y, 2000], d: [0, -Math.sign(y), 0] }); }; g.ctx.setTool('cover'); g.press('[data-cv-how="points"]'); look(-9000); for (const p of [[0, 0, 0], [6000, 0, 0], [6000, 0, 4000], [0, 0, 4000]]) g.ui.click({ p }); const shown = g.shown.list[0].plane; look(9000); g.ui.key(enter('Enter')); const w = g.covers()[0]; near([w.plane.u, w.plane.s], [shown.u, shown.s], 'it is made as it was shown, also when the view was turned'); near(cross(w.plane.u, w.plane.s), [0, -1, 0], 'to the side of the third point');
 });
 
 await part('one surface: opening, dividing, laps, start, letting go', () => {
@@ -99,6 +103,19 @@ await part('one surface: opening, dividing, laps, start, letting go', () => {
   const S = g.ui.grips.list().find((q) => q.part === 'start'); g.ui.grips.begin(S); g.ui.grips.move(S, at(made().plane, [u0 + 500, 0])); g.ui.grips.end(S); near(rec().start, Math.round((u0 + 500) / 10) * 10, 'the start line is dragged'); g.m.undo(); g.ctx.edit('x', () => 1); eq(rec().start, 'left', 'undone');
   const n = made().laid.pieces.length; g.ui.picked({ kind: 'cover', id }, '3.1'); ok(g.panel.querySelector('[data-cv-sheet="3.1"]') && g.shown.mark === id + '/3.1', 'a clicked sheet shows its data'); g.press('[data-cv-divide]'); g.click(on(u0 + 7000, 1500)); eq([g.covers().length, [...g.ST.built.covers.values()].reduce((q, m) => q + m.laid.pieces.length, 0)], [2, n], 'divided, with as many sheets');
   g.ctx.setSelection([{ kind: 'cover', id }]); const p0 = made().laid.pieces.map((p) => at(made().plane, [p.u0, p.s0])); g.press('[data-cv-points]'); ok(!rec().on && rec().plane, 'free from the building'); near(made().laid.pieces.map((p) => at(made().plane, [p.u0, p.s0])).slice(0, 5), p0.slice(0, 5), 'it stays where it was', 0.1);
+});
+
+await part('what belongs to one shape does not stay with another', () => {
+  const g = make(); g.ctx.setTool('cover'); g.type('shape', 'PBR'); g.click(g.over('S1')); g.click(g.over('S2')); g.ui.key(enter('Enter')); const [a, b] = g.covers().map((w) => w.id), rec = (id) => g.covers().find((w) => w.id === id), of = (id) => g.ST.built.covers.get(id);
+  eq([rec(a).fix, rec(a).lap], [{ ends: 6, field: 3, screw: '#12-14 x 1-1/4 in', stitchScrew: '1/4-14 x 7/8 in' }, 152], 'what the papers of this shape say'); g.ctx.setSelection([{ kind: 'cover', id: a }]); g.type('w-t', 0.5); g.type('w-kg', 4.4); near(of(a).metre, 4.4, 'a typed weight'); g.type('w-fix-field', 5);
+  g.type('w-shape', 'R101'); eq([rec(a).kg, rec(a).lap, rec(a).fix], [undefined, 200, { field: 5 }], 'its weight, its lap and its screws go; what a person typed stays'); near(of(a).metre, 1.219 * 0.5 * 7.85, 'the weight is that of the new shape', 0.001);
+  g.type('w-kg', 4); g.type('w-t', 0.6); eq(rec(a).kg, undefined, 'a typed weight was of the thickness it had'); near(of(a).metre, 1.219 * 0.6 * 7.85, 'so it is worked out again', 0.001); g.type('w-screw', ' #12-14 x 7/8 in '); g.type('w-stitchScrew', '1/4-14 x 7/8 in'); eq(rec(a).fix, { field: 5, screw: '#12-14 x 7/8 in', stitchScrew: '1/4-14 x 7/8 in' }, 'the screws can be typed'); g.type('w-screw', ''); eq('screw' in rec(a).fix, false, 'and taken away');
+  const n = g.edits.length; g.ctx.setSelection([a, b].map((id) => ({ kind: 'cover', id }))); g.type('w-shape', 'R72'); eq([a, b].map((id) => [rec(id).shape, rec(id).lap, rec(id).fix?.ends]), [['R72', 200, undefined], ['R72', 200, undefined]], 'several at once, each from what it had'); eq(g.edits.length, n + 1, 'in one step');
+});
+
+await part('a door stays open when a part of its wall is let go', () => {
+  const g = make({ doors: 'R2 3000x3000' }), rec = () => g.covers().find((w) => w.id === id); g.ctx.setTool('cover'); g.click(g.over('R', [mid(g.face('R'))[0], 4500])); g.ui.key(enter('Enter')); const id = g.covers()[0].id, made = () => g.ST.built.covers.get(id); eq(made().holes.length, 1, 'the wall has a door'); const r = Pl.divide(made(), made().clear[0][1][0] + 2500); g.ctx.edit('x', (tx) => { tx.editCover(id, r.patch); return tx.addCover({ ...r.more, phase: 1 }); });
+  g.ctx.setSelection([{ kind: 'cover', id }]); const was = made().laid.pieces.map((p) => [p.key, Math.round(p.len)]); ok(made().holes.length === 1, 'so has this part of it'); g.press('[data-cv-points]'); eq([rec().on, rec().open?.length], [undefined, 1], 'its door is its own now'); eq(made().laid.pieces.map((p) => [p.key, Math.round(p.len)]), was, 'with the same sheets');
 });
 
 await part('a surface whose drawing was issued', async () => {
@@ -122,7 +139,7 @@ await part('a form that lets its steel go', () => {
 });
 
 await part('words', () => {
-  const src = fs.readFileSync(path.join(APP, 'cover/cover-ui.js'), 'utf8'), keys = new Set([...src.matchAll(/'((?:cover|app|rc|gwall)\.[\w.-]*[\w-])'/g)].map((q) => q[1])); for (const k of ['S', 'L', 'R', 'F', 'B', 'steel.roof', 'steel.wall']) keys.add('cover.face.' + k); for (const k of ['what', 'reach', 'short', 'joint-off', 'narrow', 'bare', 'check', 'lost', 'shape', 'wide', 'slope', 'lap'].slice(1)) keys.add('cover.prob.' + k); for (const k of ['door', 'window', 'hole', 'skylight']) keys.add('cover.v.open.' + k);
+  const src = fs.readFileSync(path.join(APP, 'cover/cover-ui.js'), 'utf8'), keys = new Set([...src.matchAll(/'((?:cover|app|rc|gwall)\.[\w.-]*[\w-])'/g)].map((q) => q[1])); for (const k of ['S', 'L', 'R', 'F', 'B', 'steel.roof', 'steel.wall']) keys.add('cover.face.' + k); for (const k of ['what', 'reach', 'short', 'joint-off', 'narrow', 'bare', 'check', 'lost', 'shape', 'wide', 'slope', 'lap', 'twice'].slice(1)) keys.add('cover.prob.' + k); for (const k of ['door', 'window', 'hole', 'skylight']) keys.add('cover.v.open.' + k);
   for (const k of ['cover', 'coveropen', 'covercut']) keys.add('app.props.place.' + k).add('app.tool.how.' + k); const no = [...keys].filter((k) => ['en', 'es-MX', 'es-ES'].some((l) => words[l][k] === undefined)); eq(no, [], 'every text is there in the three languages');
 });
 

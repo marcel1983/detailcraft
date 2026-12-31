@@ -768,6 +768,7 @@
   "cover.prob.wide": "Escriba el ancho efectivo de esta forma.",
   "cover.prob.slope": "La pendiente es de {is} % y esta forma pide {min} %.",
   "cover.prob.lap": "El traslape es de {is} mm y esta forma pide {min} mm.",
+  "cover.prob.twice": "{name} también cubre este lugar: las láminas se pedirían dos veces.",
   "cover.prob.times": "({n} veces)",
   "cover.prob.show": "Mostrarla",
   "cover.gone.title": "Aquí se apoyan láminas",

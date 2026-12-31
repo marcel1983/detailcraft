@@ -54,6 +54,19 @@ await part('doors, and girts that stop at their jambs', () => {
   ok(l.pieces.filter((p) => p.notches.length).every((p) => p.spans === 2), 'those with a notch are on all three girts', l.pieces.map((p) => p.spans)); ok(l.pieces.some((p) => p.notches.length) && l.pieces.some((p) => p.s0 >= 2999), 'some are cut round it, some begin over it');
 });
 
+await part('no sheet is left without a support beside an edge or a door', () => {
+  const h = hall({ spans: '2x18000', bays: '5x7000', ends: 'both', doors: 'R3 5000x4000', girt: '8CS2.5x070', purlin: '8CS2.5x070' }), F = facesIn(h), built = Bu.build(h.m.state), lay = (f, o) => Cb.makeCover(h.m.state, built, on(h.id, f, null, o), F[f]);
+  for (const o of [{ start: -1234, shape: 'PBR', over: { left: 100 } }, { start: 'middle', shape: 'R72', over: { left: 100 } }]) for (const f of ['S1', 'S3', 'L']) { const m = lay(f, o); eq(m.problems.filter((p) => p.why === 'bare'), [], `${f}, ${JSON.stringify(o)}: a strip over the side goes back over its neighbour`); ok(m.laid.pieces.every((p) => p.spans >= 1), 'and every sheet is on something'); }
+  const m = lay('R', { over: { eave: 50 } }); eq(m.problems, [], 'under a door no strip of the overhang is left'); near(m.holes[0].map((p) => p[1]), [-50, -50, 4000, 4000], 'it is cut down to the end of the sheets'); near(m.clear[0].map((p) => p[1]), [0, 0, 4000, 4000], 'its own size stays');
+});
+
+await part('the same place twice', () => {
+  const h = hall({ bays: '2x6000' }), F = facesIn(h), rec = on(h.id, 'S1', { plane: F.S1.plane, outline: F.S1.ring }), made = () => [...Cb.coversMade(h.m.state, Bu.build(h.m.state)).values()].map((m) => m.problems.filter((p) => p.why === 'twice').map((p) => [p.vars.other, !!p.key])), ids = h.m.change('two', (tx) => [tx.addCover(rec), tx.addCover({ ...rec, on: { gen: h.id, face: 'S2' }, was: { plane: F.S2.plane, outline: F.S2.ring } })]);
+  eq(made(), [[], []], 'two slopes are two places'); const other = h.m.change('again', (tx) => tx.addCover(rec)); eq(made(), [[], [], [[ids[0], true]]], 'a second one on the same slope is said, once');
+  h.m.change('moved', (tx) => tx.editCover(other, { outline: [[-12000, 0], [-6048, 0], [-6048, 9000], [-12000, 9000]] })); h.m.change('moved', (tx) => tx.editCover(ids[0], { outline: [[-6048, 0], [0, 0], [0, 9000], [-6048, 9000]] })); eq(made(), [[], [], []], 'side by side they are not');
+  h.m.change('up', (tx) => { tx.editCover(ids[0], { outline: null }); const p = F.S1.plane, n = out(F.S1); tx.editCover(other, { on: null, was: null, outline: F.S1.ring, plane: { ...p, o: p.o.map((v, i) => v + n[i] * 60) } }); }); eq(made(), [[], [], []], 'nor is an outer skin 60 mm over it');
+});
+
 await part('end walls, valleys and peaks', () => {
   const F = facesIn(hall({ spans: '2x20000', ends: 'both' })); eq(Object.keys(F), ['S1', 'S2', 'S3', 'S4', 'L', 'R', 'F', 'B'], 'four slopes, four walls'); eq([F.S1.edges[0], F.S2.edges[0], F.S3.edges[0], F.S4.edges[0]], ['eave', 'valley', 'valley', 'eave'], 'over the inner columns it is a valley and no eave');
   near(at(F.S2.plane, F.S2.ring[0]), at(F.S3.plane, [-F.S2.ring[0][0], F.S3.ring[0][1]]), 'the two slopes meet in the valley', 0.05); near(at(F.S2.plane, F.S2.ring[0])[0], 20000, 'over the column', 0.05);

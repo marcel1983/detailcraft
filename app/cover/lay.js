@@ -71,14 +71,14 @@ function areaBetween(t, s0, s1) {
 // ---- the columns ----
 
 /** The strips of the sheets, in the order they are laid. */
-function columnsOf(lo, hi, shape, rules) {
+function columnsOf(lo, hi, shape, rules, inner = [lo, hi]) {   // inner: where the surface is without its overhangs, which nothing holds
   const W = shape.cover, P = shape.pitch || W, given = typeof rules.start === 'number' && Number.isFinite(rules.start), way = rules.way === -1 || rules.way === 1 ? rules.way : rules.start === 'right' ? -1 : 1;
   const from = given ? rules.start : rules.start === 'middle' ? (lo + hi) / 2 : rules.start === 'right' ? hi : lo;
   const k0 = Math.floor((lo - from) / W + EPS), k1 = Math.ceil((hi - from) / W - EPS), out = [];
   if (k1 - k0 > MOST_COLUMNS) return null;
   for (let k = k0; k < k1; k++) {
     const a = Math.max(lo, from + k * W), b = Math.min(hi, from + (k + 1) * W); if (b - a < EPS) continue;
-    const rest = b - a, part = rest < W - EPS, lap = part && k1 - k0 > 1 && (rules.last === 'lap' || rest < P - EPS), back = lap ? Math.floor((W - rest) / P + EPS) * P : 0;   // a strip under one rib cannot be fixed: the whole sheet goes back over its neighbour
+    const rest = b - a, part = rest < W - EPS, lap = part && k1 - k0 > 1 && (rules.last === 'lap' || Math.min(b, inner[1]) - Math.max(a, inner[0]) < P - EPS), back = lap ? Math.floor((W - rest) / P + EPS) * P : 0;   // a strip with less than one rib over the supports cannot be fixed: the whole sheet goes back over its neighbour
     const atLow = part && from + k * W < lo - EPS;   // it is the low side that was cut off, so the sheet beside it is the higher one
     out.push({ u0: a, u1: b, back, toward: back ? (atLow ? 1 : -1) : 0, kind: !part ? 'whole' : back ? 'lap' : 'cut', wide: r3(rest + back) });
   }
@@ -139,15 +139,17 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
   const none = (why) => ({ pieces: [], joints: [], problems: [{ why }], columns: 0, area: { covered: 0, bought: 0, waste: 0 } }), num = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
   if (!isRing(ring) || !(shape?.cover > 0)) return none('what');
   const R = { ends: rules.ends === 'butt' ? 'butt' : 'lap', lap: num(rules.lap, 0), bearing: num(rules.bearing, 0), max: num(rules.max, 12000), min: num(rules.min, 0), step: num(rules.step, 1), spans3: !!rules.spans3, siteHole: num(rules.siteHole, 0) };
-  const edge = outlineWith(ring, rules.over), us = edge.map((p) => p[0]), free = { lo: Math.min(...us), hi: Math.max(...us), left: num(rules.over?.left, 0), right: num(rules.over?.right, 0) }, cols = columnsOf(Math.min(...us), Math.max(...us), shape, rules); if (!cols) return none('what');
+  const edge = outlineWith(ring, rules.over), us = edge.map((p) => p[0]), free = { lo: Math.min(...us), hi: Math.max(...us), left: num(rules.over?.left, 0), right: num(rules.over?.right, 0) }, cols = columnsOf(Math.min(...us), Math.max(...us), shape, rules, [Math.min(...ring.map((p) => p[0])), Math.max(...ring.map((p) => p[0]))]); if (!cols) return none('what');
   const box = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
   const all = (holes || []).filter(isRing).map((P) => ({ P, box: box(P) })), small = all.filter(({ box: b }) => R.siteHole && b[1] - b[0] <= R.siteHole + EPS && b[3] - b[2] <= R.siteHole + EPS), large = all.filter((h) => !small.includes(h));
   const lines = linesOf((supports || []).filter((p) => [p?.s, p?.u0, p?.u1].every(Number.isFinite))), pieces = [], joints = [], problems = [], known = new Map(); let covered = 0;
   cols.forEach((c, i) => {
     const col = i + 1, { u0, u1 } = c, near = large.filter(({ box: b }) => b[1] > u0 + EPS && b[0] < u1 - EPS), T = strip([edge, ...near.map((h) => h.P)], u0, u1), byHand = (rules.joints?.[col] || []).filter(Number.isFinite).sort((a, b) => a - b);
+    // one that goes back over its neighbour is held under all of its width, also where what it covers of its own hangs over the side
+    const wide = c.back ? [c.toward < 0 ? u0 - c.back : u0, c.toward < 0 ? u1 : u1 + c.back] : null, whole = wide ? runsOf(strip([edge, ...large.filter(({ box: b }) => b[1] > wide[0] + EPS && b[0] < wide[1] - EPS).map((h) => h.P)], ...wide)) : [];
     covered += T.reduce((s, t) => s + size(t), 0); let row = 0;
     for (const run of runsOf(T).sort((p, q) => Math.min(...p.flatMap((t) => t.lo)) - Math.min(...q.flatMap((t) => t.lo)))) {
-      const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = supportsAcross(lines, run, free), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
+      const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = whole.filter((q) => q.some((t) => run.some((r) => t.a < r.b - EPS && t.b > r.a + EPS && Math.min(t.hi[0], r.hi[0]) > Math.max(t.lo[0], r.lo[0])))).flatMap((q) => supportsAcross(lines, q, free)).filter((l) => l.s > lo - EPS && l.s < hi + EPS).reduce((l, q) => (l.some((p) => p.s === q.s) ? l : [...l, q]), supportsAcross(lines, run, free)).sort((p, q) => p.s - q.s), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
       if (!here.length) problems.push({ why: 'bare', col, row: row + 1 });
       let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = byHand.filter((s) => s > lo && s < hi);
       if (hand.length) {

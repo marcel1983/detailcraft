@@ -5,10 +5,11 @@
  *
  *   coversMade(state, built, { cache }) → Map id → made      once after build.js; a surface that nothing touched is taken from the cache (a Map that lives as long as the caller wants), so an edit lays only what it changed
  *   makeCover(state, built, w, face) → made                  one, also of a record that is not in the model yet. face: what facesOf gave, when it is known
- *     made = { id, w, kind, plane, ring, holes, supports, shape, rules, laid, fix, edges, slope, metre, metres, weight, longest, lost, problems: [{ why, vars, key? }] }
+ *     made = { id, w, kind, plane, ring, holes, clear, supports, shape, rules, laid, fix, edges, slope, metre, metres, weight, longest, lost, problems: [{ why, vars, key? }] }
+ *       holes    as they are cut: a door goes on through the overhang under it        clear    the same without that: their own sizes
  *       slope    in per cent; null for a wall        metre   kg of one metre of a sheet, or null: not given, and then weight is null too        metres, weight, longest   as ordered, whole sheets
  *       lost     'face' when what it stands on has no such surface now: it is shown where it was, as an outline, and no sheets are laid        key   of the sheet it is about
- *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say)
+ *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'twice' (another surface, vars.other, has sheets in the same place)
  *   placeNow(state, built, w) → { plane, outline, doors? } | null      for `was`: the place it has now, and the doors of its host      wasOf(face, w)
  *   refreshPlaces(tx, genId)       after a form is made again: where its surfaces were is where they are now, so that they stay there when the building goes (cover-rec.js letGo)
  */
@@ -17,11 +18,13 @@ import { tagOf } from '../gen-kinds.js';
 import { layCover } from './lay.js';
 import { countFix } from './fix.js';
 import { shapeOf, shapeWith, kgPerMetre } from './shapes.js';
-import { placeOf, rulesOf } from './cover-rec.js';
+import { placeOf, rulesOf, pointAt } from './cover-rec.js';
+import { within, edgeOf } from './body.js';
 import { facesOf, faceOnSteel } from './faces.js';
 import { supportsOf } from './supports.js';
 
 export const LAP = 200;   // what the owner of the project settled on where the papers of a shape do not say one
+const SAME = 20;   // mm: sheets this near are in one place; the two skins of an insulated wall are farther apart
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const holeOf = (o) => [[o.u, o.s], [o.u + o.w, o.s], [o.u + o.w, o.s + o.h], [o.u, o.s + o.h]];
 
@@ -39,16 +42,21 @@ export function makeCover(state, built, w, face, { cache = null } = {}) {
   const lost = face === null ? 'face' : null, own = shapeOf(w.shape, state.coverShapes), shape = shapeWith(own, w.wide), n = cross(at.plane.u, at.plane.s), slope = Math.abs(n[2]) < 0.02 ? null : Math.hypot(n[0], n[1]) / Math.abs(n[2]) * 100;
   const holes = [...(face && !w.outline ? face.holes : (face?.holes || []).filter((h) => inBox(h, at.outline))), ...(w.open || []).map(holeOf)], supports = lost ? [] : supportsOf(built, at.plane, at.outline);
   const key = JSON.stringify([textOf(w), at, holes, supports, shape, lost]), had = cache?.get(w.id); if (had?.key === key) return { ...had.made, ...base };
-  const rules = rulesOf(w, shape), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : null; if (stop) problems.push({ why: stop, vars: {} });
-  const laid = stop ? { pieces: [], joints: [], problems: [], columns: 0, area: { covered: 0, bought: 0, waste: 0 } } : layCover({ ring: at.outline, holes, supports, shape, rules });
+  const rules = rulesOf(w, shape), clear = holes, open = holes.map((h) => pastEdge(h, at.outline, rules.over)), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : null; if (stop) problems.push({ why: stop, vars: {} });
+  const laid = stop ? { pieces: [], joints: [], problems: [], columns: 0, area: { covered: 0, bought: 0, waste: 0 } } : layCover({ ring: at.outline, holes: open, supports, shape, rules });
   for (const { why, col, row, ...vars } of laid.problems) problems.push({ why, vars, ...(col ? { key: row ? col + '.' + row : (laid.pieces.find((p) => p.col === col)?.key ?? '') } : {}) });
   if (!stop && w.kind !== 'deck') {
     if (w.kind === 'roof' && slope !== null && own.minSlope && slope < own.minSlope - 0.05) problems.push({ why: 'slope', vars: { is: Math.round(slope * 10) / 10, min: own.minSlope } });
     const least = own.lap || LAP; if (w.kind === 'roof' && rules.ends === 'lap' && laid.joints.length && rules.lap < least - 0.5) problems.push({ why: 'lap', vars: { is: rules.lap, min: least } });
   }
   const metre = own ? kgPerMetre(shape, w) : null, metres = laid.pieces.reduce((t, p) => t + p.order, 0) / 1000, fix = laid.pieces.length ? countFix({ laid, supports, shape, fix: w.fix, ends: rules.ends, lap: rules.lap, deck: w.kind === 'deck' ? w.deck || {} : null }) : null;
-  const made = { ...base, plane: at.plane, ring: at.outline, holes, supports, shape, rules, laid, fix, edges: face && !w.outline ? face.edges : null, slope: slope === null ? null : Math.round(slope * 100) / 100, metre, metres, weight: metre === null ? null : metres * metre, longest: laid.pieces.reduce((m, p) => Math.max(m, p.order), 0), lost, problems };
+  const made = { ...base, plane: at.plane, ring: at.outline, holes: open, clear, supports, shape, rules, laid, fix, edges: face && !w.outline ? face.edges : null, slope: slope === null ? null : Math.round(slope * 100) / 100, metre, metres, weight: metre === null ? null : metres * metre, longest: laid.pieces.reduce((m, p) => Math.max(m, p.order), 0), lost, problems };
   cache?.set(w.id, { key, made }); return made;
+}
+/** An opening that reaches the edge of the surface goes on through the overhang: no strip of sheet is left under a door. */
+function pastEdge(h, ring, over = {}) {
+  const [a, b, c, d] = [0, 1].flatMap((k) => { const v = ring.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }), up = (v) => Math.max(0, v || 0); if (![over.left, over.right, over.eave, over.ridge].some((v) => v > 0)) return h;
+  return h.map(([u, s]) => [Math.abs(u - a) < 1 ? u - up(over.left) : Math.abs(u - b) < 1 ? u + up(over.right) : u, Math.abs(s - c) < 1 ? s - up(over.eave) : Math.abs(s - d) < 1 ? s + up(over.ridge) : s]);
 }
 const inBox = (h, ring) => { const b = (P, k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }; return [0, 1].every((k) => { const p = b(h, k), q = b(ring, k); return p[1] > q[0] && p[0] < q[1]; }); };
 
@@ -56,6 +64,17 @@ export function coversMade(state, built, { cache = null } = {}) {
   const out = new Map(), faces = new Map(), known = (g) => { if (!faces.has(g.id)) faces.set(g.id, facesOf(state, g, built)); return faces.get(g.id); };
   for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache }); if (m) out.set(w.id, m); }
   if (cache) for (const id of cache.keys()) if (!out.has(id)) cache.delete(id);
+  return sayTwice(out);
+}
+/** Two surfaces in one place, as when two people each cover it: their sheets would be bought twice. It is said of the later one. */
+function sayTwice(out) {
+  const L = [...out.values()].filter((m) => m.laid.pieces.length).map((m) => ({ m, n: cross(m.plane.u, m.plane.s), box: [0, 1, 2].map((i) => { const v = edgeOf(m).map((p) => pointAt(m.plane, p)[i]); return [Math.min(...v), Math.max(...v)]; }) })), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const on = (a, b) => a.laid.pieces.find((p) => { const q = pointAt(a.plane, [(p.u0 + p.u1) / 2, (p.s0 + p.s1) / 2]).map((v, i) => v - b.plane.o[i]), u = dot(q, b.plane.u), s = dot(q, b.plane.s); return within(b.ring, u, s) && !b.holes.some((h) => within(h, u, s)); });
+  for (let j = 1; j < L.length; j++) for (let i = 0; i < j; i++) {
+    const a = L[i], b = L[j]; if (a.box.some((q, k) => q[1] < b.box[k][0] || q[0] > b.box[k][1]) || Math.abs(dot(a.n, b.n)) < 0.999 || (a.m.kind === 'deck') !== (b.m.kind === 'deck')) continue;
+    if (Math.abs(dot(b.m.plane.o.map((v, k) => v - a.m.plane.o[k]), a.n)) > SAME) continue; const p = on(b.m, a.m); if (!p && !on(a.m, b.m)) continue;
+    b.m = { ...b.m, problems: [...b.m.problems, { why: 'twice', vars: { other: a.m.id }, ...(p ? { key: p.key } : {}) }] }; out.set(b.m.id, b.m); break;
+  }
   return out;
 }
 

@@ -47,7 +47,7 @@ export function detailsOf(made) {
   const hold = (u, s, up) => S.filter((q) => q.u0 < u && q.u1 > u && (up ? q.s >= s - 1 : q.s <= s + 1)).sort((a, b) => (up ? a.s - b.s : b.s - a.s))[0] || null;
   for (const end of [0, 1]) { const q = near(end), h = q && hold(q.u, q.s, !end); if (q && h && !(end && q.site)) out.push({ key: end ? high : low, u: q.u, edge: q.s, line: end ? b1 : b0, hold: h, up: !end }); }
   if (e1 - e0 > shape.cover * 0.2) out.push({ key: wall ? 'corner' : 'gable', at: e1, line: r1, piece: P.reduce((a, p) => (p.u1 > a.u1 + 0.5 ? p : a)), over: e1 - r1 });
-  const H = made.holes.find((h) => within(ring, span(h, 0).reduce((a, b) => a + b) / 2, span(h, 1).reduce((a, b) => a + b) / 2)); if (H) {
+  const H = made.clear.find((h) => within(ring, span(h, 0).reduce((a, b) => a + b) / 2, span(h, 1).reduce((a, b) => a + b) / 2)); if (H) {
     const [h0, h1] = span(H, 0), [, top] = span(H, 1), mid = (h0 + h1) / 2, up = P.find((p) => p.u0 < mid && p.u1 > mid && p.s0 >= top - 1), h = up && hold(mid, top, true); if (h) out.push({ key: 'head', u: mid, edge: top, line: top, hold: h, up: true, door: doorOf(made, H) });
     const side = P.find((p) => !p.site && p.u1 > h1 + 1 && p.u0 < h1 + 2 && p.s0 < top - 1 && p.u1 - Math.max(p.u0, h1) > 20); if (side) out.push({ key: 'jamb', at: h1, piece: side, right: true, left: side.u1 - Math.max(side.u0, h1), ripped: side.u0 < h1 - 1 || side.wide < shape.cover - 1 });
   }
@@ -59,14 +59,14 @@ export function coverSheets(kit, state, built, w, i = 0) {
   const { of } = coverMarks(state, built), all = state.covers || [], name = coverName(w, all), own = shapeOf(w.shape, state.coverShapes), wall = made.kind === 'wall', G = layoutOf(made, of), marks = new Map(), A = kit.area(), S = kit.sheetBuilder(), E = edgeOf(made), n3 = cross(made.plane.u, made.plane.s);
   for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, notch: p.notches.some((h) => !h.site), site: p.site }); }
   const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), D = detailsOf(made), out = [];
-  const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.holes.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
+  const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.clear.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
   const left = 26, right = holes.length ? 22 : 14, top = holes.length ? 24 : 16, foot = 25, one = tall > 130 && D.length ? line : 0, n = sheetScale('views', Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - left - right), kit.pickScale(es1 - es0, tall - one - 4 - top - foot)));
   const bands = one ? Math.max(1, Math.min(Math.ceil(D.length / row), Math.floor((tall - 4 - top - foot - (es1 - es0) / n) / line))) : 0, band = bands * line, fits = bands * row;   // the details stand under the view: in two rows when it leaves room for them
 
   kit.frameOfSheet(S);
   S.T(t('cdwg.title', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true });
   S.T([own?.name, w.t ? lenThin(w.t) : t('cdwg.no-t'), w.label ? t('clist.c.label') + ' ' + w.label : '', [w.finish, w.colour].filter(Boolean).join(', '), made.slope === null ? t('cdwg.seen') : t('cdwg.seen.slope', { p: made.slope })].filter(Boolean).join('.  '), A.x0 + 2, A.y1 + 3.5, 2.2);
-  const from = S.items.length; view(A.x0, A.y0 + band + (band ? 4 : 0), vx1, A.y1); const upTo = S.items.length; S.says('cover.view', [G.groups.map((g) => [g.mark, g.n, g.u0, g.u1, g.s0, g.s1].map((v) => (typeof v === 'number' ? Math.round(v) : v))), made.holes.map((h) => h.map((p) => p.map(Math.round))), made.supports.map((q) => Math.round(q.s))], from);
+  const from = S.items.length; view(A.x0, A.y0 + band + (band ? 4 : 0), vx1, A.y1); const upTo = S.items.length; S.says('cover.view', [G.groups.map((g) => [g.mark, g.n, g.u0, g.u1, g.s0, g.s1].map((v) => (typeof v === 'number' ? Math.round(v) : v))), made.clear.map((h) => h.map((p) => p.map(Math.round))), made.supports.map((q) => Math.round(q.s))], from);
   table(A.x1 - side, A.y1 - 2, side); S.says('cover.list', [rows, w.fix || null, w.t ?? null, w.finish || '', w.colour || ''], upTo);
   const here = D.slice(0, fits), more = D.slice(fits); if (here.length) { S.P([[A.x0, A.y0 + band], [vx1, A.y0 + band]], THIN); const wide = (vx1 - A.x0) / row; here.forEach((d, k) => detail(S, d, A.x0 + (k % row) * wide + 2, A.y0 + band - 2 - Math.floor(k / row) * line, Math.min(wide, 90) - 4, line - 3)); }
   S.toView(null);

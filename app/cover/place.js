@@ -13,9 +13,11 @@
  *   startAt(made, u) → the patch of a start line put there         jointsOf(made, key) → [{ s, u, cols }]       the end laps that can be moved: all alike, or only those of one column
  *   moveJoint(made, joint, s) → { s, patch } | null                it goes to the nearest support, and takes the other laps of its columns along as they are
  *   cutLine(made, u) → the nearest line between two sheets         divide(made, u) → { patch, more } | { why }        two surfaces with the same sheets as before
+ *   reshape(w, shape, own) → the patch for another shape: what was said of the old one only (its weight, its width, its laps and screws as they were proposed) does not stay
  *   byPoints(w) → the same surface that no longer follows what it stood on
  */
-import { wasOf } from './cover-build.js';
+import { wasOf, LAP } from './cover-build.js';
+import { shapeOf, proposed } from './shapes.js';
 import { letGo, placeOf, RANGE } from './cover-rec.js';
 import { within, edgeOf } from './body.js';
 
@@ -98,4 +100,9 @@ export function divide(made, at) {
   return { u, patch: Object.fromEntries(Object.entries(left).map(([k, v]) => [k, blank(v) ? null : v])), more: Object.fromEntries(Object.entries({ ...rest, ...right }).filter(([, v]) => !blank(v))) };
 }
 
-export function byPoints(w, made = null) { const at = made && !made.lost ? { ...w, was: wasOf({ plane: made.plane, ring: made.ring, holes: w.on?.gen && !w.outline ? made.holes.slice(0, made.holes.length - (w.open?.length || 0)) : [] }, {}) } : w; return placeOf(at) ? letGo({ ...at, plane: at.was?.plane || at.plane, outline: at.was?.outline || at.outline, was: at.was }, []) : null; }
+export function reshape(w, shape, own = []) {
+  const a = proposed(shapeOf(w.shape, own)), b = proposed(shapeOf(shape, own)), fix = {}; for (const k of ['ends', 'field', 'screw', 'stitchScrew']) if (w.fix?.[k] === a.fix[k] && a.fix[k] !== b.fix[k]) fix[k] = b.fix[k] ?? null;   // what a person typed stays
+  return { shape, wide: null, joints: null, kg: null, ...(w.lap !== undefined && w.lap === (a.lap ?? LAP) ? { lap: b.lap ?? LAP } : {}), ...(Object.keys(fix).length ? { fix } : {}) };
+}
+
+export function byPoints(w, made = null) { const at = made && !made.lost ? { ...w, was: wasOf({ plane: made.plane, ring: made.ring, holes: w.on?.gen ? made.clear.slice(0, made.clear.length - (w.open?.length || 0)) : [] }, {}) } : w; return placeOf(at) ? letGo({ ...at, plane: at.was?.plane || at.plane, outline: at.was?.outline || at.outline, was: at.was }, []) : null; }
