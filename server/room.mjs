@@ -26,7 +26,7 @@
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { Model, readModel } from '../app/model.js';
-import { createLive, putSteps, ONE_BY_ONE } from '../app/live.js';
+import { createLive, putSteps, wallInTheWay, ONE_BY_ONE } from '../app/live.js';
 import { rightsNeeded, limitWhy, limited, partOf, lockWhy, phasesIn } from '../app/central-rights.js';
 import { sortOut } from '../app/central-quick.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
@@ -313,7 +313,8 @@ export class Room {
     for (const r of rightsNeeded(ops)) if (!who.rights.includes(r)) return { code: 'right', right: r };
     let why = null;
     const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after, { sheets: this.sheets.of(now) }) || held(now, after) || prodWhy(ops, now, after) || this._sentWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
-    return why || (bad ? { code: 'invalid' } : null);
+    if (why || !bad) return why;
+    const wall = wallInTheWay(ops, st); return wall ? { code: 'changed', by: this.structs.get('e:genericWalls/#' + wall)?.by } : { code: 'invalid' };   // an undo that would put a wall back over a part made of it
   }
   /** What was sent to production stays as it was sent (app/send-guard.js), also for edits that crossed on the way. */
   _sentWhy(ops, now, after) { if (!now.sendings?.length && !after.sendings?.length || !mayReach(ops)) return null; const w = sentWhy(now, after, this._built ||= {}); return w && { code: w.code, what: w.what, by: w.send }; }

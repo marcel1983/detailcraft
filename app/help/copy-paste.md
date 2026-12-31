@@ -31,7 +31,7 @@ What comes along:
 - Each footing whole: size, concrete, bottom mat and starter bars.
 - Each concrete element whole: bars, openings, corbels, dapped ends and the bars placed on it by hand.
 - End plates and base plates, but only when every member a connection joins is copied: a beam's end plate needs the beam and its column. The status bar says how many connections were left out. To leave connections out on purpose, clear **Copy end plates and base plates with their members** in [DetailCraft settings](topic:settings).
-- The group, when all of its pieces are copied: the copy is another group with a name of its own ([Groups](topic:select-and-change#groups)).
+- The group, when all of its pieces are copied: the copy is another group with a name of its own, or with the same name after {{ui:Cut}} ([Groups](topic:select-and-change#groups)).
 
 A connection on its own cannot be copied; select its members instead. To give other joints the same connection, use {{ui:Similar}} (see [End plates](topic:end-plates#copy-it-to-every-similar-joint)).
 
@@ -66,8 +66,13 @@ While pasting, the {{ui:Properties}} panel shows what is on the clipboard and tw
 
 ## Cut and delete
 
-- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied. Concrete, loose bars and pictures are not taken away: they stay, selected. Paste the copy where it belongs.
-- {{ui:Delete}} ({{key:Delete}} or {{key:Backspace}}) deletes the selection. Deleting a member deletes its connections too.
+- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied: steel, footings, stairs, generic walls, loose bars and concrete, with the corbels, the dapped ends and the bars placed on it by hand, selected or not. Paste the copy where it belongs.
+    - A whole group stays a group and keeps its name; pasted a second time it gets a new one. A piece cut out of a group leaves it, as when you delete it.
+    - Pictures stay, selected, and so does a connection without its members. A connection, weld or bolt to a piece that stays is removed and is not in the copy. The status bar says each of these.
+    - Pasted in place, the pieces are tied again to what stayed: a bar to its concrete element, a base plate to its footing, a stair to the members that hold it. Pasted elsewhere they are not.
+    - Pasted in the same window and project, they are the same pieces as before, so a problem you accepted on one of them stays accepted. Pasted a second time, or in another tab, they are new pieces.
+    - If something may not be deleted (it is locked, sent or reserved, or you can only view), nothing is cut and the status bar says why.
+- {{ui:Delete}} ({{key:Delete}} or {{key:Backspace}}) deletes the selection. Deleting a member deletes its connections too. The corbels and dapped ends of deleted concrete stay listed in their tabs; {{ui:Cut}} takes them along.
 
 ## Marks after a paste
 

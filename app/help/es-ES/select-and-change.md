@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, cortar cada 6 m, cada cierta longitud, tramos, longitud comercial, sobrante, unir, filtro de selección, seleccionar por propiedades, grupo, grupos, agrupar, desagrupar
-from: df199481
+from: 452d20fd
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -83,7 +83,7 @@ Un grupo es una selección guardada con un nombre, de acero, de hormigón o de l
 | Sacar piezas | Selecciónelas y elija {{ui:Sacar del grupo}} |
 | Quitar el grupo sin borrar sus piezas | {{ui:Disolver grupo}} ({{key:Mod+Shift+G}}) |
 
-- Con el grupo seleccionado, mover, copiar, girar, simetría, matriz, ocultar y borrar actúan sobre todo el grupo. La copia de un grupo completo es otro grupo con el siguiente nombre libre: la copia de "Marco 1" es "Marco 2". Si copia solo una parte de un grupo, la copia no queda en ninguno.
+- Con el grupo seleccionado, mover, copiar, girar, simetría, matriz, ocultar y borrar actúan sobre todo el grupo. La copia de un grupo completo es otro grupo con el siguiente nombre libre: la copia de "Marco 1" es "Marco 2". Si corta un grupo completo y lo pega, conserva su nombre. Si copia solo una parte de un grupo, la copia no queda en ninguno.
 - Una pieza está como máximo en un grupo: si la pone en otro, sale del anterior, y la barra de estado lo dice.
 - Si una ventana de selección toma una pieza de un grupo, se selecciona el grupo completo. Las piezas ocultas no se seleccionan; el panel dice cuántas son, y {{ui:Mostrarlas y seleccionar todo}} las vuelve a mostrar.
 - Si divide un elemento de acero, un muro o un pilar de hormigón de un grupo, todos los tramos siguen en el grupo. Si une dos piezas, la que resulta queda en el grupo de la primera, o en el de la otra si la primera no tiene. Una unión no está en ningún grupo: va con las piezas que une.

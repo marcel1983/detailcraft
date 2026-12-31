@@ -5,6 +5,7 @@
  *   stairPatch(x, patch)    → the whole record a change makes: the groups (tread, land, hold, fin) are changed field by field, the lists are taken whole; opening, lands, rail or joints: null takes it away; a railing by itself (gen: 3) is changed field by field, its rail taken whole
  *   stairRods(state, st)      the round bars its hangers are made of, put into the model's own sections (rod-section.js) when they are not there
  *   dropPicked(state, gone)   the members its landings are held by and its joints go to, taken off the stairs where gone(id); true when there was one
+ *   picksOf(st)             → the ids of those members
  *   mapPicked(st, map)      → the stair with those members under their new ids (a pasted stair); one that did not come along is left out
  *   mainKey(st)             → the part a stair is known by in lists and marks: its first stringer
  *   riseOf(st)              → from its foot to its top
@@ -36,6 +37,7 @@ export function dropPicked(state, gone) {
   for (const [i, st] of (state.stairs || []).entries()) if (st.gen === 2 && ([st.hold, ...Object.values(st.lands || {})].some((h) => h.on?.some(gone)) || jointPicks(st).some(gone))) { n++; state.stairs[i] = mapJoints(eachHold(st, (h) => (h.on ? { ...h, on: h.on.filter((id) => !gone(id)) } : h)), (id) => (gone(id) ? null : id)); }
   return n > 0;
 }
+export const picksOf = (st) => (st.gen === 3 ? st.on || [] : st.gen === 2 ? [...[st.hold, ...Object.values(st.lands || {})].flatMap((h) => h.on || []), ...jointPicks(st)] : []);
 export const mapPicked = (st, map) => (st.gen === 3 && st.on ? { ...st, on: st.on.map(map).filter(Boolean) } : st.gen === 2 ? mapJoints(eachHold(st, (h) => (h.on ? { ...h, on: h.on.map(map).filter(Boolean) } : h)), map) : st);
 export const mainKey = (st) => (st?.gen === 3 ? (st.rail?.at?.e1?.kind === 'wall' ? 're1hand1' : 're1top1') : st?.gen === 2 ? st.sides === 1 ? 'f1stringerC' : 'f1stringerL' : st?.gen ? 'f1stringerL' : 'stringerL');
 export const riseOf = (st) => (st.gen === 3 ? 0 : st.gen === 2 ? st.storeys.reduce((a, q) => a + q.rise, 0) : st.rise);

@@ -22,7 +22,7 @@
  *   topOf(w, s) → height of the top there, of the model    footprint(w) → points of its line and corners, for a box round it
  *   meshOf(w, tol) → { pos: [x, y, z, …], idx: [i, j, k, …], edges: [i, j, …] }     closed; edges: only the true ones, not those between the facets of an arc
  *   edgesOf(w, tol) → [[p, q]]
- *   splitGeneric(w, s) → { ok, first, second } | { why, vars }        moveGeneric(w, f, flipped) → w
+ *   splitGeneric(w, s) → { ok, first, second } | { why, vars }        moveGeneric(w, f, flipped) → w        alongside(w, v) → does one stand in the other
  *   numberedGeneric(w, list) → w with a number that none of the list has: its own when it is free, else the one after the highest
  *   numberOf(w, list) → '3', or '3 (2)' for the second one with that number: two persons drew at the same moment        nameOf(w, t, list)
  */
@@ -227,6 +227,15 @@ export function splitGeneric(w, s) {
   };
   const first = own(w.a, p, t0, 0, s), second = own(p, w.b, t1, s, Infinity);
   return first.why ? first : second.why ? second : { ok: true, first: first.w, second: second.w };
+}
+
+/** Would one of them stand in the other along the same line, as a wall over a part of itself? Walls that cross, meet at their ends or stand side by side do not. */
+export function alongside(w, v) {
+  if (!(Math.min(w.z1, v.z1) - Math.max(w.z0, v.z0) > 1) || !w.rise !== !v.rise) return false;
+  const far = (k) => { const pad = w.t + v.t + Math.abs(w.rise || 0) + Math.abs(v.rise || 0); return Math.max(w.a[k], w.b[k]) + pad < Math.min(v.a[k], v.b[k]) || Math.max(v.a[k], v.b[k]) + pad < Math.min(w.a[k], w.b[k]); };
+  if (far(0) || far(1)) return false;
+  const G = geoOf(w), V = geoOf(v), p = [0, G.L / 2, G.L].map((s) => V.of(G.at(s))), off = p.map((q) => q.off), s = p.map((q) => q.s);
+  return Math.max(...off) - Math.min(...off) < 1 && Math.abs(off[0]) < (w.t + v.t) / 2 - 1 && Math.min(Math.max(...s), V.L) - Math.max(Math.min(...s), 0) > 1;
 }
 
 /** Somewhere else: f takes a point [x, y, z] to its new place. flipped: f is a mirror; then what was left is right. */

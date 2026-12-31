@@ -82,7 +82,7 @@ import { phaseCount, phasedRefs, countKinds } from './phase-use.js';
 import { getHost } from "./host.js";
 import { Autosave } from "./app-autosave.js";
 import { handoffParam, takeHandoff } from "./handoff.js";
-import { clipSegments, CLIP_KEY } from './clipboard.js';
+import { removeRefs, clipSegments, CLIP_KEY } from './clipboard.js';
 import { pictureSizeMm, pictureCorners, areaClipNewer, OPACITY_MIN, cleanPicture, srcHash } from './picture.js';
 import { mountMyObjects } from './myobjects/my-objects.js';   // 0.12 PO.3: My objects (lib/myobjects, synced)
 import { objectPicture } from './object-picture.js';   // 0.12 PO.3: a Library object's plan as a reference picture
@@ -1295,10 +1295,8 @@ async function start(root) {
   /** A member type's name (beam, column, brace, plate), capitalized. */
   const typeName = (t) => (hasKey('app.type.' + t) ? tr('app.type.' + t) : cap(t));
 
-  function deleteRefs(refs, label) {
-    const ids = (k) => refs.filter((r) => r.kind === k).map((r) => r.id);
-    const ms = ids('member'), cs = ids('conn'), fs = ids('footing'), ss = ids('stair'), ps = ids('picture'), rs = ids('rc'), xs = ids('rcbar'), ws = ids('weld'), hs = ids('rchand'), gs = ids('gwall');
-    const ok = edit(label, (tx) => { if (ws.length) tx.removeWelds(ws); tx.removeConnections(cs); tx.removeMembers(ms); tx.removeFootings(fs); tx.removeStairs(ss); tx.removePictures(ps); tx.removeRc(rs); if (xs.length) tx.removeLoose(xs); if (hs.length) tx.removePlaced(hs); if (gs.length) tx.removeGeneric(gs); });
+  function deleteRefs(refs, label, whole = false) {
+    const ok = edit(label, (tx) => removeRefs(tx, refs, whole));   // clipboard.js
     setSelection([]);
     return ok;
   }

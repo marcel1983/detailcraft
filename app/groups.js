@@ -13,7 +13,7 @@
  *   there, and the next edit tidies it. Two groups with one name can come from there too; the commands refuse to make them.
  *
  *   createGroup, renameGroup, addToGroup, takeFromGroup, dissolveGroup   inside model.change(); each throws a plain message
- *   copyGroups(tx, groups, to)    the groups of what was copied, each with a name of its own; to(id) → the copy's id
+ *   copyGroups(tx, groups, to, keep)    the groups of what was copied, each with a name of its own, which is the old one when that is free (its group was cut); to(id) → the copy's id; keep(id): called before each is made (clipboard.js)
  *   joinGroupOf(tx, from, ids)    what was cut off a piece goes into the group of that piece
  */
 import { t } from './i18n.js';
@@ -145,12 +145,12 @@ export function dissolveGroup(tx, id) {
 /** The groups of the state all of whose pieces are among `ids`, to go with a copy of them. */
 export const wholeGroups = (state, ids) => groupsOf(state).filter((g) => g.refs.every((r) => ids.has(r.id))).map((g) => ({ id: g.id, name: g.name, of: g.refs.map((r) => ({ p: r.id })) }));
 /** → how many were made. A project that is full of them gets the pieces without the group. */
-export function copyGroups(tx, groups, to) {
+export function copyGroups(tx, groups, to, keep = () => {}) {
   let made = 0;
   for (const g of groups || []) {
     const of = g.of.map(({ p }) => to(p)).filter(Boolean).map((p) => ({ p })), s = tx.s;
     if (!of.length || listOf(s).length >= MAX_GROUPS) continue;
-    s.groups = [...listOf(s), { id: tx.nextId('o'), name: nextGroupName(listOf(s), g.name), of }]; made++;
+    keep(g.id); s.groups = [...listOf(s), { id: tx.nextId('o'), name: nextGroupName(listOf(s), g.name), of }]; made++;
   }
   return made;
 }

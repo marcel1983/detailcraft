@@ -84,7 +84,7 @@ A group is a selection saved with a name, of steel, concrete or both. It is save
 | Take pieces out | Select them, then {{ui:Take out of group}} |
 | End the group | {{ui:Dissolve group}} ({{key:Mod+Shift+G}}). The pieces stay |
 
-- With the group selected, move, copy, rotate, mirror, array, hide and delete work on all of it. A copy of a whole group is another group with the next free name: a copy of "Frame 1" is "Frame 2". A copy of a part of a group is in no group.
+- With the group selected, move, copy, rotate, mirror, array, hide and delete work on all of it. A copy of a whole group is another group with the next free name: a copy of "Frame 1" is "Frame 2". Cut and pasted, a whole group keeps its name. A copy of a part of a group is in no group.
 - A piece is in one group at most: put in another, it leaves the one it was in, and the status bar says so.
 - A window that takes one piece of a group takes all of it. Pieces that are hidden are not selected; the panel says how many, and {{ui:Show them and select all}} brings them back.
 - Split a member, a wall or a concrete column of a group and all its pieces stay in the group. Join two pieces and the one that results is in the group of the first, or in that of the other when the first has none. A connection is in no group: it goes with the pieces it joins.

@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y uniones, y péguelas en una intersección de rejilla, con desplazamiento, en el mismo lugar o en otra pestaña. Cortar, duplicar, borrar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, Mayús clic, varios, repetir una crujía, copiar un pórtico, desplazamiento, borrar varios, menú editar, menú más
-from: 46fd8870
+from: 4c21e221
 ---
 
 El grupo {{ui:Editar}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no pueda actuar en ese momento aparece atenuado; sitúe el puntero encima para leer el motivo (por ejemplo, "todavía no hay nada copiado").
@@ -30,7 +30,7 @@ Lo que se copia:
 - Cada zapata completa: dimensiones, hormigón, armadura inferior y barras de arranque.
 - Cada elemento de hormigón completo: barras, huecos, ménsulas, extremos rebajados y las barras colocadas a mano en él.
 - Chapas de testa y placas base, pero solo cuando se copian todos los miembros que une una unión: la chapa de testa de una viga necesita la viga y su pilar. La barra de estado indica cuántas uniones se han dejado fuera. Para dejar uniones fuera a propósito, desmarque **Copiar chapas de testa y placas base con sus miembros** en los [ajustes de DetailCraft](topic:settings).
-- El grupo, cuando se copian todas sus piezas: la copia es otro grupo con su propio nombre ([Grupos](topic:select-and-change#groups)).
+- El grupo, cuando se copian todas sus piezas: la copia es otro grupo con su propio nombre, o con el mismo después de {{ui:Cortar}} ([Grupos](topic:select-and-change#groups)).
 
 Una unión por sí sola no se puede copiar; seleccione en su lugar sus miembros. Para dar a otras juntas la misma unión, use {{ui:Similares}} (véase [Chapas de testa](topic:end-plates#copy-it-to-every-similar-joint)).
 
@@ -65,8 +65,13 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Cortar y borrar
 
-- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego borra lo copiado. El hormigón, las barras sueltas y las imágenes no se borran: se quedan en su sitio, seleccionados. Pegue la copia donde corresponda.
-- {{ui:Borrar}} ({{key:Delete}} o {{key:Backspace}}) borra la selección. Borrar un miembro borra también sus uniones.
+- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego borra lo copiado: acero, zapatas, escaleras, muros genéricos, barras sueltas y hormigón, con sus ménsulas, sus extremos rebajados y las barras colocadas a mano en él, seleccionadas o no. Pegue la copia donde corresponda.
+    - Un grupo completo sigue siendo un grupo y conserva su nombre; si lo pega otra vez, recibe uno nuevo. Una pieza que se corta de un grupo sale de él, igual que al borrarla.
+    - Las imágenes se quedan, seleccionadas, y también una conexión sin sus elementos. Una conexión, soldadura o tornillo con una pieza que se queda se quita y no está en la copia. La barra de estado indica cada uno de estos casos.
+    - Al pegar en el mismo lugar, las piezas se vuelven a unir a lo que se quedó: una barra a su elemento de hormigón, una placa base a su zapata, una escalera a los miembros que la sostienen. Pegadas en otro sitio, no.
+    - Pegadas en la misma ventana y el mismo proyecto son las mismas piezas de antes, así que un problema que usted haya aceptado en una de ellas sigue aceptado. Pegadas por segunda vez, o en otra pestaña, son piezas nuevas.
+    - Si algo no se puede borrar (está bloqueado, enviado o reservado, o usted solo puede ver), no se corta nada y la barra de estado indica por qué.
+- {{ui:Borrar}} ({{key:Delete}} o {{key:Backspace}}) borra la selección. Borrar un miembro borra también sus uniones. Las ménsulas y los extremos rebajados del hormigón borrado siguen en la lista de sus pestañas; {{ui:Cortar}} se los lleva.
 
 ## Marcas después de pegar
 

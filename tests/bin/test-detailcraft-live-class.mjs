@@ -121,6 +121,17 @@ await part('an ordinary session', async () => {
   set(T, 'W18X35'); await go(); ok(profs(a) === profs(T), 'edits are shared', [profs(a), profs(T)]);
   T.m.undo(); await go(); ok(profs(a) === profs(T) && profs(T).startsWith('W12X40'), 'and undone', [profs(a), profs(T)]);
 });
+await part('an undo that would put a wall back over the parts another made of it', async () => {
+  const WALL = { type: 'existing', a: [0, 0], b: [6000, 0], z0: 0, z1: 3000, t: 100 }, spans = (w) => JSON.stringify((w.m.state.genericWalls || []).map((x) => [x.a[0], x.b[0]])), halves = '[[0,2000],[2000,6000]]';
+  const again = (w) => w.m.change('again', (tx) => { tx.removeGeneric(w.m.state.genericWalls.map((x) => x.id)); tx.addGeneric(WALL); }), cut = (w) => w.m.change('cut', (tx) => tx.splitGeneric(w.m.state.genericWalls[0].id, 2000));
+  for (const [who, i, j] of [['who opened the session', 0, 1], ['a guest', 1, 2]]) {
+    const { people, go, letIn } = session(FILES), one = people[i], other = people[j], said = []; await go(); letIn(2); letIn(3); await go(); one.client.on('undo-skipped', (r) => said.push(r.reason));
+    one.m.change('w', (tx) => tx.addGeneric(WALL)); await go(); again(one); await go(); cut(other); await go(); one.m.undo(); await go();
+    ok(spans(one) === halves && spans(other) === halves && one.live.hash() === other.live.hash() && said.length === 1, who + ': it is not done, and said', [spans(one), spans(other), said]);
+  }
+  const { people: [T, a], go } = await classOf(FILES), said = []; a.m.change('w', (tx) => tx.addGeneric(WALL)); await go(); await T.room.lookIn('s2'); T.room.helpOn('s2'); await go(); a.client.on('undo-skipped', (r) => said.push(r.reason));
+  again(a); await go(); cut(T); await go(); a.m.undo(); await go(); ok(spans(a) === halves && spans(T) === halves && said.length === 1, 'with the teacher helping: in neither window, and said', [spans(a), spans(T), said]);
+});
 await part('both at once while helping', async () => {
   const { people: [T, a, b], go } = await classOf(FILES);
   add(a, 'W21X44'); await go(); await T.room.lookIn('s2'); T.room.helpOn('s2'); await go();

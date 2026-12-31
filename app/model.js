@@ -737,7 +737,9 @@ class Tx {
   _memPushed(m) { const t = this._mi; if (t) { t.n = this._s.members.length; t.m.set(m.id, m); } }
   /** The raw state, for an edit that is not one of the hinted methods below: the history then looks at everything (0.10 PERF.21). */
   get s() { this.full = true; return this._s; }
-  nextId(prefix) { this.keys.add('k:seq'); const n = nextNumber(this._s.seq || 1); this._s.seq = n + 1; return prefix + n; }   // 0.11 DC.27: past its tag's last number, a new tag
+  /** The next thing made gets this id: a piece that was cut and comes back is the same piece (clipboard.js). null: a new one, as always. */
+  wantId(id) { this._want = id; }
+  nextId(prefix) { const q = this._want; this._want = null; if (q && q.startsWith(prefix)) return q; this.keys.add('k:seq'); const n = nextNumber(this._s.seq || 1); this._s.seq = n + 1; return prefix + n; }   // 0.11 DC.27: past its tag's last number, a new tag
 
   setName(name) { this._s.name = cleanText(name, 80) || t('model.name.untitled'); }
   setGrids(grids) {
@@ -1336,6 +1338,13 @@ class Tx {
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
   rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', fitGap: 5, crank: 50, jointTies: 'put', sheet: 3 } : {}), elements: [], loose: [] }; return this._s.rc; }
   dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.placed?.length && !r.touched) delete this._s.rc; }
+  /** The last concrete was cut: how its bars are made (was: `rc` before) stays with the project when a new one would make them otherwise, so that pasted again they are the same bars. */
+  keepRcSettings(was) {
+    if (this._s.rc) return;
+    const rc = this.rcState();
+    if (!was.meshTypes && JSON.stringify(rc.settings) === JSON.stringify(was.settings)) { delete this._s.rc; return; }
+    rc.settings = was.settings; if (was.meshTypes) rc.meshTypes = was.meshTypes; rc.touched = true;
+  }
   // MW.1513: bars placed by hand, one bar or a set along a path (records: rc/handbars.js)
   addPlaced(rec) {
     const rc = this.rcState();
@@ -1462,12 +1471,14 @@ class Tx {
     joinGroupOf(this._s, id, ids);
     return { ids };
   }
-  removeRc(ids) {
+  /** whole: their dapped ends and corbels go too (Cut, whose copy has them). */
+  removeRc(ids, whole = false) {
     if (!this._s.rc || !ids.length) return;
     const set = new Set(ids);
     this._s.rc.elements = this._s.rc.elements.filter((x) => !set.has(x.id));
     // MW.1506: a deleted member lets go of its dapped ends and corbels; the tabs keep their records
-    for (const k of ['dappedEnds', 'corbels']) if (this._s[k]?.some((r) => set.has(r.host?.el))) this._s[k] = this._s[k].map((r) => { if (!set.has(r.host?.el)) return r; const { host, ...rest } = r; return rest; });
+    if (whole) for (const k of ['dappedEnds', 'corbels']) { const left = (this._s[k] || []).filter((r) => !set.has(r.host?.el)); if (left.length) this._s[k] = left; else delete this._s[k]; }
+    else for (const k of ['dappedEnds', 'corbels']) if (this._s[k]?.some((r) => set.has(r.host?.el))) this._s[k] = this._s[k].map((r) => { if (!set.has(r.host?.el)) return r; const { host, ...rest } = r; return rest; });
     this.dropRcIfEmpty();
   }
   // ---- generic walls (gwall.js): they stand for what is not detailed, and nothing counts them ----

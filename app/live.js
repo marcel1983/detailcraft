@@ -36,7 +36,7 @@ import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
-import { cleanGeneric, footprint } from './gwall.js';
+import { cleanGeneric, footprint, alongside } from './gwall.js';
 import { INNER, withRc, tidyRc, inOrder, listAt } from './state-lists.js';
 import { intoList } from './live-steps.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
@@ -224,6 +224,24 @@ function cutMeanwhile(ops, now) {
     if (o.x) delete w[k]; else w[k] = o.v; return false;
   });
 }
+/** An undo or a redo that puts a generic wall back, or gives it another line again, says which walls it stood in then (`beside`; mostly none). If it would stand in any other by now, a part that somebody
+ *  made of it meanwhile, or of what was there in its place, the whole step is not done (wallInTheWay): by the window itself (apply), and by who opened the session for what was on the way (validate). */
+function mindParts(ops, from, to) {
+  return ops.map((o) => {
+    if (o.path?.[0] !== 'genericWalls') return o;
+    const id = o.o === 'add' && o.path.length === 1 ? o.id : genericStep(o) && o.path[2] === 'a' ? genericStep(o) : null, w = id && genericOf(to, id), v = w && genericOf(from, id);
+    if (!w || (v && sameTops([v.a, v.b], [w.a, w.b]))) return o;
+    return { ...o, if: { ...o.if, beside: to.genericWalls.filter((x) => x.id !== id && alongside(w, x)).map((x) => x.id) } };
+  });
+}
+const genericAfter = (s, ops) => CORE.apply({ genericWalls: JSON.parse(JSON.stringify(s.genericWalls || [])) }, ops.filter((o) => o.path?.[0] === 'genericWalls'));
+/** The wall that a step made to put another one back would leave it standing in: its id, or null. */
+export function wallInTheWay(ops, now) {
+  const minds = ops.filter((o) => o.path?.[0] === 'genericWalls' && Array.isArray(o.if?.beside)); if (!minds.length) return null;
+  const then = genericAfter(now, ops);
+  for (const o of minds) { const id = o.o === 'add' ? o.id : genericStep(o), w = id && genericOf(then, id), x = w && then.genericWalls.find((q) => q.id !== id && !o.if.beside.includes(q.id) && alongside(w, q)); if (x) return x.id; }
+  return null;
+}
 export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
 /** An edit that a window from before number 14 kept in the browser says a whole list of concrete, grid lines or levels (corbels: before 52): the same edit with a step for each thing it changed, so that what others did meanwhile stays. */
 export function newerEdit(p) {
@@ -294,8 +312,9 @@ export function createLive(getModel) {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
     onLocalChange(cb) { live.report = cb; if (!client) bound = null; },   // a new session starts on the model open now, not on the last one's
-    apply(ops) {
-      const m = M(); applyTo(m.state, ops.filter(pathOk));
+    apply(ops, how = '') {
+      const m = M(); if ((how === 'undo' || how === 'redo') && wallInTheWay(ops, m.state)) throw Object.assign(new Error('a wall of somebody else is there now'), { wall: true });   // i18n-ignore: live-client.js says that somebody changed it since
+      applyTo(m.state, ops.filter(pathOk));
       for (const st of [...m.undoStack, ...m.redoStack]) st.stale = true;   // the model's own step would take back what came in since
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
@@ -304,7 +323,8 @@ export function createLive(getModel) {
       const s = M().state, after = (id) => { const e = { ...wallOf(s, id) }; for (const o of ops) if (o.path && wallStep(o) === id) { if (o.x) delete e[o.path[3]]; else e[o.path[3]] = o.v; } return e.a && e.b ? e : undefined; };
       const ends = new Map(); for (const o of ops) { const id = o.path && genericStep(o); if (id && !o.x && (o.path[2] === 'a' || o.path[2] === 'b')) ends.set(id, { ...ends.get(id), [o.path[2]]: o.v }); }
       const left = (id) => { const w = { ...genericOf(s, id), ...ends.get(id) }; return w.a && w.b ? w : undefined; };   // its ends once the steps are in
-      return mindTops(wholeWalls(fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s), left, (id) => genericOf(s, id)), after, (id) => wallOf(s, id));
+      const back = mindTops(wholeWalls(fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s), left, (id) => genericOf(s, id)), after, (id) => wallOf(s, id));
+      return back.some((o) => o.path?.[0] === 'genericWalls') ? mindParts(back, genericAfter(s, ops), s) : back;
     },
     touched: (ops) => CORE.touched(ops.filter((op) => !isFyDefault(op))),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
@@ -348,7 +368,7 @@ export function createLive(getModel) {
       try {
         if (intoList(whole(now), ops)) return 'invalid';
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
-        if (cutApart(ops, now, s) || cutMeanwhile(ops, now)) return 'invalid';   // before it is read: what it reads as would be a wall nobody made
+        if (cutApart(ops, now, s) || cutMeanwhile(ops, now) || wallInTheWay(ops, now)) return 'invalid';   // before it is read: what it reads as would be a wall nobody made
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
         const why = see ? see(s, now) : mayReach(ops) && (now.sendings || s.sendings) && sentWhy(now, s, hosted) ? 'sent' : null; if (why) return why;   // no server: who opened the session looks whether it changes what was sent to production
@@ -403,7 +423,7 @@ export function createLive(getModel) {
       const send = (label, a0, b0) => {
         const ops = stepsBetween(a0, b0);
         if (!ops.length) return;
-        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...stepsBetween(b0, a0)] };
+        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...mindParts(stepsBetween(b0, a0), b0, a0)] };
         if (live.report) live.report(step); else client.localChange(step);   // `report`: the client's, or the class room's between them (live-classroom.js)
       };
       // In a class room nobody else edits the file open here, and the session's undo does not know it: the model's own steps do.

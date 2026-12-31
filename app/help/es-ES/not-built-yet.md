@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 2ca8f128
+from: bd211b5f
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -15,7 +15,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Elegir con el puntero la línea de un giro o los tres puntos de una simetría; copias a lo largo de una trayectoria que se inclinen con ella; zapatas y escaleras en simetría en un plano inclinado | Escriba los puntos, o use un [plano de trabajo](topic:work-planes) con nombre; las copias a lo largo de una barra quedan a plomo y pueden girar en planta ([Crear una matriz de la selección](topic:select-and-change#array-a-selection)) |
 | Planos de trabajo que sigan a una barra cuando se mueve; un alzado desarrollado a lo largo de un anillo; líneas de rejilla curvas | Tome de nuevo el plano desde la cara; un alzado de un [plano con nombre](topic:work-planes) por cada vano de un anillo |
 | Elementos de hormigón girados alrededor de una línea que no es vertical o en simetría en un plano que no es vertical | Se quedan en su sitio, y la barra de estado dice cuántos. [Muévalos, gírelos en planta, refléjelos y repítalos](topic:select-and-change#move-rotate-or-mirror) junto con el acero |
-| Un grupo dentro de otro grupo; {{ui:Cortar}} que quite también el hormigón | Un solo [grupo](topic:select-and-change#groups) puede tener el acero y el hormigón de todo un pórtico o planta; para llevar hormigón a otro sitio, muévalo, o cópielo, péguelo y borre el original |
+| Un grupo dentro de otro grupo | Un solo [grupo](topic:select-and-change#groups) puede tener el acero y el hormigón de todo un pórtico o planta |
 | Elementos de hormigón y acero de planta escritos sobre las líneas de [otra rejilla](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid) | Colóquelos por la primera rejilla y luego [muévalos o gírelos](topic:select-and-change#move-rotate-or-mirror) |
 | Agujeros como aberturas reales en las piezas lejanas y en chapas conformadas, en la vista 3D | Las piezas cercanas tienen aberturas reales cuando la vista se detiene; más lejos un agujero es un tapón oscuro. Son reales en todas las exportaciones ([Ver los agujeros](topic:holes-and-copes#add-a-hole)) |
 | Muescas y otros cortes en elementos curvados y angulares dobles; un corte de superficie curva que no sea el agujero debajo de un tubo; muescas en una pletina dibujada como viga o arriostramiento | [Muescas, aberturas y cortes planos](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut) en toda sección recta; dibuje la pletina como chapa y cambie [su contorno](topic:shaped-plates) |

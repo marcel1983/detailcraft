@@ -309,11 +309,11 @@ export function clipGens(state, ids) {
     return { ...structuredClone(g), ...(hand.length ? { hand } : {}) };
   });
 }
-/** The forms of a copy: `to` says what each member, connection, weld and bolt became. What it stood on stays behind: made again, it finds what it stands on now. */
-export function pasteGens(tx, gens, off, to) {
+/** The forms of a copy: `to` says what each member, connection, weld and bolt became. What it stood on stays behind: made again, it finds what it stands on now. keep(id): called before each is made (clipboard.js). */
+export function pasteGens(tx, gens, off, to, keep = () => {}) {
   const st = tx.s;
   for (const g of gens) {
-    const id = tx.nextId('z'), hand = new Set(g.hand || []), made = { m: {}, c: {}, w: {}, b: {}, h: {} }, rec = cleanRec({ ...g.rec, origin: g.rec.origin.map((v, i) => v + off[i]), on: '', ...(g.rec.hosts ? { hosts: g.rec.hosts.map(to).filter(Boolean) } : {}) });
+    keep(g.id); const id = tx.nextId('z'), hand = new Set(g.hand || []), made = { m: {}, c: {}, w: {}, b: {}, h: {} }, rec = cleanRec({ ...g.rec, origin: g.rec.origin.map((v, i) => v + off[i]), on: '', ...(g.rec.hosts ? { hosts: g.rec.hosts.map(to).filter(Boolean) } : {}) });
     for (const m of g.members) { const q = st.members.find((x) => x.id === to(m.id)); if (q) q.gen = id + ':' + tagOf(m.gen)[1]; }
     for (const [l, name] of [['c', 'c'], ['w', 'y'], ['b', 'k']]) for (const [k, v] of Object.entries(g.made[l])) if (!k.startsWith('end.') && !g.made.h[k]) made[l][k] = [to(v[0]) || tx.nextId(name), v[1]];
     const e = { id, kind: g.kind, rec, phase: g.phase, made, ...(g.boltStd ? { boltStd: true } : {}), ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: Object.fromEntries(Object.entries(g.loose).map(([k, v]) => [k, to(v)]).filter(([, v]) => v)) } : {}) }, now = printsOf(st, e);

@@ -11,12 +11,12 @@
  *        and counts last, or is left out; its other pieces go in anyway. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
  *        'truck' the same pieces left on a load of the copy and on another one of the project: they go off the list of one of the two. names: loads, lots and bundles of the copy whose name the project has
  *        already: they get another one, and so do nestings of plates that have no sheet cut
- *        the parts of a wall that was divided are one group, or one question: one of them alone would stand in the wall that is still whole
+ *        the parts of a wall that was divided are one group, or one question: one of them alone would stand in the wall that is still whole. Of a generic wall divided in both, the answer 'mine' takes the project's parts out, also when the project took out the first of them
  *   settle(groups, check, { limit, first }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in. first(groups) → { stay, refused }: what can be said of each without the whole check (central-quick.js)
  */
 import { stepsBetween, WALL_SHAPE } from './live.js';
-import { geoOf, sOf } from './gwall.js';
+import { geoOf, sOf, alongside } from './gwall.js';
 import { fieldOf, split } from './state-lists.js';
 import { isFyDefault } from './foot-live.js';
 import { disagree } from './cmp-made.js';
@@ -89,6 +89,7 @@ export function joinPlan(base, mine, theirs) {
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
   for (const kind of WALLS) together(base, mine, groups, clashes, kind);
+  partsOf(base, mine, theirs, clashes);
   return { groups: [...groups.values()].filter((g) => g.ops.length), clashes: [...clashes.values()], same: alike, names };
 }
 
@@ -119,6 +120,17 @@ function together(base, mine, groups, clashes, { at: AT, shape: SHAPE, of: list,
     }
     const part = groups.get(AT + id); to.ops.push(...part.ops); part.ops = [];
     for (const g of groups.values()) if (g.key.startsWith('rc/placed/#')) { const host = g.ops.filter((o) => o.o === 'put' && o.path[3] === 'host' && o.v === id); if (host.length) { to.ops.push(...host); g.ops = g.ops.filter((o) => !host.includes(o)); } }   // bars placed by hand that stand in that part
+  }
+}
+
+/** A generic wall that the project divided, and the copy divided too or gave another length: with the copy's wall, the parts that the project made of it and that would stand in the copy's go out.
+ *  The first part has the wall's own id: when the project took that one out, what is asked is whether the wall comes back, and the other parts are still there (a new wall as long as the old one is no part). */
+function partsOf(base, mine, theirs, clashes) {
+  for (const c of clashes.values()) {
+    const [, why, id] = /^(both|gone):genericWalls\/#([^/]+)(?:\/|$)/.exec(c.id) || []; if (!id || !c.ops || (why === 'both' && !c.ops.some((o) => o.o === 'put' && o.path[2] === 'b'))) continue;
+    const at = (s, k) => s.genericWalls?.find((w) => w.id === k), was = at(base, id), now = at(mine, id), left = at(theirs, id); if (!was || !now || (why === 'both' ? !left || withinLine(was, left) : left)) continue;
+    const own = [now, ...c.ops.filter((o) => o.o === 'add' && o.path[0] === 'genericWalls').map((o) => o.v)];
+    for (const w of theirs.genericWalls) if (!at(base, w.id) && !at(mine, w.id) && withinLine(w, was) && (left ? !alongside(w, left) : geoOf(w).L < geoOf(was).L - 1) && own.some((q) => alongside(q, w))) c.ops.unshift({ o: 'del', path: ['genericWalls'], id: w.id });
   }
 }
 

@@ -150,6 +150,40 @@ await part('divided by one while another changes it', async () => {
   const Q = site(), [k] = add(Q.m, WALL()), base = copy(Q.m.state), mine = reopen(Q.m), theirs = reopen(Q.m); mine.change('c', (tx) => tx.updateGeneric(k, { t: 200 })); theirs.change('c', (tx) => tx.updateGeneric(k, { open: [{ kind: 'door', at: 500, sill: 0, w: 900, h: 2000 }] })); eq(Jo.joinPlan(base, mine.state, theirs.state).clashes, [], 'nothing is asked about what the copy did not change');
 });
 
+await part('an undo when somebody divided the wall meanwhile', async () => {
+  const K = await import(pathToFileURL(path.join(ROOT, 'lib/room-kit.mjs')).href), J = JSON.stringify, base = (o) => { const m = new K.Md.Model(K.Md.starterState('Hall')); let k; m.change('w', (tx) => { k = tx.addGeneric(WALL({ b: [6000, 0], ...o })); }); return [m.toJSON(), k]; };
+  const G = (x) => (x.model || x.m).state.genericWalls || [], spans = (x) => G(x).map((w) => [Math.round(w.a[0]), Math.round(w.b[0])]).sort((p, q) => p[0] - q[0] || p[1] - q[1]), inside = (x) => { const l = G(x).filter((w) => w.a[1] < 4000).map((w) => [w.a[0], w.b[0]]); return l.some((p, i) => l.some((q, j) => j < i && Math.min(p[1], q[1]) - Math.max(p[0], q[0]) > 1)); };   // all on one line, from left to right
+  /** Two at one project: what each does, one after another ('A' or 'B', and what), then the undo of A. sent: B divides while the undo of A is on the way. */
+  const run = async (what, steps, want, { o = {}, by = true, race = null } = {}) => {
+    const [text, w] = base(o), R = K.newRoom(text), P = { A: await K.person(R, K.who('Ana')), B: await K.person(R, K.who('Ben')) }, skipped = []; for (const p of Object.values(P)) p.c.on('undo-skipped', (r) => skipped.push(r.reason));
+    for (const [p, fn] of steps) { if (fn === 'undo' || fn === 'redo') P[p].m[fn](); else P[p].m.change('x', (tx) => fn(tx, w, P[p].m)); await K.settle(3); }
+    if (race) { P.B.m.change('x', (tx) => race(tx, w, P.B.m)); P.A.m.undo(); await K.settle(); }
+    ok(!inside(R), what + ': no wall over another', spans(R)); eq(spans(R), want, what); ok(K.same(P.A, R) && K.same(P.B, R), what + ': all have the same'); if (by) { eq(skipped.length, 1, what + ': it was said'); if (race) eq([K.why(P.A)?.code, K.why(P.A)?.by], ['changed', 'Ben'], what + ': with the reason, and who'); } else eq(skipped, [], what + ': nothing in the way');
+    P.A.end(); P.B.end();
+  };
+  const last = (m) => m.state.genericWalls.at(-1).id, first = (m) => m.state.genericWalls[0].id, again = (tx, w) => { tx.removeGeneric([w]); tx.addGeneric(WALL({ b: [6000, 0] })); }, cut = (s) => (tx, w, m) => tx.splitGeneric(first(m), s), halves = [[0, 2000], [2000, 6000]];
+  await run('replaced', [['A', again], ['B', cut(2000)], ['A', 'undo']], halves);
+  await run('replaced, an arc', [['A', (tx, w) => { tx.removeGeneric([w]); tx.addGeneric(WALL({ b: [6000, 0], rise: 900 })); }], ['B', cut(3000)], ['A', 'undo']], [[0, 2823], [2823, 6000]], { o: { rise: 900 } });
+  await run('replaced, both at once', [['A', again]], halves, { race: cut(2000) });
+  await run('divided, and a part of it divided again', [['A', cut(2000)], ['B', (tx, w, m) => tx.splitGeneric(last(m), 2000)], ['A', 'undo']], [[0, 2000], [2000, 4000], [4000, 6000]]);
+  await run('made shorter, and the rest a wall of its own', [['A', (tx, w) => tx.updateGeneric(w, { b: [3000, 0] })], ['A', (tx) => tx.addGeneric(WALL({ a: [3000, 0], b: [6000, 0] }))], ['B', (tx, w, m) => tx.splitGeneric(last(m), 1000)], ['A', 'undo'], ['A', 'undo']], [[0, 3000], [4000, 6000]]);
+  await run('replaced by one elsewhere', [['A', (tx, w) => { tx.removeGeneric([w]); tx.addGeneric(WALL({ a: [0, 5000], b: [6000, 5000] })); }], ['B', cut(2000)], ['A', 'undo']], [[0, 6000], [2000, 6000]], { by: false });
+  await run('alone, there and back', [['A', again], ['A', cut(2000)], ['A', 'undo'], ['A', 'undo'], ['A', 'redo'], ['A', 'redo'], ['A', 'undo'], ['A', 'undo']], [[0, 6000]], { by: false });
+  await run('divided alone, undone and done again', [['A', cut(2000)], ['A', 'undo'], ['A', 'redo']], halves, { by: false });
+  { // one that stood in another before comes back beside it, as it was
+    const [text, w] = base(), R = K.newRoom(text), a = await K.person(R, K.who('Ana')); a.m.change('x', (tx) => tx.addGeneric(WALL({ a: [1000, 0], b: [3000, 0], t: 200 }))); a.m.change('x', (tx) => tx.removeGeneric([w])); await K.settle(3); a.m.undo(); await K.settle(3); eq(spans(R), [[0, 6000], [1000, 3000]], 'what somebody put over another himself'); a.m.undo(); await K.settle(3); eq(spans(R), [[0, 6000]], 'one step more'); a.m.redo(); await K.settle(3); eq(spans(R), [[0, 6000], [1000, 3000]], 'and once more'); ok(K.same(a, R), 'the same'); a.end(); }
+  // a copy brought back: both divided the wall, or one of them only made it shorter
+  const bring = async (what, o, mine, theirs, take, want) => {
+    const [text, w] = base(o), R = K.newRoom(text), a = await K.person(R, K.who('Ana')), m = K.openAt(R.takeCopy(K.who('Ben'), K.PID)); K.go(m, (tx) => mine(tx, w)); a.m.change('x', (tx) => theirs(tx, w)); await K.settle(3);
+    const l = R.plan(m.toJSON(), null, K.who('Ben'), K.PID), all = Object.fromEntries(l.clashes.map((c) => [c.id, take])), seen = R.look(l.id, all, K.who('Ben')), r = R.join3(l.id, all, R.q, K.who('Ben'), 'joined'); await K.settle(3);
+    eq([l.clashes.length, seen.refused.length, !!r.done], [1, 0, true], what + ': one question, all goes in'); eq(spans(R), want, what); ok(!inside(R), what + ': no wall over another', spans(R)); eq(seen.gone, take === 'mine' ? 1 : 0, what + ': it says beforehand what goes out'); ok(K.same(a, R), what + ': the same in the window'); a.end();
+  };
+  const at = (s) => (tx, w) => tx.splitGeneric(w, s);
+  await bring('both divided, mine', {}, at(2000), at(3000), 'mine', halves); await bring('both divided, theirs', {}, at(2000), at(3000), 'theirs', [[0, 3000], [3000, 6000]]); await bring('both divided at one place, mine', {}, (tx, w) => { tx.splitGeneric(w, 2000); tx.updateGeneric(w, { b: [1900, 0] }); }, at(2000), 'mine', [[0, 1900], [2000, 6000]]);
+  await bring('shorter here, divided there, mine', {}, (tx, w) => tx.updateGeneric(w, { b: [5000, 0] }), at(3000), 'mine', [[0, 5000]]);
+  fs.rmSync(K.TMP, { recursive: true, force: true });
+});
+
 await part('versions, comparing and merging', () => {
   const { m, id } = site(), [w, x] = add(m, WALL(), WALL({ a: [0, 9000], b: [4000, 9000] })), old = madeOf(copy(m.state)); m.change('g', (tx) => { tx.updateGeneric(w, { t: 200, type: 'masonry' }); tx.removeGeneric([x]); tx.addGeneric(WALL({ a: [0, 20000], b: [4000, 20000] })); });
   const now = madeOf(copy(m.state)), R = Di.compareModels(old, now), rows = R.rows.filter((r) => r.list === 'genericWalls'); eq(rows.map((r) => r.state).sort(), ['added', 'changed', 'gone'], 'what became of each'); eq(R.rows.length, 3, 'and nothing else changed', R.rows.map((r) => r.list)); ok(!rows.some((r) => r.shop || r.asm || r.erect), 'no work for the shop or the site');

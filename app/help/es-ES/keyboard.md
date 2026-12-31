@@ -2,7 +2,7 @@
 title: Acciones de teclas y ratón
 summary: Todos los atajos de teclado y las acciones de ratón, trackpad y pantalla táctil de DetailCraft, a partir del código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: a40f8db6
+from: 1913d5f0
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Comando; en los demás equipos es Ctrl.
@@ -42,7 +42,7 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o numér
 | Tecla | Hace |
 |---|---|
 | {{key:Mod+C}} | {{ui:Copiar}} los elementos de acero, zapatas, escaleras y elementos de hormigón seleccionados, con lo que les pertenece |
-| {{key:Mod+X}} | {{ui:Cortar}}: copia la selección y después la borra. El hormigón, las barras sueltas y las imágenes se quedan |
+| {{key:Mod+X}} | {{ui:Cortar}}: copia la selección y después la borra, también el hormigón. Las imágenes se quedan |
 | {{key:Mod+V}} | {{ui:Pegar}}: la copia sigue al puntero; haga clic en una intersección de rejilla para colocarla |
 | {{key:Mod+Shift+V}} | {{ui:Pegar en el mismo lugar}}: en las coordenadas desde las que se copió |
 | {{key:Mod+D}} | {{ui:Duplicar}}: una copia inmediata, desplazada según el desplazamiento de [Ajustes de DetailCraft](topic:settings) |

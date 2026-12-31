@@ -43,7 +43,7 @@ These work when the cursor is not in a text or number field (there they copy, pa
 | Key | Does |
 |---|---|
 | {{key:Mod+C}} | {{ui:Copy}} the selected members, footings, stairs and concrete elements, with what belongs to them |
-| {{key:Mod+X}} | {{ui:Cut}}: copy the selection, then delete it. Concrete, loose bars and pictures stay |
+| {{key:Mod+X}} | {{ui:Cut}}: copy the selection, then delete it, concrete too. Pictures stay |
 | {{key:Mod+V}} | {{ui:Paste}}: the copy follows the pointer; click a grid intersection for it |
 | {{key:Mod+Shift+V}} | {{ui:Paste in place}}: at the coordinates it was copied from |
 | {{key:Mod+D}} | {{ui:Duplicate}}: a copy at once, moved by the offset in [DetailCraft settings](topic:settings) |
