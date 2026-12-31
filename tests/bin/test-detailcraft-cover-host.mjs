@@ -60,6 +60,11 @@ await part('no sheet is left without a support beside an edge or a door', () => 
   const m = lay('R', { over: { eave: 50 } }); eq(m.problems, [], 'under a door no strip of the overhang is left'); near(m.holes[0].map((p) => p[1]), [-50, -50, 4000, 4000], 'it is cut down to the end of the sheets'); near(m.clear[0].map((p) => p[1]), [0, 0, 4000, 4000], 'its own size stays');
 });
 
+await part('a file that asks for millions of sheets', () => {
+  const m = new Md.Model(Md.starterState('S')); m.state.covers = Array.from({ length: 1000 }, (_, i) => ({ id: 'l' + (i + 10), phase: 1, no: i + 1, kind: 'roof', shape: 'R101', plane: { o: [0, 0, i * 1000], u: [1, 0, 0], s: [0, 1, 0] }, outline: [[0, 0], [5e6, 0], [5e6, 9000], [0, 9000]] })); const M = [...Cb.coversMade(m.state, Bu.build(m.state)).values()], n = M.reduce((s, q) => s + q.laid.pieces.length, 0);
+  ok(n >= Cb.MOST_SHEETS && n < Cb.MOST_SHEETS + 5001, 'there is an end to them', n); eq(M.at(-1).problems.map((p) => p.why), ['what'], 'and it is said');
+});
+
 await part('the same place twice', () => {
   const h = hall({ bays: '2x6000' }), F = facesIn(h), rec = on(h.id, 'S1', { plane: F.S1.plane, outline: F.S1.ring }), made = () => [...Cb.coversMade(h.m.state, Bu.build(h.m.state)).values()].map((m) => m.problems.filter((p) => p.why === 'twice').map((p) => [p.vars.other, !!p.key])), ids = h.m.change('two', (tx) => [tx.addCover(rec), tx.addCover({ ...rec, on: { gen: h.id, face: 'S2' }, was: { plane: F.S2.plane, outline: F.S2.ring } })]);
   eq(made(), [[], []], 'two slopes are two places'); const other = h.m.change('again', (tx) => tx.addCover(rec)); eq(made(), [[], [], [[ids[0], true]]], 'a second one on the same slope is said, once');

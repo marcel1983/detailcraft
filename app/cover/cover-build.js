@@ -9,7 +9,7 @@
  *       holes    as they are cut: a door goes on through the overhang under it        clear    the same without that: their own sizes
  *       slope    in per cent; null for a wall        metre   kg of one metre of a sheet, or null: not given, and then weight is null too        metres, weight, longest   as ordered, whole sheets
  *       lost     'face' when what it stands on has no such surface now: it is shown where it was, as an outline, and no sheets are laid        key   of the sheet it is about
- *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'twice' (another surface, vars.other, has sheets in the same place)
+ *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'twice' (another surface, vars.other, has sheets in the same place)
  *   placeNow(state, built, w) → { plane, outline, doors? } | null      for `was`: the place it has now, and the doors of its host      wasOf(face, w)
  *   refreshPlaces(tx, genId)       after a form is made again: where its surfaces were is where they are now, so that they stay there when the building goes (cover-rec.js letGo)
  */
@@ -24,6 +24,7 @@ import { facesOf, faceOnSteel } from './faces.js';
 import { supportsOf } from './supports.js';
 
 export const LAP = 200;   // what the owner of the project settled on where the papers of a shape do not say one
+export const MOST_SHEETS = 200000;   // of a whole project: far more than any building has, and a file that asks for millions does not hold the page
 const SAME = 20;   // mm: sheets this near are in one place; the two skins of an insulated wall are farther apart
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const holeOf = (o) => [[o.u, o.s], [o.u + o.w, o.s], [o.u + o.w, o.s + o.h], [o.u, o.s + o.h]];
@@ -37,12 +38,12 @@ function faceOf(state, built, w, known) {
 const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges'];
 const textOf = (w) => JSON.stringify(w, (k, v) => (SAID.includes(k) ? undefined : v));
 
-export function makeCover(state, built, w, face, { cache = null } = {}) {
+export function makeCover(state, built, w, face, { cache = null, full = false } = {}) {
   const old = placeOf(w), base = { id: w.id, w, kind: w.kind }, at = face ? { plane: face.plane, outline: w.outline || face.ring } : old; if (!at) return null;
   const lost = face === null ? 'face' : null, own = shapeOf(w.shape, state.coverShapes), shape = shapeWith(own, w.wide), n = cross(at.plane.u, at.plane.s), slope = Math.abs(n[2]) < 0.02 ? null : Math.hypot(n[0], n[1]) / Math.abs(n[2]) * 100;
   const holes = [...(face && !w.outline ? face.holes : (face?.holes || []).filter((h) => inBox(h, at.outline))), ...(w.open || []).map(holeOf)], supports = lost ? [] : supportsOf(built, at.plane, at.outline);
-  const key = JSON.stringify([textOf(w), at, holes, supports, shape, lost]), had = cache?.get(w.id); if (had?.key === key) return { ...had.made, ...base };
-  const rules = rulesOf(w, shape), clear = holes, open = holes.map((h) => pastEdge(h, at.outline, rules.over)), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : null; if (stop) problems.push({ why: stop, vars: {} });
+  const key = JSON.stringify([textOf(w), at, holes, supports, shape, lost, full]), had = cache?.get(w.id); if (had?.key === key) return { ...had.made, ...base };
+  const rules = rulesOf(w, shape), clear = holes, open = holes.map((h) => pastEdge(h, at.outline, rules.over)), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : full ? 'what' : null; if (stop) problems.push({ why: stop, vars: {} });
   const laid = stop ? { pieces: [], joints: [], problems: [], columns: 0, area: { covered: 0, bought: 0, waste: 0 } } : layCover({ ring: at.outline, holes: open, supports, shape, rules });
   for (const { why, col, row, ...vars } of laid.problems) problems.push({ why, vars, ...(col ? { key: row ? col + '.' + row : (laid.pieces.find((p) => p.col === col)?.key ?? '') } : {}) });
   if (!stop && w.kind !== 'deck') {
@@ -61,8 +62,8 @@ function pastEdge(h, ring, over = {}) {
 const inBox = (h, ring) => { const b = (P, k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }; return [0, 1].every((k) => { const p = b(h, k), q = b(ring, k); return p[1] > q[0] && p[0] < q[1]; }); };
 
 export function coversMade(state, built, { cache = null } = {}) {
-  const out = new Map(), faces = new Map(), known = (g) => { if (!faces.has(g.id)) faces.set(g.id, facesOf(state, g, built)); return faces.get(g.id); };
-  for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache }); if (m) out.set(w.id, m); }
+  const out = new Map(), faces = new Map(), known = (g) => { if (!faces.has(g.id)) faces.set(g.id, facesOf(state, g, built)); return faces.get(g.id); }; let n = 0;
+  for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache, full: n >= MOST_SHEETS }); if (m) { out.set(w.id, m); n += m.laid.pieces.length; } }
   if (cache) for (const id of cache.keys()) if (!out.has(id)) cache.delete(id);
   return sayTwice(out);
 }

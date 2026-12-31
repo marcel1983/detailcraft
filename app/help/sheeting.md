@@ -41,13 +41,14 @@ Click a sheet to select its surface. {{ui:Properties}} shows the length and the 
 - Drag the square at the edge to move the line where the sheets start. Drag a square on an end lap to take it to another purlin; {{ui:End laps as worked out}} puts them back.
 - {{ui:Add an opening}} asks for two corners. {{ui:Divide}} makes two surfaces with the same sheets, so that each can have its own settings.
 - {{ui:Free from the building}} leaves the sheets where they are. From then on they do not follow the steel.
+- Another shape does not keep the weight per meter that you typed for the one before, nor its proposed lap and screws.
 - Select several surfaces to change them together.
 
 When you change the form of the building, the sheets are laid again. If you delete the building, the program asks whether its sheets go too.
 
 ## Sheet shapes
 
-The list has R-101, R-72, PBR and the 7/8 in corrugated sheet. No public paper gives the width of that last one, so you type it. {{ui:Type another shape…}} takes the sizes of any other sheet from its supplier's drawing and keeps it in the project.
+The list has R-101, R-72, PBR and the 7/8 in corrugated sheet. The makers do not agree on the cover width of that last one, so you type it. {{ui:Type another shape…}} takes the sizes of any other sheet from its supplier's drawing and keeps it in the project.
 
 The ribs of some shapes are drawn only to give an idea, because their paper does not give all the sizes. The panel says when it is so. The cover width and the lengths do not depend on it.
 
@@ -57,7 +58,7 @@ Equal sheets have one mark: RS1, RS2… on roofs and WS1, WS2… on walls. A cli
 
 The tab {{ui:Sheets}}, at the bottom, lists the sheets to order with their mark, length, width, pieces, area, weight and cuts, and below them the screws with their spares. {{ui:By surface}} and {{ui:By phase}} divide the list. It can be saved as CSV. {{ui:Excel, every list}} has the same two tables, and [your own reports](topic:own-reports) can list the sheets too.
 
-What was not given is not counted, and a note under the list says which surface it is. Sheets that could not be laid well are in {{ui:Problems}}.
+What was not given is not counted, and a note under the list says which surface it is. Sheets that could not be laid well are in {{ui:Problems}}, and so are two surfaces in the same place, whose sheets would be ordered twice.
 
 ## The layout drawing
 
@@ -71,4 +72,4 @@ If you move the start of the sheets on a surface whose drawing was issued, the p
 
 - The sheets have their own weight. It is not added to the weight of the steel, and they are not in the files for machines or for other programs.
 - Trims, gutters and steel deck under a slab are not made yet. The IFC file does not have the sheets yet either.
-- Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof turns as quickly as the steel alone.
+- Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof still turns smoothly.

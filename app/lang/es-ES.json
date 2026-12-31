@@ -768,6 +768,7 @@
   "cover.prob.wide": "Escriba el ancho útil de este perfil.",
   "cover.prob.slope": "La pendiente es del {is} % y este perfil pide el {min} %.",
   "cover.prob.lap": "El solape es de {is} mm y este perfil pide {min} mm.",
+  "cover.prob.what": "No se colocaron chapas: no caben en el contorno, o la superficie o el proyecto tiene demasiadas.",
   "cover.prob.twice": "{name} también cubre este lugar: las chapas se pedirían dos veces.",
   "cover.prob.times": "({n} veces)",
   "cover.prob.show": "Mostrarla",

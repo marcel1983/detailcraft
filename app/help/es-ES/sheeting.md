@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: chapas, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape longitudinal, solape transversal, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 40bf9bbb
+from: 2125e84d
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -40,13 +40,14 @@ Pulse una chapa para seleccionar su superficie. {{ui:Propiedades}} muestra el la
 - Arrastre el cuadro del borde para mover la línea donde empiezan las chapas. Arrastre un cuadro de un solape para llevarlo a otra correa; {{ui:Solapes como se calculan}} los devuelve a su sitio.
 - {{ui:Añadir un hueco}} pide dos esquinas. {{ui:Dividir}} crea dos superficies con las mismas chapas, para que cada una tenga sus propios datos.
 - {{ui:Soltar del edificio}} deja las chapas donde están. Desde entonces ya no siguen al acero.
+- Otro perfil no conserva el peso por metro que escribió para el anterior, ni su solape y tornillos propuestos.
 - Seleccione varias superficies para cambiarlas juntas.
 
 Cuando cambia el formulario de la nave, las chapas se colocan de nuevo. Si elimina la nave, el programa pregunta si sus chapas también se van.
 
 ## Perfiles de chapa
 
-La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Ningún documento público da el ancho de la última, así que usted lo escribe. {{ui:Escribir otro perfil…}} toma las medidas de cualquier otra chapa del dibujo de su proveedor y la guarda en el proyecto.
+La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Los fabricantes no coinciden en el ancho útil de la última, así que usted lo escribe. {{ui:Escribir otro perfil…}} toma las medidas de cualquier otra chapa del dibujo de su proveedor y la guarda en el proyecto.
 
 Las grecas de algunos perfiles se dibujan solo como idea, porque su documento no da todas las medidas. El panel lo dice cuando es así. El ancho útil y los largos no dependen de eso.
 
@@ -56,7 +57,7 @@ Las chapas iguales tienen una sola marca: RS1, RS2… en cubiertas y WS1, WS2…
 
 La pestaña {{ui:Chapas}}, abajo, tiene las chapas por pedir con su marca, longitud, ancho, piezas, superficie, peso y cortes, y debajo los tornillos con los de repuesto. {{ui:Por superficie}} y {{ui:Por fase}} dividen la lista. Se puede guardar como CSV. {{ui:Excel, todas las listas}} trae las mismas dos tablas, y [sus propios informes](topic:own-reports) también pueden listar las chapas.
 
-Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superficie falta. Las chapas que no se pudieron colocar bien están en {{ui:Problemas}}.
+Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superficie falta. Las chapas que no se pudieron colocar bien están en {{ui:Problemas}}, y también dos superficies en el mismo lugar, cuyas chapas se pedirían dos veces.
 
 ## El plano de colocación
 
@@ -70,4 +71,4 @@ Si mueve el inicio de las chapas en una superficie cuyo plano ya se emitió, el 
 
 - Las chapas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas ni para otros programas.
 - Todavía no se hacen los remates, los canalones ni la chapa colaborante. El archivo IFC tampoco tiene todavía las chapas.
-- De cerca, las chapas muestran sus grecas. De lejos se dibujan lisas, para que una cubierta grande gire tan rápido como el acero solo.
+- De cerca, las chapas muestran sus grecas. De lejos se dibujan lisas, para que una cubierta grande siga girando con soltura.

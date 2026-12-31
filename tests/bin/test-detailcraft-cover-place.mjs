@@ -139,7 +139,7 @@ await part('a form that lets its steel go', () => {
 });
 
 await part('words', () => {
-  const src = fs.readFileSync(path.join(APP, 'cover/cover-ui.js'), 'utf8'), keys = new Set([...src.matchAll(/'((?:cover|app|rc|gwall)\.[\w.-]*[\w-])'/g)].map((q) => q[1])); for (const k of ['S', 'L', 'R', 'F', 'B', 'steel.roof', 'steel.wall']) keys.add('cover.face.' + k); for (const k of ['what', 'reach', 'short', 'joint-off', 'narrow', 'bare', 'check', 'lost', 'shape', 'wide', 'slope', 'lap', 'twice'].slice(1)) keys.add('cover.prob.' + k); for (const k of ['door', 'window', 'hole', 'skylight']) keys.add('cover.v.open.' + k);
+  const src = fs.readFileSync(path.join(APP, 'cover/cover-ui.js'), 'utf8'), keys = new Set([...src.matchAll(/'((?:cover|app|rc|gwall)\.[\w.-]*[\w-])'/g)].map((q) => q[1])); for (const k of ['S', 'L', 'R', 'F', 'B', 'steel.roof', 'steel.wall']) keys.add('cover.face.' + k); for (const k of ['what', 'reach', 'short', 'joint-off', 'narrow', 'bare', 'check', 'lost', 'shape', 'wide', 'slope', 'lap', 'twice']) keys.add('cover.prob.' + k); for (const k of ['door', 'window', 'hole', 'skylight']) keys.add('cover.v.open.' + k);
   for (const k of ['cover', 'coveropen', 'covercut']) keys.add('app.props.place.' + k).add('app.tool.how.' + k); const no = [...keys].filter((k) => ['en', 'es-MX', 'es-ES'].some((l) => words[l][k] === undefined)); eq(no, [], 'every text is there in the three languages');
 });
 
