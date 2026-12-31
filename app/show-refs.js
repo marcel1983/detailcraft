@@ -25,7 +25,7 @@ export function spanOf(state, refs, { built = null, extra = null } = {}) {
     const m = r.kind === 'member' && by.get(r.id), f = r.kind === 'footing' && foot.get(r.id), e = r.kind === 'rc' && rc.get(r.id), c = e ? cornersOf(e) : [];
     if (m) { grow(m.start); grow(m.end); if (m.curve) grow(anchorOf(state, r)); }
     else if (f) { const h = Math.max(f.L || 0, f.B || 0) / 2; for (const s of [-1, 1]) grow([f.x + s * h, f.y + s * h, (Number(f.top) || 0) - (s < 0 ? f.H || 0 : 0)]); }
-    else if (c.length) c.forEach(grow);
+    else if (e) c.forEach(grow);   // one that cannot be built has no place
     else if (r.kind === 'gwall') { const w = (state.genericWalls || []).find((x) => x.id === r.id); if (w) for (const [x, y] of footprint(w)) { grow([x, y, w.z0]); grow([x, y, w.z1]); } }
     else grow(extra?.(r) || anchorOf(state, r) || rcAnchor(state, r));
   }

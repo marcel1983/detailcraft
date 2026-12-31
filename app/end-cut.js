@@ -70,7 +70,8 @@ export function endCutNotes(part) {
     const c = part.endCuts && part.endCuts[end];
     if (!c || c.saddle || c.plane) continue;   // plane: trimmed once it is rolled (trimNotes); a saddle cut has its own note (saddleNotes) and template (shop.js)
     const plate = part.profile.kind === 'PL';
-    const at = (u, v) => fmtLen(Math.abs(endX(part, end, u, v) - (end === 'start' ? 0 : part.length))), both = Math.abs(plate ? c.kv : c.ku) > 1e-3;
+    const back = (u, v) => (end === 'start' ? 1 : -1) * (endX(part, end, u, v) - (end === 'start' ? 0 : part.length)), bare = !plate && [[w, h], [-w, h], [w, -h], [-w, -h]].some((q) => back(...q) < -0.01);   // bare: the farthest corner has no steel (a tee's stem, a pipe): then each is told at the steel nearest to it
+    const at = (u, v) => fmtLen(Math.abs(back(...(bare ? part.profile.loops[0].reduce((b, q) => (Math.hypot(q[0] - u, q[1] - v) < Math.hypot(b[0] - u, b[1] - v) - 1e-9 ? q : b)) : [u, v])))), both = Math.abs(plate ? c.kv : c.ku) > 1e-3;
     if (plate) {   // as its own drawing shows it: the width up the sheet
       out.push(t('shopdwg.endcut.plate', { end: t('shopdwg.end.' + end), across: deg(c.ku), thick: deg(c.kv) }) + ' ' + (both ? t('shopdwg.endcut.plate-four', { ft: at(w, h), fb: at(-w, h), bt: at(w, -h), bb: at(-w, -h) }) : t('shopdwg.endcut.two', { t: at(w, 0), b: at(-w, 0) })));
       continue;

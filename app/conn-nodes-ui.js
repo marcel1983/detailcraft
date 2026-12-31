@@ -2,9 +2,9 @@
 /**
  * conn-nodes-ui.js: "Connections at each node" in Properties, under what the piece is and its size. For the selected member, or between the selected
  * ones, a row for each node: the connection it has, with Edit and Change, or the ones that fit there, with Connect
- * (conn-nodes.js says which). mountConnNodes(ctx) → { block(ids), can(), start() }.
+ * (conn-nodes.js says which). mountConnNodes(ctx) → { block(ids), can(), tells(), start() }.
  */
-import { nodesOf, commandsFor, NODES_MOST } from './conn-nodes.js';
+import { nodesOf, commandsFor, tellsFor, NODES_MOST } from './conn-nodes.js';
 import { connKind, newOne } from './conn-kinds.js';
 import { nodeName } from './model.js';
 import { t as tr } from './i18n.js';
@@ -19,7 +19,7 @@ export function mountConnNodes(ctx) {
   function now(ids) {
     const key = ST.model.version + '|' + ids.join(); if (kept.key === key && kept.model === ST.model) return kept;
     const small = ids.length > 0 && ids.length <= NODES_MOST;
-    return (kept = { key, model: ST.model, nodes: small ? nodesOf(ST.model.state, ids) : [], commands: small ? commandsFor(ST.model.state, ids) : null });
+    return (kept = { key, model: ST.model, nodes: small ? nodesOf(ST.model.state, ids) : [], commands: small ? commandsFor(ST.model.state, ids) : null, tells: tellsFor(ST.model.state, ids) });
   }
   const nameOf = (id) => { const m = ST.model.member(id); return m ? typeName(m.type) + ' ' + (ST.marks?.partMark.get(id) || id) : id; };
   const kindName = (c) => ST.model.state.ownConns?.find((d) => d.id === c.extra?.own)?.name || tr('app.props.' + connKind(c));
@@ -53,6 +53,8 @@ export function mountConnNodes(ctx) {
   }
   /** The commands that add something to what is selected; null: not worked out (nothing selected, or a great many). */
   const can = () => { const ids = pickedIds(); return ids.length ? now(ids).commands : null; };
+  /** Those that add nothing here and say why: they stay on. */
+  const tells = () => { const ids = pickedIds(); return ids.length ? now(ids).tells : new Set(); };
   /** Connect: the first node with something to choose, in Properties. */
   function start() {
     const ids = pickedIds(); if (!ids.length || ids.length > NODES_MOST) { print(tr('conn.nodes.select')); return; }
@@ -61,5 +63,5 @@ export function mountConnNodes(ctx) {
     const at = ctx.panel().querySelector('[data-conn-nodes]'), first = at?.querySelector('select') || at?.querySelector('button'); at?.scrollIntoView({ block: 'nearest' }); first?.focus();
     print(tr(nodes.some((n) => n.offers.length || n.conn) ? 'conn.nodes.how' : 'conn.nodes.apart'));
   }
-  return { block, can, start };
+  return { block, can, tells, start };
 }

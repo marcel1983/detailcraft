@@ -6,7 +6,7 @@
 import { defineParams, findBeamEnds, DEFAULTS_OF } from './connections.js';
 import { extendKind, allParams, takenBeamEnds, newOne, setting } from './conn-kinds.js';
 import { getProfile } from './profiles.js';
-import { voffFor } from './geom.js';
+import { voffFor, norm, sub, dot, frame } from './geom.js';
 import { dimStyle } from './dim-style.js';
 import { BENT, BENT_NEW } from './conn-webplate.js';   // a plate on the web alone, bent plates at an angle
 
@@ -18,6 +18,8 @@ export function tubeColumn(state, id, by = null) {
 }
 /** What a new shear tab is welded with: five eighths of its plate, so that the plate bends before the weld breaks (AISC Manual, Part 10), up to a whole sixteenth of an inch or millimeter. */
 const tabStart = (tp = DEFAULTS_OF.sheartab.tp) => { const step = dimStyle().units === 'ftin' ? 25.4 / 16 : 1, w = Math.ceil(0.625 * tp / step - 1e-6) * step; return w > DEFAULTS_OF.sheartab.weld ? { weld: w } : {}; };
+/** How wide a side of a rectangular tube is flat for a new joint: between the corners the model draws, or those of 2.25 times the nominal wall where they are bigger. */
+export const tubeFlat = (C, side) => side - 2 * Math.max(C.ro || 2 * C.t, 2.25 * C.t / 0.93);
 const isTube = (x) => ['RHS', 'CHS'].includes(x.profile(x.c.column)?.kind);
 
 defineParams({
@@ -62,11 +64,22 @@ extendKind('sheartab', {
     template: () => null, like: () => null,
   },
 });
+/**
+ * Clip angles on a rectangular tube: the first of these pairs whose legs and welds lie on the flat of the wall, the long leg on the beam's web; none: the usual one, and the joint says so. The flat is
+ * counted between corners of 2.25 times the nominal wall, as for the workable flat of an HSS; a wall of A500 is worked out with 0.93 of that.
+ */
+function anglesFor(state, c) {
+  const col = memberOf(state, c.column), beam = memberOf(state, c.beam), C = col && getProfile(col.profile, state.profiles), B = beam && getProfile(beam.profile, state.profiles), D = DEFAULTS_OF.clipangle;
+  if (C?.kind !== 'RHS' || B?.kind !== 'I') return {};
+  const d = norm(sub(beam[c.end === 'start' ? 'end' : 'start'], beam[c.end])), f = frame(col.start, col.end, col.rotation || 0), side = Math.abs(dot(d, f.u)) > Math.abs(dot(d, f.v)) ? C.h : C.b, flat = tubeFlat(C, side), p = { ...D, ...c.params };
+  const name = [p.angle, 'L4x3-1/2x3/8', 'L4x3x3/8', 'L3-1/2x2-1/2x3/8'].find((n) => { let a = null; try { a = getProfile(n, state.profiles); } catch { a = null; } return a?.kind === 'L' && B.tw + 2 * ((p.legs ? a.h ?? a.b : a.b) + p.weld) <= flat; });
+  return name && name !== p.angle ? { angle: name } : {};
+}
 extendKind('clipangle', {
   labels: { webCols: 'sj.param.tab-cols' },
   params: { colJoin: 0, webCols: 1, webPitchX: 75, ...BENT_NEW },
   methods: [BENT.method],
-  starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 1 } : c.params?.seat === 1 ? {} : BENT.starts(state, c)),
+  starts: (state, c) => (tubeColumn(state, c.column) ? { colJoin: 1, ...anglesFor(state, c) } : c.params?.seat === 1 ? {} : BENT.starts(state, c)),
   fit(state, c, params, ctx) {
     const r = fitTo('colJoin', 0, 1)(state, c, params, ctx), s = r.params.seat === 1 || r.changes.length ? {} : BENT.starts(state, c);
     if (!s.caSkew || r.params.caSkew === 1) return r;

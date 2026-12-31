@@ -116,7 +116,7 @@ import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
 import { SIGNED_KEYS, paramLabel, zeroSizes, plateSizeError, renamedParams, slotsUp } from './connections.js';
-import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion, usesJoined } from './conn-kinds.js';
+import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion, usesJoined, usesHat } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
@@ -263,7 +263,8 @@ export const VERSION_JOISTS = 60;   // written only when a building of a form ha
 export const VERSION_SLOPED = 61;   // written only when a concrete wall has a sloped top or a slab was drawn by points (rc/outline.js usesShapes): an older build would make a level wall and a rectangle of them without a word. It says it cannot read the file
 export const VERSION_GROUPS = 62;   // written only when the project has named groups (groups.js): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_GENERIC = 63;   // written only when the project has generic walls, says that its sheets are without them or has a clash rule for them (gwall.js usesGeneric): an older build would drop them without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_GENERIC, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_HAT = 64;   // written only when a column has a cap plate with nothing over it (conn-kinds.js usesHat): an older build would leave the plate out with a warning, and the column would be longer. It says it cannot read the file
+export const VERSION_LAST = VERSION_HAT, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -616,7 +617,8 @@ export class Model {
     if (usesJoists(this.state)) out.version = VERSION_JOISTS;
     if (usesShapes(this.state)) out.version = VERSION_SLOPED;
     if (usesGroups(this.state)) out.version = VERSION_GROUPS;
-    if (usesGeneric(out)) out.version = VERSION_GENERIC;   // the highest last
+    if (usesGeneric(out)) out.version = VERSION_GENERIC;
+    if (usesHat(this.state)) out.version = VERSION_HAT;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

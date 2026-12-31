@@ -27,12 +27,14 @@
  *   wrong(c)              true: a file's connection makes no sense, it is left out (default: a member joined to itself)
  *   late                  fields a loaded connection has after its params (the order of old files)
  *   free(state, ids)      [{ type, …members }] where one could be added at the members `ids` (null: everywhere)
- *   similar(state, c)     the same for free places like c's
+ *   why(state, ids)       [{ id, text }] of the members `ids` where none can be added, and the reason in words; asks(m): true: with this member selected its command stays on, to say that reason
+ *   similar(state, c)     the same as free, for free places like c's
  *   build(c, { parts, conns, owns, profiles })   the generator: { setbacks, plates, holes, bolts, welds, problems, info?, cuts?, planes?, bevels? } or { problems }
  *   scans                 true: the generator reads more than its own members (every part, the other connections), so it is never kept between builds
  *   weldsEnd(c)           true: it is welded to the member's end itself (a cut set there by hand leaves the weld in the air)
  *   plated                true: the end is cut to meet a plate
  *   hides(p, k, x)        true: setting k says nothing now. x: { c, girder, profile(id) → profile or undefined, info }
+ *   sets(p, k, v)         what the panel changes when setting k becomes v, where that is more than k itself: { param: value }, { no: why it cannot be }, or null
  *   rows(c, x)            what its panel says it joins: [text key, { member } | { end } | { text }]
  *   bolts                 the text key of its bolts (default app.k.bolts); weldLines(c): how many of its welds the panel lists (default 1)
  *   note(c)               a text under the settings, or null
@@ -42,10 +44,11 @@
  *   drawnAs               the kind whose views its field detail has (default: itself); null: it has none
  *   analysis              'pinned' | 'rigid': the beam end in the analysis (default for a beam end: rigid); 'rigid' of a kind that is no beam end: it stiffens the ends it names; breaks: bolts in a row, for the joints "Break it" speaks of
  *   clear                 true: its members stay clear of each other: the clash check looks at them (default: members a connection joins are meant to meet)
- *   closes                true: it closes the end of a tube
+ *   closes                true: it closes the end of a tube; vents(c): true: with a hole in it for air or water
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
  *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned, image }) → params to change in a mirror (and `extra` and `design`, whole), or null (Sets of member ids; image(id): transform.js footImage)
+ *   worldTurn(c, { moved, dir, at, was, now }) → params to change when members are moved, turned or mirrored, for what is said in the model's own directions, or null (dir(v), at(p): where a direction and a point go; was(id), now(id): the member's two ends before and after)
  *   nick(c)               another name for some of its connections (clip angles as a seat)
  *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
  *   extra                 { clean(raw, c), mapIds?(extra, { member, conn }), template?(extra), like?(extra, c, to) }: lists and names a connection has beside its
@@ -58,7 +61,7 @@
  */
 import { cleanDesign, designTemplate } from './conn-design.js';
 
-export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'embed', 'capplate', 'joistseat', 'turnbuckle', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
+export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'embed', 'capplate', 'hatplate', 'joistseat', 'turnbuckle', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
 const FILE_V2 = new Set(KIND_ORDER.slice(0, 9));   // the kinds a build before file version 8 knows
 const named = (type) => KIND_ORDER.includes(type) || /^x-/.test(type);   // x-…: the tests' own
 const KINDS = new Map(), MORE = new Map();
@@ -130,9 +133,9 @@ export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) =
 /** The kinds that offer a command of their own (the first nine have theirs in the page). */
 export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
 /** The order of the Connect commands wherever they are listed: shear, moment, pieces in line, bracing, the column's foot, purlins. ui.inc lists the page's own ones the same way (tested). */
-const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'tierod', 'turnbuckle', 'slots', 'capplate', 'baseplate', 'embed', 'tiefootings', 'purlins', 'joistseat'];
+const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'tierod', 'turnbuckle', 'slots', 'capplate', 'hatplate', 'baseplate', 'embed', 'tiefootings', 'purlins', 'joistseat'];
 /** The commands' short names in that order; a kind the list does not know comes after them. */
-export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing', 'embed', 'capplate', 'joistseat', 'turnbuckle'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
+export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing', 'embed', 'capplate', 'hatplate', 'joistseat', 'turnbuckle'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
 
 /** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
 export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);
@@ -180,6 +183,10 @@ export const needsConnVersion = (c) => !FILE_V2.has(c.type) || !!c.extra || !!c.
 /** Is a connection or a template of file version 54? */
 export const joined = (c) => ['capplate', 'joistseat', 'turnbuckle'].includes(c.type) || (c.type === 'gusset' && !!c.params?.clevis);
 export const usesJoined = (state) => state.connections.some(joined) || !!state.connTemplates?.some(joined);
+
+/** Is one of them a cap plate with nothing over it (file version 64)? */
+export const hatted = (c) => c.type === 'hatplate';
+export const usesHat = (state) => state.connections.some(hatted) || !!state.connTemplates?.some(hatted);
 
 // ---- c.extra and c.design: what a connection has beside its params, only when it has something ----
 const EXTRA_MOST = 50000;   // characters

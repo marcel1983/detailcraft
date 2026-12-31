@@ -2,7 +2,7 @@
 title: Comprobar una unión según EN 1993-1-8
 summary: Escriba los esfuerzos en una cartela de cortante, chapa de testa, placa base o cartela atornillada y vea comprobados sus tornillos, placas y soldaduras, o compruebe todas las uniones a la vez con los esfuerzos del análisis.
 keywords: comprobación de unión, EN 1993-1-8, Eurocódigo 3, cortante en tornillos, aplastamiento, desgarro en bloque, cartela de cortante, chapa de testa, placa base, barras de anclaje, soldadura, JRC, resistencia, aprovechamiento, ingeniero
-from: a6e5e04e
+from: 125bd9ee
 ---
 
 :::warning
@@ -60,3 +60,10 @@ Los esfuerzos vienen del extremo del elemento en el que está la unión. Una car
 ## El piloto automático
 
 En la pestaña {{ui:Conectar todo}}, {{ui:Contar los tornillos según}} {{ui:EN 1993-1-8}} da el número de tornillos a partir del menor entre el cortante de un tornillo y su aplastamiento, con clase 8.8 y placas S355. Las uniones que añade llevan esos valores EN. Sigue dimensionando solo los tornillos: compruebe el resultado, que puede marcar la soldadura.
+
+Solo propone una unión que se pueda hacer en ese nudo. La pestaña cuenta los nudos que se quedan sin unión y lista cada uno con el motivo, por ejemplo una viga de tubo, una viga principal con poco canto para los tornillos, una correa sin placa o dos tamaños en línea. Los extremos de vigas y arriostramientos que no llegan a ninguna otra pieza se listan después de las propuestas como {{ui:Extremo libre}}.
+
+- Las vigas que terminan en un pilar o en una viga principal se unen a él o a ella; no se empalman a través. Un empalme que ya está ahí se queda, y la pestaña dice qué viga deja sin unión.
+- Una viga que pasa sobre un pilar recibe una placa de tapa, salvo que otra pieza esté unida al pilar a esa altura.
+- No se añade nada a una pieza bloqueada ni a una que ya se ha enviado a producción: esos nudos se listan y los demás sí se añaden.
+- Al cambiar el perfil de una viga, una cartela de cortante, un angular o la chapa de alma de una unión con momento puede tener más tornillos de los que caben en la nueva alma. La unión queda como usted la dejó: la pestaña y {{ui:Problemas}} dicen cuántos tornillos caben.

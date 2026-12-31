@@ -7,8 +7,8 @@
  *   jsJoin    0 bolted to the beam's flange, a bolt in each angle, jsX from the middle of the beam     1 welded to it on site, a fillet jsWeldL long along each angle
  *   jsL       how long the seat is; its middle is over the beam's, or, where the joist ends on the beam, its end is the joist's, jsBack in from it
  * A joist that goes up or down across the beam is held by the same two angles, level on it: the chord crosses their upright legs at its slope (up to 1 in 2.5).
- * The seat's depth is measured from the beam to the top of the chord: 64 mm for K joists, 127 mm for LH and DLH (SJI 100-2015, Table 5.4-3). The least length on the steel, welds and
- * bolts are those of Tables 5.4-1 and 5.7-1, told when the seat has less. No strength is worked out.
+ * The seat's depth is measured from the beam to the top of the chord: 64 mm for K joists, 127 mm for LH and DLH up to chord 17, 191 mm for chords 18 to 25 (SJI 100, Table 5.4-3). The least
+ * length on the steel, welds and bolts are those of Tables 5.4-1 and 5.7-1, told when the seat has less: by the name of a bought joist, else by the depth (seatSeries). No strength is worked out.
  */
 import { add, sub, mul, dot, norm, frame, voffFor } from './geom.js';
 import { getProfile } from './profiles.js';
@@ -19,6 +19,7 @@ import { defineKind } from './conn-kinds.js';
 import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
+import { readJoist } from './joist-shape.js';
 
 export const JOISTSEAT_DEFAULTS = Object.freeze({
   jsJoin: 1, jsAngle: 'L2x2x3/16', jsL: 100, jsBack: 0, jsWeld: 3, jsWeldL: 65, jsChord: 3, boltD: 12.7, hole: 14.3, grade: 'A307', jsX: 45, jsG: 30, allowance: 25, plateGrade: 'A36', boltL: 0,
@@ -51,6 +52,24 @@ function lies(J, S, q, L, back, half) {
   const mid = near - back < L / 2 ? way * (L / 2 + back - near) : 0, rises = [mid - L / 2, mid + L / 2].map((s) => q.gap + q.tilt * s), edge = Math.min(...[Math.max(-far, -q0), Math.min(far, len - q0)].map((s) => q.gap + q.tilt * s));
   return { len, q0, wide, way, mid, most: Math.max(...rises), least: Math.min(...rises), edge };
 }
+/**
+ * What a seat has at the least (mm), by section number: K, LH and DLH02 to 17, LH and DLH18 to 25. SJI 100-2020 and 2025, Tables 5.4-1 and 5.7-1; the sizes of welds and bolts also OSHA 29 CFR 1926.757(b),
+ * the last row also the Vulcraft catalog (SLH 19 to 25). LH02 to 06 have less in SJI (64 mm on the steel, 5 mm welds, 13 mm bolts), but not in OSHA, so they are asked what the next ones are.
+ */
+const LEAST = {
+  k: { on: 63.5, weld: 3, weldL: 63.5, bolt: 12.7 }, lh: { on: 101.6, weld: 6, weldL: 63.5, bolt: 19 }, big: { on: 152.4, weld: 6, weldL: 101.6, bolt: 19 },
+};
+/**
+ * Which of them a seat is: 'k', 'lh' or 'big'. A bought joist's name says it ('18K4', '32LH06', '24K280/160'). Without one the depth does: midway between the standard seats of 64, 127 and
+ * 191 mm, or, on a slope, the deepest seat the smaller series has at that slope (SJI Code of Standard Practice, Tables 2.2-2 and 2.2-3; a K seat is made up to the next half inch).
+ */
+export function seatSeries(deep, tilt = 0, name = '') {
+  const tan = Math.abs(tilt), k1 = Math.hypot(1, tan), sloped = (d, up, to = 0) => { const v = 0.5 + d * k1 + up * tan; return tan < 0.03 ? 0 : 25.4 * (to ? Math.ceil(v / to - 1e-6) * to + 0.02 : v); }, named = readJoist(name);
+  if (named?.series === 'K') return 'k';
+  const no = Number(/[A-Z](\d+)$/.exec(named?.name || '')?.[1] || 0); if (no >= 2 && no <= 25) return no >= 18 ? 'big' : 'lh';   // a name with loads in it tells the series alone
+  if (!named && deep <= Math.max(95, sloped(2.5, 4, 0.5))) return 'k';
+  return deep <= Math.max(159, sloped(5, 6)) ? 'lh' : 'big';
+}
 const legs = (a) => ({ up: a.h ?? a.b, out: a.b });
 
 function build(c, ctx) {
@@ -81,8 +100,7 @@ function build(c, ctx) {
       bolts.push({ conn: c.id, d: p.boltD, length: p.boltL || ceil5(grip + p.allowance), grip, grade: p.grade, head: at(X, w, a.t), axis: mul(q.up, -1), kind: 'BOLT' });
     } else welds.push({ conn: c.id, kind: 'fillet', size: p.jsWeld, between: [c.support, key], length: Math.min(p.jsWeldL, on), ...whereAt('joistseat.weld.support'), field: true, tip: at((Math.max(-wide, mid - L / 2) + Math.min(wide, mid + L / 2)) / 2, sg * (F.half + g.out), 0) });
   });
-  // what SJI 100-2015 asks at the least, by the depth of the seat
-  const K = deep <= 90, sji = K ? { on: 63.5, weld: 3, weldL: 63.5, bolt: 12.7 } : { on: 101.6, weld: 6, weldL: 63.5, bolt: 19 }, less = (v, min, k) => { if (v < min - 0.6) say(k, { v: num(v), min: num(min), depth: num(deep) }); };
+  const sji = LEAST[seatSeries(deep, q.tilt, J.m.joist?.name)], less = (v, min, k) => { if (v < min - 0.6) say(k, { v: num(v), min: num(min), depth: num(deep) }); };
   less(on, sji.on, 'joistseat.warn.bearing');
   if (bolted) {
     less(p.boltD, sji.bolt, 'joistseat.warn.bolt');
@@ -110,12 +128,12 @@ export function freeSeats(state, ids = null) {
 }
 /** The angles that reach from the beam to the side of the chord. */
 export function seatAngle(J, S) {
-  const q = crossing(J, S), F = q && !q.turned && sideOf(J, q, ''); if (!F) return null; const deep = q.gap + q.h, K = deep <= 90, K1 = Math.hypot(1, q.tilt), base = K ? 100 : 150, weld = K ? 3 : 6, lap = K ? 4 : 6, b = K ? 12.7 : 19.05, side = K ? 20 : 26;
+  const q = crossing(J, S), F = q && !q.turned && sideOf(J, q, ''); if (!F) return null; const deep = q.gap + q.h, series = seatSeries(deep, q.tilt, J.m?.joist?.name), K = series === 'k', big = series === 'big', K1 = Math.hypot(1, q.tilt), base = K ? 100 : big ? 160 : 150, weld = K ? 3 : 6, lap = K ? 4 : 6, b = K ? 12.7 : 19.05, side = K ? 20 : 26;
   const web = S.profile.kind === 'I' ? S.profile.tw / 2 + (S.profile.r || 0) + 0.9 * b : 0, near = Math.min(q.s, J.frame.len - q.s), ends = near < base / 2, X = ceil5(Math.max(web, ends ? Math.min(base / 2 - near, Math.floor((S.profile.width / 2 - side) / 5) * 5) : 30)), L = Math.max(base, ends ? 0 : 2 * (X + side));
   const { most, least, edge } = lies(J, S, q, L, 0, F.half), low = most + F.low * K1, high = least + F.free * K1; if (q.tilt && edge < 1) return null;
   const find = (lo, t) => ANGLES.find((n) => { const a = getProfile(n); return a && a.t >= t && legs(a).up >= lo && legs(a).up <= high; }), name = find(low + Math.max(lap, Math.min(20, 0.6 * (high - low))), weld) || find(low + 8, weld) || find(low + lap, 0); if (!name) return null;
   const a = getProfile(name), g = legs(a);
-  return { jsAngle: name, jsG: Math.ceil(Math.max(a.t + (a.r || 0) + 0.9 * b, Math.min(g.out * 0.55, g.out - side))), jsX: X, jsL: L, ...(K ? {} : { jsWeld: weld, jsChord: 5, boltD: b, hole: 20.6, grade: 'A325' }) };
+  return { jsAngle: name, jsG: Math.ceil(Math.max(a.t + (a.r || 0) + 0.9 * b, Math.min(g.out * 0.55, g.out - side))), jsX: X, jsL: L, ...(K ? {} : { jsWeld: weld, ...(big ? { jsWeldL: 105 } : {}), jsChord: 5, boltD: b, hole: 20.6, grade: 'A325' }) };
 }
 const row = (j) => ({ type: 'joistseat', joist: j.joist, support: j.support });
 defineKind('joistseat', {

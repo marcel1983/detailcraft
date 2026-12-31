@@ -94,6 +94,11 @@ for (const [tube, rot, deg] of [['HSS12X12X1/2', 0, 0], ['HSS12X12X1/2', 0, 90],
 }
 {
   const x = post('HSS6X4X1/4', [[0]], { type: 'clipangle' }); ok(/flat for/.test(said(x.build(), x.c[0]).join()), 'angles wider than the flat of the wall are refused', said(x.build(), x.c[0]).join());
+  for (const [tube, beam, angle] of [['HSS8X8X1/4', 'W12x26', 'L4x3x3/8'], ['HSS8X8X3/8', 'W12x26', 'L3-1/2x2-1/2x3/8'], ['HSS8X8X3/8', 'W18x50', 'L3-1/2x2-1/2x3/8'], ['HSS8X8X1/2', 'W16x31', 'L3-1/2x2-1/2x3/8'], ['HSS10X10X3/8', 'W16x31', 'L4x3-1/2x3/8'], ['HSS12X12X3/8', 'W16x31', 'L4x4x3/8']]) {
+    const q = post(tube, [[0, 0, {}, beam]], { type: 'clipangle' }), at = q.m.connection(q.c[0]).params; same(at.angle, angle, tube + ' and ' + beam + ': new angles that lie on the flat of the wall with their welds'); same(said(q.build(), q.c[0]), [], tube + ' and ' + beam + ': nothing to say'); ok(q.build().parts.filter((p) => p.conn === q.c[0]).length === 2, 'both are there'); bad(q.build(), q.m, tube + ' and ' + beam, {});
+  }
+  { const q = post('HSS8X8X3/8', [[0, 0, { angle: 'L4x4x3/8' }]], { type: 'clipangle' }); same(q.m.connection(q.c[0]).params.angle, 'L4x4x3/8', 'an angle that was asked for stays'); ok(/flat for/.test(said(q.build(), q.c[0]).join()), 'and it is said that it does not fit'); }
+  for (const [side, t, flat] of [[8, 0.233, 6.875], [8, 0.349, 6.313], [8, 0.465, 5.75], [10, 0.174, 9.156], [6, 0.233, 4.875]]) near(Sh.tubeFlat({ t: t * 25.4 }, side * 25.4) / 25.4, flat, 0.01, 'the workable flat of a side of ' + side + ' in. with ' + t + ' in. of wall, as listed by a tube mill');
   const r = post('HSS8.625X0.322', [[0]], { type: 'clipangle' }); ok(/round column/.test(said(r.build(), r.c[0]).join()), 'and on a round column');
   const o = post('HSS12X12X1/2', [[0, 0, { colJoin: 0 }]], { type: 'clipangle' }); ok(/no way in for the nuts/.test(said(o.build(), o.c[0]).join()), 'and bolts into a closed tube');
   const w = post('W12x65', [[0, 0, { webCols: 2, webLeg: 0 }]], { type: 'clipangle' }); ok(said(w.build(), w.c[0]).some((s) => /two columns of bolts need/.test(s)), 'two columns do not fit on the leg of these angles', said(w.build(), w.c[0]).join());

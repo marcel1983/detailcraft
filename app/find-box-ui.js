@@ -17,11 +17,11 @@ const STORE = 'detailcraft.find', LAST = 8, KEPT = 20;
 const words = (k) => tr(k).split(',').map((w) => w.trim()).filter(Boolean), icon = (n) => el('i', { className: 'bi bi-' + n, 'aria-hidden': 'true' });
 
 export function mountFindBox({ ST, stage, selected, setSelection, setTool, print, hiddenPhases }) {
-  let kept = { last: [], star: [] }, X = null, on = null, before = null, list = [], at = -1, mine = '', shown = false, open = false, timer = 0, wait = 0;
+  let kept = { last: [], star: [] }, X = null, on = null, before = null, list = [], at = -1, mine = '', asked = '', shown = false, open = false, timer = 0, wait = 0;
   try { const k = JSON.parse(localStorage.getItem(STORE) || '{}'), l = (v, n) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.length <= 400).slice(0, n) : []); kept = { last: l(k?.last, LAST), star: l(k?.star, KEPT) }; } catch { /* this page only */ }
   const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(kept)); } catch { /* this page only */ } };
 
-  const input = el('input', { type: 'text', className: 'dc-find-in', id: 'dc-find', role: 'combobox', autocomplete: 'off', spellcheck: false, maxLength: 400, placeholder: tr('find.hint'), 'aria-label': tr('find.label'), 'aria-expanded': 'false', 'aria-controls': 'dc-find-list', 'aria-autocomplete': 'list' });
+  const input = el('input', { type: 'text', className: 'dc-find-in', id: 'dc-find', role: 'combobox', autocomplete: 'off', spellcheck: 'false', maxLength: 400, placeholder: tr('find.hint'), 'aria-label': tr('find.label'), 'aria-expanded': 'false', 'aria-controls': 'dc-find-list', 'aria-autocomplete': 'list' });
   const go = el('button', { type: 'button', className: 'dc-find-b', title: tr('find.title'), 'aria-label': tr('find.label'), dataset: { findFocus: '' }, onclick: () => { input.focus(); input.select(); } }, icon('search'));
   const clearB = el('button', { type: 'button', className: 'dc-find-b', title: tr('find.clear'), 'aria-label': tr('find.clear'), hidden: true, onclick: () => { clear(); input.focus(); } }, icon('x-lg'));
   const more = el('button', { type: 'button', className: 'dc-find-b', title: tr('find.last'), 'aria-label': tr('find.last'), 'aria-expanded': 'false', dataset: { findMore: '' }, onclick: () => { if (open && !input.value) { shut(); return; } input.focus(); history(); } }, icon('chevron-down'));
@@ -62,8 +62,8 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   function take(i) { const s = list[i]; if (!s) return; input.value = s.text; input.focus(); update(false); }
 
   const hides = () => [...hiddenPhases].sort().join() + '|' + ST.hidden.version + '|' + ST.settings.genericWalls, seek = (text) => ({ ...find(index(), text, { hidden: hiddenPhases, off: ST.offNow() }), hides: hides() }), keysOf = () => selected().map(same).join('|');
-  /** `before` counts only while the selection is still the one this box made, and never with a piece that is hidden now. */
-  function sure() { if (!before) return; if (keysOf() !== mine) { before = null; return; } if (ST.hidden.size) before = before.filter((r) => !ST.hidden.has(same(r))); if (hiddenPhases.size) { const at = new Map(index().pieces.map((p) => [same(p.ref), p.phase])); before = before.filter((r) => !hiddenPhases.has(at.get(same(r)))); } }
+  /** `before` counts only while the selection is still the one this box made and the text is the one it was made with, and never with a piece that is hidden now. */
+  function sure() { if (!before) return; if (keysOf() !== mine || input.value.trim() !== asked) { before = null; return; } if (ST.hidden.size) before = before.filter((r) => !ST.hidden.has(same(r))); if (hiddenPhases.size) { const at = new Map(index().pieces.map((p) => [same(p.ref), p.phase])); before = before.filter((r) => !hiddenPhases.has(at.get(same(r)))); } }
   function update(offer = true, light = true) {
     clearTimeout(timer); timer = 0; sure(); const text = input.value; clearB.hidden = !text; on = seek(text);
     if (on.empty) { foot.hidden = true; look(null); if (offer && text) draw(suggest(index(), text, { hidden: hiddenPhases, off: ST.offNow() })); else shut(); return; }
@@ -77,7 +77,7 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   }
   function remember() { const t = input.value.trim(); if (!t) return; kept.last = [t, ...kept.last.filter((x) => x !== t)].slice(0, LAST); keep(); }
   const same = (r) => r.kind + ':' + r.id;
-  function put(refs) { shown = false; if (ST.tool !== 'select') setTool('select'); setSelection(refs); mine = keysOf(); }
+  function put(refs) { shown = false; if (ST.tool !== 'select') setTool('select'); setSelection(refs); mine = keysOf(); asked = input.value.trim(); }
   /** What is typed, against the model as it is this moment: before anything is done with it. */
   function now() { if (timer) update(false); else api.refresh(); }
   /** Said when a piece that fits is hidden by itself. */

@@ -71,6 +71,8 @@ import { HAND_TYPES, HAND_SIDES, seams, cutLine } from './hand-welds.js';   // w
 
 const FOOT_MORE = { lap: { type: ['object', 'null'] }, upper: { type: ['object', 'null'] }, more: { type: ['array', 'null'], maxItems: 12 }, peds: { type: ['array', 'null'], maxItems: 12 }, band: { type: ['boolean', 'null'] }, fy: { type: 'number', minimum: 200, maximum: 700 } };
 
+/** What the connection autopilot leaves for the person: the joints with no connection, and the connections whose bolts no longer fit their beam. */
+const autopilotRest = (p) => ({ left: p.left.map((l) => ({ about: l.about[0].id, reason: l.code, ...(l.about[1] ? { with: l.about[1].id } : {}), ...(l.vars.why ? { why: l.vars.why } : {}) })), ...(p.tight.length ? { tight: p.tight.map((x) => ({ conn: x.conn, beam: x.beam, ...x.vars })) } : {}) });
 const LIMIT = 1000;
 const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -356,7 +358,7 @@ export function detailTools(app) {
         const bad = a.members.filter((id) => !s.members.some((m) => m.id === id));
         if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.');
         const todo = kindOfType(a.type).free(s, a.members);
-        if (!todo.length) throw new Error('Nowhere to add a ' + a.type + ' on those members (no free joint of that kind).');
+        if (!todo.length) { const why = (kindOfType(a.type).why?.(s, a.members) || []).slice(0, 10).map((q) => q.id + ': ' + q.text); throw new Error('Nowhere to add a ' + a.type + ' on those members (' + (why.join(' ') || 'no free joint of that kind') + ').'); }
         const ids = step('add ' + a.type + (todo.length > 1 ? 's' : ''), (tx) => todo.map((c) => tx.addConnection(newOne(tx.s, c))));
         const probs = app.built().problems.filter((p) => ids.includes(p.ref)).map((p) => ({ connection: p.ref, text: p.text, hard: !!p.hard }));
         return { added: ids, problems: probs };
@@ -396,17 +398,17 @@ export function detailTools(app) {
     },
     {
       name: 'connection_autopilot', group: 'edit', title: 'Connect every open joint',
-      description: 'Adds a connection at every joint that has none: base plates under columns, shear tabs (or end plates for the moment beams you list) at beam ends on columns, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added and the joints left for the person.',
+      description: 'Adds a connection at every joint that has none: base plates under columns, cap plates where a beam runs over a column, shear tabs (or end plates for the moment beams you list) at beam ends on columns and girders, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added, the joints left for the person with the reason, and the connections whose bolts no longer fit their beam (tight).',
       inputSchema: obj({ moment: { description: 'Ids of beams whose ends are moment connections (end plates).', type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 500 },
         uniformKNm: { description: 'A uniform load on every beam in kilonewtons per metre: end shear = w times length over two.', type: 'number', minimum: 0, maximum: 100000 },
         reactionKN: { description: 'One end shear for every beam in kilonewtons.', type: 'number', minimum: 0, maximum: 1000000 },
         grade: { description: 'Bolt grade.', type: 'string', enum: ['A325', 'A490'] }, mitres: { description: 'true also adds miters where members meet end to end at an angle (default false).', type: 'boolean' } }),
-      preview: (a) => { const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, left: p.left.map((l) => ({ about: l.about[0].id, reason: l.code })) }; },
+      preview: (a) => { const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, ...autopilotRest(p) }; },
       run: (a) => {
         const p = autopilotPropose(M().state, a);
         if (!p.items.length) throw new Error('No open joint to connect' + (p.left.length ? ' (' + p.left.length + ' left for the person: see problems_list)' : '') + '.');
         const ids = step('connection autopilot', (tx) => autopilotApply(tx, p));
-        return { added: ids, counts: p.counts, left: p.left.map((l) => ({ about: l.about[0].id, reason: l.code })), startingValues: true };
+        return { added: ids, counts: p.counts, ...autopilotRest(p), startingValues: true };
       },
     },
     {
@@ -490,7 +492,7 @@ export function detailTools(app) {
     },
     {
       name: 'connection_set', group: 'edit', rollbackPreview: true, title: 'Change connection parameters',
-      description: 'Changes parameters of one or more connections, as the Details panel does. params uses the names from connection_get; for a baseplate: tp, length (along the column depth), width, rodD, hole, grade, sx (rod spacing along the depth), sy (across), projection, embed, weld, plateGrade, grout, stiffeners (0, 2 or 4), stiffT, stiffH, lugD, lugT, lugW, washers (0/1), washerSize, washerT. A gusset on a tube also takes tube (0 = slotted over the gusset and welded, 1 = a plate in the tube, bolted to the gusset) and with it tubeT, tubeW (0 = worked out), tubeCols, tubeGauge, tubeEnd, tubeWeld (0 = not decided), tubeSide (0/1). Numbers are millimeters (0 to 10000; a plate thickness 1 to 500 and a plate width or depth 1 to 5000, or 0 where it means none or worked out). Names the connection does not have are reported and ignored. One undo step.',
+      description: 'Changes parameters of one or more connections, as the Details panel does. params uses the names from connection_get; for a baseplate: tp, length (along the column depth), width, rodD, hole, grade, sx (rod spacing along the depth), sy (across), projection, embed, weld, plateGrade, grout, stiffeners (0, 2 or 4), stiffT, stiffH, lugD, lugT, lugW, washers (0/1), washerSize, washerT. A gusset on a tube also takes tube (0 = slotted over the gusset and welded, 1 = a plate in the tube, bolted to the gusset) and with it tubeT, tubeW (0 = worked out), tubeCols, tubeGauge, tubeEnd, tubeWeld (0 = not decided), tubeSide (0/1). A hatplate (a plate on a column with nothing over it) takes hpT, hpOver (overhang on every side), weld, hpAt (what the drawn end is: 0 = the plate\'s top face, 1 = the end of the steel), hpMode (0 = square to the column, 1 = as the column\'s end cut, 2 = given), with hpMode 2 hpUnit (0 = degrees, 1 = percent), hpSlope from level, hpTo (falls toward 0 = +X, 1 = +Y, 2 = -X, 3 = -Y, 4 = at hpDir degrees in plan) and hpBack (below the drawn end; under 0 above it), hpVent (hole in a tube\'s plate, 0 = none) at hpVentX, hpVentY from its middle, and bolt holes hpNx by hpNy at hpSx, hpSy with diameter hpHole; its size follows the column. Numbers are millimeters (0 to 10000; a plate thickness 1 to 500 and a plate width or depth 1 to 5000, or 0 where it means none or worked out). Names the connection does not have are reported and ignored. One undo step.',
       inputSchema: obj({
         ids: { description: 'Connection ids.', type: 'array', items: { type: 'string', maxLength: 80 }, minItems: 1, maxItems: 500 },
         params: { description: 'Parameter names and their new values.', type: 'object' },

@@ -51,6 +51,13 @@ await part('seat', async () => {
   const { m, out } = model(seat({}, { from: 0 })); same(Seat.freeSeats(m.state), [], 'no second one'); m.change('off', (tx) => tx.removeConnections([out.c])); same(Seat.freeSeats(m.state).map((q) => [q.joist, q.support]), [[out.j, out.g]], 'offered again without it');
   says(model(seat({}, { rot: 0 })).m, /flat legs/, 'its legs under it'); says(model(seat({}, { deep: 45 })).m, /no room for a seat|does not reach|mm above/, 'a chord on the beam'); says(model(seat({ jsWeldL: 30 }, { from: 0 })).m, /5\.7-1/, 'a short weld'); says(model(seat({}, { from: 40 })).m, /5\.4-1/, 'little on the beam'); says(model(seat({ jsAngle: 'L4x4x1/4' }, { from: 0 })).m, /runs into/, 'an angle too tall');
   says(model(seat({ jsJoin: 0 }, { beam: 'HSS8x6x3/8', from: 0 })).m, /closed tube/, 'no bolts in a tube');
+  // which joist a seat is of: by its name, else by its depth and slope
+  const S = Seat.seatSeries, inch = (v) => v * 25.4;
+  same([64, 76, 89, 127, 178, 191].map((d) => S(d)), ['k', 'k', 'k', 'lh', 'big', 'big'], 'seats of 2-1/2, 3, 3-1/2, 5, 7 and 7-1/2 in.'); same([S(127, 0, '18K4'), S(102, 0, '24K280/160'), S(64, 0, '32LH06'), S(191, 0, '52DLH17'), S(127, 0, '60DLH18'), S(127, 0, '32LH250/125'), S(191, 0, '32LH250/125')], ['k', 'k', 'lh', 'lh', 'big', 'lh', 'big'], 'a name says it, whatever the depth');
+  same([[0.375, 3.5], [1, 3.5], [2, 4], [3, 4.5], [4, 4.5]].map(([x, d]) => [S(inch(d), x / 12), S(inch(5 * Math.hypot(1, x / 12)), x / 12)].join()), Array(5).fill('k,lh'), 'the K seats of SJI for each slope, as deep as they are made, and the least of LH');
+  for (const x of [1, 2, 3, 4]) same([S(inch(0.5 + 2.5 * Math.hypot(1, x / 12) + 2 * x / 12), x / 12), S(inch(5 * Math.hypot(1, x / 12)), x / 12), S(inch(0.5 + 5 * Math.hypot(1, x / 12) + 3 * x / 12), x / 12)], ['k', 'lh', 'lh'], x + ' in 12: a K seat over the middle of the beam, and LH ones');
+  { const q = model(seat({}, { chord: '2L6x6x1/2x3/4', deep: 191, beam: 'W21x111', from: 0 })), P = q.m.connection(q.out.c).params; same([P.jsL >= 153, P.jsWeldL >= 102, P.jsWeld, P.boltD], [true, true, 6, 19.05], 'a seat of 191 mm starts with what chords 18 to 25 take', JSON.stringify(P)); same(problems(L.build(q.m.state)), [], 'with nothing to say');
+    says(model(seat({ jsL: 120 }, { chord: '2L6x6x1/2x3/4', deep: 191, beam: 'W21x111', from: 0 })).m, /152\.4 mm or more/, '120 mm on the beam is little for it'); says(model(seat({ jsWeldL: 65 }, { chord: '2L6x6x1/2x3/4', deep: 191, beam: 'W21x111', from: 0 })).m, /101\.6 mm or more/, 'and 65 mm of weld'); }
 });
 
 await part('rod', async () => {

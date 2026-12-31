@@ -62,6 +62,25 @@ for (const t of ['W', 'v', 'n', 'f', '', 'columna ', 'A', 'viga W16x26 ', 'p', '
   f('3000-5000', 'a,b,d'); f('viga 3000-5000', 'b,d'); f('4-6m', 'a,c,d'); f('6m', ''); f('largo 6 m', 'c'); f('> 4 m', 'c,d'); f('viga largo >= 4.5 m PL15x100', 'd'); f('largo 6000 mm', 'c'); f('largo 6 A36', '');
   for (const t of ['n', 'p', 't', 'nivel ', 'viga ', 'A5', 'A572 G', 'IPE', 'clip', 'viga nivel ', 'fase ', '']) for (const s of suggest(Y, t, { limit: 40 })) { const r = find(Y, s.text); ok(r.n === s.n && !r.bad.length, `"${t}" offers "${s.text}" (${s.facet}) with ${s.n}, and finds ${r.n} ${r.bad}`); } }
 
+// the box itself, on a page just large enough for it
+{ const fs = await import('node:fs'), load = (n) => import(pathToFileURL(path.join(APP, n))); (await load('i18n.js')).init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')), locale: 'en' });
+  class Node extends EventTarget {
+    constructor(tag) { super(); Object.assign(this, { tagName: tag, attrs: {}, dataset: {}, children: [], hidden: false, disabled: false, value: '', maxLength: -1, tabIndex: 0, title: '', text: '' }); }
+    get ownerDocument() { return document; } get textContent() { return this.text + this.children.map((c) => c.textContent).join(''); } set textContent(v) { this.children = []; this.text = String(v); }
+    setAttribute(k, v) { this.attrs[k] = v; } removeAttribute(k) { delete this.attrs[k]; } append(...l) { for (const c of l) this.children.push(c instanceof Node ? c : Object.assign(new Node('#text'), { text: String(c) })); }
+    replaceChildren(...l) { this.children = []; this.text = ''; this.append(...l); } contains(n) { return n === this || this.children.some((c) => c.contains(n)); } all() { return [this, ...this.children.flatMap((c) => c.all())]; }
+    focus() { document.activeElement = this; this.dispatchEvent(new Event('focus')); } blur() { document.activeElement = null; } select() {} scrollIntoView() {} click() { if (!this.disabled) this.dispatchEvent(new Event('click')); }
+  }
+  const store = new Map(); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) } }); globalThis.document = { activeElement: null, createElement: (t) => new Node(t) };
+  const { mountFindBox } = await load('find-box-ui.js'), { spanOf } = await load('show-refs.js'), stage = new Node('section'); let sel = [], at = null, box = null;
+  const ST = { model: { state, version: 1 }, built: null, marks, tool: 'select', settings: {}, hidden: Object.assign(new Set(), { version: 0 }), offNow: () => null, view: { setSelection() {}, focusPoint: (p) => { at = p; } } };
+  box = mountFindBox({ ST, stage, selected: () => sel, setSelection: (r) => { sel = r; box?.picked(); }, setTool() {}, print() {}, hiddenPhases: new Set() });
+  const input = stage.all().find((n) => n.attrs.id === 'dc-find' || n.id === 'dc-find'), button = (k) => stage.all().find((n) => n.tagName === 'button' && n.dataset.find === k), got = () => sel.map((r) => r.id).sort().join(' '), key = (k) => input.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: k }));
+  const type = async (t) => { input.focus(); input.value = t; input.dispatchEvent(new Event('input')); await new Promise((r) => setTimeout(r, 120)); };
+  ok(input.attrs.spellcheck === 'false' || input.spellcheck === false, 'no spelling is checked in the box');
+  await type('footing'); key('Enter'); await type('brace'); key('Enter'); ok(got() === 'd1', 'Enter again takes its place: ' + got()); button('add').click(); ok(got() === 'd1 f1', 'Add right after Enter: to what was selected before it: ' + got());
+  await type('plate'); key('Enter'); const one = got(); await type('W12'); button('add').click(); ok(got() === ['c1', 'c2', ...one.split(' ')].sort().join(' '), 'Add after another search: to what is selected now: ' + got());
+  await type('footing, concrete'); let threw = null; try { spanOf(state, [{ kind: 'footing', id: 'f1' }, { kind: 'rc', id: 'r1' }]); } catch (e) { threw = e; } ok(!threw, 'a concrete element that cannot be built does not stop Show: ' + threw); at = null; button('show').click(); ok(at && at.every(Number.isFinite), 'and what has a place is shown'); }
 // a large model answers at once
 { const big = { ...state, connections: [], members: Array.from({ length: 8000 }, (_, i) => M('m' + i, i % 3 ? 'beam' : 'column', 'W' + (8 + (i % 20) * 2) + 'x' + (20 + (i % 50)), [i, 0, 4000], [i, 6000, 4000 + (i % 3 ? 0 : 4000)])) }, t0 = performance.now(), Y = indexOf(big, { marks, words }), t1 = performance.now(); find(Y, 'viga W16 nivel 2'); suggest(Y, 'viga W1'); const t2 = performance.now(); ok(t1 - t0 < 1500 && t2 - t1 < 600, `8000 members: ${Math.round(t1 - t0)} ms to read, ${Math.round(t2 - t1)} ms to answer`); console.log(`  8000 members: read ${Math.round(t1 - t0)} ms, answer ${Math.round(t2 - t1)} ms`); }
 

@@ -339,6 +339,8 @@ export function transformRefs(tx, state, refs, xf) {
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
   if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, design, ...params } = p; tx.updateConnection(c.id, params); if (extra || design) tx.setConnFields(c.id, { ...(extra ? { extra } : {}), ...(design ? { design } : {}) }); } }
+  // what a connection says in the directions of the model (conn-kinds.js worldTurn): it turns with its member
+  for (const c of state.connections) { const p = kindAsk(c, 'worldTurn', c, { moved: memberIds, dir: (d) => applyDir(xf, d), at: (p) => applyPt(xf, p), was: (id) => was.get(id), now: (id) => tx.s.members.find((q) => q.id === id) }); if (p) tx.updateConnection(c.id, p); }
   for (const c of angled) if (membersOf(c).every((id) => memberIds.has(id))) { const p = turnedAngles(axesOf.get(c.id), tx.s.connections.find((q) => q.id === c.id), before, seen(tx.s.members), (v) => applyDir(xf, v)); if (p) tx.updateConnection(c.id, p); }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   if (bolts.length) { const by = new Set(bolts); for (const b of tx.s.bolts) if (by.has(b.id)) { b.head = cleanPt(applyPt(xf, b.head)); b.axis = applyDir(xf, b.axis).map((v) => Math.round(v * 1e6) / 1e6 + 0); } }

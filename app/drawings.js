@@ -49,6 +49,7 @@ import { sheetRows, countText } from './sent-marks.js';   // how many a sheet is
 import { embedSheets } from './embed-sheet.js';
 import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
+import { TWIN } from './double-angle.js';
 import { getProfile, holeSpot, edgeLines } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
 import { treadDetail } from './steelstair/steelstair.js';
@@ -187,6 +188,8 @@ const STYLE = {
   grid: { w: 0.18, dash: [8, 1.5, 1, 1.5] }, footing: { w: 0.18, dash: [2, 1.2] }, level: { w: 0.18, dash: [5, 1.5] },
 };
 
+/** The attached part a weld is told at: the plate on a double angle's second angle, not that angle, which goes from end to end. */
+const weldBox = (boxes, w, main) => { const l = boxes.filter((b) => w.between.includes(b.part.id)); return l.find((b) => b.part.id !== main.id + TWIN) || l[0]; };
 /** What a weld's symbol is known by on a sheet: the parts it joins, its kind and its place on them. */
 export const weldId = (w) => [[...(w.between || [])].sort().join('+'), w.kind, w.zone || 0, ...(w.hand ? [w.hand] : [])].join('|');   // one put in by hand has its own id in it: there may be several between two parts
 
@@ -1665,7 +1668,7 @@ function stackedSheet(built, marks, row, told = []) {   // told: the heights in 
   if (!out?.typ) return out;
   const { typ: { TY, X, Y, lo, hi }, ...own } = out, h2 = p.depth / 2;   // alike welds once: those in no section, at the view of the web
   const tipOf = (w) => {
-    const b = boxes.find((q) => w.between.includes(q.part.id)), q = w.hand || w.spot ? G.handAt(w) : null; if (!b && !q) return null;
+    const b = weldBox(boxes, w, main), q = w.hand || w.spot ? G.handAt(w) : null; if (!b && !q) return null;
     const xs = b ? b.pts.map((r) => r[0]) : [], vs = b ? b.pts.map((r) => r[2]) : [], x = q ? q[0] : Math.min(...xs) >= L - 2 ? L : Math.max(...xs) <= 2 ? 0 : (Math.min(...xs) + Math.max(...xs)) / 2, v = q ? q[2] : w.zone ? w.zone * h2 : Math.max(-h2, Math.min(h2, Math.max(...vs))), faced = shaped(w.groove) && w.open ? dot(w.open, main.frame.x) : 0;
     return { tip: [X(x), Y(v)], right: Math.abs(faced) > 0.7 ? faced > 0 : x < L / 2, view: 'stack:F', top: hi, low: lo };
   };
@@ -2030,7 +2033,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   };
   const inCut = (w) => cuts.some((c) => c.boxes.some((q) => w.between.includes(q.part.id)));
   for (const w of dense || TY ? [] : cuts.length ? G.welds.filter((x) => x.hand && !inCut(x)) : [...G.welds.filter((x) => x.open), ...G.welds.filter((x) => !x.open)]) {   // with sections, the symbols are there; a groove's symbol is the larger: it finds its place first
-    const b = boxes.find((bx) => w.between.includes(bx.part.id));
+    const b = weldBox(boxes, w, main);
     if (!b) continue;
     if (w.stair || w.plant) {   // a rail's posts, a ladder's rungs: one symbol for those that are alike; the notes count them
       const like = [whereOf(w), w.size, ...w.between.map((id) => marks.partMark.get(id))].join('|');
@@ -2090,7 +2093,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const frontTop = TY && Math.max(...S.items.filter((it) => it.vw === 'front' && it !== fHead && it.k === 'path' && !it.dim).flatMap((it) => it.pts.map((q) => q[1]))), frontLow = TY && Yf(ev[0]);
   const typTip = (w) => {
     if (dense) { const q = asmTip(G, w, { X, Y: Yf, h2, tf: p.tf || 0, L, marks }); if (q) return { tip: q.tip, right: q.tip[0] < X(L / 2), view: 'front', top: w.whereKey === 'conn.weld.f-web' ? q.tip[1] : frontTop, low: w.whereKey === 'conn.weld.f-web' ? q.tip[1] : null }; }
-    const b = boxes.find((bx) => w.between.includes(bx.part.id)); if (!b && !w.hand && !w.spot) return null;
+    const b = weldBox(boxes, w, main); if (!b && !w.hand && !w.spot) return null;
     const q = tipAt(w, b); if (w.hand && !w.allRound) alongHand(w, q.tip, q.right);
     return { ...q, view: 'front', top: frontTop, low: q.tip[1] < Yf(-h2) + 0.6 ? frontLow : null };
   };
@@ -2103,7 +2106,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   S.toView('top');
   // ---- top view (from above the main part's v): flange holes, plate widths ----
   // the top flange's outline (a mitre's ends where its cut face crosses the top of the section)
-  const topOut = [[endX(main, 'start', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', p.width / 2, h2), p.width / 2], [endX(main, 'start', p.width / 2, h2), p.width / 2]];
+  const sideX = (end, u, v) => { const x = endX(main, end, u, v); return main.curve ? x : Math.max(0, Math.min(L, x)); };   // a corner with no steel in it is not drawn past the end
+  const topOut = [[sideX('start', -p.width / 2, h2), -p.width / 2], [sideX('end', -p.width / 2, h2), -p.width / 2], [sideX('end', p.width / 2, h2), p.width / 2], [sideX('start', p.width / 2, h2), p.width / 2]];
   if (carveUp) for (const q of carveUp) S.P(q.pts.map(([x, u]) => [X(x), Yt(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
   else S.P((slotsOf(main).length ? notched(main, 'top', topOut) : topOut).map(([x, u]) => [X(x), Yt(u)]), { ...STYLE.thick, closed: true });
   if (!carveUp && slotsOf(main).length) for (const q of slotLines(main, 'top')) S.P(q.pts.map(([x, u]) => [X(x), Yt(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
@@ -2135,14 +2139,14 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
 
   // ---- bottom view (from under the main part's −v): the other flange's holes and plates, its far side up ----
   if (below) {
-    const under = [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [X(endX(main, end, sg * p.width / 2, -h2)), Yu(sg * p.width / 2)]), upper = flangeUnder === null || p.kind === 'T' ? null : -flangeUnder;   // nothing is over a tee's stem
+    const under = [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [X(sideX(end, sg * p.width / 2, -h2)), Yu(sg * p.width / 2)]), upper = flangeUnder === null || p.kind === 'T' ? null : -flangeUnder;   // nothing is over a tee's stem
     S.track.frame('bottom', (x) => X(x), (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])]);
     S.toView('bottom');
     S.view('bottom', X, (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])], asmLook(G, [1, 0, 0], [0, -1, 0]));
     if (carveDown) for (const q of carveDown) S.P(q.pts.map(([x, u]) => [X(x), Yu(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
     else if (!slotsOf(main).length) S.P(under, { ...STYLE.thick, closed: true });
     else {
-      const own = notched(main, 'bottom', [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [endX(main, end, sg * p.width / 2, -h2), sg * p.width / 2]));
+      const own = notched(main, 'bottom', [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [sideX(end, sg * p.width / 2, -h2), sg * p.width / 2]));
       S.P(own.map(([x, u]) => [X(x), Yu(u)]), { ...STYLE.thick, closed: true });
       for (const q of slotLines(main, 'bottom')) S.P(q.pts.map(([x, u]) => [X(x), Yu(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
     }

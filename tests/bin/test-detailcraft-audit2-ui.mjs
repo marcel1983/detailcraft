@@ -102,6 +102,29 @@ await part('templates', async () => {
   for (const s of all(box).filter((n) => n.tagName === 'SELECT')) s.value = 'project';
   find(box, 'tplSave').click();
   ok(said.length === 1 && said[0].includes(String(MAX_TEMPLATES)), 'a full list says so, and not that it was saved: ' + said.join(' | '));
+  // a used name: asked first
+  const q = model(), told = [], asked = []; let answer = 'cancel';
+  q.change('t', (tx) => tx.addTemplate({ ...T('Std'), params: { ...T('Std').params, rows: 5 } }));
+  const with3 = { ...ctx, ST: { model: q }, print: (x) => told.push(x), edit: (l, f) => { q.change(l, f); return true; }, ask: async (o) => { asked.push(o); return answer; } }, rows = () => q.state.connTemplates.map((x) => x.name + x.params.rows).join();
+  const press = async (name, params) => { const b = mountConnTemplates(with3).templateBlock([{ id: 'j1', type: 'endplate', params: { ...ENDPLATE_DEFAULTS, ...params } }]), i = all(b).find((n) => 'tplName' in n.dataset); i.value = name; i.dispatchEvent({ type: 'input', target: i }); find(b, 'tplSave').click(); await new Promise((r) => setTimeout(r, 0)); };
+  await press('STD', { rows: 3 }); ok(asked.length === 1 && rows() === 'Std5' && /Std/.test(asked[0].text) && /Std/.test(told.at(-1)), 'a used name: asked, and cancel keeps the old one (' + rows() + ' ' + told.join(' | ') + ')');
+  answer = 'yes'; await press('Std', { rows: 3 }); ok(asked.length === 2 && rows() === 'Std3', 'yes replaces it (' + rows() + ')');
+  await press('Std', { rows: 3 }); ok(asked.length === 2 && rows() === 'Std3', 'the same settings again: no question');
+  await press('Other', { rows: 4 }); ok(asked.length === 2 && rows() === 'Std3,Other4', 'a new name: no question (' + rows() + ')');
+  const { templateFileText } = await load('conn-templates.js'), text = templateFileText([T('Std'), T('New')].map((x) => ({ ...x, params: { ...x.params, rows: 6 } })));
+  with3.fileHost = { openFile: async () => [{ text: async () => text }] };
+  const fromFile = async () => { find(mountConnTemplates(with3).templateBlock([{ id: 'j1', type: 'endplate', params: { ...ENDPLATE_DEFAULTS } }]), 'tplFileLoad').click(); await new Promise((r) => setTimeout(r, 5)); };
+  answer = 'cancel'; await fromFile(); ok(asked.length === 3 && rows() === 'Std3,Other4', 'a file with a used name: asked once, cancel loads nothing (' + rows() + ')');
+  answer = 'keep'; await fromFile(); ok(rows() === 'Std3,Other4,New6', 'keep: only the new one comes in (' + rows() + ')');
+  answer = 'yes'; await fromFile(); ok(rows().split(',').sort().join() === 'New6,Other4,Std6', 'yes: the file has the last word (' + rows() + ')');
+});
+await part('connect all', async () => {   // the tab: the count, and what waits for the person before the proposals
+  const { mountAutopilot } = await load('autopilot-ui.js'), m = new Model(starterState('A'));
+  m.change('a', (tx) => { tx.addMember({ type: 'column', profile: 'W10x49', start: [0, 0, 0], end: [0, 0, 4000] }); tx.addMember({ type: 'beam', profile: 'HSS8x4x1/4', start: [0, 0, 3500], end: [6000, 0, 3500] }); });
+  const a = mountAutopilot({ getModel: () => m, edit: (l, f) => m.change(l, f), print() {}, selected: () => [], rerender() {}, label: (id) => id }), nodes = a.panel(), lines = find(nodes, 'autoTable').children[1].children.map((r) => r.textContent);
+  ok(/connection: 1\. Free ends: 1\./.test(find(nodes, 'autoCount').textContent) && !find(nodes, 'autoNone'), 'counted: ' + find(nodes, 'autoCount').textContent);
+  ok(lines.length === 3 && /m2/.test(lines[0]) && /HSS8x4x1\/4/.test(lines[0]) && /Base plate/.test(lines[1]) && /Free end/.test(lines[2]) && !lines.some((x) => /auto\./.test(x)), 'the rows: ' + lines.join(' | '));
+  ok(a.problems().length === 1, 'a free end is no problem');
 });
 await part('cranes', async () => {
   const { cleanSetup, freeCraneId } = await load('erection.js');

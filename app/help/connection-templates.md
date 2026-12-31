@@ -14,7 +14,7 @@ A template is a connection's settings kept under a name. Use it to give many joi
 2. Type a name, choose where to keep it, and select {{ui:Save as template}}.
    - **This project** keeps it in the project file; saving it and removing it can be undone.
    - **My list on this computer** keeps it in this browser for every project.
-3. A template of the same kind and name is replaced.
+3. If there is already a template of the same kind and name with other settings, the program asks before it replaces it. To keep both, cancel and type another name.
 
 ## Use one
 
@@ -24,7 +24,7 @@ A template never changes a connection's kind: a template for end plates is not o
 
 ## Carry them in a file
 
-{{ui:Save templates to file}} writes the project's list and your own list to one `.json` file with a version number. {{ui:Load templates from file}} adds its templates to the project, so a new project can start with them.
+{{ui:Save templates to file}} writes the project's list and your own list to one `.json` file with a version number. {{ui:Load templates from file}} adds its templates to the project, so a new project can start with them. If some have the name of a template in the project and other settings, the program asks once whether to replace those or keep the ones here.
 
 ## Limits
 

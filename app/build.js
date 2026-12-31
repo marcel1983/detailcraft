@@ -29,7 +29,7 @@ import { joistParts } from './joist-shape.js';
 import { zoneFaults } from './conn-seismic.js';
 import { getProfile, missesSteel, PL_MAX_T, PL_MAX_W } from './profiles.js';
 import { cellKey } from './cells.js';
-import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
+import { cutFace, farX, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
 import { weldPending, zeroSizes, paramLabel } from './connections.js';
 import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk, allParams, hidden } from './conn-kinds.js';   // each kind's generator
 import { footingBars, footingProblems } from './rebar.js';
@@ -94,10 +94,15 @@ function generate(c, parts, conns, profiles, code, owns) {
 /** The two parts of a double angle cut from a to b: each angle runs its own way, so a cut or a hole typed on the member is turned to it. */
 function anglesMade(id, d, faces, a, b, problems, drafts) {
   const { m, profile: P } = d, F = faces, slanted = (q) => q && (q.saddle || Math.abs(q.ku) > 1e-6);
-  if (slanted(F.start) || slanted(F.end) || m.cuts.some((c) => !isEndCut(c)) || d.cuts.length || m.holes.length || m.curve) problems.push({ ref: id, text: t('build.warn.double-cut') });
-  return twoAngles(P, d.frame, d.voff, a, b).map((q, i) => {
+  const both = (e) => slanted(F[e]) && d.plane[e]?.both;   // each angle is cut on the plane, wherever it is
+  if ((slanted(F.start) && !both('start')) || (slanted(F.end) && !both('end')) || m.cuts.some((c) => !isEndCut(c)) || d.cuts.length || m.holes.length || m.curve) problems.push({ ref: id, text: t('build.warn.double-cut') });
+  const pair = twoAngles(P, d.frame, d.voff, a, b);
+  return pair.map((q0, i) => {
+    /** The plane of an end on this angle, along the member's line: by the middle of the angle's own section, and its own two ways. */
+    const own = (e) => { const s = F[e], g = q0.frame, u = dot(sub(g.o, d.frame.o), d.frame.u), k = (w) => s.ku * dot(w, d.frame.u) + s.kv * dot(w, d.frame.v), ku = k(g.u), kv = k(g.v), c = s.c + s.ku * u; return { c, ku, kv, x: farX(P.leg, { c, ku, kv }, e) }; };
+    const A = both('start') ? own('start') : null, B = both('end') ? own('end') : null, a1 = A ? A.x : a, b1 = B ? B.x : b, q = A || B ? twoAngles(P, d.frame, d.voff, a1, b1)[i] : q0;
     // a cut in the plane of the gusset is the same on both; x runs back on the one that is turned, and the section's middle is where it was
-    const face = (e) => { const s = F[e]; return s && !slanted(s) ? { x0: i ? b - s.c : s.c - a, ku: 0, kv: 0, [P.slbb ? 'ku' : 'kv']: i ? -s.kv : s.kv } : null; }, s = face('start'), e = face('end');
+    const face = (e) => { const s = F[e], z = e === 'start' ? A : B; if (z) return { x0: i ? b1 - z.c : z.c - a1, ku: i ? -z.ku : z.ku, kv: i ? -z.kv : z.kv }; return s && !slanted(s) ? { x0: i ? b1 - s.c : s.c - a1, ku: 0, kv: 0, [P.slbb ? 'ku' : 'kv']: i ? -s.kv : s.kv } : null; }, s = face('start'), e = face('end');
     return {
       id: id + q.suffix, member: id, conn: null, type: m.type, role: ROLE[m.type] && t(ROLE[m.type]), ifc: IFC_CLASS[m.type], name: m.name,
       profile: P.leg, profileName: P.leg.name, pair: P.name, material: m.material, frame: q.frame, voff: 0, length: q.frame.len, start: q.start, end: q.end, position: 'middle', rotation: q.rotation, phase: m.phase || 1,
@@ -340,8 +345,8 @@ export function build(state, opts = {}) {
       if (end === 'start' ? nx > -0.1 : nx < 0.1) { problems.push({ ref: id, text: t('build.err.cut-plane'), hard: true }); continue; }
       const F = { c: (dot(pl.n, sub(pl.p, d.frame.o)) - d.voff * dot(pl.n, d.frame.v)) / nx, ku: -dot(pl.n, d.frame.u) / nx, kv: -dot(pl.n, d.frame.v) / nx };
       const xs = box.map(([u, v]) => F.c + F.ku * u + F.kv * v);
-      if (end === 'start') a = Math.min(...xs); else b = Math.max(...xs);
-      faces[end] = F;
+      if (end === 'start') a = pl.both ? farX(d.profile, F, end) : Math.min(...xs); else b = pl.both ? farX(d.profile, F, end) : Math.max(...xs);
+      faces[end] = pl.square ? undefined : F;   // square: it is a plain end, not a cut of 0 degrees
     }
     if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true }); continue; }
     if (d.profile.kind === '2L') {
