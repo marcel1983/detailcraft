@@ -43,7 +43,7 @@ const KNOWN = [                      // pens drawings.js and shop.js use → lay
 ];
 const NCS = {
   'DC-THICK': 'S-DETL-MCUT', 'DC-OUTLINE': 'S-METL', 'DC-THIN': 'S-ANNO-DIMS', 'DC-TEXT': 'S-ANNO-TEXT', 'DC-HIDDEN': 'S-DETL-HIDD',
-  'DC-CONCRETE': 'S-CONC', 'DC-CENTER': 'S-ANNO-CNTR', 'DC-GRID': 'S-GRID', 'DC-FOOTING': 'S-FNDN', 'DC-LEVEL': 'S-ANNO-LEVL', 'DC-SLOPED': 'S-DETL-SLOP',
+  'DC-CONCRETE': 'S-CONC', 'DC-GENERIC': 'A-WALL', 'DC-CENTER': 'S-ANNO-CNTR', 'DC-GRID': 'S-GRID', 'DC-FOOTING': 'S-FNDN', 'DC-LEVEL': 'S-ANNO-LEVL', 'DC-SLOPED': 'S-DETL-SLOP',
 };
 export const LAYER_SETS = ['dc', 'ncs'];
 export const layerName = (pen, set = 'dc') => (set === 'ncs' ? NCS[pen] || pen.replace(/^DC-/, 'S-ANNO-') : pen);
@@ -61,8 +61,8 @@ export function penOf(it) {
 }
 
 /** Concrete on a plan (rc-plan.js) is on one layer, its lines of any pen and its names: each thing says its own line type and weight there. */
-const isConcrete = (it) => it.rl === 'concrete', ON = 'DC-CONCRETE';
-const layerPen = (it) => (isConcrete(it) ? ON : it.k === 'text' ? 'DC-TEXT' : penOf(it).name);
+const isConcrete = (it) => it.rl === 'concrete', ON = 'DC-CONCRETE', isGeneric = (it) => it.rl === 'generic', WALLS = 'DC-GENERIC';   // and the generic walls (gwall-plan.js) on another
+const layerPen = (it) => (isGeneric(it) ? WALLS : isConcrete(it) ? ON : it.k === 'text' ? 'DC-TEXT' : penOf(it).name);
 const nearest = (w) => WEIGHTS.reduce((a, q) => (Math.abs(q - w) < Math.abs(a - w) ? q : a));   // only these can be in a file
 /** The line types a sheet needs: those of its layers, and those of the dashed lines on the concrete's. */
 function dashesOf(sheet, layers) {
@@ -76,7 +76,7 @@ export function layersOf(sheet0, set = 'dc') {
   const out = new Map();
   for (const it of sheet.items) {
     if (it.k === 'image') { if (!out.has('DC-THIN')) out.set('DC-THIN', { name: 'DC-THIN', w: 18, dash: null, lt: 'CONTINUOUS' }); continue; }
-    const p = isConcrete(it) ? { name: ON, w: 25, dash: null, lt: 'CONTINUOUS' } : it.k === 'text' ? { name: 'DC-TEXT', w: 25, dash: null, lt: 'CONTINUOUS' } : penOf(it);
+    const p = isGeneric(it) ? { ...penOf(it), name: WALLS } : isConcrete(it) ? { name: ON, w: 25, dash: null, lt: 'CONTINUOUS' } : it.k === 'text' ? { name: 'DC-TEXT', w: 25, dash: null, lt: 'CONTINUOUS' } : penOf(it);
     if (!out.has(p.name)) out.set(p.name, p);
     else out.get(p.name).w = Math.max(out.get(p.name).w, p.w);
   }
@@ -143,7 +143,7 @@ export function sheetModel(sheet0, { title = '', layers: set = 'dc', logos = nul
   const sheet = framed(sheet0);
   const layers = layersOf(sheet, set);
   const linetypes = dashesOf(sheet, layers).map((l, i) => ({ handle: 'A' + (i + 1).toString(16).toUpperCase(), name: l.lt, description: l.name + ' ' + l.dash.join(' '), patternLength: l.dash.reduce((s, v) => s + v, 0), elements: lineElements(l.dash) }));
-  const base = (pen) => ({ layer: layerName(pen, set), color: { index: 256 }, linetype: 'ByLayer', lineweight: -1 }), lineOf = (it, p) => (isConcrete(it) ? { ...base(ON), linetype: p.dash ? p.lt : 'Continuous', lineweight: nearest(p.w) } : base(p.name));
+  const base = (pen) => ({ layer: layerName(pen, set), color: { index: 256 }, linetype: 'ByLayer', lineweight: -1 }), lineOf = (it, p) => (isConcrete(it) ? { ...base(ON), linetype: p.dash ? p.lt : 'Continuous', lineweight: nearest(p.w) } : base(isGeneric(it) ? WALLS : p.name));
   const { loose, dims } = dimsOf(sheet);
   const objects = [];
   const entsOf = (list) => { const ents = []; for (const it of list) {

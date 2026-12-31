@@ -19,6 +19,7 @@ import { lassoSelect } from './lasso-core.js';
 import { rolledPoint, stations } from './curve.js';
 import { formed, breaks } from './bend.js';
 import { toWorld } from './geom.js';
+import { edgesOf } from './gwall.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
 import { spotOf } from './foot-rec.js';   // the pedestals of a footing
 
@@ -69,6 +70,7 @@ export function selectionItems(state, built, hiddenPhases = null, off = null) {
     const top = f.starters?.on ? f.top + (Number(f.starters.projection) || 0) : f.top;
     push({ kind: 'footing', id: f.id }, boxSegs([f.x, f.y, 0], x, u, [0, 0, 1], [-f.L / 2, f.L / 2], [-f.B / 2, f.B / 2], [f.top - f.H, top]).concat(...boxes));
   }
+  for (const w of state.genericWalls || []) if (shown(w.phase) && !off?.('gwall:' + w.id)) push({ kind: 'gwall', id: w.id }, edgesOf(w));
   // concrete elements: the box, or the outline of a sloped wall or a slab by points, or the prisms of a beam with a dapped end; a column's corbels with it. Openings do not count, as in steel
   for (const { el, res } of built.rc?.items || []) {
     if (!shown(el.phase) || off?.('rc:' + el.id)) continue;

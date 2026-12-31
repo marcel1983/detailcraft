@@ -13,7 +13,7 @@
 import { t, has } from './i18n.js';
 
 export const RULE_KINDS = Object.freeze(['touch', 'clear', 'wrench', 'twice']);
-export const GROUPS = Object.freeze(['steel', 'members', 'plates', 'stairs', 'bolts', 'anchors', 'footings', 'concrete', 'rebar']);
+export const GROUPS = Object.freeze(['steel', 'members', 'plates', 'stairs', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'generic']);   // generic: the generic walls (gwall.js)
 export const MAX_RULES = 100, WRENCH_ROOM = 60;
 const R = (id, kind, a, b, gap, off = false) => Object.freeze({ id, kind, a, b, gap, ...(off ? { off: true } : {}) });
 export const DEFAULT_RULES = Object.freeze([
@@ -38,8 +38,10 @@ export function cleanRule(x) {
 export function cleanRules(list) { const out = [], seen = new Set(); let dropped = 0; for (const x of Array.isArray(list) ? list : []) { const c = out.length < MAX_RULES ? cleanRule(x) : null; if (c && !seen.has(c.id)) { seen.add(c.id); out.push(c); } else dropped++; } return { list: out, dropped }; }
 /** Bar against bar, in a project that sets the bars of its beams beside those of the columns (rc/aside.js); older projects would wake up with a thousand of them. */
 export const BAR_RULES = Object.freeze([R('rebar-rebar', 'touch', 'rebar', 'rebar', 1)]), besideBars = (s) => !!s.rc?.settings?.fit && s.rc.settings.fitGap > 0;
+/** What is checked against the generic walls in a project that has them. Anchor rods, footings and concrete may well go into a wall that is there: off. */
+export const GENERIC_RULES = Object.freeze([R('steel-generic', 'touch', 'steel', 'generic', 1), R('bolts-generic', 'touch', 'bolts', 'generic', 1), R('wrench-generic', 'wrench', 'bolts', 'generic', WRENCH_ROOM), R('anchors-generic', 'touch', 'anchors', 'generic', 1, true), R('footings-generic', 'touch', 'footings', 'generic', 1, true), R('concrete-generic', 'touch', 'concrete', 'generic', 1, true)]);
 /** The set to start with for this model. */
-export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : [])] : DEFAULT_RULES);
+export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) || s.genericWalls?.length ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : []), ...(s.genericWalls?.length ? GENERIC_RULES : [])] : DEFAULT_RULES);
 export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : firstRules(s));
 /** Puts the rules in the model; the set to start with is not written. */
 export function setRules(tx, list) { const c = cleanRules(list); if (!c.list.length || c.dropped) throw new Error(t('clash.rule.err')); if (JSON.stringify(c.list) === JSON.stringify(firstRules(tx.s))) delete tx.s.clashRules; else tx.s.clashRules = c.list; }

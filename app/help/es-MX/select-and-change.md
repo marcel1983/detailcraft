@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, cortar cada 6 m, cada cierta longitud, tramos, largo comercial, sobrante, unir, filtro de selección, seleccionar por propiedades, grupo, grupos, agrupar, desagrupar
-from: 68126b4d
+from: df199481
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -45,7 +45,7 @@ La casilla de la esquina superior izquierda de la vista siempre está ahí. Haga
 | `W16x26`, `W16` | Ese perfil, o todos los W16. `*` vale por cualquier texto: `W12*` |
 | `B2` | La pieza con esa marca de pieza o de ensamble. Las mayúsculas cuentan cuando dos marcas solo se distinguen por ellas |
 | `A992` | Ese material |
-| `viga`, `zapata`, `placa base` | Ese tipo de pieza o de conexión |
+| `viga`, `zapata`, `placa base`, `muro genérico` | Ese tipo de pieza o de conexión |
 | `nivel 2`, `fase 2` | Lo que está en ese nivel o en esa fase |
 | `largo > 6000`, `3000-6000` | Las piezas de esa longitud, en mm. También sirve `largo 6m` o `> 6 m` |
 | `Marco 1`, `grupo Marco 1` | Las piezas de ese [grupo](#groups) |

@@ -169,7 +169,7 @@ export class Pen {
     const u = this.u, L = (name, dash) => ({ name, description: name, patternLength: r6(dash.reduce((a, v) => a + v, 0) * u), elements: dash.map((v, i) => ({ length: r6((i % 2 ? -v : v) * u) })) });
     return { linetypes: [...Object.entries(LINETYPES).filter(([, d]) => d), ...this.dashes].map(([n, d]) => L(n, d)),
       styles: [['DC-TEXT', 'arial.ttf'], ['DC-BOLD', 'arialbd.ttf']].map(([name, font]) => ({ name, height: 0, widthFactor: 1, oblique: 0, font, bigFont: '' })),
-      layers: this.layers.list.filter((l) => this.used.has('concrete') || KINDS.some((k) => k.id !== 'concrete' && this.layers.of.get(k.id) === l)).map((l) => ({ name: l.name, color: { index: l.color }, linetype: l.lt || 'Continuous', lineweight: l.w, plot: l.plot, ...(this.set.ps === 'named' && l.style !== 'Normal' ? { plotStyleName: l.style } : {}) })), dimstyles: [...this.styles.values()] };
+      layers: this.layers.list.filter((l) => KINDS.some((k) => (this.used.has(k.id) || (k.id !== 'concrete' && k.id !== 'generic')) && this.layers.of.get(k.id) === l)).map((l) => ({ name: l.name, color: { index: l.color }, linetype: l.lt || 'Continuous', lineweight: l.w, plot: l.plot, ...(this.set.ps === 'named' && l.style !== 'Normal' ? { plotStyleName: l.style } : {}) })), dimstyles: [...this.styles.values()] };
   }
   header(title) { const inch = this.set.units === 'in'; return { INSUNITS: inch ? 1 : 4, MEASUREMENT: inch ? 0 : 1, LUNITS: inch ? 4 : 2, LUPREC: inch ? 4 : 2, LTSCALE: 1, PSLTSCALE: 1, TILEMODE: 1, PSTYLEMODE: this.set.ps === 'named' ? 0 : 1, ...(title ? { PROJECTNAME: title } : {}) }; }
 }

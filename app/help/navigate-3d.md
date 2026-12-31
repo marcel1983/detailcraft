@@ -95,6 +95,7 @@ The eye button in the view bar, and the {{ui:View}} tab of the ribbon, put piece
 - {{ui:Show all}} brings everything back. {{ui:Invert visible}} swaps what is seen and what is hidden.
 - A beam or column takes with it what is welded to it and the connections it carries, such as its end plates or its base plate.
 - Steel and concrete each have three ways to be drawn: filled, X-ray (see-through) and wireframe. What is selected keeps its color in all of them, and you can still click pieces in wireframe.
+- {{ui:Generic walls}} shows or hides all the [generic walls](topic:reinforced-concrete#generic-walls) at once. This one is remembered in your browser. While it is off they cannot be selected or found, but they stay in the model, the drawings and the clash check. Choosing the tool to draw one turns it on again.
 
 While something is hidden, the line at the bottom says how many. Hiding is only for the view: it is not saved, has no undo, and your colleagues do not see it. Hidden pieces stay in the lists, the drawings, the exports and the clash check. Phases you hid in the Phases panel stay hidden with {{ui:Show all}}.
 

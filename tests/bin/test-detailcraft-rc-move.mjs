@@ -18,7 +18,7 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + 
 const copied = (s, refs) => Cl.copyClip(s, refs, { onThem: true });
 const thrown = (f) => { try { f(); return null; } catch (e) { return e.message; } };
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 3).join(' | ')); } };
-const Md = await load('model.js'), Rd = await load('rc-detail.js'), T = await load('transform.js'), Rm = await load('rc-move.js'), Cl = await load('clipboard.js'), Ar = await load('array.js'), El = await load('rc/elements.js'), Me = await load('rc/mesh.js'), Cv = await load('concrete-volume.js'), Vo = await load('rc/volume.js');
+const Md = await load('model.js'), Rd = await load('rc-detail.js'), T = await load('transform.js'), Rm = await load('rc-move.js'), Cl = await load('clipboard.js'), Ar = await load('array.js'), El = await load('rc/elements.js'), Me = await load('rc/mesh.js'), Cv = await load('concrete-volume.js'), Vo = await load('rc/volume.js'), Ba = await load('rc/bars.js');
 
 const modelOf = (...els) => { const m = new Md.Model({ ...Md.emptyState('x'), uid: '0123456789abcdef' }); m.change('made', (tx) => { for (const e of els) tx.addRc(e); }); return m; };
 const el = (m, i = 0) => m.state.rc.elements[i], allRefs = (m) => m.state.rc.elements.map((e) => ({ kind: 'rc', id: e.id })), move = (m, refs, xf) => m.change('move', (tx) => T.transformRefs(tx, tx.s, refs, xf));
@@ -28,9 +28,9 @@ const list = (res) => res.groups.map((g) => [g.role.replace(/near|far/, 'mat'), 
 /** The mirror in a line of the plan, at so many degrees to x. */
 const MIR = (p, deg) => T.mirrorXf(p, [p[0] + 1000 * Math.cos(deg * Math.PI / 180), p[1] + 1000 * Math.sin(deg * Math.PI / 180), 0]);
 const volume = (e) => Vo.volumeOf(Cv.elementPieces(e));
-/** How far the bars of b are from the images of those of a: the farthest, in mm. Stirrups and ties by the box round them, since a hook may close at another corner. */
+/** How far the bars of b are from the images of those of a: the farthest, in mm. Stirrups and ties by the box round them, since a hook may close at another corner; those at the edges of a wall by the line they really run on, whose box is the same at each corner. */
 function farthest(a, b, xf) {
-  const flat = (r) => r.groups.flatMap((g) => g.polys.map((p) => ({ p, bar: g.bar, tie: /^(stir|tie|cross)/.test(g.role) }))), left = flat(b), box = (P) => [0, 1, 2].flatMap((i) => [Math.min(...P.map((p) => p[i])), Math.max(...P.map((p) => p[i]))]);
+  const flat = (r) => r.groups.flatMap((g) => g.polys.map((p) => ({ p: g.role === 'edge-tie' ? Ba.tessellate(p, g.rc, 24) : p, bar: g.bar, tie: /^(stir|tie|cross|edge-tie)/.test(g.role) }))), left = flat(b), box = (P) => [0, 1, 2].flatMap((i) => [Math.min(...P.map((p) => p[i])), Math.max(...P.map((p) => p[i]))]);
   let worst = left.length === flat(a).length ? 0 : Infinity;
   for (const q of flat(a)) {
     const P = q.p.map((p) => T.applyPt(xf, p)); let best = Infinity, at = -1;

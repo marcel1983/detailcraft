@@ -20,10 +20,11 @@
 import { keyOf } from './view-hidden.js';
 import { groupsOf } from './groups.js';
 import { membersOf } from './conn-kinds.js';
+import { geoOf } from './gwall.js';
 
 const NEAR = 600, SMALL_WORDS = new Set(['de', 'del', 'en', 'el', 'la', 'los', 'las', 'con', 'y', 'of', 'the', 'and', 'in', 'on', 'at', 'with']);
 const EN = {
-  kinds: { 'member:beam': ['beam', 'girder'], 'member:column': ['column'], 'member:brace': ['brace'], 'member:plate': ['plate'], footing: ['footing', 'pad'], stair: ['stair'], 'rc:beam': ['concrete beam'], 'rc:column': ['concrete column'], 'rc:slab': ['slab'], 'rc:wall': ['wall'], conn: ['connection'], 'mark:free': ['provisional'], 'mark:kept': ['fixed'], 'mark:issued': ['issued'], 'mark:shop': ['shop'], steel: ['steel'], concrete: ['concrete'] },
+  kinds: { 'member:beam': ['beam', 'girder'], 'member:column': ['column'], 'member:brace': ['brace'], 'member:plate': ['plate'], footing: ['footing', 'pad'], stair: ['stair'], 'rc:beam': ['concrete beam'], 'rc:column': ['concrete column'], 'rc:slab': ['slab'], 'rc:wall': ['wall'], conn: ['connection'], 'mark:free': ['provisional'], 'mark:kept': ['fixed'], 'mark:issued': ['issued'], 'mark:shop': ['shop'], steel: ['steel'], concrete: ['concrete'], gwall: ['generic wall'], 'gwall:existing': ['existing wall', 'existing'], 'gwall:drywall': ['drywall'], 'gwall:masonry': ['masonry'], 'gwall:facade': ['facade'], 'gwall:other': ['other wall', 'other'] },
   keys: { level: ['level'], phase: ['phase'], length: ['length', 'long'], mark: ['mark'], profile: ['profile', 'section'], material: ['material', 'grade'], group: ['group'] },
 };
 export const plain = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -40,7 +41,7 @@ export function indexOf(state, { built = null, marks = null, words = {}, rcBox =
   const levels = [...(state.levels || [])].sort((a, b) => a.z - b.z), pieces = [], by = new Map(), inGroup = new Map(groupsOf(state).flatMap((g) => g.refs.map((r) => [r.kind + ':' + r.id, g.name])));
   const asm = new Set(marks?.asmMark?.values?.() || []), parts = new Set(marks?.partMark?.values?.() || []);   // which of the two a mark is
   const near = (z) => { let b = null; for (const l of levels) if (Math.abs(l.z - z) <= NEAR && (!b || Math.abs(l.z - z) < Math.abs(b.z - z))) b = l; return b || levels.filter((l) => l.z <= z).at(-1) || levels[0] || null; };
-  const put = (ref, x) => { const p = { ref, kinds: x.firm ? [...x.kinds, x.firm] : x.kinds, profile: x.profile || '', material: x.material || '', marks: [...new Set((x.marks || []).filter(Boolean).map(String))], phase: x.phase || 1, level: x.z === undefined ? '' : near(x.z)?.name || '', len: x.len ?? null, group: inGroup.get(ref.kind + ':' + ref.id) || '' }; pieces.push(p); by.set(ref.kind + ':' + ref.id, p); return p; };
+  const put = (ref, x) => { const p = { ref, own: x.own ? plain(x.own) : '', kinds: x.firm ? [...x.kinds, x.firm] : x.kinds, profile: x.profile || '', material: x.material || '', marks: [...new Set((x.marks || []).filter(Boolean).map(String))], phase: x.phase || 1, level: x.z === undefined ? '' : near(x.z)?.name || '', len: x.len ?? null, group: inGroup.get(ref.kind + ':' + ref.id) || '' }; pieces.push(p); by.set(ref.kind + ':' + ref.id, p); return p; };
   for (const m of state.members || []) {
     const lo = Math.min(m.start[2], m.end[2]), hi = Math.max(m.start[2], m.end[2]), run = Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1]), climbs = m.type === 'column' || hi - lo > Math.max(run, NEAR) || (m.type === 'brace' && hi - lo > NEAR), part = built?.byId?.get(m.id);
     put({ kind: 'member', id: m.id }, { kinds: ['member:' + m.type, 'steel'], profile: m.profile, material: m.material, phase: m.phase, z: climbs ? lo : hi, marks: [marks?.partMark?.get(m.id), marks?.asmMark?.get(marks.asmOf?.get(m.id))], firm: firm && marks?.asmOf?.has(m.id) ? 'mark:' + firm('asm', marks.asmMark.get(marks.asmOf.get(m.id))) : null, len: part ? (part.curve ? part.curve.dev : part.length) : Math.hypot(run, hi - lo) });
@@ -48,6 +49,7 @@ export function indexOf(state, { built = null, marks = null, words = {}, rcBox =
   for (const f of state.footings || []) put({ kind: 'footing', id: f.id }, { kinds: ['footing', 'concrete'], material: f.concrete, phase: f.phase, z: Number(f.top) || 0, marks: [marks?.footingMark?.get(f.id)], firm: firm && marks?.footingMark?.has(f.id) ? 'mark:' + firm('foot', marks.footingMark.get(f.id)) : null, len: Math.max(f.L || 0, f.B || 0) });
   for (const e of state.rc?.elements || []) { const b = rcBox(e); put({ kind: 'rc', id: e.id }, { kinds: ['rc:' + e.kind, 'concrete'], material: e.concrete || e.mat?.concrete, phase: e.phase, z: b ? (e.kind === 'column' || e.kind === 'wall' ? b[0] : b[1]) : undefined, marks: [marks?.rcLabel?.get(e.id), e.name] }); }
   for (const s of state.stairs || []) put({ kind: 'stair', id: s.id }, { kinds: ['stair', 'steel'], phase: s.phase, z: Number(s.z) || 0 });
+  for (const w of state.genericWalls || []) put({ kind: 'gwall', id: w.id }, { kinds: ['gwall', 'gwall:' + w.type], phase: w.phase, z: w.z0, marks: [w.name], own: w.name, len: geoOf(w).L });   // gwall.js: they have no mark; a name of their own is found as one
   // bars placed by hand and bars read from a file are found by nothing else than the group they are in
   for (const [kind, l] of [['rchand', state.rc?.placed], ['rcbar', state.rc?.loose]]) for (const x of l || []) if (inGroup.has(kind + ':' + x.id)) put({ kind, id: x.id }, { kinds: [], phase: x.phase });
   const fit = new Map(); for (const p of built?.parts || []) if (p.conn && !p.member && marks?.partMark?.has(p.id)) { if (!fit.has(p.conn)) fit.set(p.conn, []); fit.get(p.conn).push(marks.partMark.get(p.id)); }   // the mark of a plate or an angle of a connection finds the connection
@@ -57,6 +59,8 @@ export function indexOf(state, { built = null, marks = null, words = {}, rcBox =
   const name = (w, k) => { const q = key(w); if (!q) return; if (!kinds.has(q)) kinds.set(q, new Set()); kinds.get(q).add(k); };
   for (const [lang, set] of [[true, words.kinds || {}], [false, EN.kinds]]) for (const [k, l] of Object.entries(set)) if (has.has(k)) for (const w of l) { name(w, k); if (lang && !say.has(k)) say.set(k, plain(l[0])); }
   for (const k of has) if (!say.has(k) && EN.kinds[k]) say.set(k, EN.kinds[k][0]);
+  // "existing" alone: a phase, a level or a group of that name comes first
+  for (const [q, k] of kinds) if ([...k].every((x) => x.startsWith('gwall:')) && [...levels, ...(state.phases || []), ...groupsOf(state)].some((x) => x.name && key(x.name) === q)) kinds.delete(q);
   // "column" is of steel and of concrete; the longer name is of concrete alone
   for (const [a, b] of [['member:beam', 'rc:beam'], ['member:column', 'rc:column']]) if (has.has(b)) for (const set of [words.kinds, EN.kinds]) for (const w of set?.[a] || []) name(w, b);
   for (const set of [words.keys || {}, EN.keys]) for (const [k, l] of Object.entries(set)) for (const w of l) if (!keys.has(key(w))) keys.set(key(w), k);
@@ -126,6 +130,10 @@ function read(X, text) {
 function run(X, text, hidden, off) {
   const parts = String(text ?? '').slice(0, 400).split(',').map((s) => s.trim()).filter(Boolean).map((s) => read(X, s)), bad = parts.flatMap((p) => p.bad), good = parts.filter((p) => p.tests.length && !p.bad.length);
   const list = X.pieces.filter((p) => !off?.(keyOf(p.ref)) && good.some((g) => (!hidden.has(p.phase) || g.phases.includes(p.phase)) && g.tests.every((t) => t(p))));
+  if (bad.length || !list.length || parts.length > 1) {   // the name that a person gave a generic wall, whatever is in it: "Glass facade, by others"
+    const whole = plain(String(text ?? '').trim().replace(/^"|"$/g, '')), named = whole ? X.pieces.filter((p) => p.own === whole) : [];
+    if (named.length) return { list: named.filter((p) => !off?.(keyOf(p.ref)) && !hidden.has(p.phase)), bad: [], empty: false };
+  }
   return { list, bad, empty: !parts.some((p) => p.tests.length || p.bad.length) };
 }
 export function find(X, text, { hidden = new Set(), off = null } = {}) { const r = run(X, text, hidden, off); return { refs: r.list.map((p) => p.ref), n: r.list.length, bad: r.bad, empty: r.empty }; }

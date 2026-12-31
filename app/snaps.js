@@ -4,8 +4,9 @@
  * perpendicular, a corner or an edge of the steel, a place along a member. No DOM: the view gives how points fall on the screen.
  *
  *   SNAP_KINDS                     the kinds a person can turn off, in the order of the panel
- *   sourcesOf(state, built, { hidden, off, concrete }) → SRC      what there is to catch, made once for a model; concrete: also the walls (their
- *     center lines, at foot and top) and the corners and edges of walls and of the top of slabs, for the tools that draw them
+ *   sourcesOf(state, built, { hidden, off, concrete, generic }) → SRC      what there is to catch, made once for a model; concrete: also the walls (their
+ *     center lines, at foot and top) and the corners and edges of walls and of the top of slabs, for the tools that draw them;
+ *     generic: also the generic walls (gwall.js): their clicked line at foot and top, the corners of their ends, the long edges of a straight one
  *   catchPoint(SRC, { x, y, project, pxPerMm, radius, on, plane, base, along, seen, nodes, lines, step }) → { p, kind, id?, of?, off? } or null
  *     project(p) → { x, y, behind } screen px; pxPerMm(p): how large a millimeter is there; on: { grid, end, mid, cross, perp, corner, edge, line }: false = off
  *     plane: a work plane (work-plane.js): what is caught is brought square onto it, and `off` says from how far (mm) when it was not on it
@@ -25,6 +26,7 @@ import { shellCenter, shellLines } from './shell-part.js';   // a plate rolled, 
 import { worldMesh } from './shell-mesh.js';
 import { panelFrame } from './rc/elements.js';   // a concrete wall or slab
 import { boxSegs, ringSegs } from './winsel.js';
+import { geoOf, pointAt, topOf } from './gwall.js';
 
 export const SNAP_KINDS = ['grid', 'end', 'mid', 'cross', 'perp', 'corner', 'edge', 'line'];
 const NEAR = 24, MEET = 5;   // so many pieces under the pointer are looked at; two lines this near (mm) meet
@@ -32,6 +34,10 @@ const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 }
 
 /** The corners of a part's steel along its two ends, and its edges, as [a, b] in the world. Nothing for a round, rolled or bent one. */
 function edgesOf(part) {
+  if (part.generic) {
+    const w = part.generic, L = geoOf(w).L, h = w.t / 2, end = (s) => [[-h, w.z0], [h, w.z0], [h, topOf(w, s)], [-h, topOf(w, s)]].map(([off, z]) => pointAt(w, s, off, z)), A = end(0), B = end(L), round = (q) => q.map((p, i) => [p, q[(i + 1) % 4]]);
+    return [...round(A), ...round(B), ...(w.rise ? [] : A.flatMap((p, i) => (i > 1 && w.tops?.length === 4 ? [] : [[p, B[i]]])))];
+  }
   if (part.panel) {
     const F = part.panel;
     if (Math.abs(F.en[2]) > 0.5) { const q = (F.ring || [[0, 0], [F.U, 0], [F.U, F.V], [0, F.V]]).map(([u, v]) => add(add(add(F.O, mul(F.eu, u)), mul(F.ev, v)), mul(F.en, F.t))); return q.map((a, i) => [a, q[(i + 1) % q.length]]); }   // a slab is drawn and stood on at its top: its underside is a few pixels away, and a wall from there would be a storey too low
@@ -60,7 +66,7 @@ function wallLines(e, F) {
   const p = [e.a[0] + F.eu[0] * at, e.a[1] + F.eu[1] * at, e.z0 + peak]; return [foot, [a, p], [p, b]];
 }
 
-export function sourcesOf(state, built, { hidden = new Set(), off = null, concrete = false } = {}) {
+export function sourcesOf(state, built, { hidden = new Set(), off = null, concrete = false, generic = false } = {}) {
   const lines = [], solids = [], drawn = new Map(state.members.map((m) => [m.id, m]));
   for (const p of built?.parts || []) {
     if (hidden.has(p.phase || 1) || off?.(pieceKey(p))) continue;
@@ -79,6 +85,12 @@ export function sourcesOf(state, built, { hidden = new Set(), off = null, concre
     const F = panelFrame(e); rc.add(e.id);
     solids.push({ part: { rc: e.id, panel: F }, c: add(add(add(F.O, mul(F.eu, F.U / 2)), mul(F.ev, F.V / 2)), mul(F.en, F.t / 2)), r: Math.hypot(F.U, F.V, F.t) / 2 + 1, e: null });
     if (e.kind === 'wall') for (const [a, b] of wallLines(e, F)) lines.push({ id: e.id, a, b, mid: mul(add(a, b), 0.5), bent: false });
+  }
+  for (const w of (generic && state.genericWalls) || []) {
+    if (hidden.has(w.phase || 1) || off?.('gwall:' + w.id)) continue;
+    const G = geoOf(w), on = G.of(w.a).off, at = (s, z) => pointAt(w, s, on, z), row = (z) => ({ id: w.id, a: at(0, z(0)), b: at(G.L, z(G.L)), mid: at(G.L / 2, z(G.L / 2)), bent: !!w.rise }); rc.add(w.id);
+    solids.push({ part: { rc: w.id, generic: w }, c: pointAt(w, G.L / 2, 0, (w.z0 + w.z1) / 2), r: Math.hypot(G.L, w.t, w.z1 - w.z0) / 2 + 1, e: null });
+    lines.push(row(() => w.z0), { ...row((s) => topOf(w, s)), ...(w.tops?.length === 4 ? { bent: true } : {}) });   // bent: only its ends and its middle are caught
   }
   return { lines, solids, rc };
 }

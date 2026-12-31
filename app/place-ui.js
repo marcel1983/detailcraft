@@ -87,6 +87,7 @@ export function mountPlace(ctx) {
       return;
     }
     if (ST.tool === 'wall' || ST.tool === 'slab') return ctx.rcPlace.click(n);   // rc-place-ui.js
+    if (ST.tool === 'gwall') return ctx.gwall.click(n);   // gwall-ui.js
     if (!['beam', 'brace', 'plate'].includes(ST.tool)) return;
     if (!ST.pending) {
       ST.pending = n;

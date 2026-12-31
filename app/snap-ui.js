@@ -20,7 +20,7 @@ import { straightLines, gridsOf, linesOf, standsOn } from './grids.js';
 import { dot, len } from './geom.js';
 import { refKinds, nearerCatch } from './ref-snap.js';
 
-const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick', 'wall', 'slab']), CONCRETE = new Set(['wall', 'slab']), FREE = new Set(['shape', 'bolt', 'weld']);
+const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick', 'wall', 'slab', 'gwall']), CONCRETE = new Set(['wall', 'slab', 'gwall']), FREE = new Set(['shape', 'bolt', 'weld']);
 const RADIUS = 18, TOUCH = 34, EDGE_ON = 0.05, show = (v) => String(Math.round(v * 10) / 10 + 0);
 
 export function mountSnaps(ctx) {
@@ -37,12 +37,12 @@ export function mountSnaps(ctx) {
     if (v.mode === 'elevation') return v.modeOpts.plane || null;
     return null;
   }
-  const planeNow = () => (FREE.has(ST.tool) && ST.view?.free?.plane) || work() || viewPlane();
+  const planeNow = () => (FREE.has(ST.tool) && ST.view?.free?.plane) || ctx.thirdPlane?.() || work() || viewPlane();
   /** Is a plane seen from its edge? Then a place on it cannot be pointed at. */
   function edgeOn(P) { const c = ST.view.camera, d = c.getWorldDirection(c.position.clone()); return Math.abs(d.x * P.n[0] + d.y * P.n[1] + d.z * P.n[2]) < EDGE_ON; }
   let src = null, srcOf = null, srcPh = '';
   /** Concrete is caught only by the tools that draw it: for the others nothing changes. */
-  function sources() { const concrete = CONCRETE.has(ST.tool), ph = [...(ST.view.hiddenPhases || [])].join() + '|' + (ST.hidden?.version || 0) + '|' + concrete; if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases, off: ST.hidden?.off, concrete }); srcOf = ST.built; srcPh = ph; } return src; }
+  function sources() { const concrete = CONCRETE.has(ST.tool), generic = ST.tool === 'gwall' && ST.settings.genericWalls, ph = [...(ST.view.hiddenPhases || [])].join() + '|' + (ST.hidden?.version || 0) + '|' + concrete + '|' + generic; if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases, off: ST.hidden?.off, concrete, generic }); srcOf = ST.built; srcPh = ph; } return src; }
   let nodesFor = [null, null, []];
   function nodesOn(P) {
     const v = ST.view; if (!P) return v.activeNodes();
@@ -77,9 +77,9 @@ export function mountSnaps(ctx) {
     });
     const kinds = refKinds(on), ref = kinds?.length ? v.nearerRef(v.refLayer?.snap(px, py, touch ? 26 : undefined, null, { plane: P, not: bg?.not, kinds }), v.modelLayer?.snap(px, py, touch ? 26 : undefined, { plane: P, not: bg?.not, kinds })) : null, at0 = steel && ref ? project(steel.p) : null;
     const hit = nearerCatch(steel, at0 ? Math.hypot(at0.x - px, at0.y - py) : 0, ref, ref?.d);
-    if (hit) return hit;
+    if (hit && !ctx.thirdOff?.(hit.p)) return hit;   // the third point of an arc: what lies on the straight line between its ends is no help
     { const s = on.cloud === false ? null : v.cloudLayer?.snap(px, py, touch ? 26 : undefined, { plane: P, not: bg?.not }); if (s) return s; }   // a point of a scan only where there is nothing better: they are everywhere
-    if (bg || !P || !(free || work() || S.any)) return null;
+    if (bg || !P || !(free || work() || S.any || ctx.thirdPlane?.())) return null;
     const at = v.rayPlane({ x: px, y: py, w: r.width, h: r.height }, P.n, P.o); if (!at) return null;
     const step = free ? v.free.step : S.step, [a, b] = toPlane(P, at);
     return { p: fromPlane(P, Math.round(a / step) * step, Math.round(b / step) * step), kind: 'free' };

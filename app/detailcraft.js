@@ -179,6 +179,8 @@ import { olderModel } from './older-copy.js';
 import { mountViewMenu } from './view-menu-ui.js';
 import { mountPlace } from './place-ui.js';
 import { mountRcPlace } from './rc-place-ui.js';
+import { mountGwall } from './gwall-ui.js';   // walls that only stand for something not detailed
+import { nameOf as gwallName } from './gwall.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
 import { mountFreeUi } from './free-ui.js';   // FX.852: single bolts and single welds placed freely
 import { mountPlateUi } from './plate-ui.js';   // FX.852: plates by their outline, the tapered beam, welded assemblies
@@ -229,6 +231,7 @@ async function start(root) {
     picture: (body) => { const p = ST.model.picture(ST.sel.id); ui.propsH.textContent = tr('pic.props'); body.push(...pictureProps(p)); },
     footing: (body) => { const f = ST.model.footing(ST.sel.id); ui.propsH.textContent = tr('app.props.footing', { mark: ST.marks.footingMark.get(f.id) || '' }); body.push(...footingProps(f)); },
     rc: (body) => { const x = ST.model.state.rc.elements.find((q) => q.id === ST.sel.id); ui.propsH.textContent = ST.rcb.labels.get(x.id) || tr('rc.kind.' + x.kind); body.push(...ST.rcUi.props(x), ...xfBlock([ST.sel]), ...editUi.concreteBlock([ST.sel])); },
+    gwall: (body) => { const w = ST.model.state.genericWalls.find((q) => q.id === ST.sel.id); ui.propsH.textContent = gwallName(w, tr, ST.model.state.genericWalls); body.push(...gwall.props(w)); },
     weld: (body) => { ui.propsH.textContent = tr('hweld.props', { id: handUi.name(ST.sel.id) }); body.push(...handUi.props(ST.sel.id)); },
     rchand: (body) => { const x = ST.model.state.rc.placed.find((q) => q.id === ST.sel.id); ui.propsH.textContent = tr(x.set ? 'rc.hand.props.set' : 'rc.hand.props.bar'); body.push(...barUi.props(x)); },   // MW.1513
     rcbar: (body) => { ui.propsH.textContent = tr('rc.props.loose'); body.push(el('p', { className: 'dc-note' }, describeRef(ST.sel)), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => barUi.fromLoose([ST.sel.id]) }, tr('rc.hand.lap.loose.make')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete'))), ...xfBlock([ST.sel])); },
@@ -354,22 +357,29 @@ async function start(root) {
   const rcPlace = mountRcPlace({
     ST, opts, print: (msg) => { print(msg); told(); }, edit: (...a) => { const r = edit(...a); if (r === null) told(); return r; }, setTool, rcMake: (kind, g) => ST.rcUi.make(kind, g),
     get renderProps() { return renderProps; }, get setSelection() { return setSelection; }, get gridTurn() { return gridTurn; }, get mm() { return mm; },
-    get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; },
+    get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; }, get generic() { return gwall; },
   });
+  // generic walls (gwall-ui.js)
+  const gwall = mountGwall({
+    ST, opts, print: (msg) => { print(msg); told(); }, edit: (...a) => { const r = edit(...a); if (r === null) told(); return r; }, setTool, act, setSetting, renderBar, deleteSelection, selected: () => selected(), box: () => ui.props,
+    get renderProps() { return renderProps; }, get setSelection() { return setSelection; }, get mm() { return mm; }, get field() { return field; }, get numIn() { return numIn; }, get selectIn() { return selectIn; }, get textIn() { return textIn; }, get phaseField() { return phaseField; }, get xfBlock() { return xfBlock; },
+  });
+  /** What is not seen: hidden piece by piece, or a generic wall while they are switched off. → off(key) or null */
+  ST.offNow = () => (ST.settings.genericWalls ? ST.hidden.off : (key) => key.startsWith('gwall:') || !!ST.hidden.off?.(key));
   const { placeAt, placeLine } = mountPlace({
-    ST, opts, print, edit, setTool, plateUi, freeUi, barUi, planesUi, rcPlace,
+    ST, opts, print, edit, setTool, plateUi, freeUi, barUi, planesUi, rcPlace, gwall,
     get runXf() { return runXf; }, get splitAt() { return editUi.splitAt; },
     get pasteClipAt() { return pasteClipAt; },
     get mm() { return mm; },
     get r1() { return r1; },
   });
-  const snapUi = mountSnaps({ ST, ui, print, placeAt, endChain: () => rcPlace.endChain(), get renderProps() { return renderProps; }, get field() { return field; }, get numIn() { return numIn; } });
+  const snapUi = mountSnaps({ ST, ui, print, placeAt, endChain: () => rcPlace.endChain() || gwall.endChain(), thirdPlane: () => gwall.thirdPlane(), thirdOff: (p) => gwall.thirdOff(p), get renderProps() { return renderProps; }, get field() { return field; }, get numIn() { return numIn; } });
   try {
     const { View3D } = await import('./view3d.js');
     ST.view = new View3D(ui.canvas, {
       onPick: (ref, e, hit) => { if (ST.tool === 'select' && !ref && hit?.model && !(e && (e.shiftKey || e.ctrlKey || e.metaKey))) { setSelection([]); ST.rmUi?.picked(hit.model); return; } if (ST.tool === 'select') ST.rmUi?.picked(null); pick(ref, e); },
       onNode: (n) => (ST.tool === 'bar' ? placeAt(n) : snapUi.take(n)),   // the bar tool finds its own points (bar-ui.js)
-      onHoverNode: (n) => { if (ST.tool !== 'bar') { snapUi.hovered(n); rcPlace.hover(n); return; } ui.node.value = n ? nodeName(ST.model.state, n.p) : ''; barUi.hover(n); },
+      onHoverNode: (n) => { if (ST.tool !== 'bar') { snapUi.hovered(n); rcPlace.hover(n); gwall.hover(n); return; } ui.node.value = n ? nodeName(ST.model.state, n.p) : ''; barUi.hover(n); },
       onWindow: windowPicked,
       onOpenConn: (id) => { if (ST.tool === 'select') openConn(id, null); },
     });
@@ -415,7 +425,8 @@ async function start(root) {
         const pic = ref.kind === 'picture' ? ST.model.picture(ref.id) : null;   // D8.15: its middle and corners snap onto grid intersections
         const hb = ref.kind === 'rchand' ? ST.model.state.rc?.placed?.find((q) => q.id === ref.id) : null;   // MW.1513
         const rc = ST.model.state.rc, ce = ref.kind === 'rc' ? rc?.elements.find((q) => q.id === ref.id) : null, lb = ref.kind === 'rcbar' ? rc?.loose.find((q) => q.id === ref.id) : null;
-        const points = hb ? handPoints(hb) : ce ? rcPoints(ce) : lb ? [lb.pts[0], lb.pts[lb.pts.length - 1]] : m ? [m.start, m.end] : f ? [[f.x, f.y, f.top]] : st ? [[st.x, st.y, st.z]] : pic ? [[pic.x, pic.y, pic.z], ...pictureCorners(pic)] : [];
+        const gw = ref.kind === 'gwall' ? ST.model.state.genericWalls?.find((q) => q.id === ref.id) : null;
+        const points = gw ? [[...gw.a, gw.z0], [...gw.b, gw.z0]] : hb ? handPoints(hb) : ce ? rcPoints(ce) : lb ? [lb.pts[0], lb.pts[lb.pts.length - 1]] : m ? [m.start, m.end] : f ? [[f.x, f.y, f.top]] : st ? [[st.x, st.y, st.z]] : pic ? [[pic.x, pic.y, pic.z], ...pictureCorners(pic)] : [];
         return { points, ghost: [...ghostLines(ST.model.state, dragRefs, [0, 0, 0]), ...pictureGhost(dragRefs)] };
       },
       move: (off, node) => print(tr(node ? 'drag.snap' : 'drag.free', { x: mm(off[0]), y: mm(off[1]), z: mm(off[2]), node: node ? nodeName(ST.model.state, node) : '' })),
@@ -434,11 +445,11 @@ async function start(root) {
       cancel: () => { dragRefs = null; print(tr('drag.cancel')); },
     };
     // FX.1358: drag a selected plate's corners; MW.1513: and a selected bar's place and turn, or a set's path points; and the openings of a concrete wall or slab
-    const gripsOf = (g) => (g.rc ? rcPlace.grips : g.hand ? barUi.grips : plateUi.cornerGrips);
+    const gripsOf = (g) => (g.gw ? gwall.grips : g.rc ? rcPlace.grips : g.hand ? barUi.grips : plateUi.cornerGrips);
     ST.view.cornerGrips = {
-      list: () => [...plateUi.cornerGrips.list(), ...barUi.grips.list(), ...rcPlace.grips.list()],
+      list: () => [...plateUi.cornerGrips.list(), ...barUi.grips.list(), ...rcPlace.grips.list(), ...gwall.grips.list()],
       begin: (g) => gripsOf(g).begin?.(g), move: (g, p) => gripsOf(g).move(g, p), end: (g) => gripsOf(g).end(g),
-      cancel: () => { plateUi.cornerGrips.cancel?.(); barUi.grips.cancel(); rcPlace.grips.cancel(); },
+      cancel: () => { plateUi.cornerGrips.cancel?.(); barUi.grips.cancel(); rcPlace.grips.cancel(); gwall.grips.cancel(); },
     };
     // a grip on each end of the one selected member: drag it to stretch the member (the other end stays put)
     const gripMember = () => { const r = ST.tool === 'select' && !ST.multi.length ? ST.sel : null; const m = r && r.kind === 'member' ? ST.model.member(r.id) : null; return m && m.start && m.end && !m.attach && !m.locked ? m : null; };
@@ -537,7 +548,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', lookSteel: 'fill', lookConcrete: 'fill', connBoxes: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', lookSteel: 'fill', lookConcrete: 'fill', connBoxes: true, genericWalls: true, corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', prefer: 'both', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: [3000, 1500] }, office: [] };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -556,6 +567,7 @@ async function start(root) {
         if (typeof v.bolts === 'boolean') out.bolts = v.bolts;
         if (typeof v.cuts3d === 'boolean') out.cuts3d = v.cuts3d;
         if (typeof v.connBoxes === 'boolean') out.connBoxes = v.connBoxes;
+        if (typeof v.genericWalls === 'boolean') out.genericWalls = v.genericWalls;   // gwall-ui.js
         out.lookSteel = cleanLook(v.lookSteel); out.lookConcrete = cleanLook(v.lookConcrete);
     if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
@@ -705,6 +717,7 @@ async function start(root) {
     syncLook();
     ST.view?.trueCuts.turn(ST.settings.cuts3d);
     if (ST.settings.corner !== prev.corner) syncCorner();
+    if (ST.settings.genericWalls !== prev.genericWalls) { gwall.applyShown(); renderBar(); }
     syncSettingsForm();
     listsFollow(prev);
   }
@@ -778,7 +791,7 @@ async function start(root) {
       if (!tpl) { print(tr('ptpl.bad', { file: files[0].name })); return; }
       applyTemplate(tpl, tpl.name || files[0].name);
     });
-    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncLook(); syncCorner(); if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
+    settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncLook(); syncCorner(); if (!prev.genericWalls) { gwall.applyShown(); renderBar(); } if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
   }
@@ -787,7 +800,7 @@ async function start(root) {
     if (e.key === CLIP_KEY || e.key === null) renderBar();
   });
   applySteel();
-  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.connBoxes.on = ST.settings.connBoxes; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; syncLook(); }
+  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.connBoxes.on = ST.settings.connBoxes; ST.view.genericOn = ST.settings.genericWalls; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; syncLook(); }
   syncSettingsForm();
 
   // ---- model → parts → marks; then redraw ----
@@ -820,6 +833,7 @@ async function start(root) {
     if (ST.multi.length === 1) { ST.sel = ST.multi[0]; ST.multi = []; }
     recompute();
     rcPlace.refreshed();   // a chain of walls whose last one was undone ends
+    gwall.refreshed();
     ST.prodUi?.paint();
     if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(litRefs()); ST.view.cornerMarks = plateUi.cornerMarks(); ST.view.cranes = ST.erection?.cranesForView() || []; ST.view.drawOverlay(); }   // FX.1098: the Erection tab's cranes in 3D
     announcePick();   // SC.5: a selection set without setSelection (a connection just added) and one that lost its object end here
@@ -832,7 +846,7 @@ async function start(root) {
     ST.takeOut?.changed(); ST.findBox?.later();   // what is typed in the selection box, against the model as it is now
     ST.idsUi?.changed();   // 0.7.1 71.25: re-check the IFC export against the IDS
     renderBar();
-    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || !!ST.model.state.pointClouds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length || !!ST.model.state.rc?.placed?.length;
+    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || !!ST.model.state.pointClouds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.genericWalls || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length || !!ST.model.state.rc?.placed?.length;
   }
   ST.model.on(refresh);
   ST.model.on(() => refreshAutosave());
@@ -842,7 +856,7 @@ async function start(root) {
   ST.model.on(addonModelChanged);
   ST.model.on(sessionLoaded);
   const exists = (r) => (r.kind === 'member' ? !!ST.model.member(r.id) : r.kind === 'conn' ? !!ST.model.connection(r.id) : r.kind === 'stair' ? !!ST.model.stair(r.id) : r.kind === 'picture' ? !!ST.model.picture(r.id) : r.kind === 'weld' ? !!handUi.record(r.id)
-    : r.kind === 'rc' ? !!ST.model.state.rc?.elements.some((x) => x.id === r.id) : r.kind === 'rcbar' ? !!ST.model.state.rc?.loose.some((x) => x.id === r.id) : r.kind === 'rchand' ? !!ST.model.state.rc?.placed?.some((x) => x.id === r.id) : !!ST.model.footing(r.id));
+    : r.kind === 'gwall' ? !!ST.model.state.genericWalls?.some((x) => x.id === r.id) : r.kind === 'rc' ? !!ST.model.state.rc?.elements.some((x) => x.id === r.id) : r.kind === 'rcbar' ? !!ST.model.state.rc?.loose.some((x) => x.id === r.id) : r.kind === 'rchand' ? !!ST.model.state.rc?.placed?.some((x) => x.id === r.id) : !!ST.model.footing(r.id));
 
   /** One undo step; a refused edit is said in the status bar and nothing changes. */
   function edit(label, fn) {
@@ -916,6 +930,7 @@ async function start(root) {
       case 'sample-tank': return openSample('app.file.sample-tank', sampleTank);
       case 'connect-node': return nodeUi.start();
       case 'connboxes': { const on = !ST.settings.connBoxes; setSetting('connBoxes', on, tr(on ? 'conn.boxes.on' : 'conn.boxes.off')); ST.view?.connBoxes.show(on); renderBar(); return; }
+      case 'gwall-show': gwall.setShown(!ST.settings.genericWalls); print(tr(ST.settings.genericWalls ? 'gwall.view.on' : 'gwall.view.off')); return;
       case 'endplates': return addEndPlates();
       case 'baseplate': return addBasePlate();
       case 'sheartabs': return addShearTabs();
@@ -959,7 +974,7 @@ async function start(root) {
       case 'unlock': return lockSelection(false);
       case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
       case 'group': case 'ungroup': case 'group-add': case 'group-take': return groupsUi.act(a);
-      case 'split': if (oneWall()) return rcPlace.startCut(oneWall()); if (rcPicked('beam') && !rcPicked('column') && !selected().some((r) => r.kind === 'member')) return print(tr('edit.err.split-rc-beam')); return editUi.focusForm(a);
+      case 'split': if (oneGeneric()) return gwall.startCut(oneGeneric()); if (oneWall()) return rcPlace.startCut(oneWall()); if (rcPicked('beam') && !rcPicked('column') && !selected().some((r) => r.kind === 'member')) return print(tr('edit.err.split-rc-beam')); return editUi.focusForm(a);
       case 'trim': if (oneWall()) return rcPlace.startTrim(oneWall()); return editUi.focusForm(a);
       case 'profile': case 'rotate': case 'mirror': case 'array': return editUi.focusForm(a);
       case 'measure': return ST.rmUi.measure();
@@ -1024,7 +1039,7 @@ async function start(root) {
     setEdit('select-similar', picked.some((r) => r.kind === 'member' || r.kind === 'conn'), tr('app.bar.select-similar'), tr('app.bar.select-similar.why'));
     setEdit('select-filter', ST.model.state.members.length > 0, tr('app.bar.select-filter'), tr('app.bar.select-filter.why'));
     for (const w of ['material', 'phase', 'mark']) setEdit('select-' + w, picked.some((r) => r.kind === 'member'), tr('app.bar.select-' + w), tr('app.bar.select-same.why'));
-    const st = ST.model.state, content = any || st.stairs.length + st.connections.length > 0 || !!st.rc?.elements.length || !!st.rc?.loose.length || !!st.rc?.placed?.length;
+    const st = ST.model.state, content = any || st.stairs.length + st.connections.length > 0 || !!st.rc?.elements.length || !!st.rc?.loose.length || !!st.rc?.placed?.length || !!st.genericWalls;
     setEdit('select-all', content || !!st.pictures?.length, tr('app.bar.select-all'), tr('app.bar.select-all.why'));
     for (const b of ui.tools.querySelectorAll('[data-act]')) {
       const a = b.dataset.act;
@@ -1033,7 +1048,7 @@ async function start(root) {
       else if (a === 'nc-send') { b.hidden = !machinesReady(); b.disabled = !content; }
     }
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
-    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a !== 'holes-array' && !!oneWall()) || (a === 'split' && (rcPicked('column') || rcPicked('beam'))), a === 'trim' && oneWall() ? tr('rc.draw.trim.go') : tr('app.bar.' + a), tr('app.bar.members.why'));
+    for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a !== 'holes-array' && !!oneWall()) || (a === 'split' && (rcPicked('column') || rcPicked('beam') || !!oneGeneric())), a === 'trim' && oneWall() ? tr('rc.draw.trim.go') : tr('app.bar.' + a), tr('app.bar.members.why'));
     setEdit('profile', picked.length > 1 ? lk.some(takesProfile) : lk.some((m) => m.type !== 'plate'), tr('page.edit.profile.title'), tr('app.bar.members.why'));
     for (const a of ['rotate', 'mirror', 'array']) setEdit(a, movable, tr('page.edit.' + a + '.title'), needCopy);
     setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
@@ -1063,6 +1078,7 @@ async function start(root) {
       const box = root.querySelector('[data-act="connboxes"]'); if (box) box.setAttribute('aria-pressed', String(ST.settings.connBoxes)); }
     for (const b of root.querySelectorAll('.dc-viewbar [data-look-menu] [data-act]')) {
       const a = b.dataset.act; if (a.startsWith('look:')) { const [, what, look] = a.split(':'); b.setAttribute('aria-pressed', String(ST.settings[what === 'steel' ? 'lookSteel' : 'lookConcrete'] === look)); continue; }
+      if (a === 'gwall-show') { b.setAttribute('aria-pressed', String(ST.settings.genericWalls)); continue; }
       const some = a === 'isolate' || a === 'hide-selection', on = !!ST.view && (some ? picked.length > 0 : ST.hidden.size > 0); b.dataset.title ??= b.title; b.disabled = !on; b.title = on ? b.dataset.title : tr('app.bar.why', { title: b.dataset.title, why: tr(some ? 'app.bar.delete.why' : 'app.hide.why.none') });
     }
     { const own = ownUi.can(); btn('ownsave').disabled = !own.save; btn('ownapart').disabled = !own.apart; }
@@ -1078,11 +1094,13 @@ async function start(root) {
   }
 
   /** What the view shows as selected: the wall being divided or trimmed too, which is not selected while that tool is in hand. */
-  function litRefs() { return rcPlace.inHand() || selected(); }
+  function litRefs() { return rcPlace.inHand() || gwall.inHand() || selected(); }
 
   /** The id of the concrete wall selected, when it is the only thing selected. */
   function rcPicked(kind) { return selected().some((r) => r.kind === 'rc' && ST.model.state.rc?.elements.find((x) => x.id === r.id)?.kind === kind); }
   function oneWall() { const p = selected(), e = p.length === 1 && p[0].kind === 'rc' && ST.model.state.rc?.elements.find((x) => x.id === p[0].id); return e && e.kind === 'wall' ? e.id : null; }
+
+  function oneGeneric() { const p = selected(); return p.length === 1 && p[0].kind === 'gwall' ? p[0].id : null; }
 
   function setTool(t) {
     ST.pickMember = null;   // edit-ui.js: no longer waiting for a click on a member
@@ -1103,7 +1121,7 @@ async function start(root) {
     barUi.toolStarted(t);   // MW.1513
     if (t !== 'select') ST.sel = null, ST.multi = [], ST.view?.setSelection(ST.moveRefs || []);
     handUi.toolStarted(t, was);
-    rcPlace.toolStarted(t);   // after it: it lets go of what picks parts
+    rcPlace.toolStarted(t); gwall.toolStarted(t);   // after it: it lets go of what picks parts
     planesUi.toolStarted(t); snapUi.toolStarted(t); if (ST.view) ST.view.updateHover();
     ST.refUi?.toolStarted(t); ST.rmUi?.toolStarted(t); ST.pcUi?.toolStarted(t);
     renderBar();
@@ -1115,7 +1133,8 @@ async function start(root) {
     if (t === 'wpick' || t === 'wface') return;   // work-plane-ui.js says it
     if (t === 'background' || t === 'refmodel' || t === 'cloud') return;   // ref-ui.js, rmod-ui.js say what they wait for
     if (t === 'bar') return;   // MW.1513: bar-ui.js says how
-    const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld', 'wall', 'slab', 'opening', 'wallcut', 'walltrim'].includes(t) ? tr(t === 'slab' && opts.slab.shape === 'points' ? 'rc.draw.how.points' : 'app.tool.how.' + t) : '';
+    if (t === 'gwall') { gwall.started(); return; }
+    const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld', 'wall', 'slab', 'opening', 'wallcut', 'walltrim', 'gwallcut'].includes(t) ? tr(t === 'slab' && opts.slab.shape === 'points' ? 'rc.draw.how.points' : 'app.tool.how.' + t) : '';
     print(how || ''); if (t === 'walltrim' || t === 'slab') told();
   }
 
@@ -1195,8 +1214,8 @@ async function start(root) {
   /** The boxes a window is tried on, kept until the next build or until other phases are shown. */
   let windowItems = null;
   function itemsNow() {
-    const key = [...hiddenPhases].sort().join() + '|' + ST.hidden.version;
-    if (windowItems?.built !== ST.built || windowItems.key !== key) windowItems = { built: ST.built, key, list: selectionItems(ST.model.state, ST.built, hiddenPhases, ST.hidden.off) };
+    const key = [...hiddenPhases].sort().join() + '|' + ST.hidden.version + '|' + ST.settings.genericWalls;
+    if (windowItems?.built !== ST.built || windowItems.key !== key) windowItems = { built: ST.built, key, list: selectionItems(ST.model.state, ST.built, hiddenPhases, ST.offNow()) };
     return windowItems.list;
   }
   /** MW.1506: the tab of a placed detail, at its record. */
@@ -1217,14 +1236,14 @@ async function start(root) {
   function selectAll() {
     if (ST.tool !== 'select') setTool('select');
     const s = ST.model.state;
-    const off = ST.hidden.off, inPhase = (x) => !hiddenPhases.has(x.phase || 1), vis = (kind) => (x) => inPhase(x) && !off?.(kind + ':' + x.id);
+    const off = ST.offNow(), inPhase = (x) => !hiddenPhases.has(x.phase || 1), vis = (kind) => (x) => inPhase(x) && !off?.(kind + ':' + x.id);
     const mem = s.members.filter(vis('member')), foot = s.footings.filter(vis('footing')), phaseOf = hiddenPhases.size ? connPhases(s) : null, conns = s.connections.filter((c) => (!phaseOf || !hiddenPhases.has(phaseOf(c))) && !off?.('conn:' + c.id)), sts = (s.stairs || []).filter(vis('stair'));
-    const rcs = (s.rc?.elements || []).filter(vis('rc')), bars = (s.rc?.loose || []).filter((x) => !off?.('rcbar:' + x.id)), hand = (s.rc?.placed || []).filter(vis('rchand')), pics = s.pictures || [];   // loose bars and pictures are in no phase: always shown
+    const rcs = (s.rc?.elements || []).filter(vis('rc')), bars = (s.rc?.loose || []).filter((x) => !off?.('rcbar:' + x.id)), hand = (s.rc?.placed || []).filter(vis('rchand')), pics = s.pictures || [], walls = (s.genericWalls || []).filter(vis('gwall'));   // loose bars and pictures are in no phase: always shown
     const refs = [...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id })), ...foot.map((f) => ({ kind: 'footing', id: f.id })), ...sts.map((x) => ({ kind: 'stair', id: x.id })),
-      ...rcs.map((x) => ({ kind: 'rc', id: x.id })), ...bars.map((x) => ({ kind: 'rcbar', id: x.id })), ...hand.map((x) => ({ kind: 'rchand', id: x.id })), ...pics.map((x) => ({ kind: 'picture', id: x.id }))];
+      ...rcs.map((x) => ({ kind: 'rc', id: x.id })), ...bars.map((x) => ({ kind: 'rcbar', id: x.id })), ...hand.map((x) => ({ kind: 'rchand', id: x.id })), ...pics.map((x) => ({ kind: 'picture', id: x.id })), ...walls.map((x) => ({ kind: 'gwall', id: x.id }))];
     if (!refs.length) { print(ST.hidden.size ? tr('app.hide.allhidden') : hiddenPhases.size ? tr('phase.all.hidden') : tr('app.sel.all.empty')); return; }
     setSelection(refs);
-    print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length, rc: rcs.length, rcbars: bars.length, hand: hand.length, pictures: pics.length }) }) + hiddenNote());
+    print(tr('app.sel.all.done', { what: countText({ members: mem.length, connections: conns.length, footings: foot.length, stairs: sts.length, rc: rcs.length, rcbars: bars.length, hand: hand.length, pictures: pics.length, generic: walls.length }) }) + hiddenNote());
   }
   /** lock.js: locks the selected members (and what is welded to them), or unlocks them and the assemblies they are welded into. */
   function lockSelection(on) {
@@ -1263,6 +1282,7 @@ async function start(root) {
     if (r.kind === 'rchand') return barUi.describe(r.id);   // MW.1513
     if (r.kind === 'rcbar') { const b = ST.model.state.rc.loose.find((q) => q.id === r.id); return tr('rc.ref.loose', { bar: barLabel(b.bar, ST.settings.barNames), mark: b.mark || '—', host: b.host?.name || b.host?.cls || tr('rc.loose.nohost') }); }
     if (r.kind === 'weld') return handUi.describe(r.id);
+    if (r.kind === 'gwall') return gwall.describe(r.id);
     const f = ST.model.footing(r.id); return tr('app.ref.footing', { mark: ST.marks.footingMark.get(f.id) || '', l: mm(f.L), b: mm(f.B), h: mm(f.H) });
   }
   function selectedPart() {
@@ -1277,8 +1297,8 @@ async function start(root) {
 
   function deleteRefs(refs, label) {
     const ids = (k) => refs.filter((r) => r.kind === k).map((r) => r.id);
-    const ms = ids('member'), cs = ids('conn'), fs = ids('footing'), ss = ids('stair'), ps = ids('picture'), rs = ids('rc'), xs = ids('rcbar'), ws = ids('weld'), hs = ids('rchand');
-    const ok = edit(label, (tx) => { if (ws.length) tx.removeWelds(ws); tx.removeConnections(cs); tx.removeMembers(ms); tx.removeFootings(fs); tx.removeStairs(ss); tx.removePictures(ps); tx.removeRc(rs); if (xs.length) tx.removeLoose(xs); if (hs.length) tx.removePlaced(hs); });
+    const ms = ids('member'), cs = ids('conn'), fs = ids('footing'), ss = ids('stair'), ps = ids('picture'), rs = ids('rc'), xs = ids('rcbar'), ws = ids('weld'), hs = ids('rchand'), gs = ids('gwall');
+    const ok = edit(label, (tx) => { if (ws.length) tx.removeWelds(ws); tx.removeConnections(cs); tx.removeMembers(ms); tx.removeFootings(fs); tx.removeStairs(ss); tx.removePictures(ps); tx.removeRc(rs); if (xs.length) tx.removeLoose(xs); if (hs.length) tx.removePlaced(hs); if (gs.length) tx.removeGeneric(gs); });
     setSelection([]);
     return ok;
   }
@@ -1286,7 +1306,7 @@ async function start(root) {
     const refs = selected();
     if (!refs.length) { print(tr('app.delete.none')); return; }
     const r = refs[0];
-    const label = refs.length > 1 ? tr('app.undo.delete.many', { n: refs.length }) : r.kind === 'member' ? tr('app.undo.delete.' + ST.model.member(r.id).type) : tr(r.kind === 'weld' ? 'hweld.undo.delete' : r.kind === 'conn' ? 'app.undo.delete.conn' : r.kind === 'picture' ? 'pic.undo.delete' : r.kind === 'rc' ? 'rc.undo.delete' : r.kind === 'rcbar' ? 'rc.undo.delete-bar' : r.kind === 'rchand' ? 'rc.hand.undo.delete' : 'app.undo.delete.footing');
+    const label = refs.length > 1 ? tr('app.undo.delete.many', { n: refs.length }) : r.kind === 'member' ? tr('app.undo.delete.' + ST.model.member(r.id).type) : tr(r.kind === 'weld' ? 'hweld.undo.delete' : r.kind === 'conn' ? 'app.undo.delete.conn' : r.kind === 'picture' ? 'pic.undo.delete' : r.kind === 'rc' ? 'rc.undo.delete' : r.kind === 'rcbar' ? 'rc.undo.delete-bar' : r.kind === 'rchand' ? 'rc.hand.undo.delete' : r.kind === 'gwall' ? 'gwall.undo.delete' : 'app.undo.delete.footing');
     const hostedOn = [...(ST.model.state.dappedEnds || []), ...(ST.model.state.corbels || [])].filter((x) => refs.some((q) => q.kind === 'rc' && q.id === x.host?.el)).length;   // MW.1506
     if (deleteRefs(refs, label)) print((refs.length > 1 ? tr('app.delete.done.many', { n: refs.length }) : tr('app.delete.done.one')) + (hostedOn ? ' ' + tr('rc.place.kept', { n: hostedOn }) : ''));
   }
@@ -1558,7 +1578,7 @@ async function start(root) {
     if (ST.tool === 'paste') { ui.propsH.textContent = tr('app.props.paste'); body.push(...pasteOptions(), ...snapUi.block()); }
     else if (ST.tool === 'move') { ui.propsH.textContent = tr('xf.move.title'); body.push(el('p', { className: 'dc-note' }, tr('xf.move.help')), el('label', { className: 'dc-tick' }, el('input', { type: 'checkbox', id: 'dc-move-copy', checked: !!ST.moveCopy, onchange: (e) => { ST.moveCopy = e.target.checked; } }), ' ' + tr('xf.copy')), ...snapUi.block()); }
     else if (ST.tool === 'split') { ui.propsH.textContent = tr('edit.split.sub'); body.push(el('p', { className: 'dc-note' }, tr('edit.pick.point')), ...snapUi.block()); }
-    else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); const o = toolOptions(), at = ['beam', 'column', 'brace', 'plate', 'taper', 'wall', 'slab'].includes(ST.tool) ? 1 : o.length; body.push(...o.slice(0, at), ...snapUi.block(), ...o.slice(at)); }
+    else if (ST.tool !== 'select') { ui.propsH.textContent = tr('app.props.place.' + ST.tool); const o = toolOptions(), at = ['beam', 'column', 'brace', 'plate', 'taper', 'wall', 'slab', 'gwall'].includes(ST.tool) ? 1 : o.length; body.push(...o.slice(0, at), ...snapUi.block(), ...o.slice(at)); }
     else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); const [sums, ...more] = multiProps(); body.push(sums, ...nodeUi.block(ST.multi.filter((r) => r.kind === 'member').map((r) => r.id)), ...more, ...(ST.multi.every((r) => r.kind === 'member') ? stairDlg.beamsBlock(ST.multi.map((r) => r.id)) : [])); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
@@ -1594,7 +1614,7 @@ async function start(root) {
     return s;
   }
   const { profileOptions, materialOptions, positionOptions, toolOptions, addByGridForm, pasteOptions, multiProps, gridTurn } = mountToolOptions({
-    rcPlace, plateUi, freeUi, barUi, handUi, planesUi, ST, opts, print, act, placeAt, placeLine, deleteSelection, pasteClipAt, phaseField, renderProps, field, numIn, selectIn, deepAssign,
+    rcPlace, gwall, plateUi, freeUi, barUi, handUi, planesUi, ST, opts, print, act, placeAt, placeLine, deleteSelection, pasteClipAt, phaseField, renderProps, field, numIn, selectIn, deepAssign,
     get footingForm() { return footingForm; },
     get stairForm() { return stairForm; },
     get ROW_START() { return ROW_START; },
@@ -1844,7 +1864,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (ST.model.state.groups?.length ? ' ' + tr('grp.older') : '') + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.frame ? ' ' + tr('frame.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.filler ? ' ' + tr('wfill.older') : '') + (old.rods ? ' ' + tr('gen.tank.older.rods', { n: old.rods }) : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (ST.model.state.groups?.length ? ' ' + tr('grp.older') : '') + (ST.model.state.genericWalls ? ' ' + tr('gwall.older') : '') + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.frame ? ' ' + tr('frame.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.filler ? ' ' + tr('wfill.older') : '') + (old.rods ? ' ' + tr('gen.tank.older.rods', { n: old.rods }) : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -2168,6 +2188,7 @@ async function start(root) {
     }
     if (typing || e.altKey) return;
     if (barUi.key(e)) { e.preventDefault(); return; }   // MW.1513: Enter and Backspace while bars are being placed
+    if (gwall.key(e)) return;
     if (rcPlace.key(e)) return;   // Enter ends a chain of walls and finishes a slab by points; Backspace takes its last corner off
     // FX.852: while an outline is being drawn, Enter makes the plate and Backspace takes the last point off
     if (ST.tool === 'shape' && plateUi.sketching()) {
@@ -2184,7 +2205,7 @@ async function start(root) {
       if (ST.tool === 'background' && ST.refUi?.back()) return;
       if (ST.tool === 'refmodel' && ST.rmUi?.back()) return;
       if (ST.tool === 'cloud' && ST.pcUi?.back()) return;
-      if (rcPlace.back()) return;
+      if (rcPlace.back() || gwall.back()) return;
       if (ST.pending) { ST.pending = null; if (ST.view) { ST.view.rubberFrom = null; ST.view.drawOverlay(); } print(tr('app.place.cancelled')); }
       else if (ST.tool === 'paste') { setTool('select'); print(tr('app.paste.cancelled')); }
       else if (ST.tool !== 'select') setTool('select');
@@ -2202,7 +2223,7 @@ async function start(root) {
     planesUi, snapUi, gridsUi, groupsUi, get hidden() { return ST.hidden; },
     get model() { return ST.model; }, get built() { return ST.built; }, get marks() { return ST.marks; }, get schedule() { return ST.schedule; },
     get view() { return ST.view; }, get viewMode() { return ST.viewMode; }, get selection() { return ST.sel; }, get selected() { return selected(); }, get tool() { return ST.tool; },
-    get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: (ST.tool === 'refmodel' ? ST.rmUi?.say() : rcPlace.how()) || '' }; }, clipboard: () => currentClip(),
+    get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: (ST.tool === 'refmodel' ? ST.rmUi?.say() : rcPlace.how() || gwall.how()) || '' }; }, clipboard: () => currentClip(),
     get viewCube() { return ST.viewCube; }, get axisIcon() { return ST.axisIcon; }, cubeView: () => ST.cubeOpts?.getView(),
     setTool, select, setSelection, setView, act, nodeScreen: (p) => ST.view?.toScreen(p),
     drawings: () => makeDrawings(), get openDrawingSet() { return ST.dwgSet; },
@@ -2219,7 +2240,7 @@ async function start(root) {
   };
   // the menu styles (0.5 IP.3, input-detailcraft.js + the shell's app-input-ui.js): their messages go to the status line, and
   // letters stay DetailCraft's while a placement or a paste is under way
-  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || ST.tool === 'wallcut' || ST.tool === 'walltrim' || !!ST.pickMember };
+  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || ST.tool === 'wallcut' || ST.tool === 'walltrim' || ST.tool === 'gwallcut' || !!ST.pickMember };
 
   // ---- autosave and crash recovery (0.4 1.2): the open model is the document ----
   const autosave = new Autosave({ app: 'detailcraft' });
@@ -2336,7 +2357,7 @@ async function start(root) {
         P.store.loadAccepted(ST.model.state.problems?.accepted || []);
       };
       // an IDS problem (0.7.1 71.25) names the exported element by GlobalId: back to the member, connection, stair or footing it came from
-      const refs = (p) => p.about.map((r) => (r.kind === 'element' ? refOfGuid(r.id) : r)).filter((r) => r && ['member', 'conn', 'footing', 'stair', 'rc', 'rcbar', 'rchand', 'weld'].includes(r.kind) && exists(r));
+      const refs = (p) => p.about.map((r) => (r.kind === 'element' ? refOfGuid(r.id) : r)).filter((r) => r && ['member', 'conn', 'footing', 'stair', 'rc', 'rcbar', 'rchand', 'weld', 'gwall'].includes(r.kind) && exists(r));
       P.adapter({
         t: tr,
         file: () => ST.model.state.name,

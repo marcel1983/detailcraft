@@ -19,7 +19,7 @@
  * profile placed the other way round — holes and copes follow (flange hole offsets change side, a channel's top and
  * bottom swap). Connections are not stored geometry: they follow their members. Concrete elements (rc-move.js) take their openings, corbels, dapped ends
  * and the bars placed on them by hand with them; bars read from a file go when they are in refs. Returns
- *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), connections (moved only with some of their members), notes[] }.
+ *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), generic? (generic walls), connections (moved only with some of their members), notes[] }.
  * A pipe rack or platform whose every member moves goes along whole: its record is moved too, and with it its deck, guard rails and ladders.
  * Members that move without the rest of theirs (or lean) are detached from it, and a note says how many; plantMoves tells which, to ask first.
  *
@@ -37,6 +37,7 @@ import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
 import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
+import { moveGeneric, edgesOf, footprint } from './gwall.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
 import { mirrorEdgeWeld } from './edge-weld.js';   // FX.1358
 import { boltsWith } from './bolt-holes.js';
@@ -385,6 +386,8 @@ export function transformRefs(tx, state, refs, xf) {
   for (const b of state.rc?.placed || []) if (handIds.has(b.id) || rcIds.has(b.host)) hands.set(b.id, movedHand(b, xf));   // those on an element that goes, too, once each
   if (hands.size) tx.updatePlacedMany(hands);
   if (concrete.elements.size || concrete.loose.size) tx.putConcrete(concrete);
+  const gIds = ofKind('gwall'), walls = new Map((state.genericWalls || []).filter((w) => gIds.has(w.id)).map((w) => [w.id, moveGeneric(w, (p) => applyPt(xf, p), xf.det < 0)]));   // generic walls: a mirror changes the side that their body and their arc are on
+  if (walls.size) tx.putGeneric(walls);
   let split = 0;
   for (const c of state.connections) {
     const parts = membersOf(c);
@@ -392,13 +395,13 @@ export function transformRefs(tx, state, refs, xf) {
     if (moved && moved < parts.length) split++;
   }
   if (split) notes.push({ key: 'xf.note.split', n: split });
-  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, connections: split, notes };
+  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, ...(walls.size ? { generic: walls.size } : {}), connections: split, notes };
 }
 /** Which of refs go through xf, and which stay because they would lean: { go, stay }. A bar placed by hand stays with its element. */
 export function whoGoes(state, refs, xf) {
   if (!tilts(xf)) return { go: refs, stay: [] };
   const rc = new Set(refs.filter((r) => r.kind === 'rc').map((r) => r.id)), held = new Set((state.rc?.placed || []).filter((b) => rc.has(b.host)).map((b) => b.id));
-  const stays = (r) => ['footing', 'stair', 'rc'].includes(r.kind) || (r.kind === 'rchand' && held.has(r.id));
+  const stays = (r) => ['footing', 'stair', 'rc', 'gwall'].includes(r.kind) || (r.kind === 'rchand' && held.has(r.id));
   return { go: refs.filter((r) => !stays(r)), stay: refs.filter(stays) };
 }
 
@@ -421,6 +424,7 @@ export function ghostLines(state, refs, base) {
   for (const g of state.rc?.placed || []) if (ids.has('rchand:' + g.id)) { const q = handPoints(g); for (let i = 1; i < q.length; i++) out.push([rel(q[i - 1]), rel(q[i])]); }   // MW.1513
   for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) out.push(...rcLines(e).map(([a, b]) => [rel(a), rel(b)]));
   for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) for (let i = 1; i < g.pts.length; i++) out.push([rel(g.pts[i - 1]), rel(g.pts[i])]);
+  for (const w of state.genericWalls || []) if (ids.has('gwall:' + w.id)) out.push(...edgesOf(w).map(([a, b]) => [rel(a), rel(b)]));
   return out;
 }
 /** MW.1513: the line a placed bar or set is drawn and moved by: a set's path, a single bar's first leg. */
@@ -448,6 +452,7 @@ export function selectionCenter(state, refs) {
   for (const g of state.rc?.placed || []) if (ids.has('rchand:' + g.id)) handPoints(g).forEach(take);   // MW.1513
   for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) rcPoints(e).forEach(take);
   for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) g.pts.forEach(take);
+  for (const w of state.genericWalls || []) if (ids.has('gwall:' + w.id)) footprint(w).forEach((p) => take([p[0], p[1], w.z0]));
   if (!Number.isFinite(x0)) return null;
   return [clean((x0 + x1) / 2), clean((y0 + y1) / 2), clean(z0)];
 }

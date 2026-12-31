@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
-summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: dibujar un muro, dibujar una losa, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 55c02a60
+summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
+keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, tablaroca, muro de tabique, muro de block, mampostería, fachada, muro curvo, varillas en U, estribos cerrados, varillas de borde, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
+from: 58a4ff7b
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -86,7 +86,7 @@ El muro no sigue a la viga. Si la viga se mueve, recorte el muro otra vez. Así,
 ### Puertas, ventanas y aberturas {#doors-windows-and-openings}
 
 1. Elija {{ui:Abertura, puerta o ventana}} y su {{ui:Tipo}}. {{ui:Puerta}} empieza con 900 × 2100 mm sobre la base, {{ui:Ventana}} con 1200 × 1200 mm y {{ui:Antepecho (mm)}} de 900, {{ui:Abertura simple}} con 600 × 600 mm, centrada en el puntero; en planta toma el antepecho que escriba. Cambie las medidas por las suyas.
-2. Lleve el puntero a un muro de concreto, en 3D, en planta o en una elevación. El contorno muestra dónde queda la abertura.
+2. Lleve el puntero a un muro de concreto o a un [muro genérico](topic:reinforced-concrete#generic-walls), en 3D, en planta o en una elevación. El contorno muestra dónde queda la abertura.
 3. Haga clic. La herramienta sigue activa para la siguiente.
 
 Una losa solo admite aberturas simples, centradas donde hace clic. Los lugares se redondean a 10 mm. Una abertura demasiado cerca de un borde se mueve hacia adentro para respetar el recubrimiento, y la barra de estado lo dice. Si se encimaría con otra abertura, se rechaza.
@@ -105,7 +105,7 @@ El corte se rechaza si pasa por una abertura o su recubrimiento, si una parte qu
 Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las dos partes deben trabajar juntas, el ingeniero debe indicar varillas de espera: DetailCraft no las agrega. Revise después las varillas de los dos muros:
 
 - Las varillas horizontales son más cortas y reciben marcas nuevas. En un muro con la parte superior inclinada pueden quedar a distinta altura en las dos partes; la barra de estado lo dice.
-- En una parte más corta que las patas de las varillas en U de sus extremos, esas patas atraviesan el corte y entran en el otro muro. La barra de estado dice cuántas varillas lo hacen.
+- Cada parte recibe sus propias varillas en U en el corte. Donde una parte es demasiado corta para sus patas, o hay una abertura cerca del corte, van estribos cerrados en su lugar, o no cabe nada: las {{ui:Verificaciones}} de ese muro lo dicen. Vea [Vanos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars).
 - Con un **número fijo** de varillas verticales, cada parte recibe las necesarias para que no queden más separadas que antes. Con un **número a una separación**, la primera parte conserva las que caben en ella y la segunda recibe el resto; una parte a la que le tocan menos de 2 lleva varillas con esa separación en todo su largo, y la barra de estado lo dice.
 - Las varillas colocadas a mano quedan como están, y un juego queda entero con el muro donde empieza. La barra de estado dice cuántas varillas colocadas a mano cruzan el corte y cuántos juegos tienen varillas en los dos muros.
 - La barra de estado también avisa cuando hay que revisar los lugares de los traslapes y cuando las hojas de malla volvieron a su lugar normal.
@@ -117,11 +117,35 @@ Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las 
 - Arrastre un muro o una losa completos para desplazarlos, o [desplácelos, gírelos, refléjelos o repítalos](topic:select-and-change#move-rotate-or-mirror) con su formulario. Los extremos de un muro y las esquinas de una losa no se pueden arrastrar: deshaga y dibuje de nuevo, o elimine el elemento. Las esquinas de una losa por puntos se pueden escribir.
 - Las varillas colocadas a mano no siguen los cambios de la parte superior de un muro, de las esquinas de una losa ni del largo y el ancho de una losa rectangular. La barra de estado dice cuántas hay, o cuántas quedaron fuera del concreto. Mientras alguna salga, las {{ui:Verificaciones}} de ese muro o losa dicen cuántas. En un muro horizontal o una losa rectangular lo dicen solo de los cambios hechos desde que se abrió el archivo. Muévalas o cámbielas usted; las que salen a propósito, como las varillas de espera, pueden quedarse. No se revisa su recubrimiento, ni si alguna pasa por una abertura.
 - Las puertas y ventanas son solo medidas de inicio para un hueco: no hay una lista de ellas. Los planos de los muros con la parte superior inclinada y de las losas por puntos acotan cada abertura; los de los muros horizontales y las losas rectangulares muestran las aberturas sin acotarlas.
-- Los muros son rectos y verticales, con la parte superior horizontal o con una o dos pendientes. Las losas son horizontales, de lados rectos. Las aberturas son rectángulos.
+- Los muros de concreto son rectos y verticales, con la parte superior horizontal o con una o dos pendientes. Las losas son horizontales, de lados rectos. Las aberturas son rectángulos.
 
 :::touch
 En una pantalla táctil, un toque coloca el punto y el contorno aparece después del primero. Use {{ui:Terminar la cadena}} para terminar. Al recortar un muro, el primer toque en una viga muestra la nueva parte superior y el segundo toque en ella recorta.
 :::
+
+### Muros genéricos {#generic-walls}
+
+Un muro genérico solo representa algo que no se detalla aquí: un muro que ya existe, uno de tablaroca, de tabique o de block, una fachada. No tiene varillas, marcas, peso ni volumen de concreto, y no sale en ninguna lista. Úselo para ver qué debe librar el acero.
+
+1. Elija {{ui:Muro genérico}}, el último de {{ui:Colocar}} › {{ui:Más}}, que también está en la pestaña {{ui:Modelado}} de una disposición de cinta. Con la línea de comandos del estilo de dibujo, escriba {{cmd:GENERICWALL}}.
+2. A la derecha indique su {{ui:Tipo}} ({{ui:Existente}}, {{ui:Tablaroca}}, {{ui:Mampostería}}, {{ui:Fachada}} u {{ui:Otro}}), su {{ui:Espesor (mm)}}, su {{ui:Base}} y {{ui:Hasta}} dónde llega. {{ui:Muro respecto a la línea trazada}} dice de qué lado de sus clics queda el espesor.
+3. Haga clic donde empieza y después donde termina. Siga haciendo clic: cada muro empieza donde terminó el anterior. Haga clic otra vez en el primer punto para cerrar el recinto.
+4. Presione {{key:Enter}} o elija {{ui:Terminar}} para terminar. {{key:Backspace}} o {{ui:Un paso atrás}} deshace el último clic, o el último muro.
+
+**Un muro curvo.** En {{ui:Forma}} elija {{ui:Curvo}}. Haga clic en el inicio, en el final y en un punto del arco. Si escribe el radio, el tercer clic solo dice hacia qué lado se curva. Un arco es menor que medio círculo: dibuje uno más largo como dos muros. Los muros curvos se dibujan en 3D o en planta; los rectos, también en una elevación.
+
+**Puertas, ventanas y aberturas.** Use {{ui:Abertura, puerta o ventana}} como en un muro de concreto, también en uno curvo. Una abertura queda a 50 mm de los extremos y de la parte superior del muro, y de la abertura siguiente.
+
+**Cambiarlo.** Seleccione el muro. En {{ui:Propiedades}} están su tipo, un nombre si lo quiere, sus medidas, sus aberturas y su fase, con {{ui:Inclinar la parte superior}}, {{ui:Agregar un punto más alto}} y {{ui:Dividir donde haga clic}}. Arrastre los agarres de sus extremos, de su parte superior, de la mitad de una curva y de sus aberturas. Se desplaza, se gira, se refleja, se repite, se copia y entra en grupos como el resto del modelo. En un muro curvo con la parte superior inclinada la altura cambia de forma pareja a lo largo del muro: no es el corte de un techo plano.
+
+**En la vista.** Los muros genéricos son transparentes, con un color para cada tipo, y un clic toma primero el acero o el concreto que está detrás. Para seleccionar un muro que tiene piezas detrás, haga clic donde no haya nada detrás, o escriba `muro genérico`, su tipo o su nombre en la casilla de búsqueda. Para quitarlos todos de la vista, vea [Ver solo lo que necesita](topic:navigate-3d#show-only-what-you-need).
+
+Qué pasa con ellos en lo demás:
+
+- Las plantas y elevaciones generales los muestran con una línea tenue, que se puede quitar: [Los muros genéricos en los planos generales](topic:drawings#generic-walls-on-the-general-drawings).
+- {{ui:Reglas y seguimiento}} encuentra el acero y los pernos que se meten en ellos: [Revisar por reglas](topic:clash-check#check-by-rules-with-other-trades).
+- Van en el [archivo IFC](topic:ifc-export#what-is-in-the-file).
+- Un proyecto con muros genéricos [necesita esta versión de DetailCraft](topic:files#lost-work-recent-files-the-desktop-app).
 
 ## Agregar un elemento por ejes
 
@@ -447,11 +471,28 @@ Cada verificación que falle aparece en el panel Problemas de la aplicación (or
 
 No se conoce el tamaño del agregado, así que la separación libre se verifica sin considerarlo.
 
-## Vanos, refuerzos y barras de borde
+## Vanos, refuerzos y barras de borde {#openings-trimmers-and-edge-bars}
 
 Colóquelo con un clic en la vista ([Puertas, ventanas y aberturas](topic:reinforced-concrete#doors-windows-and-openings)), o elija {{ui:Agregar una abertura}} debajo de una losa o muro seleccionado e indique su ubicación y su tamaño. Un elemento admite 50 como máximo. Las barras que cruza se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de abertura}} se agregan a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del vano. Esa es la regla de inicio de DetailCraft, no una cláusula de norma: cambie los {{ui:Refuerzos de abertura}} por los del ingeniero. No se agregan barras de esquina. Cuando el borde de la losa o del muro no deja lugar para un refuerzo, o corta su longitud más allá del vano, las verificaciones lo dicen.
 
 Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de traslape. En los extremos de un muro van a la separación de las barras horizontales que cierran. Una losa por puntos no las lleva en sus bordes.
+
+Cerca de una abertura, o en un muro corto o una losa angosta, esas patas pueden no caber. Lo que cierra el borde depende entonces del espacio entre dos recubrimientos: el del borde, y el de la abertura o el del borde opuesto.
+
+| Espacio | Qué cierra el borde |
+|---|---|
+| Alcanza para la pata | La varilla en U de siempre |
+| Un poco menos, pero al menos el traslape | La varilla en U, con sus patas hasta el recubrimiento |
+| Menos que el traslape | Un estribo cerrado con dos ganchos de 135°, a la misma altura, alrededor del concreto entre el borde y la abertura. Si no hay abertura, un solo estribo va de borde a borde en lugar de las dos varillas en U |
+| No alcanza ni para doblar ese estribo | Ninguna varilla |
+
+- En los dos últimos casos las {{ui:Verificaciones}} del muro o de la losa dan una advertencia con la cantidad. Un ingeniero debe confirmar los estribos, o decidir cómo cerrar un borde que quedó sin varilla.
+- Los ganchos de un estribo necesitan espesor: con 25 mm de recubrimiento, unos 182 mm con varilla #4 y unos 162 mm con #3. Un muro de 150 mm recibe la advertencia y ninguna varilla. Hay lugar con una varilla más delgada, con más espesor o con la abertura más lejos del borde.
+- Las varillas horizontales rectas junto a los estribos quedan como están.
+
+:::warning
+Las versiones anteriores dejaban que esas patas atravesaran la abertura o salieran del concreto. Un proyecto con un lugar así muestra otras varillas, pesos y listas al abrirlo ahora. Compárelos con las listas que ya envió al taller.
+:::
 
 ## Marcas de barra y tabla de doblado
 

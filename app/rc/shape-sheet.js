@@ -194,7 +194,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     const { l, h, b } = best, w = b[2] - b[0]; texts.push(b); const way = opened(best.x, best.y, best.line[3], figures, 0); P([...(best.hop === best.x ? [] : [[best.hop, best.y]]), [best.x, best.y], [best.x, way[0][1]]], { w: 0.13 }); for (const [c, d] of way.slice(1)) P([[best.x, c], [best.x, d]], { w: 0.13 }); C([best.hop, best.y], 0.45, { fill: true, w: 0.13 });
     l.forEach((q, i) => T(q, best.way < 0 ? best.x0 + w : best.x0, best.b[1] + (l.length - 1 - i) * LINE, h, best.way < 0 ? { align: 'right' } : {}));
   };
-  const jobs = rest.map(({ g, mark, bars }) => ({ s: (g.role === 'edge' ? o.w('rc.role.edge') + ': ' : '') + g.count + ' ' + o.barLabel(g.bar) + ' ' + mark, h: TEXT, at: places(bars) }));
+  const jobs = rest.map(({ g, mark, bars }) => ({ s: (/^edge/.test(g.role) ? o.w('rc.role.' + g.role) + ': ' : '') + g.count + ' ' + o.barLabel(g.bar) + ' ' + mark, h: TEXT, at: places(bars) }));
   for (const l of [...laps.values()].filter((q) => !upright(q))) {
     const own = all.filter((q) => q.g.role === l.role).flatMap((q) => q.bars), r = Math.min(3, l.provided * sE / 2);
     const over = (x) => { const y = Math.max(...own.map(({ a, b }) => { const [p, q] = a[0] < b[0] ? [a, b] : [b, a]; return x > p[0] && x < q[0] ? p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]) : -1; })); return y < 0 ? roofOver(x, x) : y; };   // the highest of its bars there

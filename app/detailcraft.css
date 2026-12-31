@@ -48,6 +48,8 @@
 .dc-menu-list button:hover:not(:disabled), .dc-menu-list button:focus-visible { background: var(--sheet); text-decoration: underline; outline: none; }
 .dc-menu-list button:disabled { color: var(--ink-2); opacity: .6; cursor: default; }
 .dc-menu-list button kbd { font: inherit; font-size: .75rem; color: var(--ink-2); background: none; border: 0; padding: 0; }
+.dc-menu-list button.dc-menu-two { flex-direction: column; gap: 0; }   /* a second, small line under the name */
+.dc-menu-two small { font-size: .75rem; font-weight: 400; color: var(--ink-2); }
 .dc-menu-list hr { margin: .25rem 0; border: 0; border-top: var(--pen-1) solid var(--line); }
 
 /* Settings › DetailCraft (settings.inc lives in the shell's dialog, outside <main>) */

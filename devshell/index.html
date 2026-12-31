@@ -360,7 +360,10 @@
               <div class="dc-menu-list" role="menu">
                                   <button type="button" role="menuitem" data-act="rc:wall" title="Draw concrete walls by clicking their ends">Wall</button>
                                   <button type="button" role="menuitem" data-act="rc:slab" title="Draw a concrete slab by clicking its corners">Slab</button>
-                                  <button type="button" role="menuitem" data-act="tool:opening" title="Click a concrete wall or slab to put an opening in it">Opening, door or window</button>
+                                  <button type="button" role="menuitem" data-act="tool:opening" title="Click a wall, concrete or generic, or a slab to put an opening in it">Opening, door or window</button>
+                                  <hr>
+                                  <button type="button" role="menuitem" class="dc-menu-two" data-act="tool:gwall" title="Generic wall: only shows something not detailed here. No bars, no marks, no quantities."><span>Generic wall</span><small>Not detailed: no bars, no marks</small></button>
+                                  <hr>
                                   <button type="button" role="menuitem" data-act="rc:column" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete column</button>
                                   <button type="button" role="menuitem" data-act="rc:beam" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete beam</button>
                                   <button type="button" role="menuitem" data-act="grids" title="The grid lines and their spacings, in the panel on the left">Grids</button>
@@ -619,6 +622,8 @@
           <button type="button" data-act="look:concrete:fill" aria-pressed="false" title="Concrete: Filled"><i class="bi bi-dc-concretefill" aria-hidden="true"></i><span>Concrete: Filled</span></button>
           <button type="button" data-act="look:concrete:xray" aria-pressed="false" title="Concrete: X-ray"><i class="bi bi-dc-concretexray" aria-hidden="true"></i><span>Concrete: X-ray</span></button>
           <button type="button" data-act="look:concrete:wire" aria-pressed="false" title="Concrete: Wireframe"><i class="bi bi-dc-concretewire" aria-hidden="true"></i><span>Concrete: Wireframe</span></button>
+          <hr>
+          <button type="button" data-act="gwall-show" aria-pressed="true" title="Generic walls"><i class="bi bi-dc-gwallsee" aria-hidden="true"></i><span>Generic walls</span></button>
         </div>
       </details>
     </div>

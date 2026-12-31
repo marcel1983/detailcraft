@@ -40,6 +40,8 @@
  *   U-bars round a slab's edges are not made: the checks say so where the record asks for them.
  * Openings: bars crossing one (within cover) stop at cover from its edge; trimmers each side carry half the area cut, in the same
  * layer, an anchorage length past each corner — DetailCraft's starting rule, not a code clause (said in the check list as a note).
+ * U-bars at an edge have legs of one lap length, to lap with the bars they close. Where an opening or the other edge leaves less than that, a closed tie (role edge-tie) goes round
+ *   the concrete there instead: it closes the edge without a lap. Where a tie cannot be bent either, there is none. Both are said (edge-open, edge-long and their -none), for an engineer to decide.
  */
 import { develop, hookDevelop, lap as lapLen, roundUp, fctm, ACI, EC2 } from './anchorage.js';
 import { cleanLapPlan, lapShare, planRun, lapMarks, layerKey, lapShareAt, runPieces } from './laps.js';   // 0.14 MW.501, MW.1410
@@ -853,28 +855,40 @@ function panelBars(el, ctx, C, laps, info, W) {
     const leg = roundUp(lapE.value);
     const mid = t - 2 * cover;   // out to out through the thickness
     const rcE = bend(eb, 'main').rc;
-    const edges = wall ? [['u0'], ['u1']] : [['u0'], ['u1'], ['v0'], ['v1']], inOpen = opens.map(() => 0);   // of a wall: how many stand in each opening
+    const edges = wall ? [['u0'], ['u1']] : [['u0'], ['u1'], ['v0'], ['v1']], inOpen = opens.map(() => 0);   // of a wall: at how many places each opening leaves no room for the whole leg
+    const rcT = bend(eb, 'tie').rc, tail = hookTail(eb, 135, S.code, 'tie'), short = new Map();   // short: where the legs have no room for the lap, by the opening that is in their way (-1: the other edge)
+    const lack = (by, dir, room, what) => { const k = by < 0 ? dir : by, m = short.get(k) || { opening: by, dir, room, ties: 0, none: 0 }; m[what]++; m.room = Math.min(m.room, room); short.set(k, m); };
     let made = 0, out = 0;   // under a slope: how many there are, and how many were left out because their legs would come out of it
     for (const [k] of edges) {
       const alongU = k[0] === 'v';   // the edge runs along u (edges v0, v1)
-      const span = alongU ? U : V;
+      const span = alongU ? U : V, end = alongU ? V : U, low = k[1] === '0', m = ce + eb.db / 2;   // end: from this edge to the other
+      const holes = opens.map(([u0, v0, u1, v1]) => { const [a0, b0, a1, b1] = alongU ? [v0, u0, v1, u1] : [u0, v0, u1, v1]; return low ? [a0, b0, a1, b1] : [end - a1, b0, end - a0, b1]; });   // from this edge, and across the bars
       const lay = levels(span - 2 * ce - eb.db);
       for (let i = 0; i < lay.n; i++) {
         const q = ce + eb.db / 2 + lay.pos[i];
-        const e0 = k[1] === '0' ? ce + eb.db / 2 : (alongU ? V : U) - ce - eb.db / 2, inward = k[1] === '0' ? 1 : -1;
+        const e0 = low ? ce + eb.db / 2 : end - ce - eb.db / 2, inward = low ? 1 : -1;
+        let stop = end - ce, by = -1;   // how far a bar can go from this edge: to the cover of the other one, or of the first opening in its way (as the bars of the mat are cut)
+        holes.forEach(([a0, b0, , b1], n) => { if (q > b0 - m + 0.5 && q < b1 + m - 0.5 && a0 - ce < stop) { stop = a0 - ce; by = n; } });
+        const room = stop - ce, own = leg <= room + 0.5 ? leg : room >= lapE.value ? room : 0, reach = own || Math.max(0, room);   // own: its leg, 0 where there is no room for the lap
         if (ring) {   // under both ends of its legs: the top has no low point between them. Over the end of the wall there is nothing to close
-          const under = (r) => q + eb.db / 2 <= roofAt(el, k[1] === '0' ? r : U - r, cover) + MISS;
-          if (!under(ce)) continue; if (!under(ce + leg)) { out++; continue; } made++;
+          const under = (r) => q + eb.db / 2 <= roofAt(el, low ? r : U - r, cover) + MISS;
+          if (!under(ce)) continue; if (!under(ce + reach)) { out++; continue; } made++;
         }
         const n0 = cover + eb.db / 2, n1 = t - cover - eb.db / 2;
         const at = (r, n) => (alongU ? P(q, r, n) : P(r, q, n));
-        const pts = [at(e0 + inward * (leg - eb.db / 2), n0), at(e0, n0), at(e0, n1), at(e0 + inward * (leg - eb.db / 2), n1)];
-        C.add('edge', wall ? el.ends.bar : el.edges.bar, 'U', pts, rcE);
-        const [r0, r1] = k[1] === '0' ? [ce, ce + leg] : [U - ce - leg, U - ce];
-        if (wall) opens.forEach(([u0, v0, u1, v1], n) => { if (Math.min(r1, u1) - Math.max(r0, u0) > 0.5 && Math.min(q + eb.db / 2, v1) - Math.max(q - eb.db / 2, v0) > 0.5) inOpen[n]++; });
+        if (own !== leg && by >= 0) inOpen[by]++;
+        if (own) { C.add('edge', eb.name, 'U', [at(e0 + inward * (own - eb.db / 2), n0), at(e0, n0), at(e0, n1), at(e0 + inward * (own - eb.db / 2), n1)], rcE); continue; }
+        if (by < 0 && !low) continue;   // from edge to edge: one tie closes both
+        const w = room - eb.db, h = mid - eb.db, holds = [tieSide(eb, w, h, rcT), tieRoom(eb, 135, w, h, tail.value, rcT)].every((x) => x.need <= x.room + 1e-6);
+        const free = (s) => {   // the two ends of a tie lie side by side, one diameter apart: to the side where that stays out of every cover
+          const lo = Math.min(q, q + s * eb.db) - eb.db / 2, hi = Math.max(q, q + s * eb.db) + eb.db / 2, most = ring ? Math.min(...[ce, stop].map((r) => roofAt(el, low ? r : U - r, cover))) : span - ce;
+          return lo >= ce - MISS && hi <= most + MISS && !holes.some(([a0, b0, a1, b1]) => a0 - ce < stop - MISS && a1 > MISS && lo < b1 + ce - MISS && hi > b0 - ce + MISS);
+        };
+        const way = holds ? [1, -1].find(free) : 0; lack(by, k[0], room, way ? 'ties' : 'none'); if (!way) continue;
+        C.add('edge-tie', eb.name, 'T', closedTie(at(e0 + inward * w / 2, t / 2), mul(alongU ? eu : ev, way), mul(alongU ? ev : eu, inward), en, w, h, tail.value + rcT * Math.tan(67.5 * Math.PI / 180), eb.db, 135, rcT), rcT);
       }
     }
-    info.edge = { bar: wall ? el.ends.bar : el.edges.bar, leg, mid, lap: lapE, ...(wall ? { inOpen, room: U - 2 * ce } : {}), ...(ring ? { made, out } : {}) };
+    info.edge = { bar: wall ? el.ends.bar : el.edges.bar, leg, mid, lap: lapE, ...(wall ? { inOpen, room: U - 2 * ce } : {}), ...(ring ? { made, out } : {}), ...(short.size ? { short: [...short.values()].sort((p, q) => p.opening - q.opening) } : {}) };
   }
   info.frame = F;
 }
@@ -1133,13 +1147,12 @@ export function checkElement(el, res, ctx) {
       else { const Av = info.layers.reduce((s, L) => s + B(L.dirs.v.bar).area * 1000 / L.dirs.v.spacing, 0) + meshAs('v'); out.push(mk('rho:u', 'rho-min', EC2 + ' 9.6.3 (1)', As, Math.max(0.25 * Av, 0.001 * 1000 * t), '>=', 'mm²', { dir })); }
     }
     if (wall && aci && t > 250 && el.faces === 1) out.push({ id: 'layers', code: 'layers', clause: ACI + ' 11.7.2.3', status: 'fail', severity: 'warning', vars: { t } });
-    // a wall's end U-bars have legs of a lap length, whatever is there: nearer to the end an opening, or the other end
-    if (wall && info.edge) {
-      const { bar, leg, room, inOpen } = info.edge;
-      if (leg > room + 0.5 && info.edge.made !== 0) out.push({ id: 'edge-long', code: 'edge-long', clause: '', status: 'fail', severity: 'warning', vars: { bar, leg: r1(leg), room: r1(Math.max(0, room)) } });
-      inOpen.forEach((count, i) => { if (count) out.push({ id: 'edge-open:' + i, code: 'edge-open', clause: '', status: 'fail', severity: 'warning', vars: { n: i + 1, count, bar, leg: r1(leg) } }); });
+    // where the U-bars at an edge have no room for their lap: closed ties in their place, or none
+    for (const q of info.edge?.short || []) for (const [k, more] of [['ties', ''], ['none', '-none']]) if (q[k]) {
+      const [code, which] = q.opening < 0 ? ['edge-long', wall || q.dir === 'u' ? '' : ':v'] : ['edge-open', ':' + q.opening];
+      out.push({ id: code + more + which, code: code + more, clause: '', status: 'fail', severity: 'warning', vars: { ...(q.opening < 0 ? {} : { n: q.opening + 1 }), count: q[k], bar: info.edge.bar, leg: r1(info.edge.leg), room: r1(Math.max(0, q.room)) } });
     }
-    if (info.edge && info.edge.made !== 0) out.push(note('edge', 'edge', info.edge.lap.clause, { bar: info.edge.bar, leg: r1(info.edge.leg) }));
+    if (info.edge && info.edge.made !== 0 && res.groups.some((g) => g.role === 'edge')) out.push(note('edge', 'edge', info.edge.lap.clause, { bar: info.edge.bar, leg: r1(info.edge.leg) }));
   }
   return out;
 }

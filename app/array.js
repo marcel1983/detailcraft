@@ -38,6 +38,7 @@ export function arrayInto(tx, clip, xfs) {
     const p = pasteInto(tx, clip, [0, 0, 0]);
     const x = transformRefs(tx, tx.s, p.refs, xf);
     refs.push(...p.refs);
+    if (x.generic) sum.generic ??= 0;   // said only where there are generic walls
     for (const k of Object.keys(sum)) sum[k] += x[k] || 0;
     for (const n of x.notes) if (n.key === 'xf.note.slab-sides') sided.push(n); else if (n.key === 'xf.note.fit') swung += n.n;
   }

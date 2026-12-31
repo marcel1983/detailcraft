@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, cortar cada 6 m, cada cierta longitud, tramos, longitud comercial, sobrante, unir, filtro de selección, seleccionar por propiedades, grupo, grupos, agrupar, desagrupar
-from: 68126b4d
+from: df199481
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -45,7 +45,7 @@ La casilla de la esquina superior izquierda de la vista siempre está ahí. Haga
 | `IPE300`, `IPE` | Ese perfil, o todos los IPE. `*` vale por cualquier texto: `HEB2*` |
 | `B2` | La pieza con esa marca de pieza o de conjunto. Las mayúsculas cuentan cuando dos marcas solo se distinguen por ellas |
 | `S355` | Ese material |
-| `viga`, `zapata`, `placa base` | Ese tipo de pieza o de unión |
+| `viga`, `zapata`, `placa base`, `muro genérico` | Ese tipo de pieza o de unión |
 | `nivel 2`, `fase 2` | Lo que está en ese nivel o en esa fase |
 | `longitud > 6000`, `3000-6000` | Las piezas de esa longitud, en mm. También sirve `longitud 6m` o `> 6 m` |
 | `Marco 1`, `grupo Marco 1` | Las piezas de ese [grupo](#groups) |

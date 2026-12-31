@@ -12,7 +12,7 @@
  *
  * Marks: identical bars (size, shape, schedule dimensions and cut length to the millimetre, and the bends of a bar read from a file) of the same kind of element share one
  * mark, numbered per size in the order the model lists them: <size><K><n> with K = B beam, C column, S slab, W wall (footings
- * keep rebar.js's F). Loose bars read from a file keep the file's mark when it has one (and no other bar of a different shape
+ * keep rebar.js's F). Closed ties at the edges of walls and slabs (role edge-tie) are numbered after all the others, so that no other bar has another mark because of them. Loose bars read from a file keep the file's mark when it has one (and no other bar of a different shape
  * already took it), else get X. Bars placed by hand (handbars.js) get P, or the mark typed for them; the pieces of one that is lapped share it, with a letter each.
  * With a book (bar-sent.js: what was sent to the shop) a form that went out has the mark it went out with, and no other bar gets a mark that did. A row then has k (print of its form), fy, and fileMark:
  * the mark its file gives it, where that one was sent for another bar.
@@ -26,11 +26,11 @@ export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) =
   const round = book ? book.round : Math.round;
   const byKey = new Map(), rows = [], byElement = new Map(), counters = new Map(), taken = new Map(), partMarks = new Map();
   const fitKeys = new Map();   // MW.1656: end fittings, one row per kind, bar size and typed sizes
-  for (const { el, groups } of items) {
-    const list = [];
+  for (const last of [false, true]) for (const { el, groups } of items) {
+    const list = last ? byElement.get(el.id) : [];
     for (const g of groups) {
       const b = barOf(g.bar);
-      if (!b) continue;
+      if (!b || (g.role === 'edge-tie') !== last) continue;
       const dimKey = Object.keys(g.dims).sort().map((k) => k + round(g.dims[k])).join(',');
       const K = KIND_LETTER[el.kind] || 'X';
       const fileMark = (el.kind === 'loose' || el.kind === 'placed') && g.mark ? String(g.mark) : '';

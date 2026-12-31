@@ -5,7 +5,7 @@
  *   state.groups = [{ id: 'o<n>', name, of: [{ p: '<id of a piece>' }] }]   absent when there are none; file version 62 only when there are some.
  *
  * `p` is the piece's own id, one in the whole file, so what renumbers a file (compare, copies) needs no word about groups; what kind of piece it is comes from the list it is in
- * (kindsOf). A piece is a member, a footing, a stair, a concrete element, a bar placed by hand or a bar read from a file. Connections, welds and bolts are of the pieces they join.
+ * (kindsOf). A piece is a member, a footing, a stair, a concrete element, a bar placed by hand, a bar read from a file or a generic wall. Connections, welds and bolts are of the pieces they join.
  * A group joins and welds nothing, and no mark, weight or sheet looks at it.
  *
  *   A piece is in one group at most; a group is never in another. A piece that goes takes its place in the group with it, and a group with no piece goes too: tidyGroups, called by
@@ -20,8 +20,8 @@ import { t } from './i18n.js';
 
 export const MAX_GROUPS = 2000, MAX_GROUP_PIECES = 20000, GROUP_NAME = 60;
 /** The kinds of the app's selection that a group can hold. */
-export const PIECES = Object.freeze(['member', 'footing', 'stair', 'rc', 'rchand', 'rcbar']);
-const LISTS = [['member', (s) => s.members], ['footing', (s) => s.footings], ['stair', (s) => s.stairs], ['rc', (s) => s.rc?.elements], ['rchand', (s) => s.rc?.placed], ['rcbar', (s) => s.rc?.loose]];
+export const PIECES = Object.freeze(['member', 'footing', 'stair', 'rc', 'rchand', 'rcbar', 'gwall']);
+const LISTS = [['member', (s) => s.members], ['footing', (s) => s.footings], ['stair', (s) => s.stairs], ['rc', (s) => s.rc?.elements], ['rchand', (s) => s.rc?.placed], ['rcbar', (s) => s.rc?.loose], ['gwall', (s) => s.genericWalls]];
 const ID = /^[a-z]\d{1,16}$/, GROUP_ID = /^o\d{1,16}$/;
 const number = (id) => Number(String(id).slice(1)) || 0;
 const same = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;

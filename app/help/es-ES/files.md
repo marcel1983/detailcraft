@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 8d76ba6c
+from: 744a4d5f
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -50,7 +50,7 @@ DetailCraft comprueba cada campo de un archivo antes de usarlo. Lo que no puede 
 
 Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta 400 MB) y archivos IFC (`.ifc`, IFC2X3, IFC4 o IFC4X3, hasta 200 MB). Un archivo IFC, abierto o importado con {{ui:Importar IFC}}, se convierte en un modelo nuevo con sus vigas, pilares, barras, placas, rejillas y niveles, con los agujeros y recortes practicados y sus tornillos como tornillos sueltos; un informe indica lo que se omitió. Consulte [Exportación IFC](topic:ifc-export#import). Un dibujo DXF, DWG o PDF se pone debajo del modelo abierto ([Poner un dibujo debajo del modelo](topic:backgrounds)). El acero de archivos SDNF (`.sdn`, `.sdnf`) y CIS/2 (`.stp`, `.step`, `.p21`) entra en el modelo abierto después de que usted lo revise ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)), y los archivos de incidencias (`.bcf`, `.bcfzip`) se abren en la pestaña {{ui:Coordinación}} ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)). No abre el archivo de modelo propio de otro programa de detallado; al intentarlo dice qué archivos abre.
 
-## Trabajo perdido, archivos recientes, la aplicación de escritorio
+## Trabajo perdido, archivos recientes, la aplicación de escritorio {#lost-work-recent-files-the-desktop-app}
 
 - Mientras el modelo tenga cambios sin guardar, DetailCraft guarda una copia en este navegador. Si la pestaña o el navegador se cierran antes de guardar, la próxima vez que abra DetailCraft le preguntará **¿Recuperar su trabajo?**: recupere la copia o descártela. Consulte [Recuperar su trabajo](common:recover).
 - Los modelos que abrió recientemente aparecen en la pantalla de inicio cuando el navegador permite volver a abrirlos; haga clic en uno para reabrirlo.
@@ -58,6 +58,7 @@ Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta
 - DetailCraft abre hasta 20 000 elementos, 40 000 uniones, 5000 zapatas y 200 000 tornillos sueltos. Con un archivo más grande dice primero cuánto quedaría fuera y de qué, y pregunta: {{ui:Cancelar}} deja el modelo abierto como está, {{ui:Abrir sin eso}} abre lo demás, y entonces {{ui:Guardar}} crea un archivo nuevo, para que el original quede completo. Un modelo que crece más que eso se avisa en {{ui:Problemas}} y al guardarlo: divídalo en dos.
 - Un modelo con más de 20 000 uniones, o que guarda una versión con nombre que las tiene, se guarda en una versión de archivo más reciente. Las versiones anteriores de DetailCraft abrían 20 000 como máximo y dejarían fuera las demás, así que dicen que no lo pueden leer, y {{ui:Guardar para 0.10}} no hace copia de un modelo que ahora tiene más.
 - Un modelo con [grupos](topic:select-and-change#groups) también se guarda en una versión de archivo más reciente, y las versiones anteriores de DetailCraft dicen que no lo pueden leer. {{ui:Guardar para 0.10}} conserva las piezas y deja fuera los grupos.
+- Lo mismo ocurre con un modelo que tiene [muros genéricos](topic:reinforced-concrete#generic-walls): {{ui:Guardar para 0.10}} los deja fuera y lo dice. Un modelo sin ellos se guarda como antes.
 
 ## Exportaciones
 

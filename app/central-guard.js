@@ -21,7 +21,7 @@ import { canonical } from './live-state.js';
 import { listAt } from './state-lists.js';
 
 export const WINDOW = 600e3;
-const PIECES = ['members', 'footings', 'stairs', 'plant', 'gens', 'rc/elements', 'rc/loose', 'rc/placed'], JOINTS = ['connections', 'welds', 'edgeWelds', 'bolts'];
+const PIECES = ['members', 'footings', 'stairs', 'plant', 'gens', 'rc/elements', 'rc/loose', 'rc/placed', 'genericWalls'], JOINTS = ['connections', 'welds', 'edgeWelds', 'bolts'];
 const GROUP = Object.freeze(Object.fromEntries([...PIECES.map((l) => [l, 'pieces']), ...JOINTS.map((l) => [l, 'joints'])])), LISTS = Object.keys(GROUP);
 
 export const cleanGuard = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? { on: x.on !== false, who: x.who === undefined || x.who === 'ask' ? 'ask' : 'manage' } : null);

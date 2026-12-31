@@ -46,7 +46,7 @@ The box at the top left of the view is always there. Click it, or press {{key:Mo
 | `W16x26`, `W16` | That profile, or every W16. `*` stands for anything: `W12*` |
 | `B2` | The piece with that part or assembly mark. Capital letters count when two marks differ only in them |
 | `A992` | That material |
-| `beam`, `footing`, `base plate` | That kind of piece or connection |
+| `beam`, `footing`, `base plate`, `generic wall` | That kind of piece or connection |
 | `level 2`, `phase 2` | What is on that level or in that phase |
 | `length > 6000`, `3000-6000` | Pieces of that length, in mm. `length 6m` or `> 6 m` works too |
 | `Frame 1`, `group Frame 1` | The pieces of that [group](#groups) |

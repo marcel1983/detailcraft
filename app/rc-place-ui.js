@@ -46,6 +46,19 @@ export function handSaid(was, rc) {
   return n ? tr(out ? 'rc.draw.hand.out' : 'rc.draw.hand.stay', { n, out }) + ' ' : '';
 }
 
+/** Is this click the first point of the sketch again? Told on the screen, as nothing catches a point of the sketch: it has to be nearer than what was caught by a pixel, as
+ *  another place can fall on the same one. In an elevation the first point has to be in its plane; a typed point has to be that place. */
+export function pointAgain(v, n, first) {
+  if (flat(n.p, first) < 1) return true;
+  if (!v || n.kind === 'typed') return false;
+  const at = v.lastPointer || v.lastTap, P = v.mode === 'elevation' ? v.modeOpts.plane : null; if (!at) return false;
+  if (P && Math.abs(P.n.reduce((s, c, i) => s + c * (first[i] - P.o[i]), 0)) > 1) return false;
+  const f = v.toScreen(first), q = v.toScreen(n.p), d = Math.hypot(f.x - at.x, f.y - at.y); if (f.behind) return false;
+  return d <= (v.lastPointer ? CLOSE : CLOSE_TOUCH) && (n.kind === 'free' || d + 1 < Math.hypot(q.x - at.x, q.y - at.y));   // free: nothing was caught
+}
+/** How many mm a pixel is at a place. */
+export function pxSize(v, p) { const c = v.camera, h = v.canvas.getBoundingClientRect().height; return c.isOrthographicCamera ? (c.top - c.bottom) * 1000 / (h * c.zoom) : 2 * Math.max(1, v.depthOf(p)) * Math.tan(c.fov * Math.PI / 360) / h; }
+
 export function mountRcPlace(ctx) {
   const { ST, opts, print, edit } = ctx;
   let chain = null;    // { model, first, z, last }: the first point, the height it was clicked at, the id of the last wall made
@@ -78,7 +91,7 @@ export function mountRcPlace(ctx) {
     if (!show(lines, quads, true)) { shown = ''; return; }
     shown = k; ST.view.drawOverlay();
   }
-  const mmPerPx = (p) => { const v = ST.view, c = v.camera, h = v.canvas.getBoundingClientRect().height; return c.isOrthographicCamera ? (c.top - c.bottom) * 1000 / (h * c.zoom) : 2 * Math.max(1, v.depthOf(p)) * Math.tan(c.fov * Math.PI / 360) / h; };
+  const mmPerPx = (p) => pxSize(ST.view, p);
 
   // ---------------------------------------------------------------- walls and slabs
   function begin(p) { ST.pending = { p }; if (ST.view) ST.view.rubberFrom = p; }
@@ -88,16 +101,7 @@ export function mountRcPlace(ctx) {
   }
   function stop(text) { drop(); ST.view?.drawOverlay(); ctx.renderProps(); print(text); }
 
-  /** Is this click the first point of the sketch again? Told on the screen, as nothing catches a point of the sketch: it has to be nearer than what was caught by a pixel, as
-   *  another place can fall on the same one. In an elevation the first point has to be in its plane; a typed point has to be that place. */
-  function again(n, first) {
-    if (flat(n.p, first) < 1) return true;
-    const v = ST.view; if (!v || n.kind === 'typed') return false;
-    const at = v.lastPointer || v.lastTap, P = v.mode === 'elevation' ? v.modeOpts.plane : null; if (!at) return false;
-    if (P && Math.abs(P.n.reduce((s, c, i) => s + c * (first[i] - P.o[i]), 0)) > 1) return false;
-    const f = v.toScreen(first), q = v.toScreen(n.p), d = Math.hypot(f.x - at.x, f.y - at.y); if (f.behind) return false;
-    return d <= (v.lastPointer ? CLOSE : CLOSE_TOUCH) && (n.kind === 'free' || d + 1 < Math.hypot(q.x - at.x, q.y - at.y));   // free: nothing was caught
-  }
+  const again = (n, first) => pointAgain(ST.view, n, first);
   const closes = (n) => !!chain?.last && again(n, chain.first);
   function wallClick(n) {
     const o = opts.wall, levels = ST.model.state.levels;
@@ -197,7 +201,8 @@ export function mountRcPlace(ctx) {
   const openingOf = (at) => openingAt(at.e, at.p, { ...opts.opening, inPlan: plan() });
   function openMove(l) {
     if (planShown !== plan()) ctx.renderProps();   // the sill of a plain opening is asked for in plan only
-    const at = l && under(l), r = at && openingOf(at), q = r?.ok ? openingRect(at.e, r.open, { plan: plan() }) : null;
+    const at = l && under(l), g = l && ctx.generic?.over(l, at); if (g) { const s = ctx.generic.openShown(g); showNow(s?.lines, s?.quads); return; }   // a generic wall is nearer (gwall-ui.js)
+    const r = at && openingOf(at), q = r?.ok ? openingRect(at.e, r.open, { plan: plan() }) : null;
     showNow(q && ring(q), q && [q]);
   }
   /** Through an opening there is already, with nothing behind it. */
@@ -208,7 +213,8 @@ export function mountRcPlace(ctx) {
     return !!q && e.open.some((o) => { const at = B ? [o.x - o.w / 2 - B.u0, o.y - o.h / 2 - B.v0] : [o.at, o.sill]; return q.u > at[0] && q.u < at[0] + o.w && q.v > at[1] && q.v < at[1] + o.h; });
   });
   function openClick(l) {
-    const at = under(l), r = at ? openingOf(at) : { why: inHole(l) ? 'overlap' : 'what' };
+    const at = under(l), g = ctx.generic?.over(l, at); if (g) { ctx.generic.openDo(g); return; }
+    const r = at ? openingOf(at) : { why: inHole(l) || ctx.generic?.inHole(l) ? 'overlap' : 'what' };
     if (r.why) { print(why(r)); return; }
     if (edit(tr('rc.undo.opening'), (tx) => tx.updateRc(at.e.id, { open: [...(at.e.open || []), r.open] })) === null) return;
     print((r.pushed ? tr('rc.draw.pushed') + ' ' : '') + tr('rc.draw.open.done'));   // the advice comes last: a narrow status line cuts off the end

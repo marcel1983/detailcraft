@@ -15,7 +15,8 @@
  *   settle(groups, check, { limit, first }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in. first(groups) → { stay, refused }: what can be said of each without the whole check (central-quick.js)
  */
-import { stepsBetween } from './live.js';
+import { stepsBetween, WALL_SHAPE } from './live.js';
+import { geoOf, sOf } from './gwall.js';
 import { fieldOf, split } from './state-lists.js';
 import { isFyDefault } from './foot-live.js';
 import { disagree } from './cmp-made.js';
@@ -77,6 +78,7 @@ export function joinPlan(base, mine, theirs) {
     if (cut >= 0) { const p = at.slice(0, cut + 1), x = look(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
     const t = look(theirs, at), b = look(base, at), m = look(mine, at);
     if (same(t, m)) { alike++; continue; }
+    if (at[0] === 'genericWalls' && at.length === 3 && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls)
     if (op.o === 'add' && t !== undefined) {
       if (at[0] === 'keptMarks' && t.s === m.s) { const ids = [...new Set([...t.ids, ...m.ids])], o = [...new Set([...(t.o || []), ...(m.o || [])])]; into(at, undefined, { o: 'put', path: [...at, 'ids'], v: ids }); if (o.length > (t.o || []).length) into(at, undefined, { o: 'put', path: [...at, 'o'], v: o }); continue; }   // the same form under the same mark, kept in both: of the pieces of both
       clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: [{ o: 'del', path: op.path, id: op.id }, op] }); continue;
@@ -86,22 +88,27 @@ export function joinPlan(base, mine, theirs) {
     if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? look(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
-  together(base, mine, groups, clashes);
+  for (const kind of WALLS) together(base, mine, groups, clashes, kind);
   return { groups: [...groups.values()].filter((g) => g.ops.length), clashes: [...clashes.values()], same: alike, names };
 }
 
-const SHAPE = ['a', 'b', 'tops', 'z0', 'z1'], AT = 'rc/elements/#';
 /** Is wall w all in the place of wall v: on its line, between its ends, and not in another storey. */
 function within(w, v) {
   const x = v.b[0] - v.a[0], y = v.b[1] - v.a[1], l = Math.hypot(x, y); if (!(l > 0) || w.z0 >= v.z1 || w.z1 <= v.z0) return false;
   return [w.a, w.b].every((p) => { const s = ((p[0] - v.a[0]) * x + (p[1] - v.a[1]) * y) / l, n = ((p[1] - v.a[1]) * x - (p[0] - v.a[0]) * y) / l; return s > -1 && s < l + 1 && Math.abs(n) < 1; });
 }
+/** The same of generic walls, whose line can be an arc. */
+function withinLine(w, v) {
+  if (w.z0 >= v.z1 || w.z1 <= v.z0 || !w.rise !== !v.rise) return false;
+  const { side, ...line } = v, L = geoOf(line).L; return [w.a, w.b].every((p) => { const { s, off } = sOf(line, p); return s > -1 && s < L + 1 && Math.abs(off) < 1; });
+}
+const WALLS = [{ at: 'rc/elements/#', shape: ['a', 'b', 'tops', 'z0', 'z1'], of: (s) => (s.rc?.elements || []).filter((e) => e.kind === 'wall' && e.a && e.b), within }, { at: 'genericWalls/#', shape: WALL_SHAPE, of: (s) => (s.genericWalls || []).filter((w) => w.a && w.b), within: withinLine }];
 /** A wall that the copy made shorter or took out, and the walls it put in its place; and the other way round, a wall made longer over those taken out (a division taken back, take-back.mjs). */
-function together(base, mine, groups, clashes) {
-  const walls = (s) => new Map((s.rc?.elements || []).filter((e) => e.kind === 'wall' && e.a && e.b).map((e) => [e.id, e])), was = walls(base), now = walls(mine);
+function together(base, mine, groups, clashes, { at: AT, shape: SHAPE, of: list, within }) {
+  const walls = (s) => new Map(list(s).map((e) => [e.id, e])), was = walls(base), now = walls(mine), deep = AT.split('/').length + 1;
   const parts = (some, others, op) => { const whole = [...others].filter(([id, v]) => { const w = some.get(id); return !w || !within(v, w); }); return !whole.length ? [] : [...some].filter(([id]) => !others.has(id) && groups.get(AT + id)?.ops.some((o) => o.o === op)).map(([id, w]) => [id, whole.find(([, v]) => within(w, v))?.[0]]).filter(([, of]) => of); };
   for (const [id, of] of [...parts(now, was, 'add'), ...parts(was, now, 'del')]) {
-    const own = groups.get(AT + of), shape = (o) => o.o === 'put' && o.path.length === 4 && SHAPE.includes(o.path[3]);
+    const own = groups.get(AT + of), shape = (o) => o.o === 'put' && o.path.length === deep && SHAPE.includes(o.path[deep - 1]);
     const asked = [...clashes.values()].filter((c) => c.ops && (['gone:', 'changed:'].some((k) => c.id === k + AT + of) || SHAPE.some((k) => c.id === 'both:' + AT + of + '/' + k)));
     if (!asked.length && !own) continue;
     const to = asked[0] || own;
@@ -115,7 +122,7 @@ function together(base, mine, groups, clashes) {
   }
 }
 
-const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'dappedEnds', 'corbels'];
+const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'genericWalls', 'dappedEnds', 'corbels'];
 /** What others stand on goes in first, and out last. */
 const rank = (g) => { const i = FIRST.indexOf(g.key.replace(/\/(#.*)?$/, '')), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
 

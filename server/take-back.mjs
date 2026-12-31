@@ -62,7 +62,7 @@ function leaning(live, state) {
     if (own.size) { const said = JSON.stringify(x); for (const n of own) if (said.includes(JSON.stringify(n))) put('profiles/#' + n, me); }
   }
   for (const m of state.members || []) { const me = 'members/#' + m.id; if (m.attach) put('members/#' + m.attach, me); if (own.has(m.profile)) put('profiles/#' + m.profile, me); if (m.gen) { const g = String(m.gen).split(':')[0]; put((g[0] === 'w' ? 'plant' : 'gens') + '/#' + g, me); } }
-  for (const list of ['members', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc/elements', 'rc/loose', 'rc/placed']) for (const x of listAt(state, list) || []) put('phases/#' + (x.phase || 1), list + '/#' + x.id);
+  for (const list of ['members', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc/elements', 'rc/loose', 'rc/placed', 'genericWalls']) for (const x of listAt(state, list) || []) put('phases/#' + (x.phase || 1), list + '/#' + x.id);
   return on;
 }
 /** Everything that stands on it, and on that. */

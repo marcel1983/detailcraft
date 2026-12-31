@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 8408316f
+from: f2047100
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -17,7 +17,7 @@ IFC 4.3 se escribe primero como IFC4 y después se cambia a 4.3 verificando cada
 
 Si el modelo no tiene piezas, zapatas ni varillas, la barra de estado dice «Todavía no hay nada que exportar».
 
-## Qué contiene el archivo
+## Qué contiene el archivo {#what-is-in-the-file}
 
 | En DetailCraft | En el archivo IFC |
 |---|---|
@@ -31,6 +31,7 @@ Si el modelo no tiene piezas, zapatas ni varillas, la barra de estado dice «Tod
 | [Pernos de cortante](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener de tipo STUDSHEARCONNECTOR, uno por perno; los que se sueldan en taller van en el ensamble de su viga |
 | Zapatas | IfcFooting (zapata aislada), con la descripción del concreto como material |
 | Cada varilla | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida sobre su eje real, con curvas verdaderas en los dobleces |
+| [Muros genéricos](topic:reinforced-concrete#generic-walls) | IfcWall con sus aberturas y su tipo, marcado como no portante, sin material ni cantidades |
 
 La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un conjunto de propiedades «DetailCraft» con sus marcas, perfil y peso. Cada elemento se ubica en el nivel más alto que esté a la altura de su punto más bajo o por debajo de él. Los materiales se agrupan por grado. Un miembro curvo (rolado) se escribe como está rolado: cada curva es su sección girada alrededor de un eje (IfcRevolvedAreaSolid) y cada tramo recto una extrusión, uno tras otro. Una hélice, y un extremo que ya no es plano después de rolar, es una malla a no más de 0.5 mm de la forma verdadera. Su conjunto lleva también el radio, la cuerda, la flecha y la longitud desarrollada, y en una hélice su radio en planta, giro, altura y torsión. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
 
@@ -65,7 +66,7 @@ Los archivos IFC de DetailCraft se vuelven a leer con un lector IFC independient
 - **Miembros rolados:** un cuerpo de una sola sección girada alrededor de un eje, solo o seguido de tramos rectos, de cualquier programa, entra como un miembro rolado en esos tramos, con sus agujeros, despatines a escuadra y cortes de extremo. Una hélice solo entra desde los archivos del propio DetailCraft; las de otros quedan en el informe.
 - **Pernos:** cada IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (perno o varilla de anclaje), como **perno suelto**. Un sujetador que contiene varios vástagos se importa como otros tantos pernos. Los pernos sueltos se muestran en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su lugar cuando mueve los miembros. Con nada seleccionado, el panel {{ui:Propiedades}} los cuenta y tiene {{ui:Quitar pernos sueltos}} para usarlo cuando agregue conexiones en su lugar.
 
-El informe enumera por clase todo lo demás, con el motivo por el que se dejó fuera: muros y losas, zapatas, agujeros rectangulares, aberturas giradas respecto a la pieza, placas dobladas y conexiones (un archivo IFC lleva sus placas y pernos, no la regla que los generó). También avisa cuando algo entró solo en parte: un miembro con un corte que no se pudo leer, un miembro sin material (se busca también en su tipo) y el grado que se puso en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
+El informe enumera por clase todo lo demás, con el motivo por el que se dejó fuera: muros y losas de otros programas, zapatas, agujeros rectangulares, aberturas giradas respecto a la pieza, placas dobladas y conexiones (un archivo IFC lleva sus placas y pernos, no la regla que los generó). También avisa cuando algo entró solo en parte: un miembro con un corte que no se pudo leer, un miembro sin material (se busca también en su tipo) y el grado que se puso en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
 
 ## Qué conserva y qué omite una ida y vuelta IFC
 

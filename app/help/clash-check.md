@@ -49,6 +49,8 @@ The tab's title shows how many clashes the last check found. The check does not 
 
 A rule can be for all the steel or only its members, plates or stairs; for bolts, anchor rods, footings, concrete and rebar; and for all reference models, one of them, or one type, layer or system of it. To start, 15 rules are on. Clear space to reference models is there and off: turn it on and give your distance. Footings are checked against each other here. In a project whose [beam bars are set beside the column bars](topic:reinforced-concrete#beams-at-the-columns) there is one more, rebar against rebar. It leaves out ties and stirrups against the bars of another element, and the bars that lap in a column or on a footing.
 
+With [generic walls](topic:reinforced-concrete#generic-walls) in the project there are six more, for the group {{ui:Generic walls}}. Three are on: steel, bolts, and room for a wrench. Three are off: anchor rods, footings and concrete, which may well stand in a wall that is there. A project with rules of its own does not get them by itself: press {{ui:Add the generic wall rules}}. {{ui:Causes and proposals}} does not look at generic walls.
+
 Distances are measured between the solids, not between boxes around them. A pipe that passes between the flanges of a beam is not a clash.
 
 ### The state of a clash

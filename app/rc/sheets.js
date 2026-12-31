@@ -283,7 +283,7 @@ function drawn(item, o) {
       const b = o.bar(g.bar);
       for (const pts of g.polys) {
         if (g.role === 'cross' || g.role === 'hoop') continue;   // those of that tie, further down
-        if (isTie(g.shape)) {   // the tie nearest the cut, drawn whole
+        if (isTie(g.shape) && g.role !== 'edge-tie') {   // the tie nearest the cut, drawn whole; those at the edges of a wall or slab only where they are cut, as its other bars
           const d = Math.abs(dot(pts[1], secN) - cutAt);
           if (d < nearD) { nearD = d; nearTie = { pts, g }; }
           continue;

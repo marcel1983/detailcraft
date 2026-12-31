@@ -28,6 +28,8 @@ import { laid, boxOfPiece, shownOf } from './rmod-geo.js';
 import { solid } from './clash-dist.js';
 import { tidyBody } from './rmod-flat.js';
 import { besideBars } from './clash-rules.js';
+import { meshOf, nameOf } from './gwall.js';
+import { t } from './i18n.js';
 
 /** Plane faces → triangles. */
 export function trianglesOf(faces) { const pos = [], idx = []; for (const f of faces) { const b = pos.length / 3, t = planeTriangulate(f.loops); for (const l of f.loops) for (const p of l) pos.push(p[0], p[1], p[2]); for (const i of t) idx.push(b + i); } return { pos, idx }; }
@@ -67,7 +69,7 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
     (bars || []).forEach((g, gi) => g.sets.forEach((set, si) => put({ key: 'bar' + f.id + ':' + gi + ':' + si, group: 'rebar', name: g.bar, mark, sort: mark, ref: { kind: 'footing', id: f.id }, host: 'footing' + f.id, ...(besideBars(state) ? { role: 'foot' } : {}) }, () => tube(barPolyline(g, set), BARS.get(g.bar).db / 2))));
   }
   if (state.rc?.elements?.length || state.rc?.loose?.length || state.rc?.placed?.length) {
-    const rb = rcBuild(state), beside = besideBars(state), marked = beside ? new Map([...rb.schedule.byElement.values()].flat().map((q) => [q.group, q.mark])) : null, roleOf = (g) => (/^(tie|stir|cross|hoop)$/.test(g.role) ? 'tie' : g.role === 'long' ? 'post' : 'bar');   // with it each bar says its mark, and what it is
+    const rb = rcBuild(state), beside = besideBars(state), marked = beside ? new Map([...rb.schedule.byElement.values()].flat().map((q) => [q.group, q.mark])) : null, roleOf = (g) => (/^(tie|stir|cross|hoop|edge-tie)$/.test(g.role) ? 'tie' : g.role === 'long' ? 'post' : 'bar');   // with it each bar says its mark, and what it is
     for (const { el, res } of rb.items) {
       if (!keep(el.phase)) continue; const label = rb.labels.get(el.id) || el.kind, ref = { kind: 'rc', id: el.id };
       const body = bodyOf(el, rb.placed.get(el.id)), whole = el.kind === 'beam' && body.profile, edge = whole && [-el.w / 2, el.w / 2].map((k) => whole.map(([x, z]) => add(el.a, add(mul(body.ex, x), add(mul(body.ez, z), mul(body.ey, k))))));   // a beam with a dapped end: its side, over its width
@@ -80,6 +82,7 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
     const no = new Map(), said = new Map((state.rc.placed || []).map((x) => [x.id, x])), marksOf = new Map((rb.schedule.byElement.get('placed') || []).map((q) => [q.group, q.mark]));   // placed by hand; the pieces of a lapped one count on, as in the IFC file
     for (const g of rb.hand) for (const pts of g.polys) { const i = no.get(g.recId) || 0, on = said.get(g.recId)?.host; no.set(g.recId, i + 1); if (keep(g.phase)) put({ key: 'hand' + g.recId + ':' + i, group: 'rebar', name: g.bar, mark: marksOf.get(g) || g.mark, sort: marksOf.get(g) || g.mark, ref: { kind: 'rchand', id: g.recId }, host: on ? 'rc' + on : 'hand' + g.recId, ...(beside ? { role: 'bar' } : {}) }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2)); }
   }
+  for (const w of state.genericWalls || []) if (keep(w.phase)) put({ key: 'gwall' + w.id, group: 'generic', name: nameOf(w, t, state.genericWalls), ref: { kind: 'gwall', id: w.id }, host: 'gwall' + w.id }, () => meshOf(w));   // generic walls (gwall.js)
   const boxes = new Float64Array(6 * list.length); list.forEach((p, i) => { boxes.set(p.box.lo, 6 * i); boxes.set(p.box.hi, 6 * i + 3); });
   return { n: list.length, boxes, get: (i) => list[i], is: (i, g) => list[i].group === g || (g === 'steel' && ['members', 'plates', 'stairs'].includes(list[i].group)), list };
 }

@@ -12,7 +12,7 @@
 import { Pen, scalesOf, boxOfItems } from './cad-sheet.js';
 import { kindsOf } from './cad-kind.js';
 
-const WITH = new Set(['cut', 'steel', 'fine', 'hidden', 'center', 'hole', 'sloped', 'grid', 'bubble', 'level', 'footing', 'concrete', 'mark']);
+const WITH = new Set(['cut', 'steel', 'fine', 'hidden', 'center', 'hole', 'sloped', 'grid', 'bubble', 'level', 'footing', 'concrete', 'generic', 'mark']);
 const r6 = (v) => Math.round(v * 1e6) / 1e6 || 0, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 /** The axes that a drawing gives to an object whose outward direction is N (the format's arbitrary axis rule). */
 export function axesOf(N) { const X = unit(Math.abs(N[0]) < 1 / 64 && Math.abs(N[1]) < 1 / 64 ? cross([0, 1, 0], N) : cross([0, 0, 1], N)); return { X, Y: cross(N, X), N }; }

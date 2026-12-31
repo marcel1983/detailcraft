@@ -2,7 +2,7 @@
 title: Desplácese por la vista 3D
 summary: Gire, encuadre y haga zoom con ratón, trackpad o pantalla táctil, y cuándo usar Planta y Elevación en su lugar.
 keywords: orbitar, girar, encuadrar, zoom, navegar, vista, cámara, trackpad, táctil, planta, elevación, ajustar, ratón
-from: 5ee9cfb6
+from: 81b76307
 ---
 
 La vista tiene tres modos, elegidos en la barra de vista de arriba: {{ui:3D}}, {{ui:Planta}} y {{ui:Elevación}}. Los botones del ratón hacen cosas distintas en 3D que en Planta y Elevación, así que lea ambas tablas.
@@ -94,6 +94,7 @@ El botón del ojo en la barra de vista, y la pestaña {{ui:Vista}} de la cinta, 
 - {{ui:Mostrar todo}} devuelve todo. {{ui:Invertir visibles}} intercambia lo que se ve y lo que está oculto.
 - Una viga o columna lleva consigo lo que tiene soldado y las conexiones que son suyas, como sus placas de extremo o su placa base.
 - El acero y el concreto se pueden dibujar cada uno de tres maneras: relleno, rayos X (transparente) y alambre. Lo seleccionado conserva su color en todas, y en alambre también puede hacer clic en las piezas.
+- {{ui:Muros genéricos}} muestra u oculta todos los [muros genéricos](topic:reinforced-concrete#generic-walls) a la vez. Esto sí se recuerda en su navegador. Mientras están ocultos no se pueden seleccionar ni buscar, pero siguen en el modelo, en los planos y en la revisión de interferencias. Al elegir la herramienta para dibujar uno se vuelven a mostrar.
 
 Mientras haya algo oculto, la línea de abajo dice cuántos son. Ocultar solo afecta la vista: no se guarda, no tiene deshacer y sus compañeros no lo ven. Las piezas ocultas siguen en las listas, los planos, las exportaciones y la revisión de interferencias. Las fases que ocultó en el panel Fases siguen ocultas con {{ui:Mostrar todo}}.
 
