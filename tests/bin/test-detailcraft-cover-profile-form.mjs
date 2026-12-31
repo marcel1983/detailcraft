@@ -1,0 +1,84 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * test-detailcraft-cover-profile-form.mjs — what is typed in the window of a sheet profile while it is half done (cover/shape-form.js), its drawings with one scale (cover/shape-draw.js), the boxes in millimetres and in feet and inches
+ * (cover/unit-box.js), the table of legs (cover/legs-ui.js) and the words of a refusal in both units (cover/cover-words.js). Invented examples only.
+ *   node bin/test-detailcraft-cover-profile-form.mjs [--build dev]
+ */
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { Node } from './small-page.mjs';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
+const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft', arg('--build') || 'dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href), I = await load('i18n.js'), t = I.t;
+I.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
+let pass = 0, fail = 0;
+const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 500), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b)), near = (a, b, m, tol = 0.01) => ok(Math.abs(a - b) <= tol, m, a + ' vs ' + b), part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 4).join(' | ')); } };
+const Fo = await load('cover/shape-form.js'), Dr = await load('cover/shape-draw.js'), Sh = await load('cover/shapes.js'), Le = await load('cover/legs.js'), Ub = await load('cover/unit-box.js'), Lu = await load('cover/legs-ui.js'), Wo = await load('cover/cover-words.js'), D = await load('dim-style.js');
+const RIB = { ...Fo.newDraft(), name: 'Mine', source: 'Leaflet 1', cover: 1000, pitch: 250, depth: 35, top: 30, base: 80 }, THREE = [[50, 53.13], [40, 0], [50, -53.13], [150, 0], [50, 53.13], [40, 0], [50, -53.13], [150, 0], [50, 53.13], [40, 0], [50, -53.13]];
+
+await part('a copy of the waves of the program', () => {
+  const d = Fo.fromShape(Sh.SHAPES.C78), m = Sh.measuresOf(Fo.drawable(d).shape); eq(d.lapped, 1, 'it laps one'); near(m.lap, 68.6, 'so its total width is more than it covers: 13 x 67.8 less 812.8', 0.01); near(m.coil / m.ribs, 83.19, 'and its flat sheet has all 13 waves', 0.05); eq(Fo.fromShape({ key: 'l1', form: 'wave', name: 'A', source: 'B', cover: 836, pitch: 76, depth: 18 }).lapped, undefined, 'one of the project stays as it is');
+  const { lapsScene } = Dr, o = { len: String, say: (k) => k }, both = (lapped, cover) => { const l = lapsScene({ form: 'wave', cover, pitch: 76, depth: 18, lapped }, o).items.filter((q) => q.k === 'line'); return ['sheet', 'other'].map((c) => l.filter((q) => q.c === c)[1].pts); };
+  for (const [lapped, cover] of [[1, 836], [1.5, 798]]) { const [a, b] = both(lapped, cover), at = (P, x) => { const i = P.findIndex((p, k) => k && p[0] >= x); if (i < 1) return null; const [p, q] = [P[i - 1], P[i]]; return p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); }, x0 = b[0][0] + 1, x1 = a.at(-1)[0] - 1, gap = [0.1, 0.4, 0.7, 0.95].map((k) => at(b, x0 + (x1 - x0) * k) - at(a, x0 + (x1 - x0) * k)); ok(gap.every((g) => Math.abs(g - 6) < 1), 'with ' + lapped + ' lapped, one sheet lies on the other all along', gap); }
+});
+
+await part('a draft', () => {
+  const n = Fo.lookAt(Fo.newDraft()); eq(n.lacks.map((q) => [q.k, q.step]), [['name', 0], ['cover', 1], ['pitch', 1], ['depth', 1], ['source', 3]], 'what is missing, and in which step'); eq([n.shape, n.wrong, n.ready], [null, null, false], 'nothing is wrong yet');
+  const r = Fo.lookAt(RIB); eq([r.ready, r.shape.name, r.shape.drawn, r.shape.lapped], [true, 'Mine', true, 1], 'a whole one is ready'); eq(Fo.lookAt({ ...RIB, name: '', source: '' }).shape?.cover, 1000, 'its sizes are looked at before it has a name'); ok(!Fo.lookAt({ ...RIB, source: '' }).ready, 'without a source it is not ready');
+  eq((({ why, step }) => [why, step])(Fo.lookAt({ ...RIB, base: 20 }).wrong), ['rib', 1], 'a wrong rib is told in its step'); eq(Fo.lookAt({ ...RIB, laps: [{ from: null, lap: null }, { from: 5, lap: 200 }, { from: 5, lap: 100 }] }).wrong.vars.n, 3, 'the line as it stands on the screen');
+  eq(Fo.rawOf({ ...RIB, laps: [{ from: null, lap: '' }], gauges: [{ label: '', t: null, kg: null }], fix: { ends: null }, printed: { wide: NaN }, coil: null, junk: 1 }), { name: 'Mine', source: 'Leaflet 1', form: 'rib', lapped: 1, use: ['roof', 'wall'], cover: 1000, pitch: 250, depth: 35, top: 30, base: 80, drawn: true }, 'empty lines and boxes are left out'); eq(Fo.rawOf({ ...RIB, top: null }).drawn, undefined, 'no flat sheet from ribs nobody gave');
+  const x = Fo.lookAt({ ...Fo.newDraft(), form: 'free', lapped: null, legs: [[100, 0], [50, 120], [80, -60], [30, 180], [90, 100]] }); ok(['cross', 'back', 'fold'].includes(x.wrong?.why) && x.wrong.step === 1, 'legs that cross are told before the rest is typed', x.wrong);
+});
+
+await part('what is copied', () => {
+  eq([Fo.fromShape(Sh.SHAPES.R101).source, Fo.fromShape({ ...Fo.lookAt(RIB).shape, key: 'l1' }).source, Fo.fromShape({ ...Fo.lookAt(RIB).shape, key: '' }).source], ['', 'Leaflet 1', 'Leaflet 1'], 'the paper of the program is not that of the copy; one of one\'s own keeps its own');
+  const back = Fo.lookAt(Fo.fromShape(Sh.shapeOf('l1', [{ ...Fo.lookAt(RIB).shape, id: 'l1' }]))).shape; eq(back, Fo.lookAt(RIB).shape, 'one that is opened and saved is the same');
+});
+
+await part('what is missing is drawn, and said', () => {
+  const a = Fo.drawable(Fo.newDraft()); eq([...a.guessed].sort(), ['cover', 'depth', 'pitch'], 'three sizes are made up'); ok(Sh.shapeProfile(a.shape).pts.length > 8, 'it can be drawn'); eq(Fo.drawable(RIB).guessed, [], 'nothing is made up of a whole one'); eq(Fo.drawable({ ...RIB, pitch: 1e9, depth: -4 }).guessed.sort(), ['depth', 'pitch'], 'a size that cannot be is not drawn');
+  eq(Fo.drawable({ form: 'free', legs: [] }).guessed[0], 'legs', 'no legs yet'); eq(Fo.drawable({ form: 'free', legs: [[50, 90], [null, 0], [80, 0]], sideLap: 5 }).shape.legs, [[50, 90]], 'up to the first leg that is not whole'); for (const legs of [[['x', 0]], [[1e9, 0]], [null], [[50, 999]]]) ok(Fo.drawable({ form: 'free', legs }).guessed.includes('legs'), 'odd legs do no harm');
+});
+
+await part('from one kind to another', () => {
+  const f = Fo.withForm(RIB, 'free'), m = Sh.measuresOf(Fo.lookAt(f).shape); near(m.wide, 1080, 'the legs of a ribbed one are as wide', 0.5); near(m.cover, 1000, 'and cover the same', 0.5); eq(m.ribs, 5, 'with its ribs'); eq(Fo.withForm(Fo.newDraft(), 'free').legs, [], 'without sizes there are no legs');
+  const b = Fo.withForm({ ...f, cover: null, pitch: null, depth: null }, 'rib'); near(b.pitch, 250, 'and back: the spacing', 0.5); near(b.cover, 1000, 'the cover', 0.5); eq((({ lapped, sideLap }) => [lapped, sideLap])(Fo.withForm({ ...RIB, form: 'deck', lapped: 0, cover: 900, pitch: 300, top: 120, base: 180 }, 'free')), [null, 0], 'a deck side by side stays so'); eq(Fo.withForm(Fo.withLap(RIB, 2), 'free').lapped, 2, 'two ribs stay two'); ok(Fo.withForm(RIB, 'deck').use.includes('deck'), 'a deck is for a deck'); eq(Fo.withForm(RIB, 'nothing'), RIB, 'there are four kinds');
+});
+
+await part('the side lap by ribs', () => {
+  const wide = (d) => Sh.measuresOf(Fo.lookAt(d).shape).wide, two = Fo.withLap(RIB, 2); eq([two.cover, two.lapped], [750, 2], 'one more rib lapped, one spacing less covered'); near(wide(two), wide(RIB), 'the sheet is the same'); eq(Fo.withLap(two, 1).cover, 1000, 'and back'); eq(Fo.lapsOf(RIB).slice(0, 2), [1, 2], 'what can be chosen');
+  const f = { ...Fo.newDraft(), name: 'F', source: 'Leaflet', form: 'free', legs: THREE }; eq(Fo.lapsOf(f), [1, 2], 'three ribs: one or two'); near(Sh.measuresOf(Fo.lookAt(f).shape).cover, 500, 'cover of a free one', 0.1); near(Sh.measuresOf(Fo.lookAt(Fo.withLap({ ...f, sideLap: 5 }, 2)).shape).cover, 250, 'with two', 0.1);
+  eq(Fo.weightsOf({ gauges: [{ t: 0.5 }, { t: null }, { t: 0 }] }, 1000), [3.925, null, null], 'weights by the flat sheet: 1 m by 0.5 mm of steel'); eq(Fo.weightsOf({ gauges: [{ t: 0.5 }] }, null), [null], 'without a width there is none');
+});
+
+await part('the drawing has one scale', () => {
+  const o = { len: String, say: (k, v) => k + (v?.d ? ' ' + v.d : ''), laps: [{ from: 5, lap: 300 }] }, texts = (s) => s.items.filter((q) => q.k === 'text').map((q) => q.s);
+  for (const [name, d] of [['ribbed', RIB], ['wavy', { ...RIB, form: 'wave', pitch: 100 }], ['deck', { ...RIB, form: 'deck', top: 60, base: 90 }], ['free', { form: 'free', legs: THREE, lapped: 1 }]]) {
+    const { shape } = Fo.drawable(d), s = Dr.sectionScene(shape, o), whole = s.items.find((q) => q.c === 'sheet').pts, P = Sh.shapeProfile(shape).pts, box = (l) => [0, 1].map((k) => Math.max(...l.map((p) => p[k])) - Math.min(...l.map((p) => p[k]))), [a, b] = [box(whole), box(P)]; near(a[0] / b[0], a[1] / b[1], name + ': as much across as up', 0.002);
+    const all = [...s.items, ...Dr.lapsScene(shape, o).items]; ok(all.every((q) => (q.k === 'text' ? [q.x, q.y] : q.pts.flat()).every(Number.isFinite)), name + ': every point is a number'); ok(s.items.every((q) => (q.k === 'text' ? [[q.x, q.y]] : q.pts).every(([x, y]) => x >= 0 && x <= s.w && y >= 0 && y <= s.h)), name + ': nothing is out of the picture');
+    const m = Sh.measuresOf(shape), dims = s.items.filter((q) => q.c === 'dim' && q.k === 'line' && Math.abs(q.pts[0][1] - q.pts[1][1]) < 0.01), left = Math.min(...whole.map((p) => p[0])), right = Math.max(...whole.map((p) => p[0])); ok(dims.some((q) => Math.abs(q.pts[0][0] - left) < 0.1 && Math.abs(q.pts[1][0] - right) < 0.1), name + ': the total width goes from edge to edge'); ok(texts(s).includes('total ' + m.wide), name + ': it is written');
+    ok(Dr.thumbScene(shape).items.length > 0, name + ': a small one');
+  }
+  const L = Dr.lapsScene(Fo.drawable(RIB).shape, o); eq([texts(L).includes('lap 80'), texts(L).includes('cover 1000'), texts(L).includes('from 300')], [true, true, true], 'the laps are written'); ok(texts(Dr.lapsScene(Fo.drawable(RIB).shape, { ...o, laps: [] })).includes('end.none'), 'no end lap yet');
+  const g = Fo.drawable(Fo.newDraft()), n = texts(Dr.sectionScene(g.shape, { ...o, guessed: g.guessed })); eq(n, ['whole', 'part'], 'a size that is made up is not written'); const mk = Dr.sectionScene({ form: 'free', legs: THREE, lapped: 1 }, { ...o, mark: 9 }); eq(mk.items.filter((q) => q.c === 'mark' && q.k === 'line').length, 2, 'the leg one works at is marked in both'); ok(mk.items.some((q) => q.c === 'mark' && q.s === '9'), 'with its number');
+  eq(Dr.cutTo([[0, 0], [10, 0], [10, 5], [20, 5]], 5, 15), [[[5, 0], [10, 0], [10, 5], [15, 5]]], 'a part of a line');
+});
+
+const type = (i, v) => { i.value = v; i.dispatchEvent({ type: 'change', target: i }); };
+await part('boxes in both units', () => {
+  const mm = Ub.unitsOf({ units: 'mm' }), ft = Ub.unitsOf({ units: 'ftin' }); eq([mm.len(1008), ft.len(25.4), ft.len(600)], ['1008', '1"', '23.622"'], 'lengths; what is no sixteenth is not rounded in silence'); eq([ft.read('1.5', 'len').value, ft.read('25mm', 'len').value, ft.read("2'", 'len').value, mm.read('12', 'len').value].map((v) => Math.round(v * 1000) / 1000), [38.1, 25, 609.6, 12], 'a bare number is in inches there'); ok(!mm.read('abc').ok, 'a word is no number'); eq([mm.label('Depth'), ft.label('Depth'), ft.label('Weight', 'kg')], ['Depth, mm', 'Depth, in', 'Weight, lb/ft'], 'the name says the unit');
+  let got = 'none', bad = ''; const i = ft.box(914.4, (v) => { got = v; }, { min: 100, max: 2000, label: 'Cover', wrong: (s) => { bad = s; } }), was = i.value; type(i, was); eq(got, 'none', 'what was not touched is not set again'); type(i, '500'); ok(got === 'none' && bad.includes('Cover'), 'too much is refused', bad); type(i, '40'); eq(got, 1016, 'inches are kept in millimetres'); type(i, ''); eq(got, null, 'it may be empty'); near(ft.read(ft.kg(4), 'kg').value, 4, 'a weight goes to pounds by the foot and back', 0.001); near(Number(ft.kg(1.4882)), 1, 'one pound by the foot', 0.001);
+});
+
+await part('the table of legs', () => {
+  let legs = [[50, 90], [80, 0]], seen = null, bad = ''; const U = Ub.unitsOf({ units: 'mm' }), show = () => Lu.legsTable({ legs, U, set: (l) => { legs = l; }, pick: (n) => { seen = n; }, wrong: (s) => { bad = s; }, many: true }), box = (n, k) => show().querySelectorAll('input')[(n - 1) * 2 + k], press = (s) => show().querySelector(s).click();
+  type(box(2, 0), '120'); eq(legs, [[50, 90], [120, 0]], 'a length'); type(box(1, 1), '-45'); eq(legs[0], [50, -45], 'an angle'); type(box(1, 0), '99999999'); ok(bad && legs[0][0] === 50, 'one too long is refused', bad); press('[data-leg-add="1"]'); eq([legs.length, legs[1], seen], [3, [null, null], 2], 'one in between'); press('[data-leg-off="2"]'); eq(legs, [[50, -45], [120, 0]], 'and out again');
+  press('[data-leg-flip]'); eq(legs, [[50, 45], [120, 0]], 'upside down'); press('[data-leg-turn]'); eq(legs, [[120, 0], [50, -45]], 'right to left'); press('[data-leg-repeat]'); eq(legs.length, 4, 'twice'); legs = Array.from({ length: Le.LEGS.most }, () => [10, 0]); const full = show(); ok(full.querySelector('[data-leg-more]').disabled && full.querySelector('[data-leg-repeat]').disabled, 'there is a most');
+});
+
+await part('why not, in both units', () => {
+  const r = Sh.checkShape({ ...Fo.rawOf(RIB), depth: 9999 }); eq(r.why, 'depth', 'too high'); const say2 = (units) => D.withUnits({ units }, () => Wo.shapeWhy(r)); ok(/mm/.test(say2('mm')), 'in millimetres', say2('mm')); ok(!/mm/.test(say2('ftin')) && /"/.test(say2('ftin')), 'in inches', say2('ftin')); ok(!/lb/.test(Wo.figureWhy({ k: 'kg', is: 4, said: 5, label: '26' })) && /lb/.test(D.withUnits({ units: 'ftin' }, () => Wo.figureWhy({ k: 'kg', is: 4, said: 5, label: '26' }))), 'a weight too');
+});
+console.log(`test-detailcraft-cover-profile-form: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

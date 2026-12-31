@@ -13,12 +13,13 @@
  *   startAt(made, u) → the patch of a start line put there         jointsOf(made, key) → [{ s, u, cols }]       the end laps that can be moved: all alike, or only those of one column
  *   moveJoint(made, joint, s) → { s, patch } | null                it goes to the nearest support, and takes the other laps of its columns along as they are
  *   cutLine(made, u) → the nearest line between two sheets         divide(made, u) → { patch, more } | { why }        two surfaces with the same sheets as before
- *   reshape(w, shape, own) → the patch for another shape: what was said of the old one only (its weight, its width, its laps and screws as they were proposed) does not stay
+ *   reshape(w, shape, own) → the patch for another shape: what was said of the old one only (its weight, its width, its laps and screws as they were proposed) does not stay. What the new one says itself is not written on the surface
+ *   unsaid(choices, shape, kind) → the same choices without what the shape says itself, so that the surface follows it
  *   byPoints(w) → the same surface that no longer follows what it stood on
  */
 import { wasOf, LAP } from './cover-build.js';
 import { shapeOf, proposed } from './shapes.js';
-import { letGo, placeOf, RANGE } from './cover-rec.js';
+import { letGo, placeOf, rulesOf, RANGE } from './cover-rec.js';
 import { within, edgeOf } from './body.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
@@ -101,8 +102,14 @@ export function divide(made, at) {
 }
 
 export function reshape(w, shape, own = []) {
-  const a = proposed(shapeOf(w.shape, own)), b = proposed(shapeOf(shape, own)), fix = {}; for (const k of ['ends', 'field', 'screw', 'stitchScrew']) if (w.fix?.[k] === a.fix[k] && a.fix[k] !== b.fix[k]) fix[k] = b.fix[k] ?? null;   // what a person typed stays
-  return { shape, wide: null, joints: null, kg: null, ...(w.lap !== undefined && w.lap === (a.lap ?? LAP) ? { lap: b.lap ?? LAP } : {}), ...(Object.keys(fix).length ? { fix } : {}) };
+  const a = proposed(shapeOf(w.shape, own)), b = proposed(shapeOf(shape, own)), fix = {}, was = (v, said) => (v === undefined ? a.follows || said === undefined : v === said);   // what a person typed stays
+  for (const k of ['ends', 'field', 'screw', 'stitchScrew', ...(a.follows || b.follows ? ['stitch'] : [])]) if (was(w.fix?.[k], a.fix[k]) && (a.follows || b.follows || a.fix[k] !== b.fix[k])) { const v = b.follows ? null : b.fix[k] ?? null; if (v !== null || w.fix?.[k] !== undefined) fix[k] = v; }
+  const lap = a.follows ? (w.lap === undefined && !b.follows && w.kind === 'roof' ? { lap: b.lap ?? LAP } : {}) : w.lap !== undefined && w.lap === (a.lap ?? LAP) ? { lap: b.follows ? null : b.lap ?? LAP } : {}, max = b.max && w.max === 12000 ? { max: null } : {};   // 12 m is what the program begins with where nobody says how long they are made
+  return { shape, wide: null, joints: null, kg: null, ...lap, ...max, ...(Object.keys(fix).length ? { fix } : {}) };
+}
+export function unsaid(c, shape, kind) {
+  const p = proposed(shape); if (!p.follows) return c; const R = rulesOf({ kind }, shape), same = (v, s) => (v === s ? null : v);
+  return { ...c, lap: shape.laps ? c.lap : same(c.lap, R.lap), max: same(c.max, R.max), fix: Object.fromEntries(Object.entries(c.fix || {}).map(([k, v]) => [k, same(v, p.fix[k])])) };
 }
 
 export function byPoints(w, made = null) { const at = made && !made.lost ? { ...w, was: wasOf({ plane: made.plane, ring: made.ring, holes: w.on?.gen ? made.clear.slice(0, made.clear.length - (w.open?.length || 0)) : [] }, {}) } : w; return placeOf(at) ? letGo({ ...at, plane: at.was?.plane || at.plane, outline: at.was?.outline || at.outline, was: at.was }, []) : null; }

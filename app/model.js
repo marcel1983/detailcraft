@@ -56,7 +56,7 @@
  *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, qty?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
- *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66
+ *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -171,7 +171,7 @@ import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, numberedGeneric, LIMITS as GWALL } from './gwall.js';   // generic walls
 import { sayWhy } from './gwall-edit.js';
 import { usesCovers, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
-import { shapeOf as sheetShape, checkShape, cleanShape, OWN as OWN_SHAPES } from './cover/shapes.js';
+import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, OWN as OWN_SHAPES } from './cover/shapes.js';
 import { coverWhy, shapeWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
@@ -276,7 +276,8 @@ export const VERSION_GENERIC = 63;   // written only when the project has generi
 export const VERSION_HAT = 64;   // written only when a column has a cap plate with nothing over it (conn-kinds.js usesHat): an older build would leave the plate out with a warning, and the column would be longer. It says it cannot read the file
 export const VERSION_RULED = 65;   // written only when the project has rules for its connections, or a connection remembers the one that made it (conn-rules.js usesConnRules), or forces are given at the ends of a member (end-force.js usesReact): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_COVER = 66;   // written only when the project has surfaces of sheets or a shape typed for them (cover/cover-rec.js usesCovers), or a report format that lists them (orep-rec.js usesSheetFormats): an older build would drop them without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_COVER, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_PROFILE = 67;   // written only when a shape of sheets has what the assistant gives it: legs, laps by slope, a table of gauges, screws (cover/shapes.js usesProfiles). An older build would drop the shape, or its data, without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_PROFILE, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -633,7 +634,8 @@ export class Model {
     if (usesGeneric(out)) out.version = VERSION_GENERIC;
     if (usesHat(this.state)) out.version = VERSION_HAT;
     if (usesConnRules(this.state) || usesReact(this.state)) out.version = VERSION_RULED;
-    if (usesCovers(this.state) || usesSheetFormats(out)) out.version = VERSION_COVER;   // the highest last
+    if (usesCovers(this.state) || usesSheetFormats(out)) out.version = VERSION_COVER;
+    if (usesProfiles(this.state)) out.version = VERSION_PROFILE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1608,6 +1610,13 @@ class Tx {
     const list = this._s.coverShapes || [], i = list.findIndex((q) => q.id === id);
     if (i < 0) throw new Error(t('cover.shape.gone'));
     const r = checkShape({ ...list[i], ...patch }); if (!r.ok) throw new Error(shapeWhy(r));
+    this._s.coverShapes = list.map((q, k) => (k === i ? { id, ...r.s } : q));
+  }
+  /** Another one in its place, under its number: nothing of the old one stays. What is made of it follows. */
+  putCoverShape(id, x) {
+    const list = this._s.coverShapes || [], i = list.findIndex((q) => q.id === id), r = checkShape(x);
+    if (i < 0) throw new Error(t('cover.shape.gone'));
+    if (!r.ok) throw new Error(shapeWhy(r));
     this._s.coverShapes = list.map((q, k) => (k === i ? { id, ...r.s } : q));
   }
   /** One that a surface is made of stays. */

@@ -5,15 +5,15 @@
  *
  *   edgeOf(made) → the ring the sheets go to, overhangs included          partsOf(ring, holes, u0, u1) → the trapezoids { a, b, lo, hi } between two lines along the ribs
  *   facesIn(ring, holes) → [[[u, s] × 4]]    a whole surface as faces of four corners
- *   foldsOf(shape, from, wide) → [[x0, h0, x1, h1]]     the folds of a sheet from `from` of its section on; a narrow one is cut, one that is wider than its folds goes on flat
- *   fromOf(made, piece) → where in the section of a whole sheet this piece begins: the ribs of a ripped sheet go on from the one beside it
+ *   foldsOf(shape, from, wide) → [[x0, h0, x1, h1]]     the folds of a sheet from `from` of its section on; a narrow one is cut, one that is wider than its folds goes on flat. Of a shape by legs a fold may stand upright (x1 = x0) or go back (x1 < x0)
+ *   fromOf(made, piece) → where in the section of a whole sheet this piece begins: the ribs of a ripped sheet go on from the one beside it, and those of a wave that is turned over
  *   isPlain(piece) → a square end and no notch: one body, made longer or shorter, does for all of them
  *   pieceBody(made, piece, ribs) → [[[u, s, h] × 4]]    faces of one that is cut askew or notched                 pieceLines(made, piece) → [[[u, s], [u, s]]]
  *   pieceAt(made, u, s) → the piece that is on top there, or null (a hole, or past the edge)
  *   blocksOf(made, wide, long) → [{ pieces, mid: [u, s], r }]       neighbours together, so that what is out of sight is not drawn
  */
 import { outlineWith, strip } from './lay.js';
-import { shapeProfile } from './shapes.js';
+import { shapeProfile, turnsOver } from './shapes.js';
 
 const E = 1e-6;
 export const edgeOf = (made) => outlineWith(made.ring, made.rules?.over);
@@ -23,8 +23,8 @@ export function facesIn(ring, holes = []) { const [a, b] = span(ring, 0); return
 
 const folds = new Map();
 export function foldsOf(shape, from, wide) {
-  const key = [shape.form, shape.cover, shape.pitch, shape.depth, shape.top, shape.base, shape.low, from.toFixed(2), wide.toFixed(2)].join('|'), had = folds.get(key); if (had) return had;
-  const { pts } = shapeProfile(shape), end = from + wide, out = []; let x = from;
+  const key = [shape.form, shape.cover, shape.pitch, shape.depth, shape.top, shape.base, shape.low, shape.lapped, shape.form === 'free' ? JSON.stringify(shape.legs) : '', from.toFixed(2), wide.toFixed(2)].join('|'), had = folds.get(key); if (had) return had;
+  const { pts } = shapeProfile(shape), end = from + wide, out = []; let x = from; if (shape.form === 'free') { x = cutLegs(pts, from, end, out); pts.length = 0; }
   for (let i = 1; i < pts.length; i++) {
     const [ax, ah] = pts[i - 1], [bx, bh] = pts[i], x0 = Math.max(ax, from), x1 = Math.min(bx, end); if (x1 - x0 < E) continue; const at = (v) => ah + (bh - ah) * (v - ax) / (bx - ax);
     out.push([x0 - from, at(x0), x1 - from, at(x1)]); x = x1;
@@ -32,9 +32,18 @@ export function foldsOf(shape, from, wide) {
   if (end - x > E) out.push([x - from, 0, end - from, 0]);
   if (folds.size > 200) folds.clear(); folds.set(key, out); return out;
 }
+/** The same where the folds go any way: each is cut to the strip by itself. → how far they reach */
+function cutLegs(pts, from, end, out) {
+  let far = from;
+  for (let i = 1; i < pts.length; i++) {
+    const [a, b] = [pts[i - 1], pts[i]], d = b[0] - a[0]; if (Math.abs(d) < E) { if (a[0] >= from - E && a[0] <= end + E) out.push([a[0] - from, a[1], a[0] - from, b[1]]); continue; }
+    const at = (v) => a[1] + (b[1] - a[1]) * (v - a[0]) / d, inside = (v) => Math.max(from, Math.min(end, v)), x0 = inside(a[0]), x1 = inside(b[0]); if (Math.abs(x1 - x0) < E) continue; out.push([x0 - from, at(x0), x1 - from, at(x1)]); far = Math.max(far, x0, x1);
+  }
+  return far;
+}
 export function fromOf(made, p) {
   const W = made.shape.cover, whole = made.laid.pieces.find((q) => Math.abs(q.u1 - q.u0 - W) < 0.01); if (!W || !whole) return 0;
-  const k = Math.floor(((p.u0 + p.u1) / 2 - whole.u0) / W + E), a = p.u0 - (whole.u0 + k * W); return a > 0.01 && a < W ? a : 0;
+  const k = Math.floor(((p.u0 + p.u1) / 2 - whole.u0) / W + E), a = p.u0 - (whole.u0 + k * W), half = k % 2 && turnsOver(made.shape) ? made.shape.pitch / 2 : 0; return half + (a > 0.01 && a < W ? a : 0);   // a wave that is turned over is one that begins half a wave later
 }
 export const isPlain = (p) => !p.site && !p.notches?.length;
 
@@ -44,7 +53,9 @@ function own(made, p, a, b) {
 }
 export function pieceBody(made, p, ribs) {
   const D = made.shape.depth / 2, list = ribs ? foldsOf(made.shape, fromOf(made, p), p.u1 - p.u0) : [[0, D, p.u1 - p.u0, D]];
-  return list.flatMap(([x0, h0, x1, h1]) => { const at = (u) => h0 + (h1 - h0) * (u - p.u0 - x0) / (x1 - x0); return own(made, p, p.u0 + x0, p.u0 + x1).map((t) => [[t.a, t.lo[0], at(t.a)], [t.b, t.lo[1], at(t.b)], [t.b, t.hi[1], at(t.b)], [t.a, t.hi[0], at(t.a)]]); });
+  return list.flatMap(([x0, h0, x1, h1]) => {
+    if (Math.abs(x1 - x0) < 0.01) { const u = p.u0 + x0, a = Math.max(p.u0, Math.min(p.u1 - 0.1, u - 0.05)); return own(made, p, a, a + 0.1).map((t) => { const lo = (t.lo[0] + t.lo[1]) / 2, hi = (t.hi[0] + t.hi[1]) / 2; return [[u, lo, h0], [u, lo, h1], [u, hi, h1], [u, hi, h0]]; }); }   // upright: as long as the sheet is there
+    if (x1 < x0) [x0, h0, x1, h1] = [x1, h1, x0, h0]; const at = (u) => h0 + (h1 - h0) * (u - p.u0 - x0) / (x1 - x0); return own(made, p, p.u0 + x0, p.u0 + x1).map((t) => [[t.a, t.lo[0], at(t.a)], [t.b, t.lo[1], at(t.b)], [t.b, t.hi[1], at(t.b)], [t.a, t.hi[0], at(t.a)]]); });
 }
 export function pieceLines(made, p) {
   if (isPlain(p)) return [[[p.u0, p.s0], [p.u1, p.s0]], [[p.u1, p.s0], [p.u1, p.s1]], [[p.u1, p.s1], [p.u0, p.s1]], [[p.u0, p.s1], [p.u0, p.s0]]];
