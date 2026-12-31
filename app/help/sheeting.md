@@ -62,7 +62,7 @@ No strength and no span is given or checked. Take them from the supplier's load 
 
 1. {{ui:Shape}}: ribbed, wavy, deck or free. {{ui:Start from}} copies a shape of the program, of the project or of your list. {{ui:Read a DXF outline…}} takes the shape from a drawing: say its units if the file does not, and choose the line that is the sheet. A sheet drawn with its thickness gives its middle line.
 2. {{ui:Sizes}}: cover width, rib spacing, rib height and rib widths. A free shape is typed leg by leg, each with a length and an angle. A shape that crosses itself, or that runs back too far, is refused and the reason is said. Type what the supplier prints as well, and you are told when the drawn shape does not match it.
-3. {{ui:Laps}}: how many ribs or waves lie over the next sheet. The sheet stays the same, so the cover width is the total width less the lap. The end lap goes by slope, line by line. Here are also the least slope and the longest sheet.
+3. {{ui:Laps}}: how many ribs or waves lie over the next sheet. The sheet stays the same, so the cover width is the total width less the lap. When waves end at half a wave, every second sheet is laid upside down, and the drawing says so. The end lap goes by slope, line by line. Here are also the least slope and the longest sheet.
 4. {{ui:Gauges and fixing}}: the name of each gauge with its real thickness and its weight, the screws, and where the data comes from. The source is required.
 
 In a project in feet and inches, a number without a unit is in inches.
@@ -75,7 +75,7 @@ Keep the profile in the project, in your list on this computer, or in both. {{ui
 
 {{ui:My profiles…}} has the profiles of the project and those of this computer. A project with a gauge table, laps by slope or a free shape needs this version of the program.
 
-- Before a profile in use is changed, a table shows each surface that changes: how many sheets, the longest one and the weight, before and after. Drawings that were already issued are named. You can cancel, change it, or save it as a new profile. It is one undo step.
+- Before a profile in use is changed, a table shows each surface that changes: how many sheets, the longest one and the weight, before and after. New problems are listed too, also when no sheet changes. Drawings that were already issued are named. You can cancel, change it, or save it as a new profile. It is one undo step.
 - A profile in use is not deleted until you choose the shape its surfaces are to be made of.
 
 ## Marks and lists

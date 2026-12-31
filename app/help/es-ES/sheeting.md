@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape longitudinal, solape transversal, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 847dc54d
+from: 04f51c25
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -61,7 +61,7 @@ No se dan ni se comprueban la resistencia ni la luz admisible. Tómelas de las t
 
 1. {{ui:Forma}}: grecada, ondulada, colaborante o libre. {{ui:Empezar con}} copia un perfil del programa, del proyecto o de su lista. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la chapa. De una chapa dibujada con su espesor se toma la línea media.
 2. {{ui:Medidas}}: ancho útil, separación, altura y anchos de las grecas. Un perfil libre se escribe tramo a tramo, cada uno con su longitud y su ángulo. Un perfil que se cruza, o que retrocede demasiado, se rechaza y se dice por qué. Escriba también lo que publica el proveedor, y se le avisa cuando el perfil dibujado no coincide.
-3. {{ui:Solapes}}: cuántas grecas u ondas quedan sobre la chapa siguiente. La chapa es la misma, así que el ancho útil es el ancho total menos el solape. El solape transversal va según la pendiente, fila a fila. Aquí están también la pendiente mínima y la chapa más larga.
+3. {{ui:Solapes}}: cuántas grecas u ondas quedan sobre la chapa siguiente. La chapa es la misma, así que el ancho útil es el ancho total menos el solape. Si el ancho útil termina en media onda, una chapa sí y otra no va volteada, y el plano lo dice. El solape transversal va según la pendiente, fila a fila. Aquí están también la pendiente mínima y la chapa más larga.
 4. {{ui:Espesores y fijación}}: el nombre de cada espesor con su medida real y su peso, los tornillos, y de dónde salen los datos. La fuente es obligatoria.
 
 En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
@@ -74,7 +74,7 @@ Guarde el perfil en el proyecto, en su lista de este ordenador, o en los dos. {{
 
 {{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de este ordenador. Un proyecto con tabla de espesores, solapes según la pendiente o un perfil libre necesita esta versión del programa.
 
-- Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas chapas, la más larga y el peso, antes y después. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
+- Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas chapas, la más larga y el peso, antes y después. También se listan los problemas nuevos, aunque ninguna chapa cambie. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
 - Un perfil en uso no se elimina hasta que usted elige con qué perfil se harán sus superficies.
 
 ## Marcas y listas

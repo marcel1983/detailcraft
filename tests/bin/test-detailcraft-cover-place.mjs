@@ -129,6 +129,11 @@ await part('a surface whose drawing was issued', async () => {
   const S = g.ui.grips.list().find((q) => q.part === 'start'), u0 = Math.min(...g.ST.built.covers.get(id).ring.map((q) => q[0])); g.shown.answer = 'cancel'; g.ui.grips.begin(S); g.ui.grips.move(S, at(g.ST.built.covers.get(id).plane, [u0 + 500, 0])); g.ui.grips.end(S); await tick(); ok(g.shown.ask && rec().start === 'left', 'dragging it asks too', rec().start);
 });
 
+await part('the longest sheet of a shape of the project', async () => {
+  const g = make(); let k; g.ctx.edit('own', (tx) => { k = tx.addCoverShape({ name: 'Mine', source: 'Leaflet 1', form: 'rib', cover: 1000, pitch: 250, depth: 35, top: 30, base: 80, lapped: 1, maxLen: 7500 }); }); g.ctx.setTool('cover'); g.click(g.over('S1')); g.ui.key(enter('Enter')); const id = g.covers()[0].id, rec = () => g.covers()[0], max = () => g.ST.built.covers.get(id).rules.max; g.ctx.setSelection([{ kind: 'cover', id }]);
+  g.type('w-max', 6000); g.type('w-max', ''); eq(rec().max, 6000, 'with a shape that does not say it, an empty box changes nothing'); g.ctx.edit('to it', (tx) => tx.editCover(id, { shape: k })); eq(max(), 6000, 'what the surface says goes first'); g.type('w-max', ''); eq([rec().max, max()], [undefined, 7500], 'an empty box follows the shape again');
+});
+
 await part('problems, and a building that goes', async () => {
   const g = make(); g.ctx.setTool('cover'); g.click(g.over('S1')); g.click(g.over('R')); g.ui.key(enter('Enter')); eq(g.ui.problems(), [], 'a good roof has none'); const id = g.covers()[0].id; g.ctx.setSelection([{ kind: 'cover', id }]); g.type('w-max', 1000); const P = g.ui.problems(); eq([P.length, P[0].code, P[0].severity, P[0].about[0].id], [1, 'cover.reach', 'error', id], 'one line for all sheets that are too long'); ok(P[0].text.includes('1,000'), 'in words', P[0].text);
   g.ctx.setSelection([]); ok(g.ui.showProblem(P[0]) && g.ST.sel.id === id && g.shown.mark && g.shown.focus, 'a click goes to the sheet', g.shown.mark); ok(!g.ui.showProblem({ id: 'cover:l999:reach:' }), 'one that is gone goes nowhere');
