@@ -212,7 +212,7 @@ export function mountCover(ctx) {
     if (seamed.length && seamed.length === f.length) row('cover.sum.k.clipscrews', n === null ? tr('cover.none') : nf(n)); else if (f.length) { row('cover.sum.k.screws', n === null ? tr('cover.none') : nf(n)); row('cover.sum.k.stitch', m === null ? tr('cover.none') : nf(m)); }
     if (every.length > f.length) row('cover.sum.k.theirs', tr('cover.sum.theirs')); return dl;
   }
-  const words = (p) => problemSays(p, covers());
+  const words = (p) => unitsOf(ctx.dims()).run(() => problemSays(p, covers()));
   /** The problems of these surfaces, each kind once, with how many sheets; then what is only good to know. */
   function said(list, link = false) {
     const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + p.why, q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }

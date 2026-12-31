@@ -21,7 +21,9 @@ const LONG = { leg: ['min', 'max'], back: ['max'], wide: ['min', 'max'], cover: 
 const inches = (v) => { const s = lenText(v); return Math.abs(lenValue(s) - v) < 0.3 && lenValue(s) > 0 ? s : Math.round(v / 25.4 * 1000) / 1000 + '"'; };
 export const shapeWhy = (r) => (dimStyle().units !== 'ftin' || !LONG[r.why] ? t('cover.shape.err.' + r.why, r.vars) : unitText(t('cover.shape.err.' + r.why, { ...r.vars, ...Object.fromEntries(LONG[r.why].filter((k) => typeof r.vars[k] === 'number').map((k) => [k, inches(r.vars[k])])) })));
 const nf = (v) => Number(v).toLocaleString(locale(), { maximumFractionDigits: v % 1 ? 1 : 0 });
-export const problemSays = (p, covers = []) => t('cover.prob.' + p.why, p.why === 'twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v === 'number' ? nf(v) : v])));
+/** The lengths of a problem, said as the project shows them. */
+const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'] };
+export const problemSays = (p, covers = []) => unitText(t('cover.prob.' + p.why, p.why === 'twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
 const FOOT = LB * 0.3048;
 export const figureWhy = ({ k, is, said, label }) => k === 'kg' && dimStyle().units === 'ftin' ? t('cover.fig.lb', { label, is: String(Math.round(is * FOOT * 100) / 100), said: String(Math.round(said * FOOT * 100) / 100) }) : t('cover.fig.' + k, k === 'kg' ? { label, is: String(Math.round(is * 100) / 100), said: String(said) } : { is: lenText(is), said: lenText(said) });
 export const readWhy = (r) => (r.why === 'read' ? t('bg.err.' + r.vars.key, r.vars.fills) : ['units', 'none', 'many', 'branch', 'closed'].includes(r.why) ? t('cover.dxf.' + r.why, r.vars) : shapeWhy(r));

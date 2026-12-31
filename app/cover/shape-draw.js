@@ -10,6 +10,7 @@
  *   thumbScene(shape) → scene               a small one, without texts
  *     o: { len(mm) → text, say(k, vars) → text, guessed: [k], mark: which leg (free), laps: [{ from, lap }] }       a size in `guessed` is not written: nobody gave it
  *   zoomOf(shape, mark) → [x0, x1]          the part that is drawn larger
+ *   seamEdges(seam, high) → { flat, g, hook, over, under }          the edges of two standing seam sheets where they meet, each a line of [across, up] with the seam at 0: a scheme of how it is closed, for the window and for the layout drawing (cover-sheet.js)
  */
 import { shapeProfile, measuresOf, ribsOf, countOf } from './shapes.js';
 import { boxOf } from './legs.js';
@@ -62,26 +63,37 @@ export function sectionScene(shape, { len, say, guessed = [], mark = null } = {}
   const [z0, z1] = zoomOf(shape, mark), q = Math.min((W - 190) / (z1 - z0), 150 / high), X = 110 - z0 * q, capt = next + 24, Y0 = capt + 34, Y = Y0 + high * q, on = (v) => X + v * q;
   items.push(text(M / 2, capt, say('part'), 'start', 'title')); put(cutTo(pts, z0, z1), 'sheet', q, X, Y);
   if (mark && shape.legs?.[mark - 1]) { put([pts.slice(mark - 1, mark + 1)], 'mark', k, x, y); put([pts.slice(mark - 1, mark + 1)], 'mark', q, X, Y); }
-  if (known('depth', 'legs')) items.push(...upright(on(z0) - 18, Y0, Y, len(high), on(z0) + 2));
-  let low = Y + 24; const { at } = ribsOf(pts), seen = at.filter((v) => v >= z0 && v <= z1);
+  if (known('depth', 'legs')) items.push(...upright(on(z0) - 18, Y0, Y, len(shape.form === 'free' ? high : shape.depth), on(z0) + 2));
+  let low = Y + 24, from = Y + 3; const { at } = ribsOf(pts), seen = at.filter((v) => v >= z0 && v <= z1);
   if (shape.form === 'free') { if (known('legs')) { const n = shape.legs.length, small = n > 80; shape.legs.forEach(([l], i) => { const a = pts[i], b = pts[i + 1], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (c[0] < z0 || c[0] > z1 || small || l * q < 9) return; const t = Math.atan2(b[1] - a[1], b[0] - a[0]); items.push(text(on(c[0]) - Math.sin(t) * 10, Y - c[1] * q - Math.cos(t) * 10 + 4, String(i + 1), 'middle', i + 1 === mark ? 'mark' : 'note')); }); } }
   else {
-    if (shape.top !== undefined && seen.length) { const c = seen[0]; items.push(...across(on(c - shape.top / 2), on(c + shape.top / 2), Y0 - 12, [Y0 - 2], len(shape.top)), ...across(on(c - shape.base / 2), on(c + shape.base / 2), low, [Y + 3], len(shape.base))); low += 22; }
-    if (known('pitch')) { const a = shape.form === 'wave' ? [first, first + m.pitch] : seen.length > 1 ? seen : at.length > 1 ? at : null; if (a && a[1] <= z1 + 0.01) items.push(...across(on(a[0]), on(a[1]), low, [Y + 3], len(m.pitch))); }
+    if (shape.top !== undefined && seen.length) { const c = seen[0]; items.push(...across(on(c - shape.top / 2), on(c + shape.top / 2), Y0 - 12, [Y0 - 2], len(shape.top)), ...across(on(c - shape.base / 2), on(c + shape.base / 2), low, [Y + 3], len(shape.base))); from = low + 4; low += 22; }   // the lines of the spacing begin under the width of the base: they do not run through its figure
+    if (known('pitch')) { const a = shape.form === 'wave' ? [first, first + m.pitch] : seen.length > 1 ? seen : at.length > 1 ? at : null; if (a && a[1] <= z1 + 0.01) items.push(...across(on(a[0]), on(a[1]), low, [from], len(m.pitch))); }
   }
   return { w: W, h: Math.ceil(low + 14), items };
 }
 
+/** One closed at 90 goes over to the side, at 180 down again too; one that snaps shut has a barb, and the other sheet goes over it like a cap. */
+export function seamEdges(seam, D) {
+  const flat = D * 1.7, g = Math.max(1.5, D * 0.05), hook = D * 0.28; if (seam === 'snap') return { flat, g, hook, under: [[-flat, 0], [-g, 0], [-g, D - g], [-g - hook * 0.7, D - hook * 1.2]], over: [[flat, 0], [g, 0], [g, D + g], [-g - hook, D + g], [-g - hook, D - hook * 1.7], [-g - hook * 0.45, D - hook * 1.5]] };
+  return { flat, g, hook, over: [[-flat, 0], [-g, 0], [-g, D + g], [hook, D + g], ...(seam === 180 ? [[hook + g, D + g], [hook + g, D - hook]] : [])], under: [[flat, 0], [g, 0], [g, D - g], [hook - g, D - g]] };
+}
+/** The seam of two sheets, larger, with how it is closed. → how low it goes */
+function seamLap(items, shape, { say }, capt) {
+  const { flat, over, under } = seamEdges(shape.seam, shape.depth), high = shape.depth * 1.05, q = Math.min((W - 160) / (2 * flat), 120 / high), Y = capt + 20 + high * q, left = shape.seam === 'snap' ? under : over;
+  items.push(text(M / 2, capt, say('seam'), 'start', 'title')); for (const p of [under, over]) items.push(line(p === left ? 'sheet' : 'other', ...placed(p, q, W / 2, Y))); return Y + 8;
+}
+
 /** Two sheets where one lies over the other, larger; the sheet that was laid first is under it. → how low it goes */
 function sideLap(items, shape, { len, say, guessed }, capt) {
-  const { pts } = outline(shape), { wide, high } = boxOf(pts), C = measuresOf(shape).cover ?? wide, put = (p, c, k, x, y) => { if (p.length > 1) items.push(line(c, ...placed(p, k, x, y))); }, next1 = pts.map((p) => [p[0] + C, p[1]]), no = guessed.some((g) => ['cover', 'pitch', 'legs', 'sideLap'].includes(g));   // the sheet beside it, the same side up
+  const { pts } = outline(shape), { wide, high } = boxOf(pts), m = measuresOf(shape), C = m.cover ?? wide, put = (p, c, k, x, y) => { if (p.length > 1) items.push(line(c, ...placed(p, k, x, y))); }, next1 = pts.map((p) => [p[0] + C, p[1]]), no = guessed.some((g) => ['cover', 'pitch', 'legs', 'sideLap'].includes(g));   // the sheet beside it, the same side up
   const lap = wide - C, room = Math.max(lap, high * 2, 40) * 0.45, z0 = Math.max(0, C - room), z1 = Math.min(C + wide, wide + room), q = Math.min((W - 160) / (z1 - z0), 110 / high), X = (W - (z1 - z0) * q) / 2 - z0 * q, Y0 = capt + 18, Y = Y0 + high * q, on = (v) => X + v * q;
-  items.push(text(M / 2, capt, say(shape.form === 'seam' ? 'seam' : 'side'), 'start', 'title')); for (const p of cutTo(next1, z0, z1)) put(p, 'other', q, X, Y + 3); for (const p of cutTo(pts, z0, z1)) put(p, 'sheet', q, X, Y - 3);
-  const low = Y + 26; if (!no && lap > 0.5) items.push(...across(on(C), on(wide), low, [Y + 6], say('lap', { d: len(lap) }))); return low;
+  items.push(text(M / 2, capt, say('side'), 'start', 'title')); for (const p of cutTo(next1, z0, z1)) put(p, 'other', q, X, Y + 3); for (const p of cutTo(pts, z0, z1)) put(p, 'sheet', q, X, Y - 3);
+  const low = Y + 26; if (!no && lap > 0.5) items.push(...across(on(C), on(wide), low, [Y + 6], say(m.rough && shape.sideLap === undefined ? 'lap.about' : 'lap', { d: len(lap) }))); return low;
 }
 
 export function profileScene(shape, { len, say, guessed = [] } = {}) {
-  const items = [], o = { len, say, guessed }, { next } = wholeSheet(items, shape, o), low = sideLap(items, shape, o, next + 28); items.push(text(M / 2, low + 30, say('same-side'), 'start', 'note'));
+  const items = [], o = { len, say, guessed }, { next } = wholeSheet(items, shape, o), seam = shape.form === 'seam', low = (seam ? seamLap : sideLap)(items, shape, o, next + 28); items.push(text(M / 2, low + 30, say(seam ? 'scheme' : 'same-side'), 'start', 'note'));
   return { w: W, h: Math.ceil(low + 42), items };
 }
 

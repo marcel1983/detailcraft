@@ -18,6 +18,7 @@ import { sheetScale } from '../sheet-context.js';
 import { gridsOf, linesOf } from '../grids.js';
 import { edgeOf, pieceLines, foldsOf, fromOf, within } from './body.js';
 import { shapeOf, shapeProfile, topAt, isBare } from './shapes.js';
+import { seamEdges } from './shape-draw.js';
 import { numberOf } from './cover-rec.js';
 import { coverName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
@@ -189,10 +190,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     }
     /** The seam of two standing seam sheets with a clip in it, on its support. A scheme: the seam and the clip are of their maker, and only the height, how it is closed, and how many clips and screws are known. One that snaps shut: the edge of one sheet has a barb, and the other goes over it like a cap. Without clips none is drawn. */
     function seamed() {
-      const D = made.shape.depth, flat = D * 1.7, g = Math.max(1.5, D * 0.05), hook = D * 0.28, k1 = sheetScale('details', Math.max(kit.pickScale(2 * flat, w1 - 14), kit.pickScale(D * 1.9, room - 4))), X = (v) => cx + 3 + v / k1, Y = (v) => cy + (v - D * 0.35) / k1, line = (o, ...p) => Q.P(p.map(([u, v]) => [X(u), Y(v)]), o); Q.toView(V, k1);
-      const fold = (o, r) => (made.shape.seam === 180 ? [[hook, D + o], [hook + r, D + o], [hook + r, D - hook]] : [[hook, D + o]]);   // over to the side, and down again when it is closed at 180
-      if (made.shape.seam === 'snap') { line({ w: 0.4 }, [-flat, 0], [-g, 0], [-g, D - g], [-g - hook * 0.7, D - hook * 1.2]); line({ w: 0.4 }, [flat, 0], [g, 0], [g, D + g], [-g - hook, D + g], [-g - hook, D - hook * 1.7], [-g - hook * 0.45, D - hook * 1.5]); }
-      else { line({ w: 0.4 }, [-flat, 0], [-g, 0], [-g, D + g], ...fold(g, g)); line({ w: 0.4 }, [flat, 0], [g, 0], [g, D - g], ...fold(-g, -g).slice(0, 1).map(([u, v]) => [u - g, v])); }
+      const D = made.shape.depth, { flat, g, hook, over, under } = seamEdges(made.shape.seam, D), k1 = sheetScale('details', Math.max(kit.pickScale(2 * flat, w1 - 14), kit.pickScale(D * 1.9, room - 4))), X = (v) => cx + 3 + v / k1, Y = (v) => cy + (v - D * 0.35) / k1, line = (o, ...p) => Q.P(p.map(([u, v]) => [X(u), Y(v)]), o); Q.toView(V, k1); line({ w: 0.4 }, ...over); line({ w: 0.4 }, ...under);
       if (!isBare(made.shape)) { line({ w: 0.35 }, [flat * 0.62, -g], [0, -g], [0, D], [(made.shape.seam === 'snap' ? -0.5 : 0.7) * hook, D]);   // the clip: its foot on the support, under the sheet, and its head in the seam
       const s = flat * 0.42, w = D * 0.05; line({ w: 0.18, closed: true, fill: true }, [s - w, g * 0.2], [s + w, g * 0.2], [s + w, -g], [s - w, -g]); line({ w: 0.3 }, [s, -g], [s, -D * 0.45]); }
       line({ w: 0.2 }, [-flat, -2 * g], [flat, -2 * g]); line({ w: 0.2 }, [-flat, -D * 0.6], [flat, -D * 0.6]);
