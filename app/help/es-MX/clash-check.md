@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: cc349a10
+from: 9f666650
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -30,7 +30,7 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 - Nada cambia hasta que lo aplique, y un miembro con una conexión, una placa o un agujero en ese extremo, o soldado a otro miembro, nunca se recorta hacia atrás ni se mueve. Si el miembro lo hizo un bastidor de tuberías o una plataforma, DetailCraft pregunta antes si quiere separarlo ([Acero de planta](topic:plant-steel)).
 - Una propuesta despeja el acero, y nada más. **No se revisa la resistencia.** Un extremo que se recortó sigue necesitando su conexión, y una conexión nueva empieza con medidas que no son un diseño. Haga que el ingeniero las apruebe.
 
-## Revisar por reglas, con otras disciplinas
+## Revisar por reglas, con otras disciplinas {#check-by-rules-with-other-trades}
 
 {{ui:Reglas y seguimiento}}, arriba en la pestaña, revisa por reglas y lleva la cuenta de cada interferencia. Es la vista para un [modelo de referencia](topic:reference-models): ductos, tuberías, el concreto de un arquitecto.
 
@@ -47,6 +47,8 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 | {{ui:Pieza repetida}} | La misma pieza dos veces en un lugar |
 
 Una regla puede ser para todo el acero o solo para sus miembros, placas o escaleras; para pernos, anclas, zapatas, concreto y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí. En un proyecto con las [varillas de vigas junto a las de columnas](topic:reinforced-concrete#beams-at-the-columns) hay una más, varillas contra varillas. Deja fuera los estribos y amarres contra las varillas de otro elemento, y las varillas que se traslapan en una columna o sobre una zapata.
+
+Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto hay seis más, para el grupo {{ui:Muros genéricos}}. Tres están activas: acero, pernos y sitio para la llave. Tres están desactivadas: anclas, zapatas y concreto, que bien pueden estar dentro de un muro que ya existe. Un proyecto con reglas propias no las recibe solo: presione {{ui:Agregar las reglas de muros genéricos}}. {{ui:Causas y propuestas}} no revisa los muros genéricos.
 
 Las distancias se miden entre los sólidos, no entre las cajas que los rodean. Una tubería que pasa entre los patines de una viga no es una interferencia.
 

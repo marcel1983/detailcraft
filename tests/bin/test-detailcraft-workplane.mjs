@@ -104,6 +104,16 @@ section('what the pointer catches');
   ok(at(30, 40, { nodes: [{ p: [0, 0, 0], gx: '1', gy: 'A', level: 'L' }] }).kind === 'grid', 'a crossing of the grid goes before an end');
   ok(at(30, 40, { seen: () => false }) === null, 'what the view does not show is not caught');
 }
+section('concrete, for the tools that draw it');
+{
+  const m = new Md.Model(); let w, s; m.change('x', (tx) => { w = tx.addRc({ kind: 'wall', a: [0, 0], b: [6000, 0], z0: 0, z1: 3000, t: 200 }); s = tx.addRc({ kind: 'slab', x: 3000, y: 5000, z: 3000, L: 4000, B: 2000, t: 200 }); });
+  const src = Sn.sourcesOf(m.state, build(m.state), { concrete: true }), at = (x, y, more = {}) => Sn.catchPoint(src, { project: (p) => ({ x: p[0] / 10, y: -p[1] / 10, behind: false }), pxPerMm: () => 0.1, radius: 18, x: x / 10, y: -y / 10, on: { edge: false }, ...more }), top = W.levelPlane({ z: 3000 }), foot = W.levelPlane({ z: 0 });
+  const e = at(20, 60, { plane: top }), f = at(20, 60, { plane: foot }); ok(e.kind === 'end' && near(e.p, [0, 0, 3000]) && !e.off && e.id === w && near(f.p, [0, 0, 0]) && !f.off, 'the end of a wall, on the level drawn at', JSON.stringify([e, f]));
+  ok(at(3020, 30).kind === 'mid' && at(4000, 40).kind === 'line' && at(1950, 40, { along: 2000 }).kind === 'along', 'its middle, a place on it, so far along it');
+  const c = at(1010, 4020, { plane: top }), g = at(6000, 95, { plane: top, on: { end: false, line: false, edge: false } }); ok(c.kind === 'corner' && near(c.p, [1000, 4000, 3000]) && !c.off && c.id === s && g.kind === 'corner' && near(g.p, [6000, 100, 3000]), 'the corners of a slab and of a wall', JSON.stringify([c, g]));
+  ok(at(3000, 4040, { on: {} }).kind === 'edge' && at(3000, 4040) === null, 'an edge only when edges are on');
+  const none = Sn.sourcesOf(m.state, build(m.state)); ok(!none.lines.length && !none.solids.length, 'the other tools do not catch it');
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

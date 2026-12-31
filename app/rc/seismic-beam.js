@@ -9,7 +9,7 @@
  *   beamSpans(el, ctx, { supInfo, joints, L }) → { L, supports: [{ t0, t1, kind, ids, low, full, joint }], parts: [{ from, to, ends: [bool, bool] }], stubs: [[from, to]], unsure: [{ id, why }], cross: [id], dim: [bool, bool], sup: [mm | null, mm | null], slab }     mm along the beam from its start
  *        supports: columns; walls; pedestals of footings (kind and id 'ped': ctx.names has the word); other beams this one ends in or lies on; 'typed': only the length of support was typed (kind: the firmest of those in one place) · low: a column that ends under the beam's top: its joint is not drawn · full: one that does not · joint: joints.js draws its joint, so the stirrups can stop there
  *        parts: from face to face, or from a face to the free end of a cantilever (ends: is there a face at that end) · stubs: pieces under 300 mm · slab: a slab of the model lies on it, in it or against its side
- *        unsure: what touches the beam and is not taken: 'side' under less than two thirds of its width, and not all of it under the beam · 'above' it stands on the beam · 'open' a wall with an opening there · 'corner' two beams that both end there
+ *        unsure: what touches the beam and is not taken: 'side' under less than two thirds of its width, and not all of it under the beam · 'above' it stands on the beam · 'open' a wall with an opening there · 'slope' a wall whose top slopes there, in part under the beam's soffit and in part not · 'corner' two beams that both end there
  *        cross: beams that cross this one where nothing holds either: which carries which is not known · dim: at that end there is something of `unsure`, which may hold it · sup: the length of support to type where a wall or a beam holds an end, for the stirrups to begin at its face; null: nothing to type
  *   beamLimits(kind, el, info, ctx) → { lo, s, mid, lap, first, d }       lo: the end zone; s: stirrups in it (null: no limit for this steel); mid: beyond it; lap: over a lap (special)
  *   beamChecks(el, res, ctx, { mk, note, clause }) → [check]               a note with ask: true was not checked because somebody has to say something first
@@ -26,6 +26,7 @@
  * Not checked, and always said: shear from the strengths of the ends (18.4.2.3, 18.6.5), the joints and what of the bars goes into them (18.4.4, 18.8), sections away from the ends that could yield (18.6.3.3 (c), 18.6.4.1 (b)), the kind of steel (20.2.2.5).
  */
 import { across, stands } from './joints.js';
+import { slabBox, ringSpans, lowestTop, highestTop } from './outline.js';
 import { frameOf, frameIntro, gradeOf, measure, SHORT } from './seismic.js';
 
 export const BEAM_ZONES = Object.freeze(['fr-b-s', 'fr-b-zone', 'fr-b-first', 'fr-b-mid', 'fr-b-lap-s']), FIRST = 50;
@@ -40,10 +41,28 @@ function meets(el, box, L) {
   return b.t1 <= 3 * PAD ? { ...b, t0: 0, t1: 0 } : b.t0 >= L - 3 * PAD ? { ...b, t0: L, t1: L } : null;
 }
 
+/** The box of a slab seen from above; that of one by points need not be round its x, y. */
+function slabPlan(s) {
+  const box = { x: s.x, y: s.y, w: s.L, d: s.B, rot: s.rot }; if (!s.outline) return box;
+  const { u0, v0, L, B } = slabBox(s), k = s.rot * Math.PI / 180, p = u0 + L / 2, q = v0 + B / 2; return { ...box, x: s.x + p * Math.cos(k) - q * Math.sin(k), y: s.y + p * Math.sin(k) + q * Math.cos(k), w: L, d: B };
+}
+/** The beam seen from above: a place in the plan as [along it, across it]. */
+function strip(el) { const h = Math.hypot(el.b[0] - el.a[0], el.b[1] - el.a[1]), u = [(el.b[0] - el.a[0]) / h, (el.b[1] - el.a[1]) / h]; return { h, u, to: (x, y) => [(x - el.a[0]) * u[0] + (y - el.a[1]) * u[1], (y - el.a[1]) * u[0] - (x - el.a[0]) * u[1]] }; }
+/** Does the concrete of a slab by points itself come over the beam or up to its side: its box may, where the slab has a corner cut out. By the lines along the beam between every two of its corners. */
+function slabReaches(el, s) {
+  const S = strip(el), k = s.rot * Math.PI / 180, ring = s.outline.map(([p, q]) => S.to(s.x + p * Math.cos(k) - q * Math.sin(k), s.y + p * Math.sin(k) + q * Math.cos(k))), w = el.w / 2 + PAD, at = [...new Set([-w, w, ...ring.map((p) => p[1]).filter((n) => n > -w && n < w)])].sort((a, b) => a - b);
+  return at.slice(1).some((n, i) => n - at[i] > 1e-3 && ringSpans(ring, 'u', (n + at[i]) / 2).some(([a, b]) => Math.min(b, S.h) - Math.max(a, 0) > 3 * PAD));
+}
+/** The lowest and the highest top of a wall where a beam meets it (from t0 to t1 along the beam, all of its width). */
+function topUnder(el, c, { t0, t1 }, L) {
+  if (!c.tops) return [c.z1, c.z1]; const S = strip(el), k = S.h / L, lw = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), us = [t0, t1].flatMap((t) => [-1, 1].map((i) => { const m = Math.max(0, Math.min(L, t)) * k, n = i * el.w / 2, x = el.a[0] + m * S.u[0] - n * S.u[1], y = el.a[1] + m * S.u[1] + n * S.u[0]; return ((x - c.a[0]) * (c.b[0] - c.a[0]) + (y - c.a[1]) * (c.b[1] - c.a[1])) / lw; }));
+  const [u0, u1] = [Math.min(...us), Math.max(...us)].map((u) => Math.max(0, Math.min(lw, u))); return [c.z0 + lowestTop(c, u0, u1), c.z0 + highestTop(c, u0, u1)];
+}
+
 /** What a building has that can hold a beam or go with it, found once for all its beams: each with its box seen from above, how far that goes from its middle, and between which heights it is. */
 function thingsOf(ctx) {
   if (ctx.holders) return ctx.holders; const out = { posts: [], beams: [], slabs: [], byId: new Map() }, put = (l, q, box, lo, hi) => l.push({ q, box, x: box.x, y: box.y, r: Math.hypot(box.w, box.d) / 2, lo, hi });
-  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e, e.z0, e.z1); else if (e.kind === 'wall') put(out.posts, e, planBox(e.a, e.b, e.t), e.z0, e.z1); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w), Math.min(e.a[2], e.b[2]) - e.h, Math.max(e.a[2], e.b[2])); else if (e.kind === 'slab') put(out.slabs, e, { x: e.x, y: e.y, w: e.L, d: e.B, rot: e.rot }, e.z - e.t, e.z); }
+  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e, e.z0, e.z1); else if (e.kind === 'wall') put(out.posts, e, planBox(e.a, e.b, e.t), e.z0, e.z1); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w), Math.min(e.a[2], e.b[2]) - e.h, Math.max(e.a[2], e.b[2])); else if (e.kind === 'slab') put(out.slabs, e, slabPlan(e), e.z - e.t, e.z); }
   for (const f of ctx.footings || []) for (const p of f.peds || []) { const k = (f.rotation || 0) * Math.PI / 180; put(out.posts, { kind: 'ped', id: 'ped', z0: f.top, z1: f.top + p.h }, { x: f.x + p.x * Math.cos(k) - p.y * Math.sin(k), y: f.y + p.x * Math.sin(k) + p.y * Math.cos(k), w: p.w, d: p.d, rot: f.rotation || 0 }, f.top, f.top + p.h); }
   return (ctx.holders = out);
 }
@@ -58,9 +77,10 @@ export function beamSpans(el, ctx, { supInfo, joints, L }) {
   });
   for (const { q: c, box } of around(T.posts)) {
     const wall = c.kind === 'wall', col = c.kind === 'column'; if (col && seen.has(c.id)) continue;
-    const a = col ? across(el, c) : meets(el, box, L); if (!a || c.z1 < a.low - EPS || c.z0 > a.top + EPS) continue;
+    const a = col ? across(el, c) : meets(el, box, L), [least, most] = a && wall ? topUnder(el, c, a, L) : [c.z1, c.z1]; if (!a || most < a.low - EPS || c.z0 > a.top + EPS) continue;   // of a sloped wall: its top where the beam is
     if (c.kind !== 'ped' && c.z0 >= a.low - (wall ? EPS : FOOT)) { later.push({ a, id: c.id, why: 'above' }); continue; }
     if (!holds(a) && !(!col && a.t1 - a.t0 < EPS)) { later.push({ a, id: c.id, why: 'side' }); continue; }
+    if (least < a.low - EPS) { later.push({ a, id: c.id, why: 'slope' }); continue; }
     if (wall && c.open.some((o) => { const k = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), at = (v) => [c.a[0] + (c.b[0] - c.a[0]) * v / k, c.a[1] + (c.b[1] - c.a[1]) * v / k], z = a.low - EPS - c.z0; return o.sill < z && o.sill + o.h > z - EPS && meets(el, planBox(at(o.at), at(o.at + o.w), c.t), L); })) { later.push({ a, id: c.id, why: 'open' }); continue; }
     put(a.t0, a.t1, c.kind, c.id, !col ? {} : c.z1 < a.top - EPS ? { low: true } : { full: true });
   }
@@ -76,7 +96,7 @@ export function beamSpans(el, ctx, { supInfo, joints, L }) {
   const supports = []; for (const s of list.sort((p, q) => p.t0 - q.t0)) { const l = supports.at(-1); if (l && s.t0 <= l.t1 + EPS) { l.t1 = Math.max(l.t1, s.t1); l.ids = [...new Set([...l.ids, ...s.ids])]; if (RANK.indexOf(s.kind) > RANK.indexOf(l.kind)) l.kind = s.kind; for (const k of ['low', 'full', 'joint']) if (s[k]) l[k] = true; } else supports.push({ ...s, ids: [...s.ids] }); }
   for (const s of supports) if (s.full) delete s.low;   // a column in two lengths: the upper one goes up beside the beam
   const parts = [], stubs = []; let from = 0; supports.forEach((s, i) => { if (s.t0 - from > EPS) parts.push({ from, to: s.t0, ends: [i > 0, true] }); from = s.t1; }); if (supports.length && L - from > EPS) parts.push({ from, to: L, ends: [true, false] });
-  const slab = around(T.slabs).some(({ q: s, box }) => { let a = across(el, box); if (!a) { a = across(el, { ...box, w: box.w + 2 * PAD, d: box.d + 2 * PAD }); if (!a || Math.min(a.t1, L) - Math.max(a.t0, 0) <= 3 * PAD) return false; } return s.z > a.low + EPS && s.z - s.t < a.top + EPS; });   // drawn over the beam or up to its side
+  const slab = around(T.slabs).some(({ q: s, box }) => { let a = across(el, box); if (!a) { a = across(el, { ...box, w: box.w + 2 * PAD, d: box.d + 2 * PAD }); if (!a || Math.min(a.t1, L) - Math.max(a.t0, 0) <= 3 * PAD) return false; } if (s.outline && !slabReaches(el, s)) return false; return s.z > a.low + EPS && s.z - s.t < a.top + EPS; });   // drawn over the beam or up to its side
   return { L, supports, parts: parts.filter((p) => p.to - p.from >= SHORT || (stubs.push([p.from, p.to]), false)), stubs, unsure, cross, dim, sup, slab };
 }
 
@@ -119,7 +139,7 @@ export function beamChecks(el, res, ctx, { mk, note, clause }) {
     if (!F.parts.length) out.push(ask('fr-b-no-span', 'fr-b-no-span', ''));
   }
   if (F.stubs.length) out.push(ask('fr-b-stub', 'fr-b-stub', '', { n: F.stubs.length, mm: Math.round(Math.max(...F.stubs.map(([a, b]) => b - a))) }));
-  for (const why of ['side', 'open', 'corner', 'above']) { const l = F.unsure.filter((q) => q.why === why); if (l.length) out.push((why === 'above' ? note : (i, k, cl, v) => ask(i, k, '', v))('fr-b-' + why, 'fr-b-' + why, '', { names: named(l.map((q) => q.id)) })); }
+  for (const why of ['side', 'open', 'slope', 'corner', 'above']) { const l = F.unsure.filter((q) => q.why === why); if (l.length) out.push((why === 'above' ? note : (i, k, cl, v) => ask(i, k, '', v))('fr-b-' + why, 'fr-b-' + why, '', { names: named(l.map((q) => q.id)) })); }
   if (F.cross.length) out.push(ask('fr-b-cross', 'fr-b-cross', '', { names: named(F.cross) }));
   const g = gradeOf(S.fy); if (special && !g) out.push(fail('fr-b-fy', 'fr-b-fy', '20.2.2.5', { fy: S.fy }));
   out.push(el.stir.hook === 135 ? { ...note('fr-b-hook', 'fr-b-hook', c('18.6.4.1, 18.6.4.6, 25.7.4', '18.4.2.4, 25.7.4'), { hook: 135 }), status: 'ok' } : fail('fr-b-hook', 'fr-b-hook', special ? '18.6.4.1, 18.6.4.6, 25.7.4' : '18.4.2.4, 25.7.4', { hook: el.stir.hook }));

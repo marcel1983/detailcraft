@@ -30,7 +30,7 @@ function fits(w, v) {
 }
 const some = (words, exact = false) => { const f = exact ? (x) => x : (x) => x.toLowerCase(), W = words.map(f); return (v) => W.some((w) => fits(w, f(v))); };
 
-export function filterMembers(state, crit = {}, { built = null, marks = null, hidden = new Set(), within = null } = {}) {
+export function filterMembers(state, crit = {}, { built = null, marks = null, hidden = new Set(), off = null, within = null } = {}) {
   const tests = [], has = (v) => v !== undefined && v !== null && v !== '';
   if (crit.types?.length) tests.push((m) => crit.types.includes(m.type));
   for (const k of ['profile', 'material']) { const w = list(crit[k]); if (w.length) { const is = some(w); tests.push((m) => is(String(m[k] || '').trim())); } }
@@ -50,7 +50,7 @@ export function filterMembers(state, crit = {}, { built = null, marks = null, hi
   if (typeof crit.connected === 'boolean') { const C = new Set(state.connections.flatMap(membersOf)); tests.push((m) => C.has(m.id) === crit.connected); }
   for (const k of ['camber', 'studs']) if (typeof crit[k] === 'boolean') tests.push((m) => !!m[k] === crit[k]);
   if (!tests.length) return null;
-  const shown = (m) => !hidden.has(m.phase || 1) || !!crit.phases?.includes(m.phase || 1), hit = crit.match === 'any' ? (m) => tests.some((f) => f(m)) : (m) => tests.every((f) => f(m));
+  const shown = (m) => !off?.('member:' + m.id) && (!hidden.has(m.phase || 1) || !!crit.phases?.includes(m.phase || 1)), hit = crit.match === 'any' ? (m) => tests.some((f) => f(m)) : (m) => tests.every((f) => f(m));
   return state.members.filter((m) => shown(m) && (!within || within.has(m.id)) && hit(m));
 }
 

@@ -4,7 +4,10 @@
  * mountClipboard(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { CLIP_KEY, readClip, copyClip, overlaps, pasteInto } from './clipboard.js';
+import { CLIP_KEY, readClip, copyClip, copiesOver, overlaps, pasteInto, notHeld, heldRefs, tiesOf, tiesLost, leaveHome, isBack } from './clipboard.js';
+import { kindsOf } from './groups.js';
+import { looseLeft } from './rc-move.js';
+import { overText } from './xf-ui.js';
 import { t as tr } from './i18n.js';
 import { cleanAreaClip, AREA_KEY, sameImage } from './areaclip.js';
 import { areaClipNewer, pictureFromClip, pictureSizeMm, pictureCorners } from './picture.js';
@@ -33,13 +36,14 @@ export function mountClipboard(ctx) {
     if (c.rcbars) out.push(tr('app.count.rcbars', { n: c.rcbars }));
     if (c.pictures) out.push(tr('app.count.pictures', { n: c.pictures }));
     if (c.hand) out.push(tr('app.count.hand', { n: c.hand }));
+    if (c.generic) out.push(tr('app.count.gwall', { n: c.generic }));
     return out.length ? out.join(tr('app.count.sep')) : tr('app.count.nothing');
   }
   /** Copies the selection into a clip (not yet the clipboard). Says why when it can't. */
   function takeCopy() {
     const refs = selected();
     if (!refs.length) { print(tr('app.copy.none')); return null; }
-    const r = copyClip(ctx.model.state, refs, { connections: ctx.settings.conns });
+    const r = copyClip(ctx.model.state, refs, { connections: ctx.settings.conns, onThem: true });
     if (!r) { print(tr(refs.every((x) => x.kind === 'picture') ? 'pic.copy.no' : 'app.copy.conn-only')); return null; }
     return r;
   }
@@ -48,26 +52,55 @@ export function mountClipboard(ctx) {
     if (!c.leftOut) return alone;
     return alone + ' ' + (ctx.settings.conns ? tr('app.copy.left-out', { n: c.leftOut }) : tr('app.copy.left-out.off'));
   }
-  function copySelection() {
-    const r = takeCopy();
-    if (!r) return null;
-    ctx.clip = readClip(r.clip);
+  /** The copy as it is read back when it is pasted, or null: then it says why there is no copy. */
+  function readBack(r) { try { return readClip(r.clip); } catch (err) { print(tr('app.copy.bad', { error: err.message })); return null; } }
+  function keepCopy(r, read) {
+    ctx.clip = read;
     ctx.clipRaw = JSON.stringify(r.clip);
     try { localStorage.setItem(CLIP_KEY, ctx.clipRaw); }
     catch { ctx.clipRaw = null; try { localStorage.removeItem(CLIP_KEY); } catch { /* fine */ } }   // too big or private window: this tab still has it
+  }
+  function copySelection() {
+    const r = takeCopy(), read = r && readBack(r);
+    if (!read) return null;
+    keepCopy(r, read);
     print(tr('app.copy.done', { what: countText(r.counts) }) + leftOutText(r.counts));
     renderBar();
     return r;
   }
+  let cutFrom = null;             // the last cut of this window: { source: the clip's, model: where it was, home: what was there (clipboard.js leaveHome) }
+  const pasted = new Map();       // the source of a clip that was cut → the ids of the bars of a file it was pasted with
+  /**
+   * Takes away what the copy holds, and only that, in one undo step: concrete with its corbels, its dapped ends and the bars on it, selected or not. What the copy could not hold as it is stays, and so does
+   * what no copy takes (pictures; a connection without its members): both stay selected and are told. Refused (locked, sent, reserved, only looking on): nothing goes, and the line says why.
+   */
   function cutSelection() {
     const refs = selected();
-    const r = copySelection();
-    if (!r) return;
-    const taken = (x) => ['member', 'footing', 'stair'].includes(x.kind);   // what a copy holds (copyClip); connections go with their members, the rest stays
-    if (!deleteRefs(refs.filter(taken), tr('app.undo.cut'))) return;
-    setSelection(refs.filter((x) => !taken(x)));
-    const stayed = selected().length;
-    print(tr('app.cut.done', { what: countText(r.counts) }) + leftOutText(r.counts) + (stayed ? ' ' + tr('app.cut.stayed', { n: stayed }) : ''));
+    let r = takeCopy(), read = r && readBack(r);
+    if (!read) return;
+    const bad = notHeld(r.clip, read), kept = refs.filter((x) => bad.has(x.id)), unheld = kept.length ? ' ' + tr('app.cut.unheld', { n: kept.length }) : '';
+    if (kept.length) {
+      r = copyClip(ctx.model.state, refs.filter((x) => !bad.has(x.id)), { connections: ctx.settings.conns, onThem: true });
+      if (!r) { print(unheld.trim(), true); return; }
+      read = readBack(r); if (!read) return;
+    }
+    const gone = heldRefs(r.clip), keys = new Set(gone.map((x) => x.kind + ':' + x.id)), was = tiesOf(ctx.model.state), home = leaveHome(ctx.model.state, r.clip), loose = looseLeft(ctx.model.state, gone);
+    if (!deleteRefs(gone, tr('app.undo.cut'), true)) { keepCopy(r, read); setSelection(refs); return; }
+    r.clip.cut = read.cut = true;
+    keepCopy(r, read);
+    home.left(ctx.model.state); cutFrom = { source: read.source, model: ctx.model, home };
+    setSelection(refs.filter((x) => !keys.has(x.kind + ':' + x.id)));
+    const stayed = selected().filter((x) => !bad.has(x.id)).length, lost = tiesLost(was, ctx.model.state, r.clip);
+    const more = leftOutText(r.counts) + (lost.joints ? ' ' + tr('app.cut.joints', { n: lost.joints }) : '') + (lost.plates ? ' ' + tr('app.cut.plates', { n: lost.plates }) : '') + (lost.stairs ? ' ' + tr('app.cut.stairs', { n: lost.stairs }) : '')
+      + unheld + (stayed ? ' ' + tr('app.cut.stayed', { n: stayed }) : '') + (loose ? ' ' + tr('xf.note.loose-left', loose) : '');
+    print(tr('app.cut.done', { what: countText(r.counts) }) + more, !!more);   // what stayed or lost something is read whole, also on a phone
+  }
+  /** Are these the pieces that were cut, on their way back, and not one more copy of them? home: into the model they were cut from. near: to the very place, too. */
+  function comesBack(c, offset) {
+    if (!c.cut) return {};
+    if (cutFrom?.source !== c.source || cutFrom.model !== ctx.model) return { back: isBack(ctx.model.state, c, pasted.get(c.source)) };   // ids are counters: in another project the same one is another piece
+    const here = kindsOf(ctx.model.state); if (heldRefs(c).some((x) => here.has(x.id))) return {};
+    return { back: true, home: cutFrom.home, near: offset.every((v) => !Number(v)) };
   }
   function startPaste(inPlace) {
     const c = currentClip(true);
@@ -149,17 +182,18 @@ export function mountClipboard(ctx) {
   /** One undo step: the clip's contents at base + offset, selected afterwards. how: at | offset | in-place | duplicate
    * (the undo label and the message); fills: node (at) or x, y, z (offset, duplicate). */
   function pasteClipAt(c, offset, how, fills = {}, more = '') {
-    const over = overlaps(ctx.model.state, c, offset);
+    const members = overlaps(ctx.model.state, c, offset);
     const label = tr(how === 'duplicate' ? 'app.undo.duplicate' : how === 'in-place' ? 'app.undo.paste-in-place' : 'app.undo.paste');
-    const r = edit(label, (tx) => pasteInto(tx, c, offset));
+    const way = comesBack(c, offset), r = edit(label, (tx) => pasteInto(tx, c, offset, way));
     if (!r) return;
+    if (c.cut) pasted.set(c.source, [...(pasted.get(c.source) || []), ...r.refs.filter((x) => x.kind === 'rcbar').map((x) => x.id)]);
     if (ctx.tool !== 'select') setTool('select');
     setSelection(r.refs);
-    const n = { members: c.members.length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length };
-    print(tr('app.paste.done.' + how, { ...fills, what: countText(n) })
-      + (over ? ' ' + tr('app.paste.over', { n: over }) : '')
+    const n = { members: c.members.length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length, rcbars: (c.loose || []).length, generic: (c.genericWalls || []).length };
+    const over = overText({ ...copiesOver(ctx.model.state, r.refs), members });
+    print(tr('app.paste.done.' + how, { ...fills, what: countText(n) }) + over
       + (r.profilesKept ? ' ' + tr('app.paste.profiles-kept') : '')
-      + (c.warnings?.length ? ' ' + c.warnings.join(' ') : '') + more + ' ' + tr('app.paste.undo-hint'));
+      + (c.warnings?.length ? ' ' + c.warnings.join(' ') : '') + more + ' ' + tr('app.paste.undo-hint'), !!over, true);
   }
 
   return { clipStored, currentClip, countText, copySelection, cutSelection, startPaste, storedArea, pasteNewest, pictureGhost, keyPasteArea, duplicate, pasteClipAt };

@@ -28,6 +28,7 @@ export function idsOf(model, built) {
     for (const b of built.bolts) { const by = b.conn || b.loose || b.stair, i = no.get(by) || 0; no.set(by, i + 1); far.set(guidFor(base + 'bolt' + by + ':' + i), { kind: 'bolt', id: by, ref: b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose } }); }
     for (const e of model.state.rc?.elements || []) far.set(guidFor(base + 'rc' + e.id), { kind: 'rc', id: e.id, ref: { kind: 'rc', id: e.id } });
     const said = (key, kind, id) => far.set(guidFor(base + key), { kind, id, ref: { kind, id } }), rc = model.state.rc, at = new Map();   // bars read from a file and placed by hand, corbels: the keys of ifc.js
+    for (const w of model.state.genericWalls || []) said('gwall' + w.id, 'gwall', w.id);
     for (const b of rc?.loose || []) said('loose' + b.id, 'rcbar', b.id); for (const c of model.state.corbels || []) if (c.host) said('rccorbel' + c.host.el + ':' + c.id, 'rc', c.host.el);
     for (const g of placedGroups(rc?.placed || [], BARS, rc?.settings)) for (let k = 0; k < g.polys.length; k++) { const i = at.get(g.recId) || 0; at.set(g.recId, i + 1); said('hand' + g.recId + ':' + i, 'rchand', g.recId); }
     return far; };

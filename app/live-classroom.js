@@ -526,7 +526,7 @@ export function attachClassroom(client, view, opts = {}) {
           if (origin === 'own' || origin === 'rebase') { if (!e.out) continue; e.out = false; }   // in the file already, unless it was rolled back below
           else if (!helpActive()) { if (origin !== 'undo' && origin !== 'redo') continue; }         // nothing else changes this model: a rollback and a re-apply cancel out
           else if (origin === 'rollback' && e.of) { if (e.of.out) continue; e.of.out = true; }
-          try { inner.apply(e.ops, origin); } catch { /* it no longer applies */ }
+          try { inner.apply(e.ops, origin); } catch (err) { if (err?.wall) throw err; /* else it no longer applies */ }   // an undo that this window does not do (live.js wallInTheWay) is not sent either
           continue;
         }
         foreign(o);

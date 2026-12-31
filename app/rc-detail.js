@@ -9,7 +9,7 @@
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
  *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns; and of a column whose bars bend into the lap above
- *   checkText(c)              → the check in words (rc.chk.<code>)
+ *   checkText(c)              → the check in words (rc.chk.<code>, or rc.chk.<say> where a code has words for more than one cause)
  *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
  *   rcAnchor(state, ref)      → [x, y, z] where a ⚠ marker sits
@@ -21,6 +21,7 @@ import { cleanElement, cleanSettings, elementBars, checkElement, sharesIn, bodyO
 import { placedOf, placedChecks } from './placed-rc.js';   // MW.1506: dapped ends and corbels placed on members
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
+import { shaped, ringPoint } from './rc/outline.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { cleanPlaced, placedGroups, formOf, bendOf, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { outDims, centerLength } from './rc/bars.js';
@@ -56,11 +57,20 @@ export function mergeInto(obj, patch) {
   return out;
 }
 
+const SAID = new Set(['top-low', 'peak-at', 'peak-low', 'steep', 'many', 'crosses', 'edge', 'small']);   // of a sloped top and an outline: why, where there are words for it
 /** The words of an element's refusal (rc.err.<code>). */
-export const errText = (r) => t('rc.err.' + r.code, r.vars || {});
+export const errText = (r) => t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars || {});
 
-/** One element, checked (throws the refusal in words). */
-export function cleanOne(e) { const r = cleanElement(e, barsMap); if (!r.ok) throw new Error(errText(r)); return r.element; }
+/** One element, checked (throws the refusal in words: say(refusal)). */
+export function cleanOne(e, say = errText) { const r = cleanElement(e, barsMap); if (!r.ok) throw new Error(say(r)); return r.element; }
+/** What an edit of a wall or a slab must not bring together: → its word (rc.draw.err.<word>) or null. What was together before it stays so, and can be edited: two people may each have made half of it. */
+export function shapeClash(was, now) {
+  if (!shaped(now)) return null;
+  const made = (has) => has(now) && !(shaped(was) && has(was));
+  if (made((e) => !!e.mesh)) return now.kind === 'wall' ? 'slope-mesh' : 'outline-mesh';
+  if (now.kind === 'wall' && made((e) => e.top === 'splice')) return 'slope-splice';
+  return now.kind === 'wall' && made((e) => e.bars === 'imported') ? 'slope-imported' : null;
+}
 
 export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (!j || typeof j !== 'object') return null;
@@ -198,7 +208,7 @@ export function rcBuild(state) {
   const meshLaids = items.flatMap((i) => i.res.info?.mesh || []);
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
-  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
+  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups, were: i.res.info?.were })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
   return { items, loose, hand, schedule, byId, settings, mesh, placed, seats, labels };
 }
 
@@ -237,7 +247,7 @@ function checkVars(c) {
 }
 /** A check in words. */
 export function checkText(c) {
-  return t('rc.chk.' + c.code, checkVars(c)) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
+  return t('rc.chk.' + (c.say || c.code), checkVars(c)) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
 }
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
@@ -255,7 +265,7 @@ export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
       if (c.status === 'ok' || (c.status === 'note' && c.code !== 'anchor-unknown' && !c.ask)) continue;
       out.push({
         id: 'rc:' + el.id + ':' + c.id, code: 'rc.' + c.code, severity: c.status === 'note' ? 'note' : c.severity,
-        msg: { key: 'rc.chk.' + c.code, vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))), words: wordsOf(checkVars(c), c.vars) },
+        msg: { key: 'rc.chk.' + (c.say || c.code), vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))), words: wordsOf(checkVars(c), c.vars) },
         text: label + ': ' + checkText(c) + (c.clause ? ' (' + c.clause + ')' : ''),
         about: [{ kind: 'rc', id: el.id, label }], source: { kind: 'check', name: 'detailcraft.rebar' }, clause: c.clause,
         ...(c.req ? { req: c.req } : {}), ...(c.found ? { found: c.found } : {}),
@@ -272,6 +282,6 @@ export function rcAnchor(state, ref) {
   if (ref.kind !== 'rc') return null;
   const el = state.rc.elements.find((x) => x.id === ref.id);
   if (!el) return null;
-  const B = bodyOf(el), [a, b, c] = B.size;
-  return [0, 1, 2].map((i) => B.o[i] + B.ex[i] * a / 2 + B.ey[i] * b / 2 + B.ez[i] * c);
+  const B = bodyOf(el), [a, b, c] = B.size, [u, v] = el.kind === 'slab' && B.ring ? ringPoint(B.ring) : [a / 2, b / 2];   // the middle of an L may be outside it; half the highest height of a sloped wall never is
+  return [0, 1, 2].map((i) => B.o[i] + B.ex[i] * u + B.ey[i] * v + B.ez[i] * c);
 }

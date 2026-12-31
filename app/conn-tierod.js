@@ -101,7 +101,7 @@ defineKind('turnbuckle', {
   takes: (c) => ['tb:' + c.a + ':' + c.aEnd, 'tb:' + c.b + ':' + c.bEnd], taken: 'tierod.err.taken', free, similar(state, c) { const D = rodOf(state, c.a)?.D; return free(state, null).filter((j) => rodOf(state, j.a)?.D === D); },
   rows: (c, x) => [['app.k.piece-a', { member: c.a }], ['app.k.piece-b', { member: c.b }], ...(x.info?.take ? [['tierod.k.take', { text: num(x.info.take) + ' mm' }]] : [])], note: () => t('tierod.note'), weldLines: () => 0,
   texts: { undo: 'tierod.undo', none: 'tierod.none', added: 'tierod.added' },
-  offer: { icon: 'bi-arrows-collapse-vertical', words: ['TURNBUCKLE', 'TB'], help: 'a turnbuckle where two round bars of one size meet in line.' },
+  offer: { icon: 'bi-arrows-collapse-vertical', words: ['TURNBUCKLE'], help: 'a turnbuckle where two round bars of one size meet in line.' },
 });
 defineParams({
   clevis: { label: 'tierod.param.clevis', help: 'tierod.help.clevis', choices: [0, 1] }, clNo: { label: 'tierod.param.no', help: 'tierod.help.no', choices: [0, ...CLEVISES.map((c) => Math.round(c.no * 10))] },

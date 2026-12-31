@@ -6,6 +6,7 @@
  *   cleanPlaced(rec, bars)        → { ok: true, rec } | { ok: false, code, vars }   (untrusted: a saved model, an IFC pset)
  *   localPts(rec, bar)            → { pts: [[a, b, c] in the bar's own frame], rc }
  *   layout(rec, bar)              → { ok, frames: [{ o, x, y, z, at }], info: { n, spacing, max, min, path, rest, corners } } | refusal
+ *   setThrough(rec, bar, …)       → what changes of a set that is moved, turned or mirrored (transform.js)
  *   placedGroups(list, bars)      → groups (elements.js shape, one per record) for the schedule, the view and the IFC writer
  *
  * record = { id, mark, bar, shape 'S'|'L'|'U'|'T'|'K', dims { A, B, C } (out to out, as the schedule names them), pts (K: [[a, b]…] in the
@@ -252,22 +253,51 @@ function turn(v, a, b, share = 1) {
   return add(add(mul(v, c), mul(cross(u, v), sn)), mul(u, dot(u, v) * (1 - c)));
 }
 
-/** Where each bar stands: one frame for a single bar, a frame for every position of a set. */
-export function layout(rec, bar) {
-  const f = rec.frame;
-  if (!rec.set) { const z = norm(cross(f.x, f.y)); return { ok: true, frames: [{ o: f.o, x: f.x, y: f.y, z, at: 0 }], info: { n: 1, spacing: 0, max: 0, min: 0, path: 0, rest: [0, 0], corners: [] } }; }
-  const { path, rule, startOff, endOff, side } = rec.set;
+/** The legs of a set's path: their directions, how far along each point is, and the frame's x on each, carried round the turns. */
+function legsOf(f, { path, side }) {
   const dirs = [], cum = [0];
   for (let i = 1; i < path.length; i++) { const d = sub(path[i], path[i - 1]); dirs.push(norm(d)); cum.push(cum[i - 1] + len(d)); }
-  const total = cum[cum.length - 1], length = total - startOff - endOff;
-  if (length < 0) return bad('offsets', { length: Math.round(total) });
-  // the frame's x and y carried along the legs
   const square = (v, t) => sub(v, mul(t, dot(v, t)));
   let x0 = square(f.x, dirs[0]);
   if (len(x0) < 1e-3) x0 = square(f.y, dirs[0]);
   if (len(x0) < 1e-3) x0 = square(Math.abs(dirs[0][2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], dirs[0]);
   const xs = [mul(norm(x0), side)];
   for (let i = 1; i < dirs.length; i++) xs.push(turn(xs[i - 1], dirs[i - 1], dirs[i]));
+  return { dirs, cum, xs };
+}
+
+/**
+ * A set moved, turned or mirrored: at(p) takes a point where it goes, way(v) a direction, over: it is a mirror. → { frame, set, turned? }, to be put in the record.
+ * The bars' third direction is the path's, and y follows from it and x, so of a mirror image y comes out the other way. The shape is turned over about x to make up for it, and the path and the side stay as they are: every bar
+ * keeps its number, and with it its laps. (What a bar has out of its own plane, a turned bar would have on the other side: transform.js movedHand changes that.) A tie is not turned over: its path runs from the other end instead.
+ * Points are kept to 0.001 mm, so a length that is just so many spacings comes out a hair longer, and one more bar would be laid: the path's last point is moved by a hair until there are as many as before.
+ */
+export function setThrough(rec, bar, at, way, over) {
+  const { set, frame } = rec, tie = over && rec.shape === 'T', out = { frame: { o: at(frame.o), x: way(frame.x), y: way(frame.y) }, set: { ...set } };
+  let path = set.path.map(at);
+  if (tie) {
+    const { dirs, cum, xs } = legsOf(frame, set), k = dirs.length - 1, total = cum[k + 1], { rule } = set;
+    path = path.reverse(); out.frame.x = way(mul(xs[k], set.side)); out.frame.y = way(cross(dirs[k], mul(xs[k], set.side)));
+    out.set.startOff = rule.kind === 'nAt' ? Math.max(0, total - set.startOff - (rule.n - 1) * rule.s) : set.endOff; out.set.endOff = set.startOff;
+    if (rule.kind === 'at') out.set.rule = { ...rule, stations: rule.stations.map((v) => Math.max(0, total - v)).reverse() };
+  } else if (over && (rec.shape !== 'S' || rec.ends || rec.cranks)) out.turned = !rec.turned;
+  path = path.map((p) => p.map(r3));
+  const was = layout(rec, bar), n = path.length, end = path[n - 1], d = norm(sub(end, path[n - 2]));
+  out.set.path = path;
+  if (was.ok) for (const hair of [0, -0.002, 0.002, -0.004, 0.004]) {
+    const set = { ...out.set, path: [...path.slice(0, -1), add(end, mul(d, hair)).map(r3)] }, now = layout({ ...rec, ...out, set }, bar);
+    if (now.ok && now.info.n === was.info.n) { out.set = set; break; }
+  }
+  return out;
+}
+
+/** Where each bar stands: one frame for a single bar, a frame for every position of a set. */
+export function layout(rec, bar) {
+  const f = rec.frame;
+  if (!rec.set) { const z = norm(cross(f.x, f.y)); return { ok: true, frames: [{ o: f.o, x: f.x, y: f.y, z, at: 0 }], info: { n: 1, spacing: 0, max: 0, min: 0, path: 0, rest: [0, 0], corners: [] } }; }
+  const { path, rule, startOff, endOff } = rec.set;
+  const { dirs, cum, xs } = legsOf(f, rec.set), total = cum[cum.length - 1], length = total - startOff - endOff;
+  if (length < 0) return bad('offsets', { length: Math.round(total) });
   const corners = [];
   for (let i = 1; i < dirs.length; i++) if (dot(dirs[i - 1], dirs[i]) < Math.cos(Math.PI / 180)) corners.push({ i, at: cum[i] });
   const at = (s) => { let i = 0; while (i < dirs.length - 1 && s > cum[i + 1] + 1e-9) i++; return { i, p: add(path[i], mul(dirs[i], s - cum[i])) }; };

@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 8408316f
+from: f2047100
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -17,7 +17,7 @@ IFC 4.3 se escribe primero como IFC4 y después se pasa a 4.3 comprobando cada v
 
 Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Todavía no hay nada que exportar."
 
-## Qué contiene el archivo
+## Qué contiene el archivo {#what-is-in-the-file}
 
 | En DetailCraft | En el archivo IFC |
 |---|---|
@@ -31,6 +31,7 @@ Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Toda
 | [Conectores de perno](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener de tipo STUDSHEARCONNECTOR, uno por conector; los que se sueldan en taller van en el conjunto de su viga |
 | Zapatas | IfcFooting (zapata aislada), con el texto del hormigón como material |
 | Cada barra | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida a lo largo de su eje real con arcos reales en los dobleces |
+| [Muros genéricos](topic:reinforced-concrete#generic-walls) | IfcWall con sus huecos y su tipo, marcado como no portante, sin material ni mediciones |
 
 La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un conjunto de propiedades "DetailCraft" con sus marcas, perfil y peso. Cada elemento se sitúa en la planta más alta que esté a su altura más baja o por debajo de ella. Los materiales se agrupan por grado. Un elemento curvo se escribe como está curvado: cada curva es su sección girada alrededor de un eje (IfcRevolvedAreaSolid) y cada tramo recto una extrusión, uno tras otro. Una hélice, y un extremo que ya no es plano después de curvar, es una malla a no más de 0,5 mm de la forma verdadera. Su conjunto lleva también el radio, la cuerda, la flecha y la longitud desarrollada, y en una hélice su radio en planta, giro, altura y torsión. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
 
@@ -65,7 +66,7 @@ Los archivos IFC de DetailCraft se leen de nuevo con un lector IFC independiente
 - **Elementos curvados:** un cuerpo de una sola sección girada alrededor de un eje, solo o seguido de tramos rectos, de cualquier programa, entra como un elemento curvado en esos tramos, con sus taladros, rebajes a escuadra y cortes de extremo. Una hélice solo entra desde los archivos del propio DetailCraft; las de otros quedan en el informe.
 - **Tornillos:** todo IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (tornillo o barra de anclaje), como **tornillo suelto**. Un elemento de fijación que contiene varios vástagos se importa como otros tantos tornillos. Los tornillos sueltos se ven en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su sitio cuando mueve elementos. El panel {{ui:Propiedades}}, sin nada seleccionado, los cuenta y tiene {{ui:Quitar tornillos sueltos}} para cuando añada uniones en su lugar.
 
-El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y forjados, zapatas, agujeros rectangulares, huecos girados respecto a la pieza, chapas plegadas y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó). También avisa cuando algo ha entrado solo en parte: un elemento con un corte que no se ha podido leer, un elemento sin material (se busca también en su tipo) y la calidad que se ha puesto en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
+El informe enumera todo lo demás por clase, con el motivo por el que se dejó fuera: muros y losas de otros programas, zapatas, agujeros rectangulares, huecos girados respecto a la pieza, chapas plegadas y uniones (un archivo IFC contiene sus placas y tornillos, pero no la regla que los generó). También avisa cuando algo ha entrado solo en parte: un elemento con un corte que no se ha podido leer, un elemento sin material (se busca también en su tipo) y la calidad que se ha puesto en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
 
 ## Qué conserva y qué omite una ida y vuelta IFC
 

@@ -5,7 +5,8 @@
  *
  * mountEdit(ctx) is called once by start() → { editBlock(refs) (the forms), focusForm('trim' | 'split' | 'holes') (from the Edit menu), join(),
  *   splitAt(ids, p) (a grid point was clicked with the split tool), openFilter(), picked(ref) → true when a click was the answer to "Click the member",
- *   cancelPick() → true when one was awaited, awaitMember(ids, fn) → fn(id) of the member clicked next }
+ *   cancelPick() → true when one was awaited, awaitMember(ids, fn) → fn(id) of the member clicked next,
+ *   concreteBlock(refs) (Split for concrete columns, when no member is selected with them), splitMarks() → what the view draws over the members while pieces of a given length are being chosen, or null }
  * A target "I click" waits in ST.pickMember, so a plain click in the view goes to picked() first; another tool or selection ends it (detailcraft.js).
  * What a form holds stays for the next member (forms below), as the panel is made again at every edit.
  */
@@ -17,7 +18,10 @@ import { commitBoxes } from './num-box.js';
 import { askDetach } from './xf-ui.js';
 import { holeFaces, getProfile } from './profiles.js';
 import { MEMBER_TYPES } from './model.js';
-import { trimMembers, splitMembers, joinMembers, addHoleArray, askedGen, faceMiddle, MAX_GAP } from './edit-members.js';
+import { trimMembers, splitMembers, splitPreview, joinMembers, addHoleArray, askedGen, faceMiddle, MAX_GAP, MIN_PIECE, MAX_SPLIT } from './edit-members.js';
+import { piecesSaid } from './split-lengths.js';
+import { columnCuts, columnPreview, LEAST } from './rc-cut.js';   // concrete columns
+import { readNum } from './numtext.js';
 import { filterMembers, combine, MODES } from './select-filter.js';
 
 /** Whether another profile can be given to a member together with others. */
@@ -27,7 +31,7 @@ export function mountEdit(ctx) {
   const { ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions } = ctx;
   const forms = {
     trim: { conn: 'stop', to: 'click:face', end: 'near', gap: 0, fit: false },
-    split: { how: 'start', x: 1000, n: 2, gap: 0, p: [0, 0, 0] },
+    split: { how: 'start', x: 1000, n: 2, gap: 0, p: [0, 0, 0], len: 6000, rest: 'end' },
     holes: { face: 'auto', from: 'start', x: 100, y: null, cols: 2, rows: 2, pitch: 80, gauge: 80, d: 22, l: 0, a: 0 },
     filter: { match: 'all', types: [], profile: '', material: '', phase: '', mark: '', min: '', max: '', locked: '', connected: '', camber: '', studs: '', mode: 'replace' },
   };
@@ -74,6 +78,88 @@ export function mountEdit(ctx) {
     print(tr('edit.done.split', { n: r.done.length, pieces: r.pieces.length }) + beams(r, 'split') + more(r));
   }
   const splitAt = (ids, p) => split(ids, { kind: 'point', p });
+
+  // ---- pieces of a given length: members and concrete columns ----
+  const SHOWN = 12, MARKED = 20, LOOKED = 200;   // lines in the panel · with Start and End in the view · looked at before the click: past these the panel says so
+  const tenth = (v) => String(Math.round(v * 10) / 10);
+  const rcOf = (id) => ST.model.state.rc?.elements.find((x) => x.id === id);
+  const concrete = (list) => list.filter((r) => r.kind === 'rc' && ['column', 'beam'].includes(rcOf(r.id)?.kind)).map((r) => r.id);
+  const sayName = (id) => (rcOf(id) ? ST.rcb?.labels.get(id) || id : nameOf(id));
+  /** Those that were left, each by its name and with its reason: never "the first one" alone. */
+  function leftSaid(skipped, name) {
+    if (!skipped.length) return '';
+    return tr('edit.done.split.left', { list: skipped.slice(0, 3).map((q) => name(q.id) + ': ' + q.why.replace(/\.$/, '')).join('; ') }) + (skipped.length > 3 ? ' ' + tr('edit.split.every.more', { n: skipped.length - 3 }) : '');
+  }
+  const lapSaid = (lap, need) => (lap ? tr(need ? 'edit.split.rc.lap-short' : 'edit.split.rc.lap', { mm: tenth(lap), need: tenth(need || 0) }) : '');
+  function splitEvery(ids, cols, how, gap) {
+    // the numbering changes with the split: each is said by the name it had in the form, with the one it has now
+    const names = new Map([...ST.model.state.members.map((m) => m.id), ...cols].map((id) => [id, sayName(id)])), named = (id) => { const was = names.get(id), now = sayName(id); return was && was !== now ? tr('edit.split.every.renamed', { name: was, now }) : now; };
+    const r = run(tr('edit.undo.split'), ids, (tx) => {
+      const out = { done: [], pieces: [], skipped: [], studs: 0, camber: [], made: [], lap: 0, need: 0 };
+      if (ids.length) try { Object.assign(out, splitMembers(tx, ids, how, { gap })); } catch (e) { if (!e.skipped) throw e; out.skipped = e.skipped; }   // none of the members: a column may still be
+      for (const id of cols) {
+        let c; try { c = columnCuts(tx.s, id, { ...how, gap }); } catch (e) { out.skipped.push({ id, why: e.message }); continue; }
+        out.made.push(...tx.splitColumn(id, c.zs).ids); out.done.push(id); if (c.need > out.need || (!out.need && c.lap > out.lap)) { out.lap = c.lap; out.need = c.need; }   // the one that is most too short, if any is
+      }
+      if (!out.done.length) throw new Error(out.skipped.length > 1 ? leftSaid(out.skipped, named) : out.skipped[0]?.why || tr('edit.err.none'));
+      return out;
+    });
+    if (!r) return;
+    setSelection([...refs(r.pieces), ...r.made.map((id) => ({ kind: 'rc', id }))]);
+    const said = tr('edit.done.split', { n: r.done.length, pieces: r.pieces.length + r.made.length }) + beams(r, 'split'), lap = lapSaid(r.lap, r.need);
+    touched = ''; result = { key: selKey(), said: [said, lap].filter(Boolean).join(' '), left: r.skipped.map((q) => tr('edit.split.every.no', { name: named(q.id), why: q.why })) }; live?.look?.();
+    print([said, leftSaid(r.skipped, named), lap, tr('xf.undo.hint')].filter(Boolean).join(' '));
+  }
+  let live = null, touched = '', result = null;   // the form on the page, and the selection it was used with: selecting something is not yet asking for marks. result: what the last split made, said in the form until it is used again (on a phone the panel covers the status line)
+  const selKey = () => selected().map((r) => r.kind + ':' + r.id).join(' ');
+  const redraw = () => ST.view?.drawOverlay();
+  /** For the view, each time it draws: Start and End at the two ends of each member, and a mark at each cut. */
+  function splitMarks() {
+    if (result && result.key !== selKey()) result = null;
+    if (!live?.rows || !live.form.isConnected || !live.every() || ST.tool !== 'select' || touched !== selKey()) return null;
+    const rows = live.rows.filter((q) => q.start), out = (p, q) => { const d = p.map((v, i) => v - q[i]), l = Math.hypot(...d) || 1; return d.map((v) => v / l); };   // out: away from the member, where its name stands
+    return { at: rows.flatMap((q) => [{ text: tr('app.member.start'), p: q.start, out: out(q.start, q.end) }, { text: tr('app.member.end'), p: q.end, out: out(q.end, q.start) }]), lines: rows.flatMap((q) => q.rings.flat(2)) };
+  }
+  if (ST.view) ST.view.splitMarks = splitMarks;
+  /** The boxes of "every given length", and under them what each member would become: { els, later(), bind(form, button, every) }. */
+  function everyPart(ids, cols) {
+    const o = forms.split, box = el('div', { className: 'dc-note span', dataset: { splitPreview: '' }, 'aria-live': 'polite' }), count = ids.length + cols.length;
+    const lenIn = num(o, 'len', 'len', { min: ids.length ? MIN_PIECE : LEAST }), notes = [tr(ids.length ? 'edit.split.every.note' : 'edit.split.rc.note'), ...(ids.length && cols.length ? [tr('edit.split.rc.note')] : []), ...(ids.some((id) => ST.model.member(id)?.builtup) ? [tr('edit.split.every.taper')] : []), ...(count > MARKED && count <= LOOKED ? [tr('edit.split.every.marks', { max: MARKED })] : [])];
+    const els = [...field(tr('edit.split.every.len'), lenIn), ...field(tr('edit.split.every.rest'), selectIn(['end', 'start', 'both'].map((v) => [v, tr((ids.length ? 'edit.split.every.rest.' : 'edit.split.rc.rest.') + v)]), o.rest, (v) => { o.rest = v; later(); }, { id: 'dc-ed-rest' }))];
+    let mine = null, go_ = null, gapIn = null, timer = 0;
+    /** What stands in a box while it is typed in; null when it is not a number it takes. It is kept only by the box's own change. */
+    const typedIn = (i, lo, hi = Infinity) => { const r = i.value.trim() ? readNum(i.value) : null; return r?.ok && r.value >= lo && r.value <= hi ? r.value : null; };
+    function look() {
+      if (!mine.form.isConnected || !mine.every()) return;
+      const row = (text, id = '', cls = '') => { const n = el('div', { className: cls, dataset: id ? { splitLine: id } : {} }, text); n.style.marginTop = '.35rem'; return n; };
+      mine.plain = [];
+      if (result?.key === selKey()) { mine.rows = null; box.replaceChildren(row(result.said), ...result.left.slice(0, SHOWN).map((s) => row(s, '', 'dc-warn')), ...(result.left.length > SHOWN ? [row(tr('edit.split.every.more', { n: result.left.length - SHOWN }))] : [])); go_.disabled = true; redraw(); return; }   // the pieces it made cannot be cut again with the same length
+      const len = typedIn(lenIn, ids.length ? MIN_PIECE : LEAST), gap = gapIn ? typedIn(gapIn, 0, MAX_GAP) : 0; mine.rows = null;
+      if (len === null || gap === null) { box.replaceChildren(); redraw(); return; }
+      if (count > LOOKED) { box.replaceChildren(tr('edit.split.every.lots', { n: count })); return; }
+      const how = { kind: 'every', len, rest: o.rest }; let rows;
+      try { rows = [...(ids.length ? splitPreview(ST.model.state, ids, how, { gap }) : []), ...cols.map((id) => columnPreview(ST.model.state, id, { ...how, gap }))]; } catch (e) { box.replaceChildren(e.message); redraw(); return; }
+      const good = rows.filter((q) => !q.why), left = rows.filter((q) => q.why), show_ = rows.length > SHOWN ? [...left, ...good].slice(0, SHOWN) : rows;   // when not all have a line, those that would be left come first
+      const asked = rows.reduce((n, q) => n + (q.count || 0), 0), over = asked > MAX_SPLIT;   // as the click counts them
+      const line = (q) => (q.why ? tr('edit.split.every.no', { name: sayName(q.id), why: q.why }) : [tr('edit.split.every.line', { name: sayName(q.id), total: tenth(q.total), pieces: piecesSaid(q.lengths, tenth) }), q.short && tr(q.rc ? 'edit.split.rc.short' : 'edit.split.every.short', { len: tenth(q.short) }), lapSaid(q.lap, q.need)].filter(Boolean).join(' '));
+      const lineOf = (q) => { const calm = q.long && touched !== selKey(), n = row(line(q), q.id, q.why && !calm ? 'dc-warn' : ''); if (calm) mine.plain.push(n); return n; };   // one that is only short enough already is no trouble while the form is not in use
+      box.replaceChildren(...(over ? [row(tr('edit.err.split-total', { n: asked, max: MAX_SPLIT }), '', 'dc-warn')] : good.length ? [row(tr('edit.split.every.total', { n: good.reduce((n, q) => n + q.lengths.length, 0) }))] : []), ...show_.map(lineOf), ...(rows.length > show_.length ? [row(tr('edit.split.every.more', { n: rows.length - show_.length }))] : []));
+      go_.disabled = !good.length || over;
+      if (count <= MARKED) mine.rows = rows;
+      redraw();
+    }
+    /** A moment after the last key: with a gusset near, looking at a member makes the whole model once. */
+    function later() { clearTimeout(timer); if (go_) go_.disabled = false; timer = setTimeout(look, 200); }
+    lenIn.addEventListener('input', later);
+    return { els, later, below: [...notes.map((s) => el('p', { className: 'dc-note span' }, s)), box],
+      bind(form_, every, gap = null) {
+        mine = live = { form: form_, every, rows: null, plain: [], look }; go_ = form_.querySelector('button[type="submit"]'); gapIn = gap; gap?.addEventListener('input', later);
+        for (const k of ['focusin', 'change']) form_.addEventListener(k, () => { const now = selKey(); if (touched !== now) { touched = now; for (const n of mine.plain) n.className = 'dc-warn'; redraw(); } });
+        const anew = (e) => { if (result && e.target.matches?.('input, select')) { result = null; if (every()) later(); } }; for (const k of ['pointerdown', 'input', 'change']) form_.addEventListener(k, anew);   // used again: what it would make now
+        if (every()) later();
+        return form_;
+      } };
+  }
   function join() {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id);
     const r = run(tr('edit.undo.join'), ids, (tx) => joinMembers(tx, ids));
@@ -120,22 +206,32 @@ export function mountEdit(ctx) {
       return trim(ids, o.to.startsWith('last:') ? { kind: 'member', id: last, at } : planeTarget(o.to));
     });
   }
-  function splitForm(ids) {
+  function splitForm(ids, cols = []) {
     const o = forms.split, last = ids.length > 1 ? ids[ids.length - 1] : null;
-    const list = [['start', tr('edit.split.start')], ['end', tr('edit.split.end')], ['equal', tr('edit.split.equal')], ['click', tr('edit.split.click')], ...(last ? [['last', tr('edit.split.last', { name: nameOf(last) })]] : []),
+    const list = [['start', tr('edit.split.start')], ['end', tr('edit.split.end')], ['equal', tr('edit.split.equal')], ['every', tr('edit.split.every')], ['click', tr('edit.split.click')], ...(last ? [['last', tr('edit.split.last', { name: nameOf(last) })]] : []),
       ['node', tr('edit.split.node')], ['point', tr('edit.split.point')], ...planes()];
     if (!list.some(([v]) => v === o.how)) o.how = 'start';
     const xEls = field(tr('edit.split.x'), num(o, 'x', 'x')), nEls = field(tr('edit.split.n'), num(o, 'n', 'n'));
     const pEls = [el('span', { className: 'k' }, tr('edit.split.point')), el('div', { className: 'dc-xyz' }, ...[0, 1, 2].map((k) => { const i = numIn(o.p[k], (v) => { o.p[k] = v; }, { id: 'dc-ed-p' + k }); i.setAttribute('aria-label', tr('edit.split.point.axis', { axis: 'xyz'[k] })); return i; }))];
-    const fit = () => { show(xEls, o.how === 'start' || o.how === 'end'); show(nEls, o.how === 'equal'); show(pEls, o.how === 'point'); };
+    const fit = () => { show(xEls, o.how === 'start' || o.how === 'end'); show(nEls, o.how === 'equal'); show(pEls, o.how === 'point'); show([...E.els, ...E.below], o.how === 'every'); if (go_) { go_.disabled = false; if (o.how === 'every') E.later(); redraw(); } };
+    const E = everyPart(ids, cols), gapIn = num(o, 'gap', 'sgap', { min: 0, max: MAX_GAP }); let go_ = null;
     fit();
-    return form('editSplit', tr('edit.split.sub'), [
-      ...wide(tr('edit.split.how'), selectIn(list, o.how, (v) => { o.how = v; fit(); }, { id: 'dc-ed-how' })), ...xEls, ...nEls, ...pEls,
-      ...field(tr('edit.split.gap'), num(o, 'gap', 'sgap', { min: 0, max: MAX_GAP })), go(tr('edit.split.go'))], () => {
+    const f = form('editSplit', tr('edit.split.sub'), [
+      ...wide(tr('edit.split.how'), selectIn(list, o.how, (v) => { o.how = v; fit(); }, { id: 'dc-ed-how' })), ...xEls, ...nEls, ...pEls, ...E.els,
+      ...field(tr('edit.split.gap'), gapIn), ...E.below, go(tr('edit.split.go'))], () => {
+      if (o.how === 'every') return splitEvery(ids, cols, { kind: 'every', len: o.len, rest: o.rest }, o.gap);
       if (o.how === 'click') return awaitMember(ids, (id) => split(ids, { kind: 'member', id }));
       if (o.how === 'node') return setTool('split');
       return split(ids, o.how === 'start' || o.how === 'end' ? { kind: 'distance', x: o.x, from: o.how } : o.how === 'equal' ? { kind: 'equal', n: o.n } : o.how === 'point' ? { kind: 'point', p: [...o.p] } : o.how === 'last' ? { kind: 'member', id: last } : planeTarget(o.how));
     });
+    go_ = f.querySelector('button[type="submit"]');
+    return E.bind(f, () => o.how === 'every', gapIn);
+  }
+  /** Concrete columns, with no steel member among what is selected: pieces of a given length are the one way to divide them. Beams selected with them are named with the reason. */
+  function concreteBlock(list) {
+    const cols = concrete(list), o = forms.split; if (list.some((r) => r.kind === 'member') || !cols.some((id) => rcOf(id).kind === 'column')) return [];
+    const E = everyPart([], cols), f = form('editSplit', tr('edit.split.rc.sub'), [...E.els, ...E.below, go(tr('edit.split.go'))], () => splitEvery([], cols, { kind: 'every', len: o.len, rest: o.rest }, 0));
+    return [el('div', { className: 'dc-block', dataset: { editConcrete: '' } }, E.bind(f, () => true))];
   }
   function holesForm(ids) {
     const o = forms.holes, has = new Set(ids.flatMap((id) => holeFaces(getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)) || []));
@@ -169,7 +265,7 @@ export function mountEdit(ctx) {
   function editBlock(list) {
     const ids = list.filter((r) => r.kind === 'member').map((r) => r.id);
     if (!ids.length || (ids.length === 1 && ST.model.state.members.find((m) => m.id === ids[0])?.shell)) return [];   // a plate rolled, conical or twisted: its form has its sizes
-    return [el('div', { className: 'dc-block', dataset: { editMembers: '' } }, el('p', { className: 'dc-sub' }, tr('edit.title')), ...profileForm(ids), trimForm(ids), splitForm(ids),
+    return [el('div', { className: 'dc-block', dataset: { editMembers: '' } }, el('p', { className: 'dc-sub' }, tr('edit.title')), ...profileForm(ids), trimForm(ids), splitForm(ids, concrete(list)),
       ...(ids.length > 1 ? [form('editJoin', tr('edit.join.sub'), [el('p', { className: 'dc-note span' }, tr('edit.join.how')), go(tr('edit.join.go'))], join)] : []),
       holesForm(ids), el('p', { className: 'dc-note' }, tr('edit.note')))];
   }
@@ -179,6 +275,7 @@ export function mountEdit(ctx) {
     if (which === 'profile') { const own = root.querySelector('#dc-member-profile'); if (own) { for (let d = own.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true; own.scrollIntoView?.({ block: 'center' }); own.focus(); return undefined; } }
     const f = root.querySelector('[data-edit-' + which + '], [data-xf-' + which + ']');
     if (!f) return print(tr('edit.err.none'));
+    const side = which === 'split' && window.ccShellPhone?.on?.() ? f.closest('[data-sheet-side]')?.getAttribute('data-sheet-side') : null; if (side) window.ccShellPhone.open(side);   // on a phone the properties are a sheet
     for (let d = f.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
     f.scrollIntoView?.({ block: 'nearest' });
     f.querySelector('select, input')?.focus();
@@ -224,8 +321,8 @@ export function mountEdit(ctx) {
       body, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => dlg.close() }, tr('mitre.dlg.cancel')), yes)));
     const yn = (v) => (v === '' ? undefined : v === 'yes');
     const find = () => (o.min !== '' && o.max !== '' && o.max < o.min ? 'range' : filterMembers(ST.model.state, { match: o.match, types: o.types, profile: o.profile, material: o.material, phases: o.phase ? [Number(o.phase)] : [], mark: o.mark, min: o.min, max: o.max, locked: yn(o.locked), connected: yn(o.connected), camber: yn(o.camber), studs: yn(o.studs) },
-      { built: ST.built, marks: ST.marks, hidden: hiddenPhases }));
-    function update() { const got = find(); count.textContent = got === 'range' ? tr('filter.range') : got ? tr('filter.count', { n: got.length }) + (hiddenPhases.size && !o.phase ? ' ' + tr('phase.all.note') : '') : tr('filter.empty'); yes.disabled = !got || got === 'range'; }
+      { built: ST.built, marks: ST.marks, hidden: hiddenPhases, off: ST.hidden.off }));
+    function update() { const got = find(); count.textContent = got === 'range' ? tr('filter.range') : got ? tr('filter.count', { n: got.length }) + (hiddenPhases.size && !o.phase ? ' ' + tr('phase.all.note') : '') + (ST.hidden.size ? ' ' + tr('app.hide.leftout') : '') : tr('filter.empty'); yes.disabled = !got || got === 'range'; }
     body.addEventListener('submit', (e) => {
       e.preventDefault();
       for (const k of ['min', 'max']) { const i = body.querySelector('#dc-fl-' + k); i.dispatchEvent(new Event('change')); if (i.getAttribute('aria-invalid') === 'true') { i.focus(); return; } }
@@ -243,5 +340,5 @@ export function mountEdit(ctx) {
     body.querySelector('select')?.focus();
   }
 
-  return { editBlock, focusForm, join, splitAt, openFilter, picked, cancelPick, awaitMember };
+  return { editBlock, concreteBlock, splitMarks, focusForm, join, splitAt, openFilter, picked, cancelPick, awaitMember };
 }

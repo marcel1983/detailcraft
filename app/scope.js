@@ -63,9 +63,11 @@ export function scopeOf(w, scope) {
   for (const g of w.rcb?.loose || []) { const at = g.ids.map((id, i) => (picks.loose.has(id) ? i : -1)).filter((i) => i >= 0); if (at.length) cut.set(g, at.length === g.ids.length ? g : { ...g, ids: at.map((i) => g.ids[i]), polys: at.map((i) => g.polys[i]), count: at.length }); }
   if (rc) P.state.rc = { ...rc, elements: rc.elements.filter((e) => picks.rc.has(e.id)), ...(rc.placed ? { placed: rc.placed.filter((b) => picks.hand.has(b.id)) } : {}), loose: (rc.loose || []).filter((b) => picks.loose.has(b.id)) };
   const items = (w.rcb?.items || []).filter((i) => picks.rc.has(i.el.id)), laids = items.flatMap((i) => i.res.info?.mesh || []), rcb = w.rcb && { ...w.rcb, items, loose: [...cut.values()], hand: (w.rcb.hand || []).filter((g) => picks.hand.has(g.recId)), mesh: { ...meshList(laids), laids } };
+  // a generic wall is counted nowhere: one goes along, for the views and the IFC file, only when it is picked or in the phase asked for
+  if (S.genericWalls) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'gwall').map((r) => r.id)), l = S.genericWalls.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.genericWalls = l; else delete P.state.genericWalls; }
   P.built.rc = rcb; P.built.whole = { state: S, built: B, marks: w.marks };
   const stairs = new Set(P.built.parts.map((p) => p.stair).filter(Boolean)); if (S.stairs) P.state.stairs = S.stairs.filter((s) => stairs.has(s.id));
-  const used = new Set([...P.built.parts, ...P.state.footings, ...(P.state.rc ? [...P.state.rc.elements, ...(P.state.rc.placed || [])] : [])].map((x) => x.phase || 1).concat((P.state.rc?.loose || []).map((b) => b.phase).filter(Boolean)));
+  const used = new Set([...P.built.parts, ...P.state.footings, ...(P.state.rc ? [...P.state.rc.elements, ...(P.state.rc.placed || [])] : []), ...(P.state.genericWalls || [])].map((x) => x.phase || 1).concat((P.state.rc?.loose || []).map((b) => b.phase).filter(Boolean)));
   if (S.phases) { const known = new Set(S.phases.map((p) => p.n)), lost = [...used].some((n) => !known.has(n)); P.state.phases = S.phases.filter((p, i) => used.has(p.n) || (i === 0 && (lost || !used.size))); }
   return { ...P, rcb, schedule: scheduleOf(w, P.state, picks, cut), scope, picks, name: scopeName(S, scope) };
 }

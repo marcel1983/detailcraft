@@ -32,7 +32,9 @@
  * A rolled member (ifc-curve.js): one IfcRevolvedAreaSolid for a bend, one IfcExtrudedAreaSolid for a straight run, end to end; a helix is an IfcTriangulatedFaceSet. Its radius, chord,
  * rise, developed length and definition (RolledShape, JSON) go in the "DetailCraft" set.
  */
+import { shaped } from './rc/outline.js';
 import { writeGrids } from './ifc-grid.js';
+import { writeGeneric } from './gwall-ifc.js';   // generic walls
 import { placeRows } from './site-places.js';
 import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
@@ -485,7 +487,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       }
       return w.add('IFCINDEXEDPOLYCURVE(' + w.add('IFCCARTESIANPOINTLIST3D((' + list.map((p) => '(' + rel(p).map(R).join(',') + ')').join(',') + '))') + ',(' + idx.join(',') + '),.F.)');
     };
-    const PRED_BAR = { stir: '.LIGATURE.', tie: '.LIGATURE.', cross: '.LIGATURE.', hoop: '.LIGATURE.', edge: '.EDGE.' };
+    const PRED_BAR = { stir: '.LIGATURE.', tie: '.LIGATURE.', cross: '.LIGATURE.', hoop: '.LIGATURE.', edge: '.EDGE.', 'edge-tie': '.LIGATURE.' };
     const writeBar = (g, pts, st, key, mark, desc) => {
       const b = rcBarOf(g.bar);
       const disk = w.add('IFCSWEPTDISKSOLID(' + barCurve(pts, g.rc, st) + ',' + R(b.db / 2) + ',$,$,$)');
@@ -535,7 +537,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
         solid = extrude(w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(el.w) + ',' + R(el.d) + ')'), c);
       } else {   // a slab or a wall: the panel through its thickness
         lp = place(st, B.o, B.ez, B.ex);
-        solid = extrude(w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(a / 2, bsz / 2) + ',' + R(a) + ',' + R(bsz) + ')'), c);
+        solid = extrude(B.ring ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + w.add('IFCPOLYLINE((' + [...B.ring, B.ring[0]].map((p) => w.pt(p)).join(',') + '))') + ')')   // with a sloped top, or by points
+          : w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(a / 2, bsz / 2) + ',' + R(a) + ',' + R(bsz) + ')'), c);
       }
       const label = rcb.labels.get(el.id) || el.kind;
       const mat = 'Concrete ' + rcb.settings.fc + ' MPa';
@@ -548,7 +551,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       // MW.1506: the dapped ends and corbels placed on this member travel in its definition, so DetailCraft rebuilds them
       const hostedRecs = { dap: (state.dappedEnds || []).filter((r) => r.host?.el === el.id), corbel: (state.corbels || []).filter((r) => r.host?.el === el.id) };
       const withPlaced = hostedRecs.dap.length || hostedRecs.corbel.length ? { placed: hostedRecs } : {};
-      psets.push([hid, [['Definition', 'IFCTEXT', JSON.stringify({ format: 'detailcraft-rc', version: 1, element: def, settings: rcb.settings, ...withPlaced })], ['Phase', 'IFCINTEGER', el.phase || 1]]]);
+      // a sloped top and an outline go under a name of their own: a build before them looks at no version here, and would make a level wall and a rectangle of them
+      psets.push([hid, [['Definition', 'IFCTEXT', JSON.stringify({ format: shaped(el) ? 'detailcraft-rc-shape' : 'detailcraft-rc', version: 1, element: def, settings: rcb.settings, ...withPlaced })], ['Phase', 'IFCINTEGER', el.phase || 1]]]);
       (B.openings || []).forEach(([u0, v0, u1, v1], i) => {
         const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([(u0 + u1) / 2, (v0 + v1) / 2, -1]) + ',$,$)') + ')');
         const rect = w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(u1 - u0) + ',' + R(v1 - v0) + ')');
@@ -636,6 +640,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const set = w.add('IFCPROPERTYSET(' + S(seed('apset' + key)) + ",$,'DetailCraft',$,(" + ps.join(',') + '))');
     w.add('IFCRELDEFINESBYPROPERTIES(' + S(seed('ardp' + key)) + ',$,$,$,(' + el + '),' + set + ')');
   }
+
+  if (state.genericWalls) writeGeneric(state, { w, S, R, seed, storeyFor, place, shape, extrude, loopCurve, DZ, DX });   // last of all, so that nothing of the rest is another for them (gwall-ifc.js)
 
   const stamp = now.toISOString().slice(0, 19);
   const header = [

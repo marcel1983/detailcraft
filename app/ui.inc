@@ -19,8 +19,10 @@
 $__groupMore = [
     // FX.852: plates by their outline and the tapered welded beam
     'place' => [Lang::t('tool.place.more.title'), [
-        ['rc:wall', Lang::t('rc.kind.wall'), Lang::t('page.tool.rcadd.title')],
-        ['rc:slab', Lang::t('rc.kind.slab'), Lang::t('page.tool.rcadd.title')],
+        ['rc:wall', Lang::t('rc.kind.wall'), Lang::t('rc.draw.wall.title')],   // drawn by clicks (rc-place-ui.js)
+        ['rc:slab', Lang::t('rc.kind.slab'), Lang::t('rc.draw.slab.title')],
+        ['tool:opening', Lang::t('rc.draw.opening'), Lang::t('rc.draw.opening.title')],
+        ['tool:gwall', Lang::t('gwall.name'), Lang::t('gwall.tip'), Lang::t('gwall.sub')],   // only stands for something (gwall-ui.js): set apart, with a line under its name
         ['rc:column', Lang::t('rc.kind.column'), Lang::t('page.tool.rcadd.title')],
         ['rc:beam', Lang::t('rc.kind.beam'), Lang::t('page.tool.rcadd.title')],
         ['grids', Lang::t('page.left.grids.title'), Lang::t('page.tool.grids.title')],
@@ -182,6 +184,11 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="show-selection"><?= Lang::e('page.edit.show-selection') ?></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('page.edit.select-none') ?> <kbd>Esc</kbd></button>
                 <hr>
+                <button type="button" role="menuitem" data-act="group" title="<?= Lang::e('grp.create.title') ?>"><?= Lang::e('grp.create') ?> <kbd>Ctrl+G</kbd></button>
+                <button type="button" role="menuitem" data-act="ungroup" title="<?= Lang::e('grp.dissolve.title') ?>"><?= Lang::e('grp.dissolve') ?> <kbd>Ctrl+Shift+G</kbd></button>
+                <button type="button" role="menuitem" data-act="group-add" title="<?= Lang::e('grp.add.title') ?>"><?= Lang::e('grp.add') ?></button>
+                <button type="button" role="menuitem" data-act="group-take" title="<?= Lang::e('grp.take.title') ?>"><?= Lang::e('grp.take') ?></button>
+                <hr>
                 <button type="button" role="menuitem" data-act="lock" title="<?= Lang::e('app.bar.lock') ?>"><?= Lang::e('page.edit.lock') ?></button>
                 <button type="button" role="menuitem" data-act="unlock" title="<?= Lang::e('app.bar.unlock') ?>"><?= Lang::e('page.edit.unlock') ?></button>
               </div>
@@ -191,8 +198,14 @@ $__tools = [
             <details class="dc-menu" data-<?= e($__group) ?>-menu>
               <summary class="dc-tool" title="<?= e($__groupMore[$__group][0]) ?>" aria-label="<?= e($__groupMore[$__group][0]) ?>"><i class="bi bi-three-dots" aria-hidden="true"></i><span><?= Lang::e('tool.out.more') ?></span></summary>
               <div class="dc-menu-list" role="menu">
-                <?php foreach ($__groupMore[$__group][1] as [$__act, $__label, $__title]): ?>
+                <?php foreach ($__groupMore[$__group][1] as $__item): [$__act, $__label, $__title] = $__item; ?>
+                  <?php if (isset($__item[3])): ?>
+                  <hr>
+                  <button type="button" role="menuitem" class="dc-menu-two" data-act="<?= e($__act) ?>" title="<?= e($__title) ?>"><span><?= e($__label) ?></span><small><?= e($__item[3]) ?></small></button>
+                  <hr>
+                  <?php else: ?>
                   <button type="button" role="menuitem" data-act="<?= e($__act) ?>" title="<?= e($__title) ?>"><?= e($__label) ?></button>
+                  <?php endif; ?>
                 <?php endforeach; ?>
               </div>
             </details>
@@ -248,6 +261,10 @@ $__tools = [
       <summary class="dc-h"><?= Lang::e('phase.title') ?></summary>
       <div data-phases></div>
     </details>
+    <details class="dc-sec dc-fold" data-af-id="groups">
+      <summary class="dc-h"><?= Lang::e('grp.title') ?></summary>
+      <div data-groups></div>
+    </details>
     <?php /* 0.10 BK.48 issues and revisions (session bk-r3-stages-10): issues-detail.js fills it with the shared issue panel. */ ?>
     <details class="dc-sec dc-fold" data-af-id="issuelog" data-issues-details>
       <summary class="dc-h"><?= Lang::e('issues.title') ?></summary>
@@ -301,6 +318,25 @@ $__tools = [
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="<?= Lang::e('page.view.fit.title') ?>"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.fit') ?></span></button>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="connboxes" aria-pressed="true" title="<?= Lang::e('page.view.connboxes.title') ?>"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.connboxes') ?></span></button>
+      <details class="dc-menu dc-look" data-look-menu><!-- view-hidden.js, view-look.js -->
+        <summary class="dc-vbtn btn-icon-cc" title="<?= Lang::e('page.view.show-menu') ?>"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden"><?= Lang::e('page.view.show-menu') ?></span></summary>
+        <div class="dc-menu-list">
+          <button type="button" data-act="isolate" title="<?= Lang::e('page.view.isolate') ?>"><i class="bi bi-bullseye" aria-hidden="true"></i><span><?= Lang::e('page.view.isolate') ?></span></button>
+          <button type="button" data-act="hide-selection" title="<?= Lang::e('page.view.hide') ?>"><i class="bi bi-eye-slash" aria-hidden="true"></i><span><?= Lang::e('page.view.hide') ?></span></button>
+          <button type="button" data-act="show-all" title="<?= Lang::e('page.view.showall') ?>"><i class="bi bi-eye" aria-hidden="true"></i><span><?= Lang::e('page.view.showall') ?></span></button>
+          <button type="button" data-act="invert-shown" title="<?= Lang::e('page.view.invert') ?>"><i class="bi bi-circle-half" aria-hidden="true"></i><span><?= Lang::e('page.view.invert') ?></span></button>
+          <hr>
+          <button type="button" data-act="look:steel:fill" aria-pressed="false" title="<?= Lang::e('page.view.steel-fill') ?>"><i class="bi bi-dc-steelfill" aria-hidden="true"></i><span><?= Lang::e('page.view.steel-fill') ?></span></button>
+          <button type="button" data-act="look:steel:xray" aria-pressed="false" title="<?= Lang::e('page.view.steel-xray') ?>"><i class="bi bi-dc-steelxray" aria-hidden="true"></i><span><?= Lang::e('page.view.steel-xray') ?></span></button>
+          <button type="button" data-act="look:steel:wire" aria-pressed="false" title="<?= Lang::e('page.view.steel-wire') ?>"><i class="bi bi-dc-steelwire" aria-hidden="true"></i><span><?= Lang::e('page.view.steel-wire') ?></span></button>
+          <hr>
+          <button type="button" data-act="look:concrete:fill" aria-pressed="false" title="<?= Lang::e('page.view.concrete-fill') ?>"><i class="bi bi-dc-concretefill" aria-hidden="true"></i><span><?= Lang::e('page.view.concrete-fill') ?></span></button>
+          <button type="button" data-act="look:concrete:xray" aria-pressed="false" title="<?= Lang::e('page.view.concrete-xray') ?>"><i class="bi bi-dc-concretexray" aria-hidden="true"></i><span><?= Lang::e('page.view.concrete-xray') ?></span></button>
+          <button type="button" data-act="look:concrete:wire" aria-pressed="false" title="<?= Lang::e('page.view.concrete-wire') ?>"><i class="bi bi-dc-concretewire" aria-hidden="true"></i><span><?= Lang::e('page.view.concrete-wire') ?></span></button>
+          <hr>
+          <button type="button" data-act="gwall-show" aria-pressed="true" title="<?= Lang::e('page.view.gwalls') ?>"><i class="bi bi-dc-gwallsee" aria-hidden="true"></i><span><?= Lang::e('page.view.gwalls') ?></span></button>
+        </div>
+      </details>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="<?= Lang::e('page.stage.canvas') ?>"></canvas>
     <div class="dc-hint" data-hint>

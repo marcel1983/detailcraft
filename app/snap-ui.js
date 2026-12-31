@@ -20,7 +20,7 @@ import { straightLines, gridsOf, linesOf, standsOn } from './grids.js';
 import { dot, len } from './geom.js';
 import { refKinds, nearerCatch } from './ref-snap.js';
 
-const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick']), FREE = new Set(['shape', 'bolt', 'weld']);
+const KEY = 'detailcraft.snaps', TYPED = new Set(['beam', 'column', 'brace', 'plate', 'footing', 'stair', 'taper', 'move', 'split', 'paste', 'wpick', 'wall', 'slab', 'gwall']), CONCRETE = new Set(['wall', 'slab', 'gwall']), FREE = new Set(['shape', 'bolt', 'weld']);
 const RADIUS = 18, TOUCH = 34, EDGE_ON = 0.05, show = (v) => String(Math.round(v * 10) / 10 + 0);
 
 export function mountSnaps(ctx) {
@@ -37,11 +37,12 @@ export function mountSnaps(ctx) {
     if (v.mode === 'elevation') return v.modeOpts.plane || null;
     return null;
   }
-  const planeNow = () => (FREE.has(ST.tool) && ST.view?.free?.plane) || work() || viewPlane();
+  const planeNow = () => (FREE.has(ST.tool) && ST.view?.free?.plane) || ctx.thirdPlane?.() || work() || viewPlane();
   /** Is a plane seen from its edge? Then a place on it cannot be pointed at. */
   function edgeOn(P) { const c = ST.view.camera, d = c.getWorldDirection(c.position.clone()); return Math.abs(d.x * P.n[0] + d.y * P.n[1] + d.z * P.n[2]) < EDGE_ON; }
   let src = null, srcOf = null, srcPh = '';
-  function sources() { const ph = [...(ST.view.hiddenPhases || [])].join(); if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases }); srcOf = ST.built; srcPh = ph; } return src; }
+  /** Concrete is caught only by the tools that draw it: for the others nothing changes. */
+  function sources() { const concrete = CONCRETE.has(ST.tool), generic = ST.tool === 'gwall' && ST.settings.genericWalls, ph = [...(ST.view.hiddenPhases || [])].join() + '|' + (ST.hidden?.version || 0) + '|' + concrete + '|' + generic; if (srcOf !== ST.built || srcPh !== ph) { src = sourcesOf(ST.model.state, ST.built, { hidden: ST.view.hiddenPhases, off: ST.hidden?.off, concrete, generic }); srcOf = ST.built; srcPh = ph; } return src; }
   let nodesFor = [null, null, []];
   function nodesOn(P) {
     const v = ST.view; if (!P) return v.activeNodes();
@@ -76,9 +77,9 @@ export function mountSnaps(ctx) {
     });
     const kinds = refKinds(on), ref = kinds?.length ? v.nearerRef(v.refLayer?.snap(px, py, touch ? 26 : undefined, null, { plane: P, not: bg?.not, kinds }), v.modelLayer?.snap(px, py, touch ? 26 : undefined, { plane: P, not: bg?.not, kinds })) : null, at0 = steel && ref ? project(steel.p) : null;
     const hit = nearerCatch(steel, at0 ? Math.hypot(at0.x - px, at0.y - py) : 0, ref, ref?.d);
-    if (hit) return hit;
+    if (hit && !ctx.thirdOff?.(hit.p)) return hit;   // the third point of an arc: what lies on the straight line between its ends is no help
     { const s = on.cloud === false ? null : v.cloudLayer?.snap(px, py, touch ? 26 : undefined, { plane: P, not: bg?.not }); if (s) return s; }   // a point of a scan only where there is nothing better: they are everywhere
-    if (bg || !P || !(free || work() || S.any)) return null;
+    if (bg || !P || !(free || work() || S.any || ctx.thirdPlane?.())) return null;
     const at = v.rayPlane({ x: px, y: py, w: r.width, h: r.height }, P.n, P.o); if (!at) return null;
     const step = free ? v.free.step : S.step, [a, b] = toPlane(P, at);
     return { p: fromPlane(P, Math.round(a / step) * step, Math.round(b / step) * step), kind: 'free' };
@@ -127,7 +128,8 @@ export function mountSnaps(ctx) {
       const inp = el('input', { type: 'text', className: 'dc-input', id: 'dc-pt-type', autocomplete: 'off', spellcheck: false, placeholder: '@1500, 0' });   // i18n-ignore: coordinates
       const form = el('form', { className: 'dc-ptform', dataset: { ptForm: '' } }, el('label', { for: 'dc-pt-type' }, tr('point.type')), inp, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('point.go')));
       form.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); e.target.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });   // out of the box, and what Esc does in the view
-      form.addEventListener('submit', (e) => { e.preventDefault(); if (typed(inp.value)) { const i = ui.props.querySelector('#dc-pt-type'); if (i) { i.value = ''; i.focus(); } } });
+      form.addEventListener('submit', (e) => { e.preventDefault(); if ((!inp.value.trim() && ctx.endChain?.()) || typed(inp.value)) {   // Enter in the empty box ends a chain of walls or finishes a slab by points, as it does in the view
+        const i = ui.props.querySelector('#dc-pt-type'); if (i) { i.value = ''; i.focus(); } } });
       fromBox = el('span', { className: 'dc-note', dataset: { ptFrom: '' } }, fromText());
       const P = planeNow();
       box.append(form, el('p', { className: 'dc-note' }, tr(P ? 'point.type.plane' : 'point.type.space')),

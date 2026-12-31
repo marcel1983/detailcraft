@@ -27,7 +27,7 @@ export function tieNotes(rb, barLabel = (n) => n, only = null) {
   const out = [], short = new Map();
   for (const { el, res } of rb?.items || []) {
     if (only && el.id !== only) continue;
-    for (const g of res.groups) if (g.shape === 'T') { const mm = Math.round(earlierShort(g.polys[0], g.rc)); if (mm > (short.get(g.bar) || 0)) short.set(g.bar, mm); }
+    for (const g of res.groups) if (g.shape === 'T' && g.role !== 'edge-tie') { const mm = Math.round(earlierShort(g.polys[0], g.rc)); if (mm > (short.get(g.bar) || 0)) short.set(g.bar, mm); }
   }   // a tie that was not short has both sides under 2.71 rc: its tails never fit, and its checks say so
   if (short.size) out.push(t('rc.tie.was', { list: [...short].map(([bar, mm]) => mm + ' mm (' + barLabel(bar) + ')').join(', ') }));   // i18n-ignore: a size and its millimetres
   const not = unbendable(rb, barLabel, only); if (not) out.push(not);

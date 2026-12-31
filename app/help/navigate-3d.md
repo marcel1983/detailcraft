@@ -87,6 +87,18 @@ Lettered lines are seen from the south and numbered lines from the east, as on t
 
 You can also select from lists: click a mark in {{ui:Part marks}} on the left, a part mark in the {{ui:Bill of materials}} tab, or {{ui:Select}} beside a line in {{ui:Problems}}.
 
+## Show only what you need
+
+The eye button in the view bar, and the {{ui:View}} tab of the ribbon, put pieces out of sight and change how they are drawn. This works in 3D, Plan and Elevation.
+
+- {{ui:Isolate selection}} leaves only what is selected in sight. {{ui:Hide selection}} takes it away. Both are also in the menu of the right button.
+- {{ui:Show all}} brings everything back. {{ui:Invert visible}} swaps what is seen and what is hidden.
+- A beam or column takes with it what is welded to it and the connections it carries, such as its end plates or its base plate.
+- Steel and concrete each have three ways to be drawn: filled, X-ray (see-through) and wireframe. What is selected keeps its color in all of them, and you can still click pieces in wireframe.
+- {{ui:Generic walls}} shows or hides all the [generic walls](topic:reinforced-concrete#generic-walls) at once. This one is remembered in your browser. While it is off they cannot be selected or found, but they stay in the model, the drawings and the clash check. Choosing the tool to draw one turns it on again.
+
+While something is hidden, the line at the bottom says how many. Hiding is only for the view: it is not saved, has no undo, and your colleagues do not see it. Hidden pieces stay in the lists, the drawings, the exports and the clash check. Phases you hid in the Phases panel stay hidden with {{ui:Show all}}.
+
 ## If the view looks wrong
 
 - Lost the model? Choose the fit button.

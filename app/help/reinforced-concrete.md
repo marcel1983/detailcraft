@@ -1,9 +1,9 @@
 ---
 title: Detail reinforced concrete beams, columns, slabs and walls
-summary: Add concrete beams, columns, slabs and walls by grid, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
+summary: Draw concrete walls and slabs by clicking, or add beams, columns, slabs and walls by grid, put doors and windows in them, slope the top of a wall, divide it or trim it to a beam, show what is not detailed here with generic walls, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
 section: tasks
 order: 91
-keywords: welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
+keywords: draw a wall, draw a slab, generic wall, existing wall, drywall, masonry wall, facade, curved wall, U-bars, closed ties, edge bars, door, window, divide a wall, split a wall, split a column, column in pieces, sloped wall, gable wall, trim a wall, slab by points, L-shaped slab, slab outline, sill, welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
 ---
 
 The {{ui:Concrete}} tab below the view details the bars of concrete beams, columns, slabs and walls. You give the sizes and the bars; DetailCraft places every bar, numbers it, checks the laps, the anchorage, the cover and the spacing against the clause they come from, and draws it.
@@ -14,11 +14,143 @@ DetailCraft details the bars you give it. It does not design them. Every result 
 
 ## Open the Concrete tab
 
-Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Wall}}, {{ui:Slab}}, {{ui:Concrete column}} and {{ui:Concrete beam}} in the {{ui:Modeling}} tab open it ready to add that element, and {{ui:Bars of an element}} in the {{ui:Detailing}} tab opens it for the bars. With the drafting style's command line, type {{cmd:CONCRETE}}.
+Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Concrete column}} and {{ui:Concrete beam}} in the {{ui:Modeling}} tab open it ready to add that element, and {{ui:Bars of an element}} in the {{ui:Detailing}} tab opens it for the bars. With the drafting style's command line, type {{cmd:CONCRETE}}.
+
+## Draw walls, slabs and openings in the view
+
+{{ui:Wall}}, {{ui:Slab}} and {{ui:Opening, door or window}} are in {{ui:Place}} › {{ui:More}}, and in the {{ui:Modeling}} tab of a ribbon layout. With the drafting style's command line, type {{cmd:WALL}}, {{cmd:SLAB}} or {{cmd:OPENING}}.
+
+### Walls
+
+1. Choose {{ui:Wall}}. On the right give its {{ui:Thickness (mm)}}, its {{ui:Base}} ({{ui:Level clicked}} or a level by name) and {{ui:Up to}} what it goes: {{ui:The next level up}}, a level, or {{ui:A height}} you type.
+2. Click where the center line of the wall starts, then where it ends. An outline shows the wall before you click.
+3. Go on clicking: each click adds one more wall that starts where the last one ended, on the same base. Click the first point again to close the ring.
+4. Press {{key:Enter}} or choose {{ui:End the chain}} to stop. {{key:Esc}} ends the chain too, and pressed again it puts the tool away.
+
+Each wall is one undo step. The points are caught or typed as for steel: grid crossings, ends and corners, `6000, 0` or `@4000, 0` ([Draw off the grid and in a work plane](topic:work-planes)). While you draw walls and slabs, the center lines and corners of concrete walls and the top corners of slabs are caught too. In an elevation the wall stands on the level at or just under your click, and its two ends must be at different places in plan.
+
+### Slabs
+
+Choose {{ui:Slab}}, give the thickness and choose its {{ui:Shape}}:
+
+- {{ui:Rectangle}}: click two opposite corners.
+- {{ui:By points}}: click each corner, for an L, a U or any other outline with straight sides.
+
+Draw in plan or in 3D. The height of your first click is the top of the slab. A slab cannot be drawn in an elevation.
+
+Walls and slabs drawn this way get the same starting bars as those added by grid.
+
+### A slab by points
+
+1. Click the corners one after another, or type them: `6000, 0`, or `@4000, 0` from the last one. All corners take the height of the first.
+2. To take the last corner off, press {{key:Backspace}} or choose {{ui:Remove the last corner}}. {{key:Esc}} drops the whole drawing.
+3. To finish, click the first corner again, press {{key:Enter}} or choose {{ui:Finish the slab}}. The slab is one undo step.
+
+A slab takes from 3 to 100 corners. Each side is at least 50 mm long, and the sides cannot cross. A corner in line with the two beside it is taken out, and four square corners give a plain rectangular slab. With {{ui:Turn with its grid}} ticked, the bars run with a turned grid when a corner is on one of its crossings.
+
+**Change the corners.** Select the slab. The table **Corners** in {{ui:Properties}} gives each corner in the coordinates of the model: type another place, or choose {{ui:Remove}}. The plus sign beside a corner adds one after it. The new one starts halfway along the side and goes into the slab once you type a place off that line. The other corners and the openings stay where they are. A change that makes sides cross or cuts into an opening is refused. The length and the width of such a slab are only shown.
+
+DetailCraft puts no mesh sheets in a slab by points and no U-bars at its edges, and it adds no diagonal bars at the inner corners. If the engineer asks for them, place them by hand.
+
+### Slope the top of a wall
+
+A wall starts level. Its top can have one slope, or two with a higher point between its ends.
+
+- **Drag it.** Select the wall, and only that one. In 3D and in an elevation it has a grip at each top corner: drag it up or down, in steps of 10 mm. It catches the levels and the height of the other end. {{key:Esc}} while you drag puts it back.
+- **Type it.** In {{ui:Properties}}, give {{ui:Height at the start (mm)}} and {{ui:Height at the end (mm)}}, measured from the base. The start is the end you drew first. Two equal heights make the wall level again.
+- **Two slopes.** Choose {{ui:Add a higher point}}. It starts in the middle, 500 mm above the line between the ends. Drag its grip, along the wall too, or type {{ui:Higher point, from the start (mm)}} and {{ui:Its height (mm)}}. {{ui:Remove the higher point}} takes it away.
+
+Each end is at least 300 mm high, the higher point is at least 50 mm from each end, and no slope is steeper than 60°. These are limits of the program, not of a code. A slope that would cut an opening or its cover is refused, with the number of the opening. An opening you place or drag too high under a slope is set lower if there is room.
+
+A wall with a slope cannot have mesh sheets, bars that came from a file, or vertical bars lapped with a wall above. For the last one, choose {{ui:Stop under the top}} in {{ui:Vertical bars at the top}} first.
+
+:::warning
+Every bar is cut to the slope less the cover, so each length has a mark of its own. A 6 m wall that rises from 3 to 4 m, with bars at 300 mm, has 28 marks; level it has 3. A straight bar runs along the slope on each face. It has the size of the trimmer bars, which is DetailCraft's starting value and not a code clause. At a higher point the bars of the two slopes stop and are not joined. U-bars at the ends that would come out of the slope are left out, and the checks say how many. The engineer has to review these bars, how the cut bars are anchored, and how a beam rests on the slope.
+:::
+
+### Trim a wall to a beam or plane
+
+1. Select one concrete wall and choose {{ui:Trim to a beam or plane}} in {{ui:Properties}}, or {{ui:Trim or extend…}} in {{ui:Edit}} › {{ui:More}}.
+2. Give the {{ui:Gap (mm)}} to leave, measured square to the beam, and the {{ui:Slopes}}: {{ui:One}}, or {{ui:Two, with a peak}}.
+3. Point at the beam over the wall. The new top shows. Click to trim. With two slopes, click one beam for each side, in either order.
+
+The top goes up or down to the underside of the beam. Across the thickness of the wall the lower side counts, so the wall does not go into the beam. The beam can be of steel or concrete. It has to be straight, pass over the wall and run along it, within 45° in plan. The status bar gives the new heights. If the beam does not cover the whole wall, it says which part it covers: the slope goes on past it.
+
+Instead of a beam you can choose a {{ui:Plane}}: a level, a named plane, or the work plane in use. Then choose {{ui:Use this plane}}.
+
+In a plan, the beam over a wall is normally in the plan of the level above.
+
+:::warning
+The wall does not follow the beam. If the beam moves, trim the wall again. This way bars that were already sent never change by themselves.
+:::
+
+### Doors, windows and openings
+
+1. Choose {{ui:Opening, door or window}} and its {{ui:Kind}}. {{ui:Door}} starts at 900 × 2100 mm on the base, {{ui:Window}} at 1200 × 1200 mm with its {{ui:Sill (mm)}} at 900, {{ui:Plain opening}} at 600 × 600 mm, centered on the pointer; in plan it takes the sill you type. Change the sizes to yours.
+2. Move the pointer over a concrete wall or a [generic wall](topic:reinforced-concrete#generic-walls), in 3D, in plan or in an elevation. The outline shows where the opening goes.
+3. Click. The tool stays on for the next one.
+
+A slab takes plain openings only, centered where you click. Places are rounded to 10 mm. An opening too close to an edge is moved in, so that the cover is kept, and the status bar says so. One that would run into another opening is refused.
+
+**Move it or change its size.** Select the wall or the slab, and only that one. Each opening has a grip in its middle, to move it, and one at each corner, to change its size. In plan a wall has grips to move the opening along it and to move each of its sides. {{key:Esc}} while you drag puts it back. For exact numbers use the table of openings in {{ui:Properties}} (see [Openings, trimmers and edge bars](topic:reinforced-concrete#openings-trimmers-and-edge-bars)).
+
+### Divide a wall
+
+1. Select one concrete wall and choose {{ui:Divide where I click}} in {{ui:Properties}}, or {{ui:Split…}} in {{ui:Edit}} › {{ui:More}}.
+2. Move the pointer along the wall. The line of the cut catches the middle of the wall and the grid lines that cross it, and the higher point of a sloped top; elsewhere it goes in steps of 10 mm.
+3. Click. The wall becomes two, in one undo step. The first part keeps the name; openings stay where they were.
+
+A cut is refused through an opening or its cover, where a part would be shorter than 300 mm, beside the higher point of a sloped top (less than 50 mm from it, but not at it), and in a wall whose bars came from a file. Both parts of a sloped wall keep the top they had.
+
+:::warning
+The bars of the wall are made again for each part and do not join them. If the two parts must work together, the engineer has to give dowels: DetailCraft does not add them. Look over the bars of both walls afterwards:
+
+- The horizontal bars are shorter and get new marks. In a wall with a sloped top they may be at different heights in the two parts; the status bar says so.
+- Each part gets U-bars of its own at the cut. Where a part is too short for their legs, or an opening is near the cut, closed ties take their place, or nothing fits: the {{ui:Checks}} of that wall say so. See [Openings, trimmers and edge bars](topic:reinforced-concrete#openings-trimmers-and-edge-bars).
+- With a **fixed number** of vertical bars, each part gets as many as keep them no farther apart than before. With a **number at a spacing**, the first part keeps the bars that fit in it and the second gets the rest; a part left with fewer than 2 has bars at that spacing over its whole length instead, and the status bar says so.
+- Bars placed by hand stay as they are, and a set stays whole with the wall it starts in. The status bar says how many bars placed by hand cross the cut and how many sets have bars in both walls.
+- The status bar also says when the places of the laps need checking and when mesh sheets went back to their usual places.
+:::
+
+### What to know about drawn walls
+
+- Where two walls meet, the corner is not joined: each wall ends at its own center line point, the outer square of the corner is missing, and the bars of the two run into each other. To fill the square, draw one of the walls longer by half the thickness of the other, typing its end point. Detail the corner bars yourself.
+- Drag a whole wall or slab to move it, or [move, turn, mirror or repeat it](topic:select-and-change#move-rotate-or-mirror) with its form. The ends of a wall and the corners of a slab cannot be dragged: undo and draw it again, or delete it. The corners of a slab by points can be typed.
+- Bars placed by hand do not follow when you change the top of a wall, the corners of a slab or the length and width of a rectangular slab. The status bar says how many there are, or how many are now outside the concrete. While some come out, the {{ui:Checks}} of that wall or slab say how many. A level wall or a rectangular slab says it only for a change made since the file was opened. Move them or change them yourself; bars that come out on purpose, such as starter bars, can stay. Their cover is not checked, nor whether one runs through an opening.
+- Doors and windows are only starting sizes for a hole: there is no list of them. The sheets of walls with a sloped top and of slabs by points dimension each opening; those of level walls and rectangular slabs show the openings without dimensions to them.
+- Concrete walls are straight and upright, with a top that is level or has one or two slopes. Slabs are level, with straight sides. Openings are rectangles.
+
+:::touch
+On a touch screen, a tap places the point and the outline shows after the first one. Use {{ui:End the chain}} to stop. When you trim a wall, the first tap on a beam shows the new top and a second tap on it trims.
+:::
+
+### Generic walls
+
+A generic wall only shows something that is not detailed here: a wall that is already there, drywall, masonry, a facade. It has no bars, marks, weight or volume of concrete, and it is in no list. Use it to see what the steel has to stay clear of.
+
+1. Choose {{ui:Generic wall}}, the last one in {{ui:Place}} › {{ui:More}}, and also in the {{ui:Modeling}} tab of a ribbon layout. With the drafting style's command line, type {{cmd:GENERICWALL}}.
+2. On the right give its {{ui:Type}} ({{ui:Existing}}, {{ui:Drywall}}, {{ui:Masonry}}, {{ui:Facade}} or {{ui:Other}}), its {{ui:Thickness (mm)}}, its {{ui:Base}} and {{ui:Up to}} what it goes. {{ui:Wall, from the clicked line}} says on which side of your clicks the thickness goes.
+3. Click where it starts, then where it ends. Go on clicking: each wall starts where the last one ended. Click the first point again to close the ring.
+4. Press {{key:Enter}} or choose {{ui:Finish}} to stop. {{key:Backspace}} or {{ui:One step back}} takes back the last click, or the last wall.
+
+**A curved wall.** Under {{ui:Shape}} choose {{ui:Curved}}. Click the start, the end and a point on the arc. If you type the radius, the third click only says to which side it curves. An arc is less than a half circle: draw a longer one as two walls. Curved walls are drawn in 3D or in plan; straight ones in an elevation too.
+
+**Doors, windows and openings.** Use {{ui:Opening, door or window}} as on a concrete wall, also on a curved one. An opening stays 50 mm from the ends and the top of the wall and from the next opening.
+
+**Change it.** Select the wall. {{ui:Properties}} has its type, a name if you want one, its measurements, its openings and its phase, with {{ui:Slope the top}}, {{ui:Add a higher point}} and {{ui:Divide where I click}}. Drag the grips at its ends, at its top, in the middle of a curve and on its openings. It moves, turns, mirrors, repeats, copies and joins groups like the rest of the model. On a curved wall with a sloped top the height changes evenly along the wall: it is not the cut of a flat roof.
+
+**In the view.** Generic walls are see-through, with a color for each type, and a click takes the steel or concrete behind one first. To select a wall that has pieces behind it, click it where nothing is behind, or type `generic wall`, its type or its name in the search box. To put them all out of sight, see [Show only what you need](topic:navigate-3d#show-only-what-you-need).
+
+What happens with them elsewhere:
+
+- General plans and elevations show them with a faint line, which you can take off: [Generic walls on the general drawings](topic:drawings#generic-walls-on-the-general-drawings).
+- {{ui:Rules and follow-up}} finds the steel and the bolts that run into them: [Check by rules](topic:clash-check#check-by-rules-with-other-trades).
+- They go out in the [IFC file](topic:ifc-export#what-is-in-the-file).
+- A project with generic walls [needs this version of DetailCraft](topic:files#lost-work-recent-files-the-desktop-app).
 
 ## Add an element by grid
 
-Concrete elements are placed on the model's grid lines and levels, so set those up first (left panel).
+Here concrete elements are placed on the model's grid lines and levels, so set those up first (left panel).
 
 1. In {{ui:Add by grid}}, choose the {{ui:Element}}: {{ui:Concrete beam}}, {{ui:Concrete column}}, {{ui:Slab}} or {{ui:Wall}}.
 2. Pick the grid lines and levels:
@@ -38,8 +170,8 @@ Select the element (in the view, or its name in the {{ui:Concrete}} tab). The {{
 |---|---|
 | Beam | Width, depth, clear cover; top and bottom bars (size, number, straight or 90° hook at the ends); side bars; stirrups (size, 135° or 90° hooks, the first one's distance from the support face, the end zone length and spacing, the spacing between); support lengths; lap lengths |
 | Column | Width, depth across, rotation, cover; longitudinal bars on each face; ties as for stirrups; ties between the corners (none, crossties by the rule, on every bar or on those you choose, or further closed ties); what the bars do at the top (lap with the column above, hook into the floor, or stop) |
-| Slab | Thickness, size, top, covers; bottom mat and top mat each way (size and spacing) or welded mesh sheets in either layer; U-bars round the edges; trimmer bars; openings |
-| Wall | Thickness, cover, one or two layers, horizontal and vertical bars (or welded mesh sheets on the near or far face), U-bars at the ends, vertical bars lapped above or not, trimmer bars, openings |
+| Slab | Thickness, size (or its corners, in a slab by points), top, covers; bottom mat and top mat each way (size and spacing) or welded mesh sheets in either layer; U-bars round the edges; trimmer bars; openings |
+| Wall | Heights at the start and at the end, higher point, thickness, cover, one or two layers, horizontal and vertical bars (or welded mesh sheets on the near or far face), U-bars at the ends, vertical bars lapped above or not, trimmer bars, openings |
 
 Each change is one undo step. A change that cannot be built is refused and the status bar says why, for example "The opening does not fit inside the element with its cover."
 
@@ -204,6 +336,34 @@ A column as wide as the one above keeps straight bars, drawn in the same place a
 
 With Eurocode 2 the figures are still those of ACI 318, and the checks say so: what Eurocode 2 asks for here is not checked.
 
+## Split concrete columns
+
+A tall column can be made into several that stand one on another, all of the height you give.
+
+1. Select one or several concrete columns. The form {{ui:Split concrete columns}} is in {{ui:Properties}}; {{ui:Split…}} in {{ui:Edit}} › {{ui:More}} takes you to it.
+2. Type the {{ui:Length of each piece (mm)}}. It is measured up from the foot.
+3. In {{ui:The remainder goes}} choose {{ui:At the top}}, {{ui:At the foot}} or {{ui:Shared equally, at the foot and at the top}}.
+4. Read what each column becomes and the lap over each joint, then choose {{ui:Split}}. It is one undo step.
+
+With steel members selected too, the form is the one of the steel: choose {{ui:Every given length}} there and leave the gap at 0 ([Split](topic:select-and-change#split)).
+
+- **Bars.** Those of each piece go on into the piece above and are lapped there, with the lap the program works out for any column that stands on another. A column of 12000 mm cut every 3000 gives four of 3000 and three joints. There is more steel than in the whole column, and the bars get other lengths and marks. If you typed a lap that is shorter than the one needed, the form says so before you split.
+- **What stays.** The first piece keeps the name; the others have none until you give them one. The last piece keeps what the bars did at the top. A corbel goes with the piece it stands on.
+
+A column stays whole, and the form says why, when:
+
+- a cut would be inside a beam or a slab, or at its underside, also where the slab takes only part of the column. At its top it is allowed: give a length that brings the joint there;
+- a cut would run through a corbel;
+- a piece would be lower than 300 mm, or too low for the lap that comes up from below;
+- its bars came from a file, or bars were placed on it by hand;
+- it has laps at positions you typed, or zones with no laps. In {{ui:Laps of the bar groups}} choose another pattern, such as {{ui:At equal steps}}, and remove the zones.
+
+:::warning
+Look at the {{ui:Checks}} of the pieces afterwards. The lap stands at the foot of each piece, and in a column of a special moment frame a lap at the floor never passes: see [Columns of moment frames](topic:concrete-column-reinforcement#columns-of-moment-frames). The engineer decides where a column may have a joint.
+:::
+
+Concrete beams are not split: the program has no joint with bars crossing from one beam to the next. For its bars alone a long beam does not need it, because bars longer than the stock length are already lapped inside it.
+
 ## Bars placed by hand, and sets along a path
 
 Choose {{ui:Place bar}} in the {{ui:Concrete}} tab. In the panel on the right pick the bar size and the shape, type its legs (the drawing names them as the bar schedule's columns do; see [Rebar reference](topic:rebar-reference#shapes)) and the clear cover.
@@ -298,9 +458,26 @@ The aggregate size is not known, so the clear spacing is checked without it.
 
 ## Openings, trimmers and edge bars
 
-Choose {{ui:Add an opening}} under a selected slab or wall and set where it is and its size. Bars it crosses stop at cover from its edge. Trimmer bars are added each side, in the same layer, carrying half the area of the bars cut, one anchorage length past the opening. That is DetailCraft's starting rule, not a code clause: change the {{ui:Trimmer bars}} to the engineer's. Corner bars are not added. When the edge of the slab or wall leaves no room for a trimmer, or cuts its length past the opening, the checks say so.
+Click it in the view ([Doors, windows and openings](topic:reinforced-concrete#doors-windows-and-openings)), or choose {{ui:Add an opening}} under a selected slab or wall and set where it is and its size. An element takes at most 50. Bars it crosses stop at cover from its edge. Trimmer bars are added each side, in the same layer, carrying half the area of the bars cut, one anchorage length past the opening. That is DetailCraft's starting rule, not a code clause: change the {{ui:Trimmer bars}} to the engineer's. Corner bars are not added. When the edge of the slab or wall leaves no room for a trimmer, or cuts its length past the opening, the checks say so. A trimmer also stops at the cover before another opening in its way and does not go on past it; where that leaves less than the anchorage length, or no room for the trimmer, the checks say so for an engineer to decide.
 
-U-bars round a slab's free edges and at a wall's ends have legs one lap length long. At a wall's ends they stand at the spacing of the horizontal bars they close.
+U-bars round a slab's free edges and at a wall's ends have legs one lap length long. At a wall's ends they stand at the spacing of the horizontal bars they close. A slab by points has none at its edges.
+
+Near an opening, or in a short wall or a narrow slab, those legs may not fit. What closes the edge then depends on the room between two covers: the one at the edge, and the one at the opening or at the opposite edge.
+
+| Room | What closes the edge |
+|---|---|
+| Enough for the leg | The U-bar as always |
+| A little less, but at least the lap | The U-bar, with its legs ending at the cover |
+| Less than the lap | A closed tie with two 135° hooks, at the same level, round the concrete between the edge and the opening. With no opening, one tie goes from edge to edge in place of the two U-bars |
+| Not even enough to bend that tie | No bar |
+
+- In the last two cases the {{ui:Checks}} of the wall or slab give a warning with how many there are. An engineer has to confirm the ties, or decide how to close an edge left without a bar.
+- The hooks of a tie need thickness: with 25 mm of cover, about 182 mm for #4 and about 162 mm for #3. A wall of 150 mm gets the warning and no bar. A thinner bar, more thickness, or the opening further from the edge gives room.
+- The straight horizontal bars beside the ties stay as they are.
+
+:::warning
+Earlier versions let those legs run through the opening or out of the concrete. A project with such a place shows other bars, weights and lists when you open it now. Compare them with the lists you already sent to the shop.
+:::
 
 ## Mesh sheets
 
@@ -314,11 +491,11 @@ The plan under the form shows each sheet's outline, a diagonal and its mark: M1 
 
 {{ui:Mesh sheets to order}} lists the full sheets and the cut pieces by size with the number, the area laid, the area bought (each piece comes from one whole sheet; offcuts are not reused) and the weight of the wires laid at 7,850 kg/m³. {{ui:Mesh list as CSV}} or {{ui:Output}} › {{ui:More}} › {{ui:Mesh list (CSV)}} saves it as a spreadsheet file. The slab's or wall's shop drawing shows the sheets with their marks, the laps dimensioned once along and once across, and the cover. The bending schedule does not list mesh.
 
-The cover check reads the mesh at its face and at the edges and names the layer. The spacing and lap checks of the design code are not applied to mesh: the laps are as typed. Not covered: slabs that are not rectangles, sloped slabs, bent mesh and cages, mesh in beams, columns and footings, mesh in the IFC export (the sheets are left out of it).
+The cover check reads the mesh at its face and at the edges and names the layer. The spacing and lap checks of the design code are not applied to mesh: the laps are as typed. Not covered: slabs that are not rectangles, walls with a sloped top, sloped slabs, bent mesh and cages, mesh in beams, columns and footings, mesh in the IFC export (the sheets are left out of it).
 
 ## Bar marks and the bending schedule
 
-Identical bars share one mark: footings keep F marks (5F1), beams get B, columns C, slabs S and walls W (7B1, 8C1, 4S2). The {{ui:Bending schedule}} tab and its CSV now list every bar of the structure, footings first. {{ui:Output}} › {{ui:More}} › {{ui:Bending}} downloads it.
+Identical bars share one mark: footings keep F marks (5F1), beams get B, columns C, slabs S and walls W (7B1, 8C1, 4S2). A wall with a sloped top or a slab by points has a mark for each length of bar. The {{ui:Bending schedule}} tab and its CSV now list every bar of the structure, footings first. {{ui:Output}} › {{ui:More}} › {{ui:Bending}} downloads it.
 
 :::warning
 **Lists made with earlier versions: check the ties.** Closed ties and stirrups with 135° hooks used to be listed too short, because each hook was taken to begin before it had gone round the corner bar. Each one was short by 67 mm in #3, 90 mm in #4, 112 mm in #5, 57 mm in H8, 71 mm in H10 and 85 mm in H12, or by less where a side of the tie was very short. A tie cut from such a list has hooks too short, or is too small. The lengths and weights are right now, and the marks did not change: if an older list shows a shorter length for the same mark, measure the bars cut from it before you use them, and ask the engineer about any already placed. Ties with 90° hooks were right. The bending schedule and the bar-bending sheets carry this note while the structure has such ties. The CSV file holds only the list.
@@ -375,6 +552,10 @@ An element's drawing has its volume too, with what is counted in the elements it
 Choose {{ui:Output}} › {{ui:More}} › {{ui:Reinforcement drawings}}, {{ui:Reinforcement drawings}} in the {{ui:Concrete}} tab, or {{ui:Shop drawing}} beside one element. Each element gets a sheet with an elevation (a plan for a slab) showing every bar and its mark, the stirrup or tie zones and the laps dimensioned, and a section at the middle; then bar-bending sheets list every mark with a sketch of its shape, its dimensions, the number, the cut length and the weight.
 
 In a beam that passes columns, each clear span is dimensioned and the section is in the first span. {{ui:Sheets of the concrete}}, under {{ui:Design code and materials}}, sets the sheet of a column with its names and figures clear of the bars and the two views side by side, and that of a beam with its names, laps, dimensions and notes clear of one another. New projects have it; in an older one, choose it yourself.
+
+A wall with a sloped top and a slab by points have too many marks to write one on every bar. On their sheets each layer of bars has one label, for example `25 #5 5W3 to 5W17, 850 to 4419, each face`: 25 bars #5 on each face, with the marks 5W3 to 5W17 and cut lengths from 850 to 4419 mm. If a mark between them belongs to other bars, the label lists the marks without it. Marks also stand at the first, the last and the longest bar, and the bar-bending sheets give the length of every mark. The sheet of the wall dimensions the height of both ends and the height and place of the higher point; the sheet of the slab places every corner. If a sheet is hard to read, choose a larger paper size.
+
+These sheets also dimension the size and the place of every opening. For a wall, the lines under it go from one end to the other, and those at its side go up from the foot, with the sill and the height of each opening. For a slab, the lines go from edge to edge both ways. Openings in one row share a line; where they overlap, each has a line of its own. These lines take room, so a sheet with many openings can come out at a smaller scale. Level walls and rectangular slabs keep the sheet they had, without these dimensions.
 
 The sheets are made from the model each time, and again after every change while the window is open: the title block carries the model ref. Save {{ui:This sheet as PDF}} or {{ui:All sheets as PDF}}.
 

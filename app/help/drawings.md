@@ -344,6 +344,12 @@ Plans can show the concrete beams, columns, walls and slabs with the steel, each
 - In DWG and DXF all of it, names too, is on one layer: DC-CONCRETE, or S-CONC with the names of the National CAD Standard.
 - Bars are not drawn on the plans, and elevations and the views you cut yourself do not have the concrete.
 
+### Generic walls on the general drawings
+
+General plans and elevations show the [generic walls](topic:reinforced-concrete#generic-walls) with a faint line, without a name, a dimension or a hatch. A plan cuts them 1.2 m over its level: a door is a gap, and a window a gap with two lines. Steel, words and the circles of the grids stay in front of them. A wall that goes on past the edge of the view ends there in a break line. They never change the scale, a number or a mark, and no issued sheet needs a revision for them. The other sheets do not have them.
+
+To draw without them, open {{ui:How the sheets are written}} and press {{ui:Take them off the drawings}}; {{ui:Show them on the drawings}} brings them back. The choice is saved in the project. In DWG and DXF they are on a layer of their own: DC-GENERIC, or A-WALL with the names of the National CAD Standard.
+
 ## Feet and inches
 
 {{ui:Units on the drawings and lists}} in [DetailCraft settings](topic:settings#drawings) is {{ui:Millimeters}} to start. Choose {{ui:Feet and inches (to 1/16 in.)}} and every length on the part, assembly, plan, elevation, stair, anchor and field sheets is written to the nearest 1/16 in.: under a foot in inches (5 5/8"), from a foot in feet and inches (14'-9 3/16"). Weld sizes, hole diameters and plate sizes (PL3/8"x5 9/16") follow, and weights are in pounds. The material list, the weight report by phase, the weld list, the cut list and the plate list, on screen and as CSV, follow the same choice.

@@ -2,7 +2,7 @@
 title: Acciones de teclas y ratón
 summary: Todos los atajos de teclado y las acciones de ratón, trackpad y pantalla táctil de DetailCraft, a partir del código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 90347962
+from: 1913d5f0
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Comando; en los demás equipos es Ctrl.
@@ -21,7 +21,9 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o numér
 | {{key:F}} | {{ui:Zapata}} |
 | {{key:S}} | {{ui:Escalera}} |
 | {{key:M}} | Mover la selección eligiendo dos puntos ([Seleccionar con ventana, mover, girar, reflejar, cambiar varios](topic:select-and-change)) |
-| {{key:Esc}} | Suelte una ventana de selección que se esté arrastrando, o devuelva las piezas arrastradas a su sitio; cancele un desplazamiento, el primer punto de una viga, diagonal o placa, o un pegado; pulse de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quite la selección. Con el menú {{ui:Más}} abierto, ciérrelo |
+| {{key:Esc}} | Suelte una ventana de selección que se esté arrastrando, o devuelva las piezas arrastradas a su sitio; cancele un desplazamiento, el primer punto de una viga, diagonal, placa o losa, todas las esquinas de una losa por puntos, o un pegado; devuelva a su sitio la parte superior de un muro que se esté arrastrando; termine una cadena de muros; pulse de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quite la selección. Con el menú {{ui:Más}} abierto, ciérrelo |
+| {{key:Enter}} | Con {{ui:Muro}} o {{ui:Muro genérico}}: termina la cadena de muros. Con {{ui:Losa}}, {{ui:Por puntos}}: termina la losa |
+| {{key:Backspace}} | Mientras dibuja una losa {{ui:Por puntos}}: quita la última esquina. Con {{ui:Muro genérico}}: deshace el último clic, o el último muro |
 | {{key:Delete}} o {{key:Backspace}} | Borra la selección (todo lo seleccionado, en un único paso de deshacer) |
 
 ## Archivo y edición
@@ -39,13 +41,15 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o numér
 
 | Tecla | Hace |
 |---|---|
-| {{key:Mod+C}} | {{ui:Copiar}} los elementos y zapatas seleccionados (con sus agujeros, recortes y uniones) |
-| {{key:Mod+X}} | {{ui:Cortar}}: copia la selección y después la borra |
+| {{key:Mod+C}} | {{ui:Copiar}} los elementos de acero, zapatas, escaleras y elementos de hormigón seleccionados, con lo que les pertenece |
+| {{key:Mod+X}} | {{ui:Cortar}}: copia la selección y después la borra, también el hormigón. Las imágenes se quedan |
 | {{key:Mod+V}} | {{ui:Pegar}}: la copia sigue al puntero; haga clic en una intersección de rejilla para colocarla |
 | {{key:Mod+Shift+V}} | {{ui:Pegar en el mismo lugar}}: en las coordenadas desde las que se copió |
 | {{key:Mod+D}} | {{ui:Duplicar}}: una copia inmediata, desplazada según el desplazamiento de [Ajustes de DetailCraft](topic:settings) |
 | {{key:Mod+A}} | {{ui:Seleccionar todo}}: todo lo de las fases visibles |
 | {{key:Mod+F}} | {{ui:Seleccionar escribiendo}}: va a la casilla de la esquina superior izquierda de la vista |
+| {{key:Mod+G}} | {{ui:Crear grupo}}: guarda las piezas seleccionadas como un [grupo](topic:select-and-change#groups) con nombre |
+| {{key:Mod+Shift+G}} | {{ui:Disolver grupo}}: se quita el grupo y sus piezas se quedan |
 | {{key:Esc}} | {{ui:No seleccionar nada}} |
 
 Si ha seleccionado texto de la página (por ejemplo, en una tabla de informe) y nada del modelo, {{key:Mod+C}} copia el texto, como de costumbre.
@@ -77,12 +81,15 @@ Ninguna de estas teclas hace nada mientras esté abierto un cuadro de diálogo (
 | Acción | En 3D | En Planta y Alzado |
 |---|---|---|
 | Clic | Selecciona una pieza, o la coloca en la intersección más cercana cuando hay activa una herramienta de colocación (o pega en ese punto mientras pega) | Lo mismo |
-| {{key:Shift}}, {{key:Ctrl}} o {{key:Mod}} y clic | Añade la pieza a la selección, o la quita | Lo mismo |
+| Clic en una pieza de un [grupo](topic:select-and-change#groups) | Selecciona todo el grupo; otro clic en esa pieza la selecciona sola | Lo mismo |
+| {{key:Alt}} y clic | Selecciona solo esa pieza, no su grupo | Lo mismo |
+| {{key:Shift}}, {{key:Ctrl}} o {{key:Mod}} y clic | Añade la pieza a la selección, o la quita; si es de un grupo, todo el grupo | Lo mismo |
 | Pulse sobre una pieza seleccionada y arrastre | Mueve la selección por el nivel; con {{key:Mod}} pulsado, hacia arriba y hacia abajo | Mueve la selección (en un alzado: a lo largo de él y hacia arriba y abajo) |
 | Arrastre con el botón izquierdo | Gira el modelo | Con {{ui:Seleccionar}}: una ventana de selección (hacia la derecha: completamente dentro; hacia la izquierda: tocando). Al colocar: desplaza la vista |
 | {{key:Shift}} y arrastre con el botón izquierdo | Con {{ui:Seleccionar}}: una ventana de selección, añadida a la selección. Al colocar: desplaza la vista | Con {{ui:Seleccionar}}: una ventana de selección, añadida a la selección |
 | {{key:Ctrl}} o {{key:Mod}} y arrastre con el botón izquierdo | Desplaza la vista | Nada |
 | Arrastre con el botón derecho | Desplaza la vista | Desplaza la vista |
+| Clic con el botón derecho | Con {{ui:Seleccionar}}: un menú con lo que se puede hacer con la pieza o la selección | Lo mismo |
 | Rueda | Zoom hacia el centro de la vista | Zoom |
 | Arrastre con el botón central | Zoom | Con {{ui:Seleccionar}}: desplaza la vista. Si no, zoom |
 | Suelte un archivo `.detailcraft` en la aplicación | Lo abre | Lo abre |
@@ -96,7 +103,7 @@ Un clic solo cuenta si el puntero se mueve menos de unos 5 píxeles entre la pul
 | Deslizamiento de dos dedos hacia arriba o abajo, o pellizco | Zoom |
 | Pulse y arrastre | Gira (3D) o desplaza (Planta y Alzado) |
 | {{key:Shift}} y pulse y arrastre | Desplaza en 3D |
-| Clic con dos dedos | Clic derecho (no hay menú en la vista) |
+| Clic con dos dedos | Clic derecho: abre el menú de la vista |
 
 ## Pantalla táctil
 
@@ -104,7 +111,7 @@ En una tableta o una pantalla táctil:
 
 | Acción | Hace |
 |---|---|
-| Toque | Selecciona una pieza, o la coloca en la intersección de rejilla más cercana cuando hay activa una herramienta de colocación (un toque a una distancia de un dedo de ella cuenta) |
+| Toque | Selecciona una pieza, o la coloca en la intersección de rejilla más cercana cuando hay activa una herramienta de colocación (un toque a una distancia de un dedo de ella cuenta). Una pieza de un grupo selecciona todo el grupo; tóquela otra vez para seleccionar solo esa pieza |
 | Pulsación larga sobre una pieza | La añade a la selección, o la quita (lo que hace {{key:Shift}}+clic con ratón) |
 | Un dedo sobre una pieza seleccionada, y arrastre | Mueve la selección, ajustándola a las intersecciones de rejilla |
 | Un dedo en otro lugar | Gira el modelo (3D) o desplaza la vista (Planta y Alzado) |

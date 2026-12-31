@@ -180,7 +180,7 @@ export function cleanSetup(o) {
   const rollNote = words(o.rollNote, 200), out = { ...drawing(o), ...Object.fromEntries(['approval', 'places'].filter((k) => flag(o[k]) !== null).map((k) => [k, o[k]])), ...(isObj(o.nest) ? { nest: cleanNest(o.nest) } : {}), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
     fields: list(o.fields, 60, (f) => { const key = isObj(f) ? words(f.key, 40) : ''; if (!KEY.test(key) || names.has(key)) return null; names.add(key); return { key, label: words(f.label, 60) || key, scope: f.scope === 'sheet' ? 'sheet' : 'project' }; }),
     values: texts(o.values, 400), logo: g && /^[\w-]{8,80}$/.test(g.hash) && vec(g.px, 2, 20000) ? { hash: g.hash, px: vec(g.px, 2, 20000), name: words(g.name, 120) } : null,
-    title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}), ...(rollNote ? { rollNote } : {}), ...(o.planConcrete === true ? { planConcrete: true } : {}), ...(GENS.includes(o.sheetGen) ? { sheetGen: o.sheetGen } : {}), ...cleanSays(o) };
+    title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}), ...(rollNote ? { rollNote } : {}), ...(o.planConcrete === true ? { planConcrete: true } : {}), ...(o.genericWalls === false ? { genericWalls: false } : {}), ...(GENS.includes(o.sheetGen) ? { sheetGen: o.sheetGen } : {}), ...cleanSays(o) };
   return Object.keys(out).length ? { v: 1, ...out } : null;
 }
 

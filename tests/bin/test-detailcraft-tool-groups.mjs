@@ -49,11 +49,11 @@ for (const s of ['steel', 'drafting']) {
   same(pressed(list), list, 'Home: nothing that only a key reaches');
   const rebar = home.panels[1].items.flatMap(ids); ok(rebar.includes('connect.node') && rebar.includes('rebar.bar'), 'Home: steel and concrete are both in Detail');
   same(list.filter((id, i) => list.indexOf(id) !== i || !rest.has(id)), [], 'Home: every tool once, and in the tab of its own kind too'); }
-const HAND = ['place.column', 'place.beam', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.grids'], order = (list) => list.filter((id) => HAND.includes(id));
+const HAND = ['place.column', 'place.beam', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.grids'], order = (list) => list.filter((id) => HAND.includes(id));
 same(order(tabOf('steel', 'modeling').panels.flatMap(all)), HAND, 'Steel ribbon: modeling by hand, in its order');
 same(order(panel('drafting', 'home', 'draw')), HAND, 'Drafting classic: the same order');
 { const box = /\['place', \[(.*?)\]\]/s.exec(read('workspace-detailcraft.js'))[1]; same(order([...box.matchAll(/'([\w.-]+)'/g)].map((m) => m[1])), HAND, 'the toolbox: the same order');
-  const bar = [...row('place'), ...menus.place], at = ['tool:column', 'tool:beam', 'tool:plate', 'tool:bolt', 'tool:footing', 'rc:wall', 'rc:slab', 'grids'].map((a) => bar.indexOf(a)); ok(at.every((n, i) => n >= 0 && (!i || n > at[i - 1])), 'the toolbar: the same order, ' + at); }
+  const bar = [...row('place'), ...menus.place], at = ['tool:column', 'tool:beam', 'tool:plate', 'tool:bolt', 'tool:footing', 'rc:wall', 'rc:slab', 'tool:opening', 'grids'].map((a) => bar.indexOf(a)); ok(at.every((n, i) => n >= 0 && (!i || n > at[i - 1])), 'the toolbar: the same order, ' + at); }
 for (const s of ['steel', 'drafting']) { const a = tabOf(s, 'assist').panels.flatMap(all); same(a[0], 'assist.portal', s + ': the portal frame is the first assistant'); same([...a].sort(), COMMANDS.filter((c) => c.group === 'assist').map((c) => c.id).sort(), s + ': the assistants are together'); }
 same(panel('steel', 'detailing', 'rebar').slice(0, 2), ['rebar.bar', 'place.concrete'], 'Detailing: the bars of concrete');
 same(tabOf('steel', 'modify').panels[0].items.map((i) => i.id).slice(0, 2), ['edit.move', 'edit.duplicate'], 'Modify: moving and copying first');
@@ -76,6 +76,12 @@ for (const l of ['en', 'es-MX', 'es-ES']) {
   const no = [...new Set([...COMMANDS.map((c) => c.label), ...GROUPS.map((g) => 'input.grp.' + g), ...labels, ...[...ui.matchAll(/Lang::[te]\('([\w.-]+)'/g)].map((m) => m[1])])].filter((k) => !(k in w));
   same(l === 'en' ? no : no.filter((k) => /^(input\.(m|grp|lbl)\.|page\.group|page\.tool\.(form|rcadd|grids))/.test(k)), [], l + ': every word is there');
 }
+
+// a word typed in the command line belongs to one command, and so does a key
+{ const by = new Map(); for (const [id, l] of Object.entries(STYLES.drafting.typed)) { ok(byId.has(id), id + ' is a command'); for (const w of l) by.set(w, [...(by.get(w) || []), id]); }
+  same([...by].filter(([, ids]) => new Set(ids).size > 1), [], 'no word belongs to two commands'); same(['CP', 'EP', 'TB'].map((w) => by.get(w)), [['edit.copy'], ['connect.endplates'], ['place.taper']], 'the short words keep the command they had first');
+  for (const [name, s] of Object.entries(STYLES)) { const keys = new Map(); for (const [id, l] of Object.entries(s.keys || {})) { ok(byId.has(id), id + ' is a command'); for (const k of l) keys.set(k.toUpperCase(), [...(keys.get(k.toUpperCase()) || []), id]); } same([...keys].filter(([, ids]) => ids.length > 1), [], name + ': no key belongs to two commands'); }
+  same(['OPENING', 'DOOR', 'WINDOW'].map((w) => by.get(w)), [['place.opening'], ['place.opening'], ['place.opening']], 'the words of an opening are its own'); }
 
 // ---- the page of the development server ----
 const dev = [path.join(HERE, 'devshell/index.html'), path.join(HERE, '..', 'devshell/index.html')].find((f) => fs.existsSync(f));

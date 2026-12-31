@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y conexiones, y péguelas en una intersección de ejes, con desfase, en el mismo lugar o en otra pestaña. Cortar, duplicar, eliminar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, clic con Shift, varios, repetir un tramo, copiar un marco, desfase, eliminar varios, menú edición, menú más
-from: a2dadf94
+from: 4c21e221
 ---
 
 El grupo {{ui:Edición}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Eliminar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no puede actuar en ese momento aparece atenuado; pase el puntero sobre él para leer el motivo (por ejemplo, "todavía no se ha copiado nada").
@@ -14,21 +14,23 @@ Cada pegado, corte, duplicado y eliminación es un solo paso: un {{key:Mod+Z}} l
 - Haga clic en una pieza para seleccionarla. Mantenga presionado {{key:Shift}} (o {{key:Ctrl}}, o {{key:Mod}}) y haga clic en más piezas para agregarlas; haga clic en una seleccionada de la misma forma para quitarla.
 - {{key:Mod+A}} o {{ui:Seleccionar todo}} selecciona todos los miembros, conexiones, zapatas, escaleras, concreto, varillas sueltas e imágenes de las fases visibles.
 - {{ui:Seleccionar similares}} (en el mismo menú) selecciona todos los miembros del tipo y perfil de los seleccionados, y todas las conexiones del tipo seleccionado (una conexión asentada es un tipo aparte), en las fases visibles.
-- {{ui:Seleccionar mismo material}}, {{ui:Seleccionar misma fase}} y {{ui:Seleccionar mismo ensamble}} toman todos los miembros que comparten el material, la fase o la marca de ensamble de un miembro seleccionado. Una pieza soldada a otra cuenta con el ensamble en el que está. El material y el ensamble buscan solo en las fases visibles; la fase toma sus miembros aunque esté oculta.
+- {{ui:Seleccionar mismo material}}, {{ui:Seleccionar misma fase}} y {{ui:Seleccionar mismo ensamble}} toman todos los miembros que comparten el material, la fase o la marca de ensamble de un miembro seleccionado. Una pieza soldada a otra cuenta con el ensamble en el que está. El material y el ensamble buscan solo en las fases visibles; la fase toma sus miembros aunque esté oculta. Las piezas que ocultó una por una quedan fuera.
 - {{key:Esc}} o {{ui:No seleccionar nada}} borra la selección.
 
 Con varios elementos seleccionados, el panel {{ui:Propiedades}} muestra el encabezado "4 seleccionados" (o la cantidad que corresponda) y enumera los miembros por tipo, las conexiones, las cimentaciones y el peso bruto de acero, con los botones {{ui:Copiar}}, {{ui:Duplicar}} y {{ui:Eliminar}}.
 
 ## Copiar
 
-1. Seleccione los miembros y las cimentaciones que desea.
+1. Seleccione los miembros, las cimentaciones, las escaleras y los elementos de concreto que desea.
 2. Elija {{ui:Copiar}} o presione {{key:Mod+C}}.
 
 Lo que se copia:
 
 - Cada miembro completo: perfil, material, extremos, posición, rotación, nombre, agujeros y recortes. También se copia el perfil personalizado que use.
 - Cada cimentación completa: tamaño, concreto, malla inferior y barras de arranque.
+- Cada elemento de concreto completo: varillas, aberturas, ménsulas, extremos rebajados y las varillas colocadas a mano en él.
 - Placas de extremo y placas base, pero solo cuando se copian todos los miembros que une una conexión: la placa de extremo de una viga necesita la viga y su columna. La barra de estado indica cuántas conexiones se dejaron fuera. Para dejar conexiones fuera a propósito, desactive **Copiar placas de extremo y placas base con sus miembros** en la [configuración de DetailCraft](topic:settings).
+- El grupo, cuando se copian todas sus piezas: la copia es otro grupo con su propio nombre, o con el mismo después de {{ui:Cortar}} ([Grupos](topic:select-and-change#groups)).
 
 Una conexión por sí sola no se puede copiar; seleccione sus miembros en su lugar. Para dar a otras uniones la misma conexión, use {{ui:Similares}} (vea [Placas de extremo](topic:end-plates#copy-it-to-every-similar-joint)).
 
@@ -63,8 +65,13 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Cortar y eliminar
 
-- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego elimina lo copiado. Lo que no se puede copiar (concreto, varillas sueltas, imágenes) se queda, seleccionado. Péguela donde corresponda.
-- {{ui:Eliminar}} ({{key:Delete}} o {{key:Backspace}}) elimina la selección. Al eliminar un miembro, también se eliminan sus conexiones.
+- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego elimina lo copiado: acero, zapatas, escaleras, muros genéricos, varillas sueltas y concreto, con sus ménsulas, sus extremos rebajados y las varillas colocadas a mano en él, seleccionadas o no. Pegue la copia donde corresponda.
+    - Un grupo completo sigue siendo un grupo y conserva su nombre; si lo pega otra vez, recibe uno nuevo. Una pieza que se corta de un grupo sale de él, igual que al eliminarla.
+    - Las imágenes se quedan, seleccionadas, y también una conexión sin sus miembros. Una conexión, soldadura o perno con una pieza que se queda se quita y no está en la copia. La barra de estado dice cada uno de estos casos.
+    - Al pegar en el mismo lugar, las piezas se vuelven a unir a lo que se quedó: una varilla a su elemento de concreto, una placa base a su zapata, una escalera a los miembros que la sostienen. Pegadas en otro lugar, no.
+    - Pegadas en la misma ventana y el mismo proyecto son las mismas piezas de antes, así que un problema que usted aceptó en una de ellas sigue aceptado. Pegadas por segunda vez, o en otra pestaña, son piezas nuevas.
+    - Si algo no se puede eliminar (está bloqueado, enviado o reservado, o usted solo puede ver), no se corta nada y la barra de estado dice por qué.
+- {{ui:Eliminar}} ({{key:Delete}} o {{key:Backspace}}) elimina la selección. Al eliminar un miembro, también se eliminan sus conexiones. Las ménsulas y los extremos rebajados del concreto eliminado siguen en la lista de sus pestañas; {{ui:Cortar}} se los lleva.
 
 ## Marcas después de pegar
 

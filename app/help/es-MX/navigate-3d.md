@@ -2,7 +2,7 @@
 title: Desplácese por la vista 3D
 summary: Gire, encuadre y haga zoom con ratón, trackpad o pantalla táctil, y cuándo usar Planta y Elevación en su lugar.
 keywords: orbitar, girar, encuadrar, zoom, navegar, vista, cámara, trackpad, táctil, planta, elevación, ajustar, ratón
-from: 733820a2
+from: 81b76307
 ---
 
 La vista tiene tres modos, elegidos en la barra de vista de arriba: {{ui:3D}}, {{ui:Planta}} y {{ui:Elevación}}. Los botones del ratón hacen cosas distintas en 3D que en Planta y Elevación, así que lea ambas tablas.
@@ -85,6 +85,18 @@ Los ejes con letra se ven desde el sur y los numerados desde el este, como en lo
 - Mantenga {{key:Shift}} (o {{key:Ctrl}}, o {{key:Mod}}) y haga clic para agregar una pieza a la selección o quitarla; {{key:Mod+A}} selecciona todo. Para seleccionar con una ventana, arrastre con el botón izquierdo en Planta o Elevación, o mantenga {{key:Shift}} y arrastre en 3D ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)). Lo que puede hacer con varias: [Copiar, pegar y duplicar](topic:copy-paste).
 
 También puede seleccionar desde listas: haga clic en una marca en {{ui:Marcas de pieza}} a la izquierda, en una marca de pieza en la pestaña {{ui:Lista de materiales}}, o en {{ui:Seleccionar}} junto a una línea en {{ui:Problemas}}.
+
+## Ver solo lo que necesita {#show-only-what-you-need}
+
+El botón del ojo en la barra de vista, y la pestaña {{ui:Vista}} de la cinta, quitan piezas de la vista y cambian cómo se dibujan. Funciona en 3D, Planta y Elevación.
+
+- {{ui:Aislar selección}} deja a la vista solo lo seleccionado. {{ui:Ocultar selección}} lo quita. Las dos están también en el menú del botón derecho.
+- {{ui:Mostrar todo}} devuelve todo. {{ui:Invertir visibles}} intercambia lo que se ve y lo que está oculto.
+- Una viga o columna lleva consigo lo que tiene soldado y las conexiones que son suyas, como sus placas de extremo o su placa base.
+- El acero y el concreto se pueden dibujar cada uno de tres maneras: relleno, rayos X (transparente) y alambre. Lo seleccionado conserva su color en todas, y en alambre también puede hacer clic en las piezas.
+- {{ui:Muros genéricos}} muestra u oculta todos los [muros genéricos](topic:reinforced-concrete#generic-walls) a la vez. Esto sí se recuerda en su navegador. Mientras están ocultos no se pueden seleccionar ni buscar, pero siguen en el modelo, en los planos y en la revisión de interferencias. Al elegir la herramienta para dibujar uno se vuelven a mostrar.
+
+Mientras haya algo oculto, la línea de abajo dice cuántos son. Ocultar solo afecta la vista: no se guarda, no tiene deshacer y sus compañeros no lo ven. Las piezas ocultas siguen en las listas, los planos, las exportaciones y la revisión de interferencias. Las fases que ocultó en el panel Fases siguen ocultas con {{ui:Mostrar todo}}.
 
 ## Si la vista se ve mal
 

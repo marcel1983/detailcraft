@@ -32,6 +32,7 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | [Shear studs](topic:place-members#put-shear-studs-on-a-beam) | IfcMechanicalFastener of type STUDSHEARCONNECTOR, one for each stud; the ones welded in the shop are in their beam's assembly |
 | Footings | IfcFooting (pad footing), with the concrete text as its material |
 | Each bar | IfcReinforcingBar with its bar mark, diameter, area and length, swept along its true centerline with real arcs at the bends |
+| [Generic walls](topic:reinforced-concrete#generic-walls) | IfcWall with its openings and its type, marked as not load-bearing, with no material and no quantities |
 
 Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written as it is rolled: each bend is its section turned about an axis (IfcRevolvedAreaSolid), each straight run an extrusion, end to end. A helix, and an end that is no plane once it is rolled, is a mesh within 0.5 mm of the true shape. Its set also has the radius, chord, rise and developed length, and for a helix its radius in plan, turn, height and twist. A beam's camber is a property, Camber: the beam itself is written straight.
 
@@ -66,7 +67,7 @@ DetailCraft's IFC files are read back by an independent IFC reader in its test s
 - **Rolled members:** a body of one section turned about an axis, alone or end to end with straight runs, from any program, comes in as a member rolled in those runs, with its holes, square copes and end cuts. A helix comes in from DetailCraft's own files only; from others the report lists it.
 - **Bolts:** every IfcMechanicalFastener or IfcFastener, with its diameter, length, grade and kind (bolt or anchor rod), as a **loose bolt**. A fastener that holds several rods comes in as that many bolts. Loose bolts show in the view, the bill of materials and the IFC export, and stay where they are when you move members. The {{ui:Properties}} panel, with nothing selected, counts them and has {{ui:Remove loose bolts}} for when you add connections instead.
 
-The report lists everything else by class with the reason it was left out: walls and slabs, footings, rectangular holes, openings turned at an angle to the part, bent plates, connections (an IFC file carries their plates and bolts, not the rule that made them). It also warns when something came in only in part: a member with a cut that could not be read, a member with no material (its part type is looked at too) and the grade put in its place, grid lines over the 60 a model holds each way.
+The report lists everything else by class with the reason it was left out: walls and slabs of other programs, footings, rectangular holes, openings turned at an angle to the part, bent plates, connections (an IFC file carries their plates and bolts, not the rule that made them). It also warns when something came in only in part: a member with a cut that could not be read, a member with no material (its part type is looked at too) and the grade put in its place, grid lines over the 60 a model holds each way.
 
 ## What an IFC round trip keeps and what it leaves out
 

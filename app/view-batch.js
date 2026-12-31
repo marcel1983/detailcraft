@@ -83,7 +83,7 @@ export class PieceBatch extends THREE.BatchedMesh {
   }
   /** Before a frame: the parts in sight that `to` draws (`mark`), as orders. */
   fill(to, mark, renderer, camera, material) {
-    const many = to.plainOrders || renderer.extensions.has('WEBGL_multi_draw') || material.transparent;   // a see-through material is drawn in two turns: the library's own way
+    const many = to.plainOrders || renderer.extensions.has('WEBGL_multi_draw') || (material.transparent && !material.forceSinglePass);   // a see-through material drawn in two turns goes the library's own way
     if (!renderer.extensions.has('WEBGL_multi_draw')) instanced(material);
     const I = this._instanceInfo, G = this._geometryInfo, B = this.balls, ids = this.order(), pic = to._indirectTexture, at = pic.image.data, runs = to.runs;
     const sight = sightOf(camera, this.matrixWorld, renderer.domElement.clientHeight || renderer.domElement.height || 600, renderer.localClippingEnabled ? material.clippingPlanes : null);

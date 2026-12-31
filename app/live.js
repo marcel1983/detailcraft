@@ -27,6 +27,7 @@ import { fyOps, fyKept, isFyDefault } from './foot-live.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
+import { cleanGroup, cleanGroupName, groupIdOk, MAX_GROUPS } from './groups.js';
 import { cleanBackground, packedText, MAX_BACKGROUNDS } from './ref-rec.js';
 import { namedFiles } from './ref-state.js';
 import { cleanRefModel, MAX_REFMODELS } from './rmod-rec.js';
@@ -35,17 +36,18 @@ import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
+import { cleanGeneric, footprint, alongside, geoOf, sOf } from './gwall.js';
 import { INNER, withRc, tidyRc, inOrder, listAt } from './state-lists.js';
 import { intoList } from './live-steps.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 56;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 13: the report formats of the project (orep-rec.js); 14: more connections than a build before it keeps of a model (model.js usesMany): it would go on with fewer than the others; 15: what else a footing has (foot-rec.js); 16: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js); 17: how the sheets are written, marks of pieces with other shop bolts (sheet-gen.js); 18: what else a project says of its bars and its concrete, and the lists of bars that were sent (bars2.js); 19: the tanks among the forms (tank-rec.js); 20: what else the sheets say (sheet-says.js); 21: their bottoms, annular plates, top angles and stiffening rings; 23: the lowest tie of a pedestal over the bends of its bars (foot-rec.js ties.above); 25: tanks calculated with the 13th edition of API 650; 26: the faces of the columns among what the sheets say; 27: how many pieces an issued part drawing said (issues.js saidQty), and the sendings to production (send-rec.js); 28: further closed ties of columns and pedestals, a strength given for footings whose text says none (bars2.js usesBars3); 31: the wind given to a tank (tank-wind.js); 32: how the sheets of the columns are laid out, how beams meet columns and which goes below (bars2.js usesBars4); 35: the filler metal of the welds and its efficiency (weld-filler.js; 29, 30, 33 and 34 are of other work); 37: the earthquake given to a tank (tank-quake.js); 38: the sheets of the beams, their bars beside those of the columns (bars2.js usesBars5); 39: how fine the frequencies are, the edition of the round tubes, and the marks of the load combinations (analysis-newer.js); 40: the anchor rods and chairs of a tank (tank-anchor.js); 42: the bars of the columns bent into the lap of a narrower one above, their ties in the joints with beams (bars2.js usesBars6; 41 is of other work); 43: that the frame is braced against sway, as somebody said, and where the loads of the footings came from (analysis-newer.js); 44: the fields of the site bolts in report formats (orep-rec.js SITE_FIELDS); 45: round plates rolled to a cylinder and the openings of a tank (shell-disc.js, tank-open.js); 46: the moment frame of the columns, the forces for its checks, bars that begin over the foot (bars2.js usesBars7); 48: the moment frame of one beam and its axial force (bars2.js usesBars8); 49: supports in the middle of a member and members left out of the analysis (analysis-newer.js usesHeld); 50: the roof of a tank and rolled plates with laps of constant width (tank-roof.js usesTankRoof; 47 was never sent out); 51: the form of purlins and girts on steel of the model (gen-purlins.js); 52: bars placed by hand (rc/handbars.js), radii of a bar's own, dapped ends and corbels sent one by one and placed on a member (placed-rc.js), edge welds of plates (edge-weld.js), a loose bolt that goes with a plate; 53: beams over columns, joist seats, clevises and turnbuckles (conn-kinds.js usesJoined); 54: end walls in the form of portal frames (gen-portal-ends.js)
+export const SCHEMA = 59;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 13: the report formats of the project (orep-rec.js); 14: more connections than a build before it keeps of a model (model.js usesMany): it would go on with fewer than the others; 15: what else a footing has (foot-rec.js); 16: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js); 17: how the sheets are written, marks of pieces with other shop bolts (sheet-gen.js); 18: what else a project says of its bars and its concrete, and the lists of bars that were sent (bars2.js); 19: the tanks among the forms (tank-rec.js); 20: what else the sheets say (sheet-says.js); 21: their bottoms, annular plates, top angles and stiffening rings; 23: the lowest tie of a pedestal over the bends of its bars (foot-rec.js ties.above); 25: tanks calculated with the 13th edition of API 650; 26: the faces of the columns among what the sheets say; 27: how many pieces an issued part drawing said (issues.js saidQty), and the sendings to production (send-rec.js); 28: further closed ties of columns and pedestals, a strength given for footings whose text says none (bars2.js usesBars3); 31: the wind given to a tank (tank-wind.js); 32: how the sheets of the columns are laid out, how beams meet columns and which goes below (bars2.js usesBars4); 35: the filler metal of the welds and its efficiency (weld-filler.js; 29, 30, 33 and 34 are of other work); 37: the earthquake given to a tank (tank-quake.js); 38: the sheets of the beams, their bars beside those of the columns (bars2.js usesBars5); 39: how fine the frequencies are, the edition of the round tubes, and the marks of the load combinations (analysis-newer.js); 40: the anchor rods and chairs of a tank (tank-anchor.js); 42: the bars of the columns bent into the lap of a narrower one above, their ties in the joints with beams (bars2.js usesBars6; 41 is of other work); 43: that the frame is braced against sway, as somebody said, and where the loads of the footings came from (analysis-newer.js); 44: the fields of the site bolts in report formats (orep-rec.js SITE_FIELDS); 45: round plates rolled to a cylinder and the openings of a tank (shell-disc.js, tank-open.js); 46: the moment frame of the columns, the forces for its checks, bars that begin over the foot (bars2.js usesBars7); 48: the moment frame of one beam and its axial force (bars2.js usesBars8); 49: supports in the middle of a member and members left out of the analysis (analysis-newer.js usesHeld); 50: the roof of a tank and rolled plates with laps of constant width (tank-roof.js usesTankRoof; 47 was never sent out); 51: the form of purlins and girts on steel of the model (gen-purlins.js); 52: bars placed by hand (rc/handbars.js), radii of a bar's own, dapped ends and corbels sent one by one and placed on a member (placed-rc.js), edge welds of plates (edge-weld.js), a loose bolt that goes with a plate; 53: beams over columns, joist seats, clevises and turnbuckles (conn-kinds.js usesJoined); 54: end walls in the form of portal frames (gen-portal-ends.js); 57: walls with a sloped top and slabs drawn by points (rc/outline.js); 58: named groups (groups.js); 59: generic walls (gwall.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, 'plateNests', 'reportFormats', 'barLists', 'sendings', ...SHEET_KEYS];
+const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, 'plateNests', 'reportFormats', 'barLists', 'sendings', 'groups', 'genericWalls', ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {}, rc: withRc(s) });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -60,8 +62,8 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'rc', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'reportFormats', 'barLists', 'sendings', 'versions', 'dappedEnds', 'corbels', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
-const LISTS_SENT = { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', edgeWelds: 'id', dappedEnds: 'id', corbels: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', 'plateNests/*/sheets': 'id', ...INNER, ...SHEETS };
+const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'rc', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'reportFormats', 'barLists', 'sendings', 'versions', 'dappedEnds', 'corbels', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', 'groups', 'genericWalls', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const LISTS_SENT = { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', edgeWelds: 'id', dappedEnds: 'id', corbels: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', 'plateNests/*/sheets': 'id', groups: 'id', 'groups/*/of': 'p', genericWalls: 'id', ...INNER, ...SHEETS };
 /** The lists whose things are sent one by one: a window never sends one of them whole. Plant steel and the saved connection settings are sent whole. */
 export const ONE_BY_ONE = new Set(Object.keys(LISTS_SENT).filter((k) => !k.includes('/')));
 const CORE = stateCore({
@@ -89,7 +91,7 @@ export const ISSUE_ROOM = 400 * 1024;
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
-const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', edgeWelds: 'id', dappedEnds: 'id', corbels: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', ...SHEETS };
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', edgeWelds: 'id', dappedEnds: 'id', corbels: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', genericWalls: 'id', ...SHEETS };
 const plainText = (v) => v === undefined || v === null || v === '';
 /** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
 function kept(a, b) {
@@ -109,7 +111,7 @@ function readBack(s) {
     for (const x of l) { const id = x?.[f]; if (seen.has(id) || !kept(x, by.get(id)) || !by.has(id)) bad.add(k + '/' + id); seen.add(id); }
   };
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'pointClouds', 'topics', 'versions', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'pointClouds', 'topics', 'versions', 'ids', 'groups'].includes(k)) continue;
     const inner = Object.keys(INNER).filter((l) => l.split('/')[0] === k);
     if (inner.length) {   // each element, bar, line and level by itself, then what is beside them
       for (const l of inner) { const v = l.split('/').reduce((o, q) => o?.[q], s); if (v !== undefined || !['rc/meshTypes', 'rc/placed'].includes(l)) byName(l, v, listAt(out, l), INNER[l]); }
@@ -155,12 +157,160 @@ function readBack(s) {
     for (const p of list.slice(0, MAX_VERSIONS)) { const c = cleanVersion(p); if (!c || !/^e\d{1,16}$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('versions/' + p?.id); else out.versions.push({ id: p.id, ...c }); seen.add(p?.id); }
     if (!out.versions.length) delete out.versions;
   }
+  delete out.groups;
+  if (s.groups !== undefined) {   // and the named groups: one may name a piece that another person has just deleted, which is no fault of it (groups.js leaves it out, and the next edit tidies it)
+    const list = Array.isArray(s.groups) ? s.groups : [], seen = new Set(); out.groups = [];
+    if (list !== s.groups || list.length > MAX_GROUPS) bad.add('groups');
+    for (const g of list.slice(0, MAX_GROUPS)) { const bare = Array.isArray(g?.of) && !g.of.length, c = bare ? { name: cleanGroupName(g.name), of: [] } : cleanGroup(g); if (!c?.name || !groupIdOk(g.id) || seen.has(g.id) || !kept(g, { id: g.id, ...c })) bad.add('groups/' + g?.id); else out.groups.push({ id: g.id, ...c }); seen.add(g?.id); }
+    if (!out.groups.length) delete out.groups;
+  }
   if (cleanIdsRef(s.ids)) out.ids = s.ids;
   return { state: out, bad };
 }
 
 /** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
-export const stepsBetween = (a, b) => fyOps(CORE.diff(whole(a), whole(b)), b, a);
+export const stepsBetween = (a, b) => mindPlace(mindTops(wholeWalls(shapeOps(fyOps(CORE.diff(whole(a), whole(b)), b, a), b), (id) => genericOf(a, id), (id) => genericOf(b, id)), (id) => wallOf(a, id), (id) => wallOf(b, id)), a, b);
+/** The top of a wall was made for its length, and its length was changed under its top. So a step that writes its heights or its length says what the other was (`if`), and who opened the session refuses it
+ *  where that has changed meanwhile (validate, cutApart): one who divides a wall while another slopes it would leave the slope of a long wall on a short one, and while another makes it higher, two
+ *  parts of different heights. Who only reads steps passes it over. */
+const wallOf = (s, id) => s.rc?.elements?.find((e) => e.id === id && e.kind === 'wall'), spanOf = (e) => Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), sameTops = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const wallStep = (o) => (o.o === 'put' && o.path.length === 4 && o.path[0] === 'rc' && o.path[1] === 'elements' && ['a', 'b', 'tops', 'z0', 'z1'].includes(o.path[3]) ? o.path[2].slice(1) : null);
+const isEnd = (o) => o.path[3] === 'a' || o.path[3] === 'b';
+function mindTops(ops, was, now) {
+  if (!ops.some((o) => o.path && wallStep(o))) return ops;
+  return ops.map((o) => {
+    const id = o.path && wallStep(o), a = id && was(id), b = a && now(id); if (!b) return o;
+    return !isEnd(o) ? { ...o, if: { len: spanOf(a) } } : Math.abs(spanOf(a) - spanOf(b)) > 0.01 ? { ...o, if: { tops: a.tops ?? null, z0: a.z0, z1: a.z1 } } : o;
+  });
+}
+/** Is the wall no longer what a step was made for? What the same set of steps writes itself counts as well: a request (reserve-ask.js) can be several edits in one. */
+const cutApart = (ops, now, then) => ops.some((o) => {
+  const id = o.if && typeof o.if === 'object' && o.path && wallStep(o); if (!id || (isEnd(o) && o.if.was && !Object.hasOwn(o.if, 'tops'))) return false;
+  const a = wallOf(now, id), b = wallOf(then, id); if (!a || !b) return false;
+  return !isEnd(o) ? ![a, b].some((e) => Math.abs(spanOf(e) - o.if.len) <= 0.01) : ![a, b].some((e) => sameTops(e.tops, o.if.tops) && ['z0', 'z1'].every((k) => !(Math.abs(e[k] - o.if[k]) > 0.01)));
+});
+/** What is worked out from the top of a wall or the outline of a slab goes with it, also where this edit left it as it was. Without it, one who makes a wall level while another raises an end
+ *  of it would leave a level wall of the other's height, which nobody made. */
+function shapeOps(ops, to) {
+  const has = new Set(ops.filter((o) => o.o === 'put').map((o) => o.path.join('/'))), more = [];
+  for (const { o, path: p, x } of ops) {
+    if (o !== 'put' || p.length !== 4 || p[0] !== 'rc' || p[1] !== 'elements' || (p[3] !== 'tops' && p[3] !== 'outline')) continue;
+    const el = to.rc?.elements?.find((e) => '#' + e.id === p[2]);
+    for (const k of p[3] === 'outline' ? ['L', 'B'] : x ? ['z0', 'z1'] : ['z1']) { const path = [...p.slice(0, 3), k]; if (el?.[k] !== undefined && !has.has(path.join('/'))) more.push({ o: 'put', path, v: el[k] }); }
+  }
+  return more.length ? [...ops, ...more] : ops;
+}
+/** The shape of a generic wall (gwall.js) is one thing: its line, thickness, top and openings were checked together. So a step that writes some of it writes all of it: of two people who change
+ *  one wall at the same moment the last one has the wall as he saw it, never an opening of one in the shorter wall of the other. The first of these steps says how long the wall was that it was made on
+ *  (`if`): who opened the session refuses it where that has changed meanwhile (cutMeanwhile), or a wall that another has just divided would be whole again, over its own second half. */
+export const WALL_SHAPE = ['a', 'b', 'side', 'rise', 't', 'z0', 'z1', 'tops', 'open'];
+const genericOf = (s, id) => s.genericWalls?.find((x) => x.id === id), genericStep = (o) => (o.o === 'put' && o.path[0] === 'genericWalls' && o.path.length === 3 ? o.path[1].slice(1) : null);
+function wholeWalls(ops, was, now) {
+  const done = new Set(); if (!ops.some((o) => o.path && genericStep(o))) return ops;
+  return ops.flatMap((o) => {
+    const id = o.path && genericStep(o), w = id && WALL_SHAPE.includes(o.path[2]) && now(id); if (!w) return [o]; if (done.has(id)) return [];
+    done.add(id); const a = was(id);
+    return WALL_SHAPE.map((k) => ({ o: 'put', path: ['genericWalls', '#' + id, k], ...(w[k] === undefined ? { x: 1 } : { v: w[k] }), ...(k === 'a' && a ? { if: { len: spanOf(a) } } : {}) }));
+  });
+}
+/** Has a generic wall another length than the one a step was made on? The steps are gone through in their order: a request (reserve-ask.js) can be several edits in one, each made on what the one before left. */
+function cutMeanwhile(ops, now) {
+  const at = new Map(), get = (id) => { if (!at.has(id)) { const w = genericOf(now, id); at.set(id, w ? { ...w } : null); } return at.get(id); };
+  return ops.some((o) => {
+    if (!o.path || o.path[0] !== 'genericWalls') return false;
+    if (o.path.length === 1 && (o.o === 'add' || o.o === 'del')) { at.set(o.id, o.o === 'add' ? { ...o.v } : null); return false; }
+    const id = genericStep(o), w = id && get(id), k = o.path[2]; if (!w) return false;
+    if (k === 'a' && Number.isFinite(o.if?.len) && Math.abs(spanOf(w) - o.if.len) > 0.01) return true;
+    if (o.x) delete w[k]; else w[k] = o.v; return false;
+  });
+}
+/** What can be divided in a state, by its list: the generic walls, and the walls and columns of concrete. A column has no a and b: its line goes up. */
+const WALLS = { genericWalls: (s) => s.genericWalls || [], 'rc/elements': (s) => (s.rc?.elements || []).filter((e) => (e.kind === 'wall' && e.a && e.b) || e.kind === 'column') };
+const endsOf = (w) => (w.a ? ['a', 'b'] : ['x', 'y', 'z0', 'z1']), atOnePlace = (w, v) => !w.a && !v.a && Math.hypot(w.x - v.x, w.y - v.y) < 1;
+const sameEnds = (w, v) => !!w && !!v && endsOf(w).every((k) => [w[k]].flat().every((n, i) => Math.abs(n - [v[k]].flat()[i]) <= 0.01));
+/** Does one stand in the other: walls along one line, or columns at one place. */
+const standsIn = (w, v) => (w.a && v.a ? alongside(w, v) : atOnePlace(w, v) && Math.min(w.z1, v.z1) - Math.max(w.z0, v.z0) > 1);
+/** The wall that a step puts in, or gives an end: { list, id }, with the setting it writes (`f`, endsOf), or null. */
+function lineStep(o) {
+  const n = o.path?.[0] === 'genericWalls' ? 1 : o.path?.[0] === 'rc' && o.path[1] === 'elements' ? 2 : 0, list = n ? o.path.slice(0, n).join('/') : '';
+  if (n && o.o === 'add' && o.path.length === n) return { list, id: o.id };
+  return n && o.o === 'put' && o.path.length === n + 2 && (n === 2 ? ['a', 'b', 'x', 'y', 'z0', 'z1'] : ['a', 'b']).includes(o.path[n + 1]) ? { list, id: o.path[n].slice(1), f: o.path[n + 1] } : null;
+}
+const isOf = (q, w) => !q.f || endsOf(w).includes(q.f);
+const wallsAfter = (s, ops) => CORE.apply(JSON.parse(JSON.stringify({ genericWalls: s.genericWalls || [], rc: { elements: s.rc?.elements || [], placed: s.rc?.placed || [] }, corbels: s.corbels || [] })), ops.filter((o) => ['genericWalls', 'corbels'].includes(o.path?.[0]) || (o.path?.[0] === 'rc' && ['elements', 'placed'].includes(o.path[1]))));
+/** An undo or a redo that puts a wall back, or gives it another line again, says which walls it stood in then (`beside`; mostly none). If it would stand in any other by now, a part that somebody
+ *  made of it meanwhile, or of what was there in its place, the whole step is not done (wallInTheWay): by the window itself (apply), and by who opened the session for what was on the way (validate).
+ *  Concrete is also drawn over other concrete on purpose. So where a wall that is there gets its line back, it says too what stood on that line (`line`): while all of that has the ends it had, nobody
+ *  divided it, and what is new there was drawn over it. Of a wall that is put back there is none: it was gone, so what was drawn there since is in its place and not over it. */
+function mindParts(ops, from, to) {
+  const done = new Set();
+  return ops.map((o) => {
+    const q = lineStep(o), k = q && q.list + '/' + q.id; if (!q || done.has(k)) return o;
+    const all = WALLS[q.list](to), w = all.find((x) => x.id === q.id), v = w && WALLS[q.list](from).find((x) => x.id === q.id);
+    if (!w || !isOf(q, w) || (v && endsOf(w).every((f) => sameTops(v[f], w[f])))) return o;
+    done.add(k); const beside = all.filter((x) => x.id !== q.id && standsIn(w, x)).map((x) => x.id), next = o.o === 'put' && q.list === 'rc/elements' && onLineOf(w);
+    return { ...o, if: { ...o.if, beside, ...(next ? { line: WALLS[q.list](from).filter((x) => x.id === q.id || (!beside.includes(x.id) && next(x))).map((x) => [x.id, placeOf(x)]) } : {}) } };
+  });
+}
+/** → (x) => is x on the line of w, in it or up to its ends. */
+function onLineOf(w) {
+  if (!w.a) return (x) => atOnePlace(w, x) && Math.min(w.z1, x.z1) - Math.max(w.z0, x.z0) > -10;
+  const G = geoOf({ a: w.a, b: w.b }); return (x) => { if (!x.a || !(Math.min(w.z1, x.z1) - Math.max(w.z0, x.z0) > 1)) return false; const [p, q] = [G.of(x.a), G.of(x.b)]; return Math.abs(p.off) < 1 && Math.abs(q.off) < 1 && Math.max(p.s, q.s) > -10 && Math.min(p.s, q.s) < G.L + 10; };
+}
+/** What a step on a concrete wall was made on. Its settings go one by one, so that two people can each change another one. But a step that gives a wall other ends, as dividing it does, says where the wall
+ *  was (`was`) and which walls it stood in there (`known`): where the wall has other ends by now, and another wall stands in that place, somebody divided it meanwhile and the step is refused. A bar
+ *  placed by hand says where the wall it is of stood (`on`), so that it never stays with one part while it stands in another; `hand`: the bars that the step itself leaves so. So does a corbel, of its column. */
+const placeOf = (w) => (w.a ? { a: w.a, b: w.b, z0: w.z0, z1: w.z1, t: w.t } : { x: w.x, y: w.y, z0: w.z0, z1: w.z1 });
+const isPlace = (w) => !!w && [w.z0, w.z1].every(Number.isFinite) && (w.a || w.b ? [w.a, w.b].every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) && Number.isFinite(w.t) : [w.x, w.y].every(Number.isFinite)), listOf = (l) => (Array.isArray(l) ? l : []);
+const corbelStep = (o) => (o.path?.[0] !== 'corbels' ? null : o.o === 'add' && o.path.length === 1 ? 'corbels/#' + o.id : o.o === 'put' && ['host', 'h'].includes(o.path[2]) ? 'corbels/' + o.path[1] : null);
+const barStep = (o) => corbelStep(o) || (o.path?.[0] !== 'rc' || o.path[1] !== 'placed' ? null : o.o === 'add' && o.path.length === 2 ? o.id : o.o === 'put' && o.path.length === 4 && ['frame', 'set', 'host'].includes(o.path[3]) ? o.path[2].slice(1) : null);
+const barAt = (x) => (x.set ? x.set.path?.[0] : x.frame?.o);
+/** What is of a wall or a column and stands somewhere in it: { id, host, p } the bars placed by hand, { id: 'corbels/#…', host, z } the corbels, by their middle. */
+const thingsOf = (s) => [...(s.rc?.placed || []).filter((x) => x.host && Array.isArray(barAt(x))).map((x) => ({ id: x.id, host: x.host, p: barAt(x) })), ...(s.corbels || []).filter((c) => c.host?.el).map((c) => ({ id: 'corbels/#' + c.id, host: c.host.el, z: c.host.z - c.h / 2 }))];
+const holds = (w, { p, z = p[2] }) => { if (!w.a) return z > w.z0 - 1 && z < w.z1 + 1; if (!p) return false; const { s } = sOf(w, p); return s > -1 && s < spanOf(w) + 1; };
+/** The wall that holds a bar placed by hand, of these; the same place that decides where it goes when a wall is divided (model.js splitRc). */
+export const holderOf = (x, walls) => { const p = barAt(x); return Array.isArray(p) ? walls.find((w) => holds(w, { p })) : undefined; };
+/** Those that are not in the wall or the column they are of, or whose own is gone. */
+function adrift(s) {
+  const by = new Map((s.rc?.elements || []).map((e) => [e.id, e]));
+  return thingsOf(s).filter((x) => { const e = by.get(x.host); return !e || ((e.kind === 'wall' || e.kind === 'column') && !holds(e, x)); });
+}
+/** Does such a one stand in a part of the wall or column that was at `was`. */
+const inPart = (x, was, walls) => walls.find((w) => w.id !== x.host && standsIn(was, w) && holds(w, x) && (!w.a || Math.abs(sOf(w, x.p).off) < w.t / 2 + 1));
+function mindPlace(ops, from, to) {
+  if (!ops.some((o) => (lineStep(o)?.list === 'rc/elements' && o.o === 'put') || barStep(o))) return ops;
+  const was = WALLS['rc/elements'](from), now = WALLS['rc/elements'](to), had = new Map(was.map((w) => [w.id, w])), has = new Map(now.map((w) => [w.id, w])), bars = new Map(thingsOf(to).map((x) => [x.id, x])), off = adrift(to), lost = new Set(off.map((x) => x.id));
+  return ops.map((o) => {
+    const q = o.o === 'put' && lineStep(o), v = q && q.list === 'rc/elements' && had.get(q.id);
+    if (v && isOf(q, v)) { const hand = off.filter((x) => inPart(x, v, now)).map((x) => x.id); return { ...o, if: { ...o.if, was: placeOf(v), known: was.filter((x) => x.id !== v.id && standsIn(v, x)).map((x) => x.id), ...(hand.length ? { hand } : {}) } }; }
+    const id = barStep(o), h = id && !lost.has(id) && has.get(bars.get(id)?.host); return h ? { ...o, if: { ...o.if, on: placeOf(h) } } : o;
+  });
+}
+/** What stands in the way of a step: the wall it would leave another one standing in, or the bar that would be left with the wrong part ('rc/elements/#r3'), or null. */
+export function wallInTheWay(ops, now) {
+  const minds = ops.filter((o) => o.path && (Array.isArray(o.if?.beside) || isPlace(o.if?.was) || isPlace(o.if?.on))); if (!minds.length) return null;
+  const then = wallsAfter(now, ops), key = (list, x) => list + '/#' + x.id, cast = WALLS['rc/elements'](then), before = WALLS['rc/elements'](now), ends = new Map(); let off = null;
+  for (const o of minds) {
+    const q = lineStep(o); if (!q) continue;
+    if (Array.isArray(o.if.beside)) {
+      const all = WALLS[q.list](then), w = all.find((x) => x.id === q.id), x = w && all.find((v) => v.id !== q.id && !o.if.beside.includes(v.id) && standsIn(w, v));
+      if (x && !(Array.isArray(o.if.line) && o.if.line.every((l) => Array.isArray(l) && isPlace(l[1]) && sameEnds(l[1], before.find((v) => v.id === l[0]))))) return key(q.list, x);
+    }
+    if (isPlace(o.if.was) && q.list === 'rc/elements') ends.set(q.id, [...(ends.get(q.id) || []), o.if]);
+  }
+  const drawn = (x, w) => { const v = before.find((q) => q.id === x.id); return !!v && standsIn(w, v); };   // what stands in the wall as it is now is no part of it: somebody drew it there
+  for (const [id, l] of ends) {   // several of one wall: a request can be several edits in one (reserve-ask.js), and the first of them was made on what is here
+    const w = before.find((x) => x.id === id); if (!w || l.some(({ was }) => sameEnds(was, w))) continue;
+    for (const { was, known } of l) if (cast.some((x) => x.id !== id && !listOf(known).includes(x.id) && standsIn(was, x) && !drawn(x, w))) return key('rc/elements', w);
+  }
+  if (!(then.rc.placed.length || then.corbels?.length) || !(ends.size || minds.some((o) => o.if.on))) return null;
+  const had = new Set(adrift(now).map((x) => x.id)); off = adrift(then).filter((x) => !had.has(x.id));
+  for (const x of off) {
+    for (const l of ends.values()) for (const { was, hand } of l) if (!listOf(hand).includes(x.id) && inPart(x, was, cast)) return x.p ? key('rc/placed', x) : x.id;
+    for (const o of minds) if (isPlace(o.if.on) && barStep(o) === x.id) { const w = inPart(x, o.if.on, cast); if (w) return key('rc/elements', w); }
+  }
+  return null;
+}
 export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
 /** An edit that a window from before number 14 kept in the browser says a whole list of concrete, grid lines or levels (corbels: before 52): the same edit with a step for each thing it changed, so that what others did meanwhile stays. */
 export function newerEdit(p) {
@@ -231,13 +381,21 @@ export function createLive(getModel) {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
     onLocalChange(cb) { live.report = cb; if (!client) bound = null; },   // a new session starts on the model open now, not on the last one's
-    apply(ops) {
-      const m = M(); applyTo(m.state, ops.filter(pathOk));
+    apply(ops, how = '') {
+      const m = M(); if ((how === 'undo' || how === 'redo') && wallInTheWay(ops, m.state)) throw Object.assign(new Error('a wall of somebody else is there now'), { wall: true });   // i18n-ignore: live-client.js says that somebody changed it since
+      applyTo(m.state, ops.filter(pathOk));
       for (const st of [...m.undoStack, ...m.redoStack]) st.stale = true;   // the model's own step would take back what came in since
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
     },
-    invert(ops) { const s = M().state; return fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s); },
+    invert(ops) {
+      const s = M().state, after = (id) => { const e = { ...wallOf(s, id) }; for (const o of ops) if (o.path && wallStep(o) === id) { if (o.x) delete e[o.path[3]]; else e[o.path[3]] = o.v; } return e.a && e.b ? e : undefined; };
+      const ends = new Map(); for (const o of ops) { const id = o.path && genericStep(o); if (id && !o.x && (o.path[2] === 'a' || o.path[2] === 'b')) ends.set(id, { ...ends.get(id), [o.path[2]]: o.v }); }
+      const left = (id) => { const w = { ...genericOf(s, id), ...ends.get(id) }; return w.a && w.b ? w : undefined; };   // its ends once the steps are in
+      const back = mindTops(wholeWalls(fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s), left, (id) => genericOf(s, id)), after, (id) => wallOf(s, id));
+      if (!back.some((o) => lineStep(o) || barStep(o))) return back;
+      const then = wallsAfter(s, ops); return mindParts(mindPlace(back, then, s), then, s);
+    },
     touched: (ops) => CORE.touched(ops.filter((op) => !isFyDefault(op))),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
      *  (the model); the area is the plan extent (x, y in mm) of every member, footing, stair, connection or bolt group an op adds, changes or removes
@@ -254,12 +412,13 @@ export function createLive(getModel) {
         if (list === 'members') member(v);
         else if (list === 'footings') { const r = Math.max(+v.L || 0, +v.B || 0) / 2; grow(v.x - r, v.y - r); grow(v.x + r, v.y + r); }
         else if (list === 'stairs') grow(v.x, v.y);
+        else if (list === 'genericWalls') { const w = cleanGeneric(v); if (w) for (const [x, y] of footprint(w)) grow(x, y); else unbounded = true; }
         else { let found = false; for (const id of names({ ...v, id: undefined }, new Set())) { const m = byId('members', id); if (m) { member(m); found = true; } } if (!found && !(Number.isFinite(v.x) && Number.isFinite(v.y))) unbounded = true; else if (Number.isFinite(v.x)) grow(v.x, v.y); }
       };
       for (const op of ops || []) {
         if (!op || !Array.isArray(op.path) || op.o === 'g') continue;
         const list = op.path[0];
-        if (!['members', 'connections', 'footings', 'stairs', 'bolts', 'welds', 'edgeWelds'].includes(list)) continue;
+        if (!['members', 'connections', 'footings', 'stairs', 'bolts', 'welds', 'edgeWelds', 'genericWalls'].includes(list)) continue;
         const hash = op.path.find((x) => typeof x === 'string' && x[0] === '#');
         const id = hash ? hash.slice(1) : op.id;
         if (op.v !== undefined && (op.o === 'add' || op.o === 'atom' && !hash) && op.v && typeof op.v === 'object') { item(list, op.v); continue; }
@@ -279,6 +438,7 @@ export function createLive(getModel) {
       try {
         if (intoList(whole(now), ops)) return 'invalid';
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
+        if (cutApart(ops, now, s) || cutMeanwhile(ops, now) || wallInTheWay(ops, now)) return 'invalid';   // before it is read: what it reads as would be a wall nobody made
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
         const why = see ? see(s, now) : mayReach(ops) && (now.sendings || s.sendings) && sentWhy(now, s, hosted) ? 'sent' : null; if (why) return why;   // no server: who opened the session looks whether it changes what was sent to production
@@ -333,7 +493,7 @@ export function createLive(getModel) {
       const send = (label, a0, b0) => {
         const ops = stepsBetween(a0, b0);
         if (!ops.length) return;
-        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...stepsBetween(b0, a0)] };
+        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...mindParts(stepsBetween(b0, a0), b0, a0)] };
         if (live.report) live.report(step); else client.localChange(step);   // `report`: the client's, or the class room's between them (live-classroom.js)
       };
       // In a class room nobody else edits the file open here, and the session's undo does not know it: the model's own steps do.

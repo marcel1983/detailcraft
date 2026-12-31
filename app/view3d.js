@@ -39,8 +39,10 @@
  *   An elevation of a numbered line, of a line of a further grid or of a named plane comes as modeOpts.plane (work-plane.js) in place of modeOpts.grid.
  *   v.workPlane = { …PLANE, name } | null is drawn, and a drag in 3D stays in it; v.snapper(x, y, touch) → { p, kind } | null says what the pointer
  *     catches while a point is asked for (snap-ui.js); without it, a grid crossing. v.dragSpots() → [point]: the ends a drag within a plane catches too.
- * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture', id }.
+ * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture'|'gwall', id }. v.genericOn = false: the generic walls (gwall.js) are not drawn.
  */
+import { pieceKey, boltOff } from './view-hidden.js';
+import { applyLook } from './view-look.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
 import { tessellate as tessellateOutline, arcStep } from './plate.js';
@@ -56,6 +58,7 @@ import { barOf as rcBarOf } from './rc-detail.js';   // 0.9 RC.1
 import { tessellate } from './rc/bars.js';
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
+import { TYPES as GWALL_TYPES, meshOf as gwallMesh } from './gwall.js';   // generic walls
 import { snapOffset } from './transform.js';
 import { PieceBatch, sightOf } from './view-batch.js';   // the parts of one color, only those in sight
 import { BoltZones, PlugZones, cellSize, plainBar } from './view-zones.js';   // bolts and hole plugs by cells
@@ -92,6 +95,8 @@ export function holePlugs(p, h) {
 
 const MM = 0.001;
 const SNAP_PX = 18, SNAP_TOUCH = 34, TAP_PX = 5, TAP_TOUCH = 12, LONG_MS = 550;
+
+const GWALL_COLORS = { existing: ['#8b7355', '#c3a983'], drywall: ['#7f9a4a', '#b9cf86'], masonry: ['#b0532f', '#e08a63'], facade: ['#2f8fa3', '#74c6d6'], other: ['#8a6aa8', '#bfa3d8'] };   // of a generic wall by its type, on light and on dark
 
 export class View3D {
   constructor(canvas, { onPick = () => {}, onNode = () => {}, onHoverNode = () => {}, onWindow = () => {}, onOpenConn = () => {} } = {}) {
@@ -138,9 +143,12 @@ export class View3D {
     this.movie = null;    // FX.1098: the erection movie's frame: { segs: [[[x,y,z],[x,y,z]], ...] } (boom, hook line, the load's boxes), in mm
     this.ghost = null;
     this.preview = null;   // [[a, b]] dashed lines: where steel would go (follow-lines-ui.js)
+    this.previewFill = null;   // { quads: [[p, q, r, s]], mark, path }: faces drawn with them, see-through; path: a line with its corners, whole and not dashed; mark: in the colour of the grips, for what goes on concrete, where lines alone are lost among its bars (rc-place-ui.js)
     this.showBolts = true;
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
+    this.off = null;   // view-hidden.js: (key) → a piece hidden by itself, or null while none is
+    this.look = { steel: 'fill', concrete: 'fill' };   // view-look.js
     try { if (localStorage.getItem('detailcraft.nobatch') === '1') this.batchParts = false; } catch (e) { /* no storage: batched */ }   // a switch for telling a drawing problem from a batching one (0.10 PERF.36)
     this.trueCuts = new TrueView(this);
     this.hoverNode = null;
@@ -242,6 +250,7 @@ export class View3D {
     const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o });
     for (const k of ['column', 'beam', 'brace', 'plate', 'bolt', 'bar']) this.mats[k] = lam(this.colors[k]);
     this.mats.concrete = lam(this.colors.concrete, { transparent: true, opacity: 0.22, depthWrite: false });
+    { const dark = new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? 1 : 0; for (const k of GWALL_TYPES) this.mats['gwall-' + k] = lam(GWALL_COLORS[k][dark], { transparent: true, opacity: 0.35, depthWrite: false }); this.mats.gwallEdge = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.55 }); }
     this.mats.hole = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.ink) });
     this.mats.pick = lam(this.colors.pick, { emissive: new THREE.Color(this.colors.pick), emissiveIntensity: 0.35 });
     this.mats.pickGlass = lam(this.colors.pick, { transparent: true, opacity: 0.35, depthWrite: false });
@@ -251,8 +260,10 @@ export class View3D {
     this.mats.node = new THREE.PointsMaterial({ color: new THREE.Color(this.colors.ink2), size: 5, sizeAttenuation: false });
     this.mats.hover = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.pick), depthTest: false, transparent: true, opacity: 0.9 });
     this.mats.pickLine = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.pick) });
+    const see = (color, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide, transparent: true, opacity, depthTest: false, depthWrite: false });
+    this.mats.fill = see(this.colors.pick, 0.16); this.mats.markFill = see(0xe67e22, 0.5); this.mats.markLine = new THREE.LineBasicMaterial({ color: 0xe67e22, depthTest: false, transparent: true });
     this.mats.rubber = new THREE.LineDashedMaterial({ color: new THREE.Color(this.colors.pick), dashSize: 150, gapSize: 90, depthTest: false });
-    this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
+    applyLook(this.mats, this.look); this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
     if (this.clipPlanes) this.applyClipping();
     this.render();
   }
@@ -260,7 +271,13 @@ export class View3D {
   /** The material of a part: by what it is, or the color something else gives it (partColor(part) → '#rrggbb' | '' : prod-ui.js, by its stage in the shop); paintKey says when those colors change. */
   matOf(p) {
     const c = this.partColor?.(p); if (!c) return p.type === 'plate' || p.type === 'angle' ? 'plate' : p.type === 'stringer' ? 'beam' : p.type;
-    const k = 'paint' + c; if (!this.mats[k]) this.mats[k] = new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); return k;
+    const k = 'paint' + c; if (!this.mats[k]) { this.mats[k] = new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); applyLook(this.mats, this.look, [k]); } return k;
+  }
+
+  /** Filled, X-ray or wireframe, for steel and for concrete (view-look.js). An open comparison has the steel its own way, and gives it back when it closes. */
+  setLook(look) {
+    this.look = { ...look }; const cmp = this.cmpLayer?.on ? this.cmpLayer : null;
+    cmp?.fade(false); applyLook(this.mats, this.look); cmp?.fade(true); this.render();
   }
 
   /** FX.1116: the bars' material by display mode (the bar lines and lap marks are made again from it). */
@@ -307,7 +324,7 @@ export class View3D {
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
     this.trueCuts.pause();
-    if (this.updateParts(state, built, marks)) { this.connBoxes.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { if (this.mode === 'elevation' && (this.lastUpdate.added || this.lastUpdate.removed)) drawElevationMarks(this); this.connBoxes.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -362,7 +379,7 @@ export class View3D {
     const recs = [], edgeChunks = [], partBox = new THREE.Box3();
     this.picked = []; this.batches = [];
     for (const p of built.parts) {
-      if (!shown(p.phase)) continue;
+      if (!shown(p.phase) || this.off?.(pieceKey(p))) continue;
       const ent = this.partEntry(p), geo = ent.geo;   // 0.10 PERF.36: one geometry (and its edges) per profile, length and cuts, shared by the parts that are alike and kept between rebuilds
       const matKey = this.matOf(p);
       const f = p.frame;
@@ -396,7 +413,7 @@ export class View3D {
       this.root.add(holeMesh);
     }
     // bolts and rods
-    const bolts = built.bolts.filter((b) => shown(b.phase)), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+    const bolts = built.bolts.filter((b) => shown(b.phase) && !(this.off && boltOff(this.off, b))), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
     g.translate(0, 0.5, 0);               // from the head along +y
     this.zones = null;
     if (batch) {
@@ -415,7 +432,7 @@ export class View3D {
     // footings and bars
     for (const ft of built.footings) {
       const f = ft.f;
-      if (!shown(f.phase)) continue;
+      if (!shown(f.phase) || this.off?.('footing:' + f.id)) continue;
       const geo = new THREE.BoxGeometry(f.L, f.B, f.H);
       const m = new THREE.Mesh(geo, this.mats.concrete);
       m.position.set(f.x, f.y, f.top - f.H / 2);
@@ -486,7 +503,7 @@ export class View3D {
       this.fitBodies = 0;
       for (const it of rcb.items) {
         const el = it.el;
-        if (!shown(el.phase)) continue;
+        if (!shown(el.phase) || this.off?.('rc:' + el.id)) continue;
         const B = it.res.body, [a, b, c] = B.size;
         const concrete = (shp, depth, basis, ref) => {
           const geo = new THREE.ExtrudeGeometry(shp, { depth, bevelEnabled: false });
@@ -508,7 +525,7 @@ export class View3D {
           concrete(new THREE.Shape(q.pts.map(([x, y]) => new THREE.Vector2(x, y))), q.width, basis, q.ref ? { kind: 'rc', id: el.id, tab: q.ref.tab, rec: q.ref.id } : { kind: 'rc', id: el.id });
         }
         if (!B.profile) {
-          const shp = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(a, 0), new THREE.Vector2(a, b), new THREE.Vector2(0, b)]);
+          const shp = new THREE.Shape((B.ring || [[0, 0], [a, 0], [a, b], [0, b]]).map(([u, v]) => new THREE.Vector2(u, v)));   // ring: a wall with a sloped top or a slab by points
           for (const [u0, v0, u1, v1] of B.openings || []) shp.holes.push(new THREE.Path([new THREE.Vector2(u0, v0), new THREE.Vector2(u0, v1), new THREE.Vector2(u1, v1), new THREE.Vector2(u1, v0)]));
           const basis = new THREE.Matrix4().makeBasis(v3(B.ex), v3(B.ey), v3(B.ez));
           basis.setPosition(new THREE.Vector3(...B.o));
@@ -541,7 +558,7 @@ export class View3D {
         }
       }
       for (const g of rcb.hand || []) {   // MW.1513: bars placed by hand pick as their bar or set
-        if (!shown(g.phase)) continue;
+        if (!shown(g.phase) || this.off?.('rchand:' + g.recId)) continue;
         const bar = rcBarOf(g.bar);
         g.polys.forEach((pts) => drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rchand', id: g.recId }, !!g.draw));
         for (const f of g.fits || []) for (const pts of g.polys) drawFit(pts, f, bar.db, { kind: 'rchand', id: g.recId });   // MW.1656
@@ -555,11 +572,13 @@ export class View3D {
       }
       for (const g of rcb.loose) {
         const bar = rcBarOf(g.bar);
-        g.polys.forEach((pts, i) => drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rcbar', id: g.ids[i] }));
-        for (const pts of g.polys) for (const p of pts) this.box.expandByPoint(v3(p));
+        const seen = this.off ? g.polys.map((_, i) => !this.off('rcbar:' + g.ids[i])) : null;
+        g.polys.forEach((pts, i) => { if (!seen || seen[i]) drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rcbar', id: g.ids[i] }); });
+        for (const pts of seen ? g.polys.filter((_, i) => seen[i]) : g.polys) for (const p of pts) this.box.expandByPoint(v3(p));
       }
     }
     const edgeLines = recs.length ? this.addBatches(recs, edgeChunks, batch) : null;
+    if (state.genericWalls && this.genericOn !== false) this.addGeneric(state.genericWalls, shown, addPick);
     this.addPictures(state.pictures || [], addPick);
     const restBox = this.box.clone();
     this.box.union(partBox);
@@ -618,7 +637,7 @@ export class View3D {
    * replaces, { text, meshes }: kept as it is when no stud changed. Picking a stud picks its beam. They are shown and hidden with the bolts.
    */
   studMeshes(built, old = null) {
-    const list = [...(built.studs || [])].filter(([, q]) => !this.hiddenPhases.has(q.phase));
+    const list = [...(built.studs || [])].filter(([, q]) => !this.hiddenPhases.has(q.phase) && !this.off?.('member:' + q.member));
     const text = list.map(([id, q]) => { const p = built.byId.get(id), f = p.frame; return [id, q.member, q.spec.d, q.spec.length, q.side, f.o, f.x, f.v, p.voff, q.at.map((a) => a.x + ',' + a.u).join(' ')].join('|'); }).join(';');
     if (old && old.text === text) return old;
     for (const m of old?.meshes || []) { this.root.remove(m); const i = this.pickables.indexOf(m); if (i >= 0) this.pickables.splice(i, 1); m.geometry.dispose(); m.dispose(); }
@@ -635,10 +654,26 @@ export class View3D {
     return { text, meshes };
   }
 
+  /** The generic walls (gwall.js): see-through bodies in the color of their type, and their true edges, without the facets of an arc. */
+  addGeneric(walls, shown, addPick) {
+    const segs = [];
+    for (const w of walls) {
+      if (!shown(w.phase) || this.off?.('gwall:' + w.id)) continue;
+      const m = gwallMesh(w, 2), at = (i) => m.pos.slice(3 * i, 3 * i + 3), geo = new THREE.BufferGeometry(), k = 'gwall-' + w.type;
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(m.idx.flatMap(at), 3)); geo.computeVertexNormals(); geo.computeBoundingBox(); this.box.union(geo.boundingBox);   // each face its own corners: flat to the light
+      addPick(new THREE.Mesh(geo, this.mats[k]), { kind: 'gwall', id: w.id }, k);
+      for (const i of m.edges) segs.push(...at(i));
+    }
+    if (!segs.length) return;
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3)); this.root.add(new THREE.LineSegments(geo, this.mats.gwallEdge));
+  }
+
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
+    // hidden steel is left to updateParts; hidden concrete is made anew
+    const gone = this.off ? [['footing', state.footings], ['rc', state.rc?.elements], ['rchand', state.rc?.placed], ['rcbar', state.rc?.loose], ['gwall', state.genericWalls]].flatMap(([kind, l]) => (l || []).map((x) => kind + ':' + x.id)).filter(this.off) : [];
     return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, state.rc ? [state.dappedEnds || null, state.corbels || null] : null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
-      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : [])]);
+      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : []), ...(state.genericWalls ? [this.genericOn !== false ? state.genericWalls : 'off'] : []), ...(gone.length ? [gone] : [])]);
   }
 
   /**
@@ -655,7 +690,7 @@ export class View3D {
     if (!inc || this.batchParts === false || !built || inc.mats !== this.mats || inc.key !== this.staticKey(state, built)) return false;
     const shown = (ph) => !this.hiddenPhases.has(ph || 1);
     const now = [];
-    for (const p of built.parts) if (shown(p.phase)) now.push(p);
+    for (const p of built.parts) if (shown(p.phase) && !this.off?.(pieceKey(p))) now.push(p);
     const keep = new Set();
     const add = [];
     for (const p of now) { if (inc.parts.has(p)) keep.add(p); else add.push(p); }
@@ -686,7 +721,7 @@ export class View3D {
     }
     const usedE = inc.edgeLines.geometry.userData.used;
     if (usedE + edgeNeed > arr.length) return false;
-    const bolts = built.bolts.filter((b) => shown(b.phase));
+    const bolts = built.bolts.filter((b) => shown(b.phase) && !(this.off && boltOff(this.off, b)));
     // the bytes that go to the GPU: one range per part changed (a part that went sits anywhere in the buffer; one range from it to the end would send nearly all of it)
     const eR = [];
     const touchE = (a, b) => eR.push([a, b - a]);
@@ -910,7 +945,7 @@ export class View3D {
       if (!m.userData.ref) continue;
       const on = sel.has(key(m.userData.ref));
       if (m.userData.mat === 'picture') { m.userData.outline.material = on ? this.mats.pickLine : this.mats.gridFaint; continue; }   // the picture stays itself; its outline shows it is picked
-      m.material = on ? (m.userData.mat === 'concrete' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
+      m.material = on ? (m.userData.mat === 'concrete' || m.userData.ref.kind === 'gwall' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
     }
     this.trueCuts.resume();
   }
@@ -934,7 +969,7 @@ export class View3D {
     } else if (this.mode === 'elevation' && this.modeOpts.plane) for (const c of this.cutPlanes()) planes.push(new THREE.Plane(new THREE.Vector3(...c.n), c.d * MM));
     this.clipPlanes = planes;
     this.syncLevelLabels();
-    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
+    for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine', 'fill', 'markFill', 'markLine', 'markGrip'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
     drawElevationMarks(this);
     this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes); this.reserveLayer?.clip(planes);
@@ -1113,8 +1148,19 @@ export class View3D {
       this.overlay.add(s);
     }
     if (this.placing && this.free) this.drawSketch();   // FX.852
+    const cuts = this.splitMarks?.();   // edit-ui.js: Start, End and the cuts of members about to be split
     for (const c of this.cornerMarks?.at || []) { const l = this.label(c.text, c.p, 'center', this.cornerMarks.size); l.renderOrder = 21; l.material.depthTest = false; this.overlay.add(l); }
-    if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }
+    for (const c of cuts?.at || []) {   // words of one size on the screen, just past the end they name, however near or far it is
+      const l = this.label(c.text, c.p, 'center', 100), wide = l.scale.x / l.scale.y; l.renderOrder = 25; l.frustumCulled = false; this.overlay.add(l);
+      l.onBeforeRender = (r, s, cam) => {
+        const k = (cam.isOrthographicCamera ? (cam.top - cam.bottom) / cam.zoom : 2 * cam.position.distanceTo(v3(c.p).multiplyScalar(MM)) * Math.tan(cam.fov * Math.PI / 360)) / MM / (this.canvas.clientHeight || 1);   // mm to a pixel: the camera is in the units of the scene
+        l.scale.set(24 * k * wide, 24 * k, 1); l.position.set(...c.p.map((v, i) => v + c.out[i] * k * (6 + 12 * wide))); l.updateMatrixWorld();
+      };
+    }
+    if (cuts?.lines.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cuts.lines.map(v3)), this.mats.markLine); l.renderOrder = 24; this.overlay.add(l); }
+    if (this.previewFill) this.drawFaces(this.previewFill.quads, this.previewFill.mark);
+    if (this.previewFill?.path) this.drawPath(this.previewFill.path);
+    if (this.preview?.length) { const l = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(this.preview.flatMap(([a, b]) => [v3(a), v3(b)])), this.previewFill?.mark ? this.mats.markLine : this.mats.rubber); l.computeLineDistances(); l.renderOrder = 20; this.overlay.add(l); }
     if (this.placing && this.ghost && this.hoverNode) {
       const o = this.hoverNode.p;
       const pts = this.ghost.flatMap(([a, b]) => [v3([a[0] + o[0], a[1] + o[1], a[2] + o[2]]), v3([b[0] + o[0], b[1] + o[1], b[2] + o[2]])]);
@@ -1165,11 +1211,17 @@ export class View3D {
       const list = this.cornerGrips.list();
       if (list.length) {
         if (!this.mats.cornerGrip) this.mats.cornerGrip = new THREE.PointsMaterial({ color: 0xe67e22, size: 9, sizeAttenuation: false, depthTest: false, transparent: true });
-        const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(list.map((g) => v3(g.p))), this.mats.cornerGrip);
-        pts.renderOrder = 24; this.overlay.add(pts);
+        this.mats.markGrip ||= this.mats.cornerGrip.clone(); this.mats.markGrip.clippingPlanes = null;   // an opening's grips show in plan also when it is above the cut
+        for (const [own, mat] of [[(g) => !g.rc && !g.gw, this.mats.cornerGrip], [(g) => g.rc || g.gw, this.mats.markGrip]]) {
+          const at = list.filter(own).map((g) => v3(g.p)); if (!at.length) continue;
+          const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(at), mat);
+          pts.renderOrder = 24; this.overlay.add(pts);
+        }
       }
       if (this.cornerDrag?.loop) {
-        const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), this.mats.rubber);
+        const { loop, g } = this.cornerDrag, mark = !!(g.rc || g.gw);   // an opening of a concrete wall or slab, the top of a wall, a generic wall (loop.quads: faces that fill an outline with corners pointing inward)
+        if (mark) this.drawFaces(loop.quads || [loop], true);
+        const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), mark ? this.mats.markLine : this.mats.rubber);
         l.computeLineDistances(); l.renderOrder = 24; this.overlay.add(l);
       }
     }
@@ -1190,6 +1242,13 @@ export class View3D {
     this.drawHandWelds();
     this.drawEdgeWelds();
     this.render();
+  }
+
+  /** Faces of four corners or more with no corner pointing inward, see-through, over everything. */
+  drawFaces(quads, mark) {
+    if (!quads?.length) return;
+    const m = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints(quads.flatMap((q) => q.slice(2).flatMap((_, i) => [0, i + 1, i + 2].map((k) => v3(q[k]))))), mark ? this.mats.markFill : this.mats.fill);
+    m.renderOrder = 19; this.overlay.add(m);
   }
 
   /** The welds put in by hand (hand-weld-ui.js marks): each stretch as a rod of the weld's size, with a thin line over it that shows from afar; one with no weld made in red; the lines to choose from while placing. */
@@ -1272,30 +1331,32 @@ export class View3D {
 
   /** FX.852: the outline being drawn: its corners as dots of a fixed screen size, its edges, and a dashed edge to the pointer. */
   drawSketch() {
-    const pts = (this.sketch || []).map(v3), to = this.hoverNode ? v3(this.hoverNode.p) : null;
-    const color = this.mats.hover.color;
-    const dots = (list, size) => { if (!list.length) return; const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints(list), new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthTest: false })); m.renderOrder = 21; this.overlay.add(m); };
-    dots(pts, 8);
-    if (to) dots([to], 11);
-    const line = (list) => { if (list.length < 2) return; const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(list), new THREE.LineBasicMaterial({ color, depthTest: false })); l.renderOrder = 20; this.overlay.add(l); };
-    line(pts);
-    if (to && pts.length) line([pts[pts.length - 1], to]);
+    const pts = this.sketch || [], to = this.hoverNode ? this.hoverNode.p : null;
+    this.drawPath(pts);
+    if (to) this.drawPath([to], 11);
+    if (to && pts.length) this.drawPath([pts[pts.length - 1], to], 0);
+  }
+  /** A line through these places, with dots of a fixed screen size on them (size 0: none). */
+  drawPath(list, size = 8) {
+    const pts = list.map(v3), color = this.mats.hover.color;
+    if (size && pts.length) { const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints(pts), new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthTest: false })); m.renderOrder = 21; this.overlay.add(m); }
+    if (pts.length > 1) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, depthTest: false })); l.renderOrder = 20; this.overlay.add(l); }
   }
 
-  /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. */
-  pickRef(l, only = null) {
+  /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. only(ref, material) → may it be taken: a concrete element's bars have its ref too, and only the material ('concrete', 'bar') tells them apart. mat: look at what is of that material only, or of those mat(material) is true for (a pointer that moves asks again and again). */
+  pickRef(l, only = null, mat = null) {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(l.x / l.w * 2 - 1, -(l.y / l.h) * 2 + 1), this.camera);
     const planes = this.clipPlanes;
-    const hits = ray.intersectObjects(this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
+    const hits = ray.intersectObjects(mat ? this.pickables.filter((o) => (typeof mat === 'function' ? mat(o.userData.mat) : o.userData.mat === mat)) : this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
     if (this.debugPick) this.lastHits = hits.map((h) => ({ mat: h.object.userData.mat, ref: h.object.userData.refs ? h.object.userData.refs[h.batchId] : h.object.userData.ref, batchId: h.batchId, d: h.distance, p: [h.point.x / MM, h.point.y / MM, h.point.z / MM] }));   // for tests
-    // solid steel before see-through concrete, and a reference picture (under everything) last
-    const rank = (o) => (o.userData.mat === 'picture' ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
+    // solid steel before see-through concrete, then the generic walls, and a reference picture (under everything) last
+    const rank = (o) => (o.userData.mat === 'picture' ? 3 : String(o.userData.mat).startsWith('gwall-') ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
     hits.sort((a, b) => rank(a.object) - rank(b.object) || a.distance - b.distance);
     const refOf = (q) => (q.object.userData.bolts ? null : q.object.userData.refs ? q.object.userData.refs[q.batchId] || null : q.object.userData.ref);
-    const h = only ? hits.find((q) => only(refOf(q))) : hits[0];
+    const h = only ? hits.find((q) => only(refOf(q), q.object.userData.mat)) : hits[0];
     const m = only ? null : this.modelLayer?.pick(l);   // a piece of a reference model in front of it; one that is see-through only when there is nothing of ours
-    if (m && (!h || rank(h.object) === 2 || (!m.soft && m.t * MM < h.distance))) return { ref: null, point: m.p, model: m };
+    if (m && (!h || rank(h.object) === 3 || (!m.soft && m.t * MM < h.distance))) return { ref: null, point: m.p, model: m };
     if (!h) return { ref: null, point: null };
     // MW.1513: the face's normal, toward the viewer (from the hit triangle)
     let normal = null;
@@ -1307,7 +1368,7 @@ export class View3D {
       normal = [nm.x, nm.y, nm.z].map((v) => (Math.abs(v) < 1e-6 ? 0 : Math.abs(Math.abs(v) - 1) < 1e-6 ? Math.sign(v) : v));
     }
     let ref;
-    if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.conn } : b && b.member ? { kind: 'member', id: b.member } : null; }
+    if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.also && this.off?.('conn:' + b.conn) ? b.also : b.conn } : b && b.member ? { kind: 'member', id: b.member } : null; }
     else if (h.object.userData.refs) ref = h.object.userData.refs[h.batchId] || null;   // a batch of parts: the instance hit
     else ref = h.object.userData.ref;
     return { ref, point: [h.point.x / MM, h.point.y / MM, h.point.z / MM], normal };
@@ -1556,7 +1617,7 @@ export class View3D {
       const touch = down.touch;
       down = null;
       const l = local(e);
-      this.lastPointer = touch ? null : l;
+      this.lastPointer = touch ? null : l; this.lastTap = touch ? l : null;   // a finger leaves no pointer behind, only the place of its tap (rc-place-ui.js)
       if (this.partPick) { this.partPick.click(this.pickRef(l), l); return; }
       if (this.placing) {
         const n = this.nearestNode(l.x, l.y, touch);

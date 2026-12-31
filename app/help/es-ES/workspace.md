@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 6575ac80
+from: 36026ba1
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -22,7 +22,7 @@ La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Editar}} van 
 | Grupo | Botones | Qué hacen |
 |---|---|---|
 | {{ui:Archivo}} | {{ui:Nuevo}}, {{ui:Abrir}}, {{ui:Importar IFC}}, {{ui:Guardar}}, {{ui:Guardar para 0.10}}, {{ui:Cerrar}}, {{ui:Ejemplo}} | Crean un modelo, abren un archivo `.detailcraft` guardado (o un `.detailcraft.json` más antiguo) o un archivo IFC, guardan uno (o una copia para la versión 0.10 y anteriores), lo cierran o abren el marco de ejemplo |
-| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Pilar}}, {{ui:Viga}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Tornillo individual}}, {{ui:Zapata}}, y en {{ui:Más}}: {{ui:Muro}}, {{ui:Losa}}, {{ui:Pilar de hormigón}}, {{ui:Viga de hormigón}}, {{ui:Rejillas}}, {{ui:Chapa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. Las de hormigón abren la pestaña {{ui:Hormigón}} lista para añadir ese elemento por líneas de rejilla y niveles; {{ui:Rejillas}} va a las rejillas en el panel izquierdo |
+| {{ui:Colocar}} | {{ui:Seleccionar}}, {{ui:Pilar}}, {{ui:Viga}}, {{ui:Diagonal}}, {{ui:Placa}}, {{ui:Tornillo individual}}, {{ui:Zapata}}, y en {{ui:Más}}: {{ui:Muro}}, {{ui:Losa}}, {{ui:Hueco, puerta o ventana}}, {{ui:Pilar de hormigón}}, {{ui:Viga de hormigón}}, {{ui:Rejillas}}, {{ui:Chapa por contorno}}, {{ui:Viga de canto variable}}, {{ui:Soldadura individual}} | La herramienta que usa el siguiente clic en la vista. {{ui:Pilar de hormigón}} y {{ui:Viga de hormigón}} abren la pestaña {{ui:Hormigón}} lista para añadir el elemento por líneas de rejilla y niveles; {{ui:Rejillas}} va a las rejillas en el panel izquierdo |
 | {{ui:Asistentes}} | {{ui:Pórtico}}, {{ui:Escalera}}, {{ui:Desde un formulario}}, {{ui:Estructura de planta}}, y en {{ui:Más}}: {{ui:Celosía}}, {{ui:Correas de cubierta y fachada}}, {{ui:Plataforma}}, {{ui:Escalera de caracol}}, {{ui:Bastidor de tuberías}}, {{ui:Tanque}}, {{ui:Placa curvada o torcida}} | Hace una parte completa de la estructura con un formulario. Los primeros son los más usados. {{ui:Desde un formulario}} y {{ui:Estructura de planta}} también listan lo que ya está en el modelo |
 | {{ui:Armado}} | {{ui:Colocar barra}} | Una barra en el hormigón, a mano. Las barras de un elemento completo están en la pestaña {{ui:Hormigón}} |
 | {{ui:Conectar}} | {{ui:Chapas de testa}}, {{ui:Placa de base}}, y en {{ui:Más}}: {{ui:Cartelas de cortante}}, {{ui:Ángulos de alma}}, {{ui:Chapas de ala}}, {{ui:Soldar alas de viga}}, {{ui:Placas de correa}}, {{ui:Empalme}}, {{ui:Cartela}}, {{ui:Unir placas de base a zapatas}}, {{ui:Inglete}}, {{ui:Placas de momento sobre jácena}}, {{ui:Similares}} | Añaden una conexión a los elementos seleccionados, o copian la conexión seleccionada a cada unión similar |
@@ -36,6 +36,7 @@ Los botones y elementos de menú que no pueden actuar en ese momento aparecen at
 - {{ui:Modelo}}: el {{ui:Nombre}} del modelo. Da nombre a cada archivo que guarda o exporta.
 - {{ui:Rejillas}}: las líneas de rejilla y sus separaciones, y {{ui:Aplicar rejillas}}. Consulte [Configurar rejillas y niveles](topic:grids-and-levels).
 - {{ui:Niveles}}: una fila por nivel (nombre y cota en mm), {{ui:Añadir nivel}} y {{ui:Aplicar niveles}}.
+- {{ui:Grupos}}: los grupos guardados en el proyecto. Haga clic en un nombre para seleccionar sus piezas; la casilla de al lado las muestra o las oculta. Consulte [Grupos](topic:select-and-change#groups).
 - {{ui:Perfil a medida}}: cree su propia sección paramétrica. Cerrado hasta que lo abra.
 - {{ui:Marcas de pieza}}: cada marca de pieza del modelo con su perfil, longitud y cantidad. Haga clic en una marca para seleccionar la primera pieza con esa marca.
 

@@ -6,7 +6,7 @@ order: 40
 keywords: column, beam, brace, member, place, profile, material, rotation, position, offset, insert, add by grid
 ---
 
-Members are placed by clicking: a column on one point, a beam or a brace between two. The points are grid intersections, or ends, middles and other places of the steel, or typed ones: see [Draw off the grid and in a work plane](topic:work-planes). Set up [grids and levels](topic:grids-and-levels) first.
+Members are placed by clicking: a column on one point, a beam or a brace between two. The points are grid intersections, or ends, middles and other places of the steel, or typed ones: see [Draw off the grid and in a work plane](topic:work-planes). Set up [grids and levels](topic:grids-and-levels) first. Concrete walls and slabs are drawn by clicking too: see [Draw walls, slabs and openings in the view](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view). A wall can then be [trimmed to the beam over it](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
 
 ## Choose a tool and its options
 

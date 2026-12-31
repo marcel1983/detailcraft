@@ -50,6 +50,8 @@ import { usesMore } from './foot-rec.js';
 import { slotsUp } from './connections.js';
 import { withoutBars2 } from './bars2.js';
 import { placedOf } from './placed-rc.js';
+import { shaped } from './rc/outline.js';
+import { usesGeneric } from './gwall.js';
 
 export function olderModel(model, { built, marks }) {
   if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
@@ -67,9 +69,15 @@ export function olderModel(model, { built, marks }) {
   { const n = conns.filter(usesStiffHaunch).length; if (n) return { why: t('file.older.stiff-haunch', { n }) }; }
   const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   { const s = model.state, on = [...placedOf(s).values()], n = (s.rc?.placed?.length || 0) + (s.rc?.loose || []).filter((b) => b.radii).length + (s.edgeWelds?.length || 0) + on.reduce((q, p) => q + p.daps.length + p.corbels.length, 0) + conns.filter(slotsUp).length; if (n) return { why: t('file.older.hand', { n }) }; }   // what came with 0.17: without it the bars, the welds or the holes would be others
+  { const n = (model.state.rc?.elements || []).filter(shaped).length; if (n) return { why: t('file.older.shapes', { n }) }; }   // a level wall and a rectangle would be other concrete
   const bars = withoutBars2(model.state); if (bars?.why) return { why: bars.why };
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
+  if (out.state.groups) { const { groups, ...rest } = out.state; out = new Model(rest); }   // the named groups: said by detailcraft.js saveOlder
+  if (usesGeneric(out.state)) {   // the generic walls, that the sheets are without them and the clash rules that name them: they stand for what is not detailed, and no list misses them. Said by detailcraft.js saveOlder
+    const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
+    out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}), ...(Object.keys(setup).some((k) => k !== 'v') ? { sheetSetup: setup } : {}) });
+  }
   if (out.state.sendings?.length) { const q = withoutSendings(out.state, built, marks); if (q.moved) return { why: t('send.older.no', { list: q.moved.slice(0, 12).join(', ') + (q.moved.length > 12 ? ' …' : '') }) }; out = new Model(q.state); }   // what was sent to production (send-rec.js)
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   if (out.state.dappedEnds?.length || out.state.bolts?.some((b) => b.on)) { const { dappedEnds, ...rest } = out.state; out = new Model({ ...rest, ...(rest.bolts ? { bolts: rest.bolts.map(({ on, ...b }) => b) } : {}) }); }   // calculations on no beam, and what a bolt is tied to: nothing made of steel or concrete is another without them

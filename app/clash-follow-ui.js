@@ -9,7 +9,7 @@
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { clashRun } from './clash-run.js';
-import { rulesOf, setRules, newRuleId, sayRule, sayGroup, sayKind, RULE_KINDS, GROUPS, firstRules, isCloud } from './clash-rules.js';
+import { rulesOf, setRules, newRuleId, sayRule, sayGroup, sayKind, RULE_KINDS, GROUPS, firstRules, isCloud, GENERIC_RULES } from './clash-rules.js';
 import { judge, setBook, setState, STATES } from './clash-book.js';
 import { sayPiece, sayWhat, nearOf, spanOf, cameraAt, clashItems, pairOf } from './clash-items.js';
 import { clashSheets, clashPages, notChecked, ruleRows, sayState } from './clash-out.js';
@@ -58,14 +58,14 @@ export function mountClashFollow(ctx) {
     const v = ST.view; if (!v) return; if (!quiet) { if (ST.tool !== 'select') ctx.setTool('select'); if (v.mode !== '3d') ctx.setView('3d'); at = x.id; }
     if (!quiet) ctx.setSelection([x.a, x.b].map((p) => p.ref).filter((r) => r.kind !== 'refmodel' && r.kind !== 'cloud' && ctx.exists(r))); v.modelLayer?.clash([x.a, x.b].map((p, i) => [p, COLORS[i]]).filter(([p]) => p.mesh).map(([p, c]) => [p.mesh(), c])); v.focusPoint(x.at, spanOf(x)); if (!quiet) { globalThis.ccShellPhone?.close(); print(sayPiece(x.a) + ' – ' + sayPiece(x.b) + ': ' + sayWhat(x)); again(); }
   }
-  /** The view from the camera the exchange gives, as a JPEG; the view is put back by who asked. */
+  /** The view from the camera the exchange gives, as a JPEG; the view is put back by who asked. Pieces hidden one by one are in the check, so they are in its pictures. */
   async function shoot(x, w = 640, h = 432) {
     const v = ST.view, C = cameraAt(x.at, spanOf(x)), m = 0.001; v.modelLayer?.clash([x.a, x.b].map((p, i) => [p, COLORS[i]]).filter(([p]) => p.mesh).map(([p, c]) => [p.mesh(), c])); v.persp.position.set(...C.eye.map((q) => q * m)); v.controls.target.set(...x.at.map((q) => q * m)); v.controls.update(); v.renderNow();
     const src = v.canvas, c = document.createElement('canvas'), k = Math.min(src.width / w, src.height / h), sw = w * k, sh = h * k; c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, 0, 0, w, h); await pause(); return { data: c.toDataURL('image/jpeg', 0.85), pw: w, ph: h };
   }
   async function pictures(items, tell) {
-    const out = new Map(), v = ST.view; if (!v || !items.length) return out; const mode = v.mode; if (mode !== '3d') ctx.setView('3d'); const pos = v.persp.position.clone(), aim = v.controls.target.clone(), sel = v.selection; v.setSelection([]);
-    try { for (const [i, x] of items.slice(0, MOST_PICTURES).entries()) { out.set(x.id, await shoot(x)); if (i % 5 === 0) tell?.(i); } } finally { v.modelLayer?.clash(null); v.persp.position.copy(pos); v.controls.target.copy(aim); v.controls.update(); v.setSelection(sel); if (mode !== '3d') ctx.setView(mode); v.render(); } return out;
+    const out = new Map(), v = ST.view; if (!v || !items.length) return out; const mode = v.mode; if (mode !== '3d') ctx.setView('3d'); const pos = v.persp.position.clone(), aim = v.controls.target.clone(), sel = v.selection, whole = !!v.off, redraw = (off) => { v.off = off; v.setModel(S(), ST.built, ST.marks); }; v.setSelection([]);
+    try { if (whole) redraw(null); for (const [i, x] of items.slice(0, MOST_PICTURES).entries()) { out.set(x.id, await shoot(x)); if (i % 5 === 0) tell?.(i); } } finally { if (whole) redraw(ST.hidden.off); v.modelLayer?.clash(null); v.persp.position.copy(pos); v.controls.target.copy(aim); v.controls.update(); v.setSelection(sel); if (mode !== '3d') ctx.setView(mode); v.render(); } return out;
   }
   const chosen = () => { const L = seen(); return marked.size ? L.filter((x) => marked.has(x.id)) : L; }, file = (end) => ctx.safeName() + ' - ' + tr('clash.x.file') + end;
   async function excel() { if (stale()) { print(tr('clash.stale')); return; } const items = chosen(); if (await ctx.download(file('.xlsx'), new Blob([writeXlsx(clashSheets(res, S(), { items }))], { type: XLSX }))) print(tr('clash.x.saved', { n: items.length })); }
@@ -91,7 +91,8 @@ export function mountClashFollow(ctx) {
 
   // ---- the rules ----
   const sel = (opts, v, f, label, data) => { const s = el('select', { className: 'dc-select', 'aria-label': label, dataset: data }, ...opts.map(([a, b]) => el('option', { value: a }, b))); if (!opts.some((o) => o[0] === v)) s.append(el('option', { value: v }, sayGroup(v, S()))); s.value = v; s.addEventListener('change', () => f(s.value)); return s; };
-  function groups() { const out = [...GROUPS, 'ref'].map((g) => [g, sayGroup(g, S())]); for (const { r, flat } of ST.rmUi?.ready().yes || []) { out.push(['ref:' + r.id, sayGroup('ref:' + r.id, S())]); for (const by of ['type', 'layer', 'system']) for (const w of flat.groups[by].slice(0, 60)) if (w) { const g = `ref:${r.id}:${by}:${w}`; out.push([g, sayGroup(g, S())]); } } if (S().pointClouds?.length) for (const g of ['cloud', ...S().pointClouds.map((r) => 'cloud:' + r.id)]) out.push([g, sayGroup(g, S())]); return out; }
+  const walls = () => !!S().genericWalls?.length, named = () => rulesOf(S()).some((r) => r.a === 'generic' || r.b === 'generic');   // the generic walls are offered where there are some, or a rule has them
+  function groups() { const out = [...GROUPS, 'ref'].filter((g) => g !== 'generic' || walls() || named()).map((g) => [g, sayGroup(g, S())]); for (const { r, flat } of ST.rmUi?.ready().yes || []) { out.push(['ref:' + r.id, sayGroup('ref:' + r.id, S())]); for (const by of ['type', 'layer', 'system']) for (const w of flat.groups[by].slice(0, 60)) if (w) { const g = `ref:${r.id}:${by}:${w}`; out.push([g, sayGroup(g, S())]); } } if (S().pointClouds?.length) for (const g of ['cloud', ...S().pointClouds.map((r) => 'cloud:' + r.id)]) out.push([g, sayGroup(g, S())]); return out; }
   const setAll = (list, label = 'clash.undo.rules') => { const own = res; if (ctx.edit(tr(label), (tx) => { setRules(tx, list); return true; })) { if (own) own.version = -1; } again(); };
   function rulesBox() {
     const L = rulesOf(S()), G = groups(), edit = (r, p) => setAll(L.map((x) => (x.id === r.id ? { ...x, ...p } : x)));
@@ -99,7 +100,7 @@ export function mountClashFollow(ctx) {
       return el('tr', { dataset: { rule: r.id } }, el('td', {}, on), el('td', {}, sel(RULE_KINDS.filter((k) => k === r.kind || !(isCloud(r.a) || isCloud(r.b)) || k === 'touch' || k === 'clear').map((k) => [k, sayKind(k)]), r.kind, (k) => edit(r, { kind: k, ...(k === 'wrench' && !['bolts', 'anchors'].includes(r.a) ? { a: 'bolts' } : {}), gap: k === 'clear' ? 50 : k === 'wrench' ? 60 : 1 }), tr('clash.rule.kind'), { ruleKind: r.id })), el('td', {}, sel(r.kind === 'wrench' ? G.filter((g) => ['bolts', 'anchors'].includes(g[0])) : G, r.a, (v) => edit(r, { a: v }), tr('clash.rule.a'), { ruleA: r.id })), el('td', {}, sel(G, r.b, (v) => edit(r, { b: v }), tr('clash.rule.b'), { ruleB: r.id })), el('td', {}, gapIn(r, edit)), el('td', {}, btn('\u00d7', () => setAll(L.filter((x) => x.id !== r.id)), { link: true, off: L.length < 2, title: tr('clash.rule.delete'), data: { ruleDel: r.id } }))); });
     return el('details', { className: 'dc-bg-more', open: rulesOpen, ontoggle: (e) => { rulesOpen = e.target.open; }, dataset: { clashRules: '' } }, el('summary', {}, tr('clash.rules', { on: L.filter((r) => !r.off).length, n: L.length })), el('p', { className: 'dc-note' }, tr('clash.rules.note')),
       el('div', { className: 'dc-cl-scroll' }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['on', 'kind', 'a', 'b', 'gap', ''].map((k) => el('th', { scope: 'col' }, k ? tr('clash.rule.' + (k === 'on' ? 'use' : k)) : '')))), el('tbody', {}, ...rows))),
-      el('div', { className: 'dc-bg-acts' }, btn(tr('clash.rule.add'), () => setAll([...L, { id: newRuleId(L), kind: 'clear', a: 'steel', b: 'ref', gap: 50 }]), { data: { ruleAdd: '' } }), btn(tr('clash.rule.reset'), () => setAll(firstRules(S()).map((r) => ({ ...r }))), { link: true, off: !S().clashRules, data: { ruleReset: '' } })));
+      el('div', { className: 'dc-bg-acts' }, btn(tr('clash.rule.add'), () => setAll([...L, { id: newRuleId(L), kind: 'clear', a: 'steel', b: 'ref', gap: 50 }]), { data: { ruleAdd: '' } }), ...(walls() && !named() ? [btn(tr('clash.rule.add-generic'), () => setAll([...L, ...GENERIC_RULES.map((r) => ({ ...r }))]), { data: { ruleGeneric: '' } })] : []), btn(tr('clash.rule.reset'), () => setAll(firstRules(S()).map((r) => ({ ...r }))), { link: true, off: !S().clashRules, data: { ruleReset: '' } })));
   }
   function gapIn(r, edit) { const i = ctx.numIn(r.gap, (v) => edit(r, { gap: v }), { min: r.kind === 'clear' || r.kind === 'wrench' ? 1 : 0, max: 5000 }); i.setAttribute('aria-label', tr('clash.rule.gap')); i.dataset.ruleGap = r.id; return i; }
 

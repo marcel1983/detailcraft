@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { readGrid } from './ifc-grid.js';
+import { genericOf } from './gwall-ifc.js';   // generic walls
 import { cleanGrid, GRID_MOST } from './grids.js';
 import { cleanDapped } from './dapped.js';
 import { cleanCorbel } from './corbel.js';
@@ -419,6 +420,7 @@ function convert(W, api, mid, fallbackName) {
   // bars aggregated to them are made again from it (not doubled as loose bars). Any other IfcReinforcingBar comes in as a loose bar
   // (its swept disk back to legs and bends, lib/rc/loose.js). A beam, column, slab or wall that hosts bars, or whose material is
   // concrete, is not steel: it is reported, not drawn as a flat bar or a plate.
+  const gwDefs = new Map();   // our own generic walls: they come back as themselves
   const rcDefs = new Map(), rcSettings = new Map();   // element → its definition, and the settings its bars were worked out with
   const rcPlaced = new Map();   // MW.1506: the dapped ends and corbels of a member of ours
   const handBars = new Set(), handRecs = [];   // MW.1513: our own bars placed by hand
@@ -436,7 +438,8 @@ function convert(W, api, mid, fallbackName) {
       if (def.record && handRecs.length < 20000) handRecs.push(def.record);
       continue;
     }
-    if (!def || def.format !== 'detailcraft-rc' || !def.element) continue;
+    { const w = genericOf(def); if (w) { for (const o of r.RelatedObjects || []) gwDefs.set(ref(o), w); continue; } }
+    if (!def || (def.format !== 'detailcraft-rc' && def.format !== 'detailcraft-rc-shape') || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points (ifc.js)
     for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.placed) rcPlaced.set(ref(o), def.placed); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
   const hostIds = new Set();
@@ -502,7 +505,7 @@ function convert(W, api, mid, fallbackName) {
       steelIds.add(id);
       const el = line(id);
       const cls = clsName(el);
-      if (rcDefs.has(id)) continue;   // DetailCraft's own concrete element: below
+      if (rcDefs.has(id) || gwDefs.has(id)) continue;   // DetailCraft's own concrete element: below
       if (isConcrete(id)) { skip(cls, t('ifcimp.why.concrete')); continue; }
       if (members.length >= MAX_MEMBERS) { skip(cls, t('ifcimp.why.too-many', { max: MAX_MEMBERS })); continue; }
       const b = bodySolid(el);
@@ -603,7 +606,7 @@ function convert(W, api, mid, fallbackName) {
   const weldEnds = new Map();
   if (welding.size) for (const rid of ids(W.IFCRELCONNECTSWITHREALIZINGELEMENTS)) { const r = line(rid); for (const x of r.RealizingElements || []) if (welding.has(ref(x))) weldEnds.set(ref(x), [ref(r.RelatingElement), ref(r.RelatedElement)]); }
   for (const x of weldIds) handled.add(x);
-  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
+  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...gwDefs.keys(), ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
   // openings voiding a concrete element of ours are part of its definition (made again from it)
   const rcOpenings = new Set([...voidsOf].filter(([, el]) => rcDefs.has(el)).map(([op]) => op));
   /** An opening's or fastener's extrusion in world mm: { O (base of the profile's center), ext, depth, prof } or { why }. */
@@ -739,6 +742,7 @@ function convert(W, api, mid, fallbackName) {
         }
       } catch (e) { skip(cls, e.message); }
     }
+    for (const [id, w] of gwDefs) { const cls = clsName(line(id)); try { tx.addGeneric({ ...w, phase: Number(ownProps.get(id)?.Phase) || 1 }); converted[cls] = (converted[cls] || 0) + 1; } catch (e) { skip(cls, e.message); } }
     if (looseIn.length) {
       const list = [];
       for (const b of looseIn) {
@@ -777,7 +781,7 @@ function convert(W, api, mid, fallbackName) {
     // holes and copes
     for (const oid of openingIds) {
       const op = line(oid), cls = clsName(op);
-      if (rcOpenings.has(oid)) { got(cls); rcReport.openings++; continue; }
+      if (rcOpenings.has(oid)) { got(cls); rcReport.openings++; continue; } if (gwDefs.has(voidsOf.get(oid))) { got(cls); continue; }
       const host = voidsOf.get(oid), mid2 = host !== undefined ? memberOf.get(host) : undefined;
       if (mid2 === undefined) { skip(cls, t(host === undefined ? 'ifcimp.why.opening-alone' : 'ifcimp.why.opening-host')); continue; }
       const e = extrusionOf(op);

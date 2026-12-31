@@ -12,8 +12,10 @@
  *             'take' (it is taken off)
  *   splitMembers(tx, ids, at, { gap })                  cuts each member across, square
  *       at { kind: 'distance', x, from: 'start' | 'end' } | { kind: 'equal', n } | { kind: 'point', p } (square to the member) |
- *          { kind: 'member', id } (where the two cross) | a level, grid or plane target as above
+ *          { kind: 'member', id } (where the two cross) | a level, grid or plane target as above |
+ *          { kind: 'every', len, rest: 'end' | 'start' | 'both' } (pieces of that length, measured on the steel itself and not on the drawn line; rest: where the shorter one goes, split-lengths.js)
  *       gap: opened evenly about each cut; equal pieces stay equal
+ *   splitPreview(state, ids, at, { gap })               what a split 'every' would make of each, and the reason of each it would leave; changes nothing
  *   joinMembers(tx, ids)                                makes members that lie end to end in one line one member
  *   foldAlong(tx, id)                                   trades a flat plate's length and width, so that bends run along what was its length
  *   addHoleArray(tx, ids, pattern)                      one rectangular pattern of holes on each member or plate
@@ -54,12 +56,15 @@ import { alongLegs, bentPiece, clipOutline, crosswise, joinBent, joinShaped, leg
 import { builtupOf } from './builtup.js';
 import { joinBuiltup, splitBuiltup, trimBuiltup } from './edit-builtup.js';   // the three plates of a tapered beam as one
 import { fillsClash } from './weld-filler.js';
+import { everyCuts, cutRing } from './split-lengths.js';
+import { joinGroupOf, groupIdOf, putInGroup } from './groups.js';
 import { t } from './i18n.js';
 
 export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
 export const JOIN_GAP = 50;         // mm between two ends that still are one joint (as a splice's, connections.js findSplices)
 export const MAX_PIECES = 100, MAX_HOLES = 2000;   // holes: what a file is read with on one member (model.js)
 export const MAX_GAP = 1000;
+export const MAX_SPLIT = 2000;      // pieces that one split at every given length makes, of all its members together
 const TOL = 1, EPS = 1e-6;
 const tidy = (n) => (Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : Math.round(n * 1e6) / 1e6) + 0;
 const at = (m, x) => add(m.start, mul(frame(m.start, m.end).x, x)).map(tidy);
@@ -148,7 +153,7 @@ function each(ids, plan) {
     change();
     done.push(id);
   }
-  if (!done.length) throw new Error(skipped[0]?.why || t('edit.err.none'));
+  if (!done.length) throw Object.assign(new Error(skipped[0]?.why || t('edit.err.none')), { skipped });   // the reasons of all of them, for who asks
   return { done, skipped };
 }
 export const askedGen = (state, ids) => state.members.filter((m) => m.gen && ids.includes(m.id)).length;
@@ -434,7 +439,11 @@ export function piecesOf(L, stations, gap = 0) {
   out.push([from, L]);
   return out;
 }
+/** What split-lengths.js answers, as the message that says it. */
+export const WHY_NOT = Object.freeze({ len: 'split-len', long: 'split-long', rest: 'split-rest', 'rest-both': 'split-rest-both', many: 'split-many' });
+const everyOf = (S, how, gap) => { if (!['end', 'start', 'both'].includes(how.rest ?? 'end')) throw no('target'); return everyCuts(S.a, S.b, { len: how.len, gap, rest: how.rest, least: MIN_PIECE, most: MAX_PIECES }); };   // on the steel: a connection may set it back from the end of the line
 function stationsOf(state, S, how, gap) {
+  if (how.kind === 'every') { const E = everyOf(S, how, gap); if (E.why) throw Object.assign(no(E.why === 'rest' && !gap ? 'split-rest-bare' : WHY_NOT[E.why], Object.fromEntries(Object.entries(E.vars).map(([k, v]) => [k, mm(v)]))), { long: E.why === 'long' }); return E.cuts; }
   if (how.kind === 'equal') {
     const n = Number(how.n);
     if (!Number.isInteger(n) || n < 2 || n > MAX_PIECES) throw no('pieces', { max: MAX_PIECES });
@@ -448,20 +457,35 @@ function stationsOf(state, S, how, gap) {
   return [meets(S, planeOf(state, how))];
 }
 
+/** With pieces of a given length there are many cuts: a refusal says which one it is about, from where the steel begins. planSplit leaves its number on the error. */
+function sayCut(how, cuts, from, fn) { try { return fn(); } catch (e) { if (how.kind !== 'every' || !(e.cut >= 0)) throw e; throw no('split-at', { at: mm(cuts[e.cut] - from), why: e.message }); } }
+/** Looks at one member and plans its split: { S, plan }, or of a tapered beam { S, own }. Throws the reason it cannot be done; changes nothing. */
+function splitOne(state, built, locked, id, how, g) {
+  const m = state.members.find((x) => x.id === id), why = refusal(m, m && getProfile(m.profile, state.profiles), locked);
+  if (why) throw why; if (m.joist) throw no('joist');
+  if (m.builtup) return { S: look(state, built, m), own: splitBuiltup(KIT, state, built, id, how, g, locked) };
+  const S = look(state, built, m), cuts = stationsOf(state, S, how, g);
+  if (cuts.some((x) => x <= 0 || x >= S.L)) throw no('split-off');
+  if (S.W && m.curve.chordCut) throw no('chord-cut');
+  return { S, plan: sayCut(how, cuts, S.a, () => planSplit(state, built, S, piecesOf(S.L, cuts, g), locked)) };
+}
+/** How many pieces a split at every given length would make of those that can be looked at. */
+function piecesIn(state, built, locked, ids, how, g) {
+  let n = 0;
+  for (const m of state.members) if (ids.has(m.id) && !m.joist && !refusal(m, getProfile(m.profile, state.profiles), locked)) n += everyOf(look(state, built, m), how, g).lengths?.length || 0;
+  return n;
+}
+
 export function splitMembers(tx, ids, how, { gap = 0 } = {}) {
   ids = asOne(tx.s, ids); const g = gapOf(gap), locked = lockedIds(tx.s), built = builtAround(tx.s, withPlates(tx.s, ids)), pieces = [], camber = [];
   let studs = 0;
-  if (!['equal', 'distance', 'point', 'member', 'level', 'grid', 'plane'].includes(how?.kind)) throw no('target');
+  if (!['equal', 'every', 'distance', 'point', 'member', 'level', 'grid', 'plane'].includes(how?.kind)) throw no('target');
+  if (how.kind === 'every') { const n = piecesIn(tx.s, built, locked, new Set(ids), how, g); if (n > MAX_SPLIT) throw no('split-total', { n, max: MAX_SPLIT }); }
   const r = each(ids.filter((id) => !(how.kind === 'member' && id === how.id && ids.length > 1)), (id) => {
-    const state = tx.s, m = state.members.find((x) => x.id === id), why = refusal(m, m && getProfile(m.profile, state.profiles), locked);
-    if (why) throw why; if (m.joist) throw no('joist');
-    if (m.builtup) { const B = splitBuiltup(KIT, state, built, id, how, g, locked); return () => pieces.push(...B.run(tx)); }
-    const S = look(state, built, m), cuts = stationsOf(state, S, how, g);
-    if (cuts.some((x) => x <= 0 || x >= S.L)) throw no('split-off');
-    if (S.W && m.curve.chordCut) throw no('chord-cut');
-    const plan = planSplit(state, built, S, piecesOf(S.L, cuts, g), locked);
+    const { S, plan, own } = splitOne(tx.s, built, locked, id, how, g);
+    if (own) return () => { pieces.push(...own.run(tx)); };
     return () => {
-      const was = S.m.camber, made = applySplit(tx, S, plan);
+      const was = S.m.camber, made = applySplit(tx, S, plan); joinGroupOf(tx.s, id, made);
       pieces.push(...made);
       studs += plan.lost;
       if (plan.camber) camber.push({ id, was, now: plan.camber });
@@ -470,29 +494,54 @@ export function splitMembers(tx, ids, how, { gap = 0 } = {}) {
   return { ...r, pieces, studs, camber };
 }
 
+/** The place x along S in the model, with the axes of its section there. */
+function spotOn(S, x) {
+  if (S.W) { const q = S.W.at(x); return { p: q.p, u: q.u, v: q.v }; }
+  const g = S.legs && (S.legs.find((l) => x <= l.hi) || S.legs[S.legs.length - 1]), f = g ? g.f : S.f, o = g ? add(g.m.start, mul(f.x, x - g.lo)) : add(S.m.start, mul(f.x, x));
+  return { p: add(o, mul(f.v, S.voff)), u: f.u, v: f.v };
+}
+/**
+ * What a split { kind: 'every' } would make of each member: [{ id, total (the length of its steel), lengths (from its start), short (the shortest piece, when it is shorter than the member is deep), start, end (points),
+ * rings (the mark of each cut), why (the reason it would be left; '' none), long (it would be left only because it is not longer than one piece), count (how many pieces it adds to those of one split, MAX_SPLIT) }]. It looks at all of them in the model as it is now: where two of them are connected to each other, the split looks at the second after the
+ * first one was cut, and what it says counts.
+ */
+export function splitPreview(state, ids, how, { gap = 0 } = {}) {
+  ids = asOne(state, ids); const g = gapOf(gap), locked = lockedIds(state), built = builtAround(state, withPlates(state, ids));
+  return ids.map((id) => {
+    const out = { id, total: 0, lengths: [], short: 0, start: null, end: null, rings: [], why: '', long: false, count: 0 }, m = state.members.find((x) => x.id === id), prof = m && getProfile(m.profile, state.profiles);
+    if (!refusal(m, prof, locked)) { const S = look(state, built, m); Object.assign(out, { count: m.joist ? 0 : everyOf(S, how, g).lengths?.length || 0, total: S.b - S.a, start: spotOn(S, S.a).p, end: spotOn(S, S.b).p }); }
+    try {
+      const { S } = splitOne(state, built, locked, id, how, g), E = everyOf(S, how, g), least = Math.min(...E.lengths);
+      out.lengths = E.lengths; if (least < Math.max(prof.width, prof.depth)) out.short = least;
+      out.rings = E.cuts.map((x) => { const q = spotOn(S, x); return cutRing(q.p, q.u, q.v, prof.width, prof.depth); });
+    } catch (e) { out.why = e.message; out.long = !!e.long; }
+    return out;
+  });
+}
+
 /** What goes to which piece: { runs, holes: [per piece], conns: [[connection, piece, its end or null]], welded: [[id, piece]], preps }. Throws when a cut goes through something. */
 function planSplit(state, built, S, runs, locked) {
-  const { m, L } = S, n = runs.length - 1;
+  const { m, L } = S, n = runs.length - 1, cutOf = (e, i) => Object.assign(e, { cut: i });   // which of the cuts an error is about (sayCut)
   runs.forEach(([a, b], i) => { if ((i === n ? Math.min(b, S.b) : b) - (i ? a : Math.max(a, S.a)) < MIN_PIECE) throw no('split-short', { min: MIN_PIECE }); });
   /** The one piece a stretch of the member lies on. */
-  const on = (lo, hi, why) => { const i = runs.findIndex(([a, b], k) => (k === 0 || lo >= a - 0.01) && (k === n || hi <= b + 0.01)); if (i < 0) throw why; return i; };
+  const on = (lo, hi, why) => { const i = runs.findIndex(([a, b], k) => (k === 0 || lo >= a - 0.01) && (k === n || hi <= b + 0.01)); if (i < 0) throw cutOf(why, runs.findIndex(([, b], k) => k < n && hi > b + 0.01 && lo < runs[k + 1][0] - 0.01)); return i; };
   if (S.legs || (m.outline && !S.own)) handFree(state, m);
-  const shapes = S.legs ? runs.map(([a, b]) => bentOf(S, a, b)) : null, outlines = m.outline && !S.own ? runs.map(([a, b], i) => { let o = m.outline; for (const line of [...(i ? [{ n: [-1, 0], c: -a }] : []), ...(i < n ? [{ n: [1, 0], c: b }] : [])]) { const r = clipOutline(o, line); if (r.error) throw no(r.error === 'none' ? 'split-short' : 'plate-' + r.error, { min: MIN_PIECE }); o = r.outline; } return o; }) : null;
+  const shapes = S.legs ? runs.map(([a, b], i) => { try { return bentOf(S, a, b); } catch (e) { throw cutOf(e, Math.min(i, n - 1)); } }) : null, outlines = m.outline && !S.own ? runs.map(([a, b], i) => { let o = m.outline; for (const line of [...(i ? [{ n: [-1, 0], c: -a }] : []), ...(i < n ? [{ n: [1, 0], c: b }] : [])]) { const r = clipOutline(o, line); if (r.error) throw cutOf(no(r.error === 'none' ? 'split-short' : 'plate-' + r.error, { min: MIN_PIECE }), line.n[0] < 0 ? i - 1 : i); o = r.outline; } return o; }) : null;
   const holes = runs.map(() => []);
   for (const h of m.holes) { const p = S.a + h.x, i = on(p - reach(h), p + reach(h), no('split-hole')); holes[i].push({ ...h, x: tidy(i && !outlines ? p - runs[i][0] : h.x) }); }
   // slots in the wall go with their piece, as holes do
   const slots = runs.map(() => []);
   for (const c of m.cuts) if (isPartCut(c) && !c.end) { const p = S.a + c.x, i = on(p - c.length / 2, p + c.length / 2, no('split-cope')); slots[i].push({ ...c, x: tidy(i ? p - runs[i][0] : c.x) }); }
   // copes made by connections count too: they are cut in the steel
-  for (const c of S.part?.cuts || m.cuts) if ((c.kind === 'cope' || (isPartCut(c) && c.end)) && (c.end === 'start' ? S.a + c.length > runs[0][1] : S.b - c.length < runs[n][0])) throw no('split-cope');
+  for (const c of S.part?.cuts || m.cuts) if ((c.kind === 'cope' || (isPartCut(c) && c.end)) && (c.end === 'start' ? S.a + c.length > runs[0][1] : S.b - c.length < runs[n][0])) throw cutOf(no('split-cope'), c.end === 'start' ? 0 : n - 1);
   const slant = (end) => Math.max(...corners(S.prof).map(([u, v]) => shortAt(S.part, end, u, v)));
-  if (S.a + slant('start') > runs[0][1] || S.b - slant('end') < runs[n][0]) throw no('split-cope');
+  if (S.a + slant('start') > runs[0][1] || S.b - slant('end') < runs[n][0]) throw cutOf(no('split-cope'), S.a + slant('start') > runs[0][1] ? 0 : n - 1);
   const conns = [];
   for (const c of state.connections) {
     if (!membersOf(c).includes(m.id)) continue;
     const r = connRange(state, built, c, S), why = no('split-conn', conn(c));
     conns.push([c, r.end ? (on(r.lo, r.hi, why), r.end === 'start' ? 0 : n) : on(r.lo, r.hi, why)]);
-    if (r.end && on(r.lo, r.hi, why) !== (r.end === 'start' ? 0 : n)) throw why;
+    if (r.end && on(r.lo, r.hi, why) !== (r.end === 'start' ? 0 : n)) throw cutOf(why, r.end === 'start' ? 0 : n - 1);
     if (conns.at(-1)[1]) for (const id of membersOf(c)) { const w = lockedOther(state, locked, id); if (w) throw w; }
   }
   const welded = state.members.filter((w) => w.attach === m.id && !S.own?.has(w.id)).map((w) => { const r = weldedRange(state, w, S); return [w.id, on(r.lo, r.hi, no('split-welded', { name: w.name || w.id }))]; });
@@ -579,7 +628,11 @@ function repoint(tx, c, was, id) {
 // ---- join ----
 
 export function joinMembers(tx, ids) {
-  const list = asOne(tx.s, ids);
+  const list = asOne(tx.s, ids), grouped = new Map(list.flatMap((id) => { const g = groupIdOf(tx.s, id); return g ? [[id, g]] : []; })), r = joinAll(tx, list);
+  if (grouped.size && !grouped.has(r.id)) { const g = [...grouped.values()][0], B = builtupOf(tx.s, r.id); putInGroup(tx.s, g, (B ? [B.web.id, B.bottom.id, B.top.id] : [r.id]).filter((id) => !groupIdOf(tx.s, id))); }   // the piece that stays was in no group: it takes the one of the first of the others that is in one
+  return r;
+}
+function joinAll(tx, list) {
   if (list.length < 2) throw no('join-two');
   // along the first one's line, so that each meets the one before
   const first = tx.s.members.find((m) => m.id === list[0]), x = first && frame(first.start, first.end).x, key = (m) => dot(add(m.start, m.end), x);
@@ -643,7 +696,7 @@ export function foldAlong(tx, id) {
   const L = Math.round(len(sub(m.end, m.start)) * 100) / 100; if (!getProfile('PL' + prof.t + 'x' + L, tx.s.profiles)) throw no('fold-long'); if (m.gen) tx.detachMember(id);
   const was = onPlates(tx, [id]); tx.updateMember(id, crosswise(m, L, prof.b, prof.t)); putOnPlates(tx, was, { to: () => id });
 }
-const KIT = { look, reachOf, planTrim, planSplit, stationsOf, piecesOf, repoint, no, conn, endOf, MIN_PIECE };
+const KIT = { look, reachOf, planTrim, planSplit, stationsOf, sayCut, piecesOf, repoint, no, conn, endOf, MIN_PIECE };
 
 const S2 = (S) => !!S.W;
 /** The two ends of a rolled member and another that are nearest each other: which, how far apart, and the direction and section of each there. */

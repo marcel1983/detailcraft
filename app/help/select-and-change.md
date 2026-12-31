@@ -3,7 +3,7 @@ title: Select by window, move, rotate, mirror, change many
 summary: Drag a window to select, drag selected parts to move them, move, rotate or mirror the selection (or a copy of it), trim, split or join members, or change the profile, material, position or rotation of many members at once.
 section: tasks
 order: 44
-keywords: lasso, fence, freehand selection, drag, drag and drop, move by dragging, snap, window, crossing, box select, drag select, select many, move, rotate, mirror, flip, copy, change many, several members, profile, material, position, rotation, varies, grid line, trim, extend, split, cut in two, break, join, merge, select filter, select by properties
+keywords: lasso, fence, freehand selection, drag, drag and drop, move by dragging, snap, window, crossing, box select, drag select, select many, move, rotate, mirror, flip, copy, change many, several members, profile, material, position, rotation, varies, grid line, trim, extend, split, cut in two, cut every 6 m, pieces of one length, stock length, remainder, break, join, merge, select filter, select by properties, group, groups, ungroup
 ---
 
 Each of these is one undo step: one {{key:Mod+Z}} takes it all back.
@@ -46,9 +46,10 @@ The box at the top left of the view is always there. Click it, or press {{key:Mo
 | `W16x26`, `W16` | That profile, or every W16. `*` stands for anything: `W12*` |
 | `B2` | The piece with that part or assembly mark. Capital letters count when two marks differ only in them |
 | `A992` | That material |
-| `beam`, `footing`, `base plate` | That kind of piece or connection |
+| `beam`, `footing`, `base plate`, `generic wall` | That kind of piece or connection |
 | `level 2`, `phase 2` | What is on that level or in that phase |
 | `length > 6000`, `3000-6000` | Pieces of that length, in mm. `length 6m` or `> 6 m` works too |
+| `Frame 1`, `group Frame 1` | The pieces of that [group](#groups) |
 
 - Put words side by side to ask for all of them: `column W12 phase 1`. Put a comma between them for any of them: `B1, B2`.
 - Under the box is what the model has that fits, with how many pieces. Choose one with {{key:Down}} and {{key:Enter}}, or click it. When a word is both a mark and a material, both are offered; `mark A36` or `material A36` says which.
@@ -66,6 +67,29 @@ Choose {{ui:Select by properties…}} in the {{ui:Edit}} › {{ui:More}} menu to
 - Length is the length as cut; for a rolled member, along its curve. Both limits count.
 - {{ui:The members found}} can become the selection, be added to it, be taken out of it, or be the only ones kept of it.
 - Members in hidden phases are left out, unless you ask for their phase.
+
+### Groups
+
+A group is a selection saved with a name, of steel, concrete or both. It is saved in the project. It does not join or weld anything, and it changes no mark, list or drawing.
+
+1. Select two or more pieces and choose {{ui:Create group}} in {{ui:Properties}}, in {{ui:Edit}} › {{ui:More}} or in the menu of the right button, or press {{key:Mod+G}}.
+2. Type its name in {{ui:Name of the group}}. Until you do, it is called "Group 1", "Group 2" and so on.
+
+| To | Do |
+|---|---|
+| Select the whole group | Click any of its pieces |
+| Select one piece of it | Click that piece again, or hold {{key:Alt}} and click it at once |
+| Add the whole group to what is selected, or take it away | {{key:Shift}}+click one of its pieces. On a touch screen, press and hold |
+| Put more pieces in it | Select the group and those pieces, then {{ui:Add to group}} |
+| Take pieces out | Select them, then {{ui:Take out of group}} |
+| End the group | {{ui:Dissolve group}} ({{key:Mod+Shift+G}}). The pieces stay |
+
+- With the group selected, move, copy, rotate, mirror, array, hide and delete work on all of it. A copy of a whole group is another group with the next free name: a copy of "Frame 1" is "Frame 2". Cut and pasted, a whole group keeps its name. A copy of a part of a group is in no group.
+- A piece is in one group at most: put in another, it leaves the one it was in, and the status bar says so.
+- A window that takes one piece of a group takes all of it. Pieces that are hidden are not selected; the panel says how many, and {{ui:Show them and select all}} brings them back.
+- Split a member, a wall or a concrete column of a group and all its pieces stay in the group. Join two pieces and the one that results is in the group of the first, or in that of the other when the first has none. A connection is in no group: it goes with the pieces it joins.
+- {{ui:Groups}} in the {{ui:Model}} panel, and the browser of the ribbon layouts, list the groups. In the search box, type the name of a group.
+- A project with groups needs this version; one without them is saved as before.
 
 ## Drag parts to move them
 
@@ -110,12 +134,14 @@ panel and {{ui:Stock lengths (mm)}} in the cut list.
 
 ## Move, rotate or mirror
 
-Select members and footings (a single one works too), then use **Move, rotate, mirror** in the {{ui:Properties}} panel. Connections are not moved on their own: they follow their members. If you move a beam but not its column, the status bar says how many connections now join a moved member to one that stayed, and [Problems](topic:troubleshooting) says if they no longer fit.
+Select members, footings and concrete elements, together or a single one, then use **Move, rotate, mirror** in the {{ui:Properties}} panel. Connections are not moved on their own: they follow their members. If you move a beam but not its column, the status bar says how many connections now join a moved member to one that stayed, and [Problems](topic:troubleshooting) says if they no longer fit.
+
+Steel and concrete move together, in one step. A concrete beam, column, slab or wall takes its openings, bars, corbels, dapped ends and the bars placed on it by hand with it. Bars read from a file only carry the name of their element: select them too if they must go, or the status bar says how many stayed. If a concrete element cannot be placed where it would go, nothing moves and the status bar says which one and why.
 
 - **Move:** type x, y and z in millimeters and choose {{ui:Move}}. Or choose {{ui:Pick two points}} (or press {{key:M}}): click the point to move from, then the one to move to, or [type it](topic:work-planes). A dashed outline follows the pointer.
 - **Rotate in plan:** type the angle (counter-clockwise, seen from above) and choose what to turn about: the selection's middle, or a grid intersection. Columns turn with the frame.
-- **Rotate about a line (tip up, lay down):** to turn steel about a line that is not vertical. Type the angle and choose the line: along x or along y through the selection's middle at its lowest level, or {{ui:Through two points}} that you type in millimeters. The angle follows the right-hand rule about the line (from the first point to the second; along +x or +y). A frame drawn standing can be laid flat with 90 or -90, and a truss drawn flat can be stood up. Sections turn with their members. Footings and stairs cannot lean, so they stay where they are and the status bar says how many. Connections follow their members, but most need a vertical column or a level beam: [Problems](topic:troubleshooting) says which no longer fit.
-- **Mirror:** choose a grid line, a [work plane](topic:work-planes) that has a name, a level, or {{ui:A plane through three points}} that you type. In a plane that is not upright only steel is mirrored; footings and stairs stay where they are, and the status bar says how many. The mirror image is the same profile turned the other way: an I-shape keeps its flanges, a channel faces the other way (its top and bottom swap), and holes and copes go with the part.
+- **Rotate about a line (tip up, lay down):** to turn steel about a line that is not vertical. Type the angle and choose the line: along x or along y through the selection's middle at its lowest level, or {{ui:Through two points}} that you type in millimeters. The angle follows the right-hand rule about the line (from the first point to the second; along +x or +y). A frame drawn standing can be laid flat with 90 or -90, and a truss drawn flat can be stood up. Sections turn with their members. Concrete, footings and stairs cannot lean, so they stay where they are and the status bar says how many. Connections follow their members, but most need a vertical column or a level beam: [Problems](topic:troubleshooting) says which no longer fit.
+- **Mirror:** choose a grid line, a [work plane](topic:work-planes) that has a name, a level, or {{ui:A plane through three points}} that you type. In a plane that is not upright only steel is mirrored; concrete, footings and stairs stay where they are, and the status bar says how many. The mirror image is the same profile turned the other way: an I-shape keeps its flanges, a channel faces the other way (its top and bottom swap), and holes and copes go with the part. A mirrored wall or beam keeps its start, and its bars, laps and mesh change sides with it. If the laps or bars of a slab are set by distances from one side in both directions, those distances start at the opposite side afterwards: the status bar names the slab, so check it.
 - Tick **Keep the original (make a copy)** to leave the selection where it is and move, rotate or mirror a copy. Its connections come along when {{ui:Copy end plates and base plates with their members}} is on in [DetailCraft settings](topic:settings).
 
 Rotating in plan turns about a vertical line, and a grid line's mirror is upright, so levels stay level and footings stay upright.
@@ -131,6 +157,8 @@ Rotating in plan turns about a vertical line, and a grid line's mirror is uprigh
    - **In two directions:** type the step of the first row, {{ui:More rows}} and the step from row to row. 2 copies and 1 more row make a field of 3 by 2 with the original.
    - **Along a member:** type the spacing, or 0 to spread them evenly to its end, and tick {{ui:Turn in plan with it}} to turn each copy as the member turns. Choose {{ui:Make copies}} and click the member to follow, straight or rolled. Copies stay upright.
 3. Choose {{ui:Make copies}}.
+
+Concrete elements are repeated with everything on them, and the copies keep the name you typed. A project holds at most 50 corbels and 50 dapped ends; when the copies would go over it, none is made.
 
 The copies are selected afterwards, and {{key:Ctrl}}+{{key:Z}} takes them all back in one step. Their connections come along when {{ui:Copy end plates and base plates with their members}} is on in [DetailCraft settings](topic:settings), and copies of the same parts get the same part marks.
 
@@ -151,9 +179,37 @@ To add an end plate, a shear tab or another connection at that end, trim to the 
 
 Holes and loads on steel that is cut off go with it, and the status bar counts them. For an end with a connection on it, choose under {{ui:A connection on that end}}: {{ui:Stop and tell me}} (as it starts), {{ui:Keep it, if it still fits}}, or {{ui:Take it off}}. A connection is kept only where it can still be built after the trim; if not, nothing changes and the status bar says why. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
 
+With one concrete wall selected, and nothing else, {{ui:Trim or extend…}} takes the top of the wall to the underside of a beam or to a plane: see [Trim a wall to a beam or plane](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
+
 ### Split
 
-Choose where: at a distance from the start or the end, into equal pieces, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
+Choose where: at a distance from the start or the end, into equal pieces, every given length, where another member crosses, at a grid point you click, at a point you type, or at a level or grid line. The cut is square to the member. {{ui:Gap between pieces (mm)}} is opened evenly about each cut, and equal pieces stay equal. The pieces are separate parts: add a [splice](topic:splices) to connect them.
+
+**Every given length.** Use it when a member is longer than the steel you buy or can carry.
+
+1. Select one or several members. Under {{ui:Where}} choose {{ui:Every given length}}.
+2. Type the {{ui:Length of each piece (mm)}}, and the gap if you want one.
+3. In {{ui:The remainder goes}} choose {{ui:At the end}}, {{ui:At the start}} or {{ui:Shared equally at both ends}}. The view marks **Start** and **End** on each member, and every cut.
+4. Read what each member becomes, then choose {{ui:Split}}.
+
+A beam of 14400 mm cut every 6000 gives, from start to end:
+
+| The remainder goes | Pieces |
+|---|---|
+| At the end | 2 × 6000 + 2400 |
+| At the start | 2400 + 2 × 6000 |
+| Shared equally at both ends | 1200 + 2 × 6000 + 1200 |
+
+- The lengths are of the steel itself, not of the line you drew. A beam that begins behind an end plate gives real pieces of 6000 mm. The distances in the other choices are measured on the drawn line.
+- If the length fits a whole number of times, there is no remainder. A gap counts: it is taken from the remainder.
+- Each member is cut from its own start. Two beams drawn in opposite directions have the remainder at opposite sides of the building, so look at the marks.
+- A piece shorter than the member is deep is made, but the form points it out.
+- A member that is no longer than the length you type stays whole. So does one with a remainder under 10 mm, or with a cut that would meet a hole, a connection or anything else in the list below. The form names it and says why, with the distance of the cut from the start, and so does the status bar afterwards. The program does not move a cut by itself: change the length or the place of the remainder.
+- One member gives up to 100 pieces, and one split up to 2000. The marks show with up to 20 members selected; with more than 200 the form does not list them.
+
+Concrete columns are split the same way: see [Split concrete columns](topic:reinforced-concrete#split-concrete-columns). Concrete beams are not split.
+
+With one concrete wall selected, and nothing else, {{ui:Split…}} divides it where you click: see [Divide a wall](topic:reinforced-concrete#divide-a-wall).
 
 A split is refused where it would run through a hole, a cope, an end cut, a connection or a welded part. In the [frame analysis](topic:frame-analysis), a split without a gap holds the cut ends rigid where the settings make free ends of that kind pins, so the member carries as it did. A model with no analysis settings yet has nowhere to keep that: set those ends to rigid when you make them, or the pieces are pinned at the cut (braces are, unless you change it).
 

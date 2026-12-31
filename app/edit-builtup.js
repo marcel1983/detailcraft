@@ -6,12 +6,13 @@
  *   trimBuiltup(kit, state, built, id, target, o)   the change to make: { run(tx) → { holes, bare }, drop }, for edit-members.js; throws the reason it cannot
  *   splitBuiltup(kit, state, built, id, how, gap, locked)   { run(tx) → [ids of the webs] }
  *   joinBuiltup(tx, kit, aId, bId, locked)          the second one becomes part of the first
- * kit: what edit-members.js looks at a member with { look, reachOf, planTrim, planSplit, stationsOf, piecesOf, repoint, no, conn, endOf, MIN_PIECE }.
+ * kit: what edit-members.js looks at a member with { look, reachOf, planTrim, planSplit, stationsOf, sayCut, piecesOf, repoint, no, conn, endOf, MIN_PIECE }.
  */
 import { add, sub, mul, dot, len, frame, toWorld } from './geom.js';
 import { addBuiltup, builtupOf, updateBuiltup } from './builtup.js';
 import { membersOf } from './conn-kinds.js';
 import { onPlates, putOnPlates } from './edge-carry.js';
+import { joinGroupOf } from './groups.js';
 
 const ROLES = ['web', 'bottom', 'top'], tidy = (n) => Math.round(n * 1e4) / 1e4 + 0, r3 = (n) => Math.round(n * 1000) / 1000 + 0;
 
@@ -58,7 +59,7 @@ export function trimBuiltup(kit, state, built, id, target, { end, gap, fit, conn
 export function splitBuiltup(kit, state, built, id, how, gap, locked) {
   const B = ready(kit, state, id, locked), S = whole(kit, state, built, B), L = B.spec.L, cuts = kit.stationsOf(state, S.web, how, gap); if (cuts.some((x) => x <= 0 || x >= L)) throw kit.no('split-off');
   const runs = kit.piecesOf(L, cuts, gap), spec = runs.map(([a, b]) => sizes(kit, B, a, b)), n = runs.length - 1;
-  const own = (Q, s) => dot(sub(add(B.P, mul(B.x, s)), Q.m.start), B.x) / dot(Q.f.x, B.x), plans = ROLES.map((r) => { const Q = S[r]; return kit.planSplit(state, built, Q, runs.map(([a, b], i) => [i ? own(Q, a) : 0, i < n ? own(Q, b) : Q.L]), locked); });
+  const own = (Q, s) => dot(sub(add(B.P, mul(B.x, s)), Q.m.start), B.x) / dot(Q.f.x, B.x), plans = kit.sayCut(how, cuts, S.web.a, () => ROLES.map((r) => { const Q = S[r]; return kit.planSplit(state, built, Q, runs.map(([a, b], i) => [i ? own(Q, a) : 0, i < n ? own(Q, b) : Q.L]), locked); }));
   return { run(tx) {
     const holes = ROLES.map((r, k) => { const by = new Map(placed(B[r], B[r].holes).map((q) => [q.h.id, q])); return plans[k].holes.map((l) => l.map((h) => by.get(h.id))); }), was = structuredClone(Object.fromEntries(ROLES.map((r) => [r, B[r]])));
     for (const r of ROLES) if (B[r].gen) tx.detachMember(B[r].id); const tied = onPlates(tx, ROLES.map((r) => B[r].id));
@@ -76,6 +77,7 @@ export function splitBuiltup(kit, state, built, id, how, gap, locked) {
     const piece = (p) => { const s = dot(sub(p, B.P), B.x); let k = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - s, s - b, 0); if (e < d) { d = e; k = i; } }); return k; };
     putOnPlates(tx, tied, { to: (on, p) => { const r = ROLES.find((q) => B[q].id === on); return p ? made[piece(p)][r] : made.map((k) => k[r]); } });
     const q = tx.s.weldQc?.asm?.[B.web.id]; if (q) tx.setWeldOverrides(made.slice(1).map((k) => ({ scope: 'asm', id: k.web })), q);
+    for (const r of ROLES) joinGroupOf(tx.s, B[r].id, made.map((k) => k[r]));   // each new plate is in the group of the one it was cut off
     return made.map((k) => k.web);
   } };
 }

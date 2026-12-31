@@ -23,7 +23,7 @@ The toolbar has five groups; {{ui:File}} and {{ui:Edit}} come first. In a layout
 | Group | Buttons | What they do |
 |---|---|---|
 | {{ui:File}} | {{ui:New}}, {{ui:Open}}, {{ui:Import IFC}}, {{ui:Save}}, {{ui:Save for 0.10}}, {{ui:Close}}, {{ui:Sample}} | Start a model, open a saved `.detailcraft` file (or an older `.detailcraft.json`) or an IFC file, save one (or a copy for version 0.10 and older), close it, or open the sample frame |
-| {{ui:Place}} | {{ui:Select}}, {{ui:Column}}, {{ui:Beam}}, {{ui:Brace}}, {{ui:Plate}}, {{ui:Single bolt}}, {{ui:Footing}}, and in {{ui:More}}: {{ui:Wall}}, {{ui:Slab}}, {{ui:Concrete column}}, {{ui:Concrete beam}}, {{ui:Grids}}, {{ui:Plate by outline}}, {{ui:Tapered beam}}, {{ui:Single weld}} | The tool the next click in the view uses. The concrete ones open the {{ui:Concrete}} tab ready to add that element by grid lines and levels; {{ui:Grids}} goes to the grid lines in the left panel |
+| {{ui:Place}} | {{ui:Select}}, {{ui:Column}}, {{ui:Beam}}, {{ui:Brace}}, {{ui:Plate}}, {{ui:Single bolt}}, {{ui:Footing}}, and in {{ui:More}}: {{ui:Wall}}, {{ui:Slab}}, {{ui:Opening, door or window}}, {{ui:Concrete column}}, {{ui:Concrete beam}}, {{ui:Grids}}, {{ui:Plate by outline}}, {{ui:Tapered beam}}, {{ui:Single weld}} | The tool the next click in the view uses. {{ui:Concrete column}} and {{ui:Concrete beam}} open the {{ui:Concrete}} tab ready to add that element by grid lines and levels; {{ui:Grids}} goes to the grid lines in the left panel |
 | {{ui:Assistants}} | {{ui:Portal frame}}, {{ui:Stair}}, {{ui:From a form}}, {{ui:Plant steel}}, and in {{ui:More}}: {{ui:Truss}}, {{ui:Purlins and girts}}, {{ui:Platform}}, {{ui:Spiral stair}}, {{ui:Pipe rack}}, {{ui:Tank}}, {{ui:Rolled or twisted plate}} | Makes a whole piece of structure from a form. The first ones are the most used. {{ui:From a form}} and {{ui:Plant steel}} also list what is already in the model |
 | {{ui:Reinforcement}} | {{ui:Place bar}} | One bar in the concrete by hand. The bars of a whole element are in the {{ui:Concrete}} tab |
 | {{ui:Connect}} | {{ui:End plates}}, {{ui:Base plate}}, and in {{ui:More}}: {{ui:Shear tabs}}, {{ui:Clip angles}}, {{ui:Flange plates}}, {{ui:Weld beam flanges}}, {{ui:Purlin cleats}}, {{ui:Splice}}, {{ui:Gusset}}, {{ui:Tie base plates to footings}}, {{ui:Miter}}, {{ui:Moment plates over a girder}}, {{ui:Similar}} | Add a connection to the selected members, or copy the selected connection to every joint like it |
@@ -37,6 +37,7 @@ Buttons and menu items that cannot act right now are grayed out, and hovering ov
 - {{ui:Model}}: the model {{ui:Name}}. It names every file you save or export.
 - {{ui:Grids}}: the grid lines and their spacings, and {{ui:Apply grids}}. See [Set up grids and levels](topic:grids-and-levels).
 - {{ui:Levels}}: one row per level (name and elevation in mm), {{ui:Add level}} and {{ui:Apply levels}}.
+- {{ui:Groups}}: the groups saved in the project. Click a name to select its pieces; the box beside it shows or hides them. See [Groups](topic:select-and-change#groups).
 - {{ui:Custom profile}}: make your own parametric section. Closed until you open it.
 - {{ui:Part marks}}: every part mark in the model with its profile, length and count. Click a mark to select the first part with it.
 

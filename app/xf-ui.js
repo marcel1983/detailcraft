@@ -7,9 +7,10 @@
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
-import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, mirrorPlaneXf, transformRefs, plantMoves } from './transform.js';
+import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, mirrorPlaneXf, transformRefs, plantMoves, whoGoes } from './transform.js';
 import { pointAt } from './model.js';
-import { copyClip, readClip, pasteInto } from './clipboard.js';
+import { copyClip, readClip, pasteInto, copiesOver } from './clipboard.js';
+import { looseLeft } from './rc-move.js';
 import { straightLines, gridsOf } from './grids.js';
 import { planeAt, throughPoints } from './work-plane.js';
 import { gridXfs, pathOf, pathXfs } from './array-more.js';   // copies in two directions, or along a member
@@ -21,16 +22,16 @@ export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many',
 /** A crossing of the grids in plan, on whatever level its grid stands. */
 const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx, l.name), null);
 
-/** Whether something of a selection can be moved, turned, mirrored or repeated: concrete elements and bars of a file stay where they are. */
-export const canMove = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rchand'].includes(r.kind));
+/** Whether something of a selection can be moved, turned, mirrored or repeated. */
+export const canMove = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rc', 'rchand', 'rcbar', 'gwall'].includes(r.kind));
 
 export function mountXf(ctx) {
   const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, awaitMember } = ctx;
 
-  /** "Move, rotate, mirror" for the selection's members and footings (connections follow). */
+  /** "Move, rotate, mirror" for the selection, steel and concrete together (connections follow). */
   function xfBlock(refs) {
     const own = refs.filter((r) => r.kind !== 'conn' && r.kind !== 'picture');   // a picture moves by dragging or its own Properties (D8.15)
-    if (!moves(own)) return [];   // concrete elements and bars of a file have no move (staysText)
+    if (!moves(own)) return [];
     const s = ctx.model.state;
     const box = el('div', { className: 'dc-block', dataset: { xf: '' } }, el('p', { className: 'dc-sub' }, tr('xf.title')));
     const keep = el('input', { type: 'checkbox', id: 'dc-xf-copy', dataset: { xfCopy: '' } });
@@ -165,16 +166,16 @@ export function mountXf(ctx) {
       put(xfs, (what) => tr('xf.done.array.path', { n: xfs.length, what, name: [ctx.marks?.()?.partMark.get(id) || m.name || id, m.profile].join(' ') }));
     }
     function put(xfs, said) {
-      const c = copyClip(ctx.model.state, own, { connections: ctx.settings.conns });
+      const c = copyClip(ctx.model.state, own, { connections: ctx.settings.conns, onThem: true }), left = staysText(own);
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
-      const things = clip.members.length + clip.footings.length + (clip.stairs || []).length;
+      const things = clip.members.length + clip.footings.length + (clip.stairs || []).length + (clip.rc || []).length + (clip.hand || []).length + (clip.loose || []).length + (clip.genericWalls || []).length;
       if (things * xfs.length > ARRAY_MAX_PARTS) { print(tr('xf.array.bad.many', { n: ARRAY_MAX_PARTS })); return; }
       const r = edit(tr('xf.undo.array'), (tx) => arrayInto(tx, clip, xfs));
       if (!r) return;
       setSelection(r.refs);
-      const what = whatText({ members: r.members / xfs.length, footings: r.footings / xfs.length, stairs: r.stairs / xfs.length, hand: (r.hand || 0) / xfs.length });
-      print(said(what) + staysText(own) + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'));
+      const what = whatText(Object.fromEntries(['members', 'footings', 'stairs', 'rc', 'hand', 'loose', 'generic'].map((k) => [k, (r[k] || 0) / xfs.length])));
+      const more = notesText(r.notes) + left + overText(copiesOver(ctx.model.state, r.refs)); print(said(what) + more + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'), !!more);
     }
     return f;
   }
@@ -182,32 +183,41 @@ export function mountXf(ctx) {
   /** One undo step: the refs (or a copy of them, with keep) through xf; the result selected and said. */
   function runXf(refs, xf, keep, how) {
     const s = ctx.model.state;
-    let r = null, alone = '';
-    if (!moves(refs)) { print(staysText(refs).trim() || tr('xf.none')); return; }   // nothing of it can go: no undo step for nothing
-    if (!keep && !askDetach(plantMoves(s, refs, xf).loose.length)) return;
+    const { go, stay } = whoGoes(s, refs, xf), held = stay.length ? [{ key: 'xf.note.upright', n: stay.length }] : [], left = staysText(go);
+    let r = null, alone = ''; const was = ctx.model.version;
+    if (!moves(go)) { print(notesText(held).trim() || tr('xf.none')); return; }   // nothing of it can go: no undo step for nothing
+    if (!keep && !askDetach(plantMoves(s, go, xf).loose.length)) return;
     if (keep) {
-      const c = copyClip(s, refs, { connections: ctx.settings.conns });
+      const c = copyClip(s, go, { connections: ctx.settings.conns, onThem: true });   // what would lean is not copied onto itself
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
       if (c.counts.plant) alone = ' ' + tr('app.copy.plant');
       r = edit(tr('xf.undo.' + how.kind + '.copy'), (tx) => { const p = pasteInto(tx, clip, [0, 0, 0]); const x = transformRefs(tx, tx.s, p.refs, xf); return { ...x, refs: p.refs }; });
     } else {
-      r = edit(tr('xf.undo.' + how.kind), (tx) => ({ ...transformRefs(tx, tx.s, refs, xf), refs }));
+      r = edit(tr('xf.undo.' + how.kind), (tx) => ({ ...transformRefs(tx, tx.s, go, xf), refs }));
     }
     if (!r) return;
     setSelection(r.refs);
+    if (ctx.model.version === was) { print(tr('xf.same')); return; }   // by 0, or a full turn: there is no undo step to speak of
     const what = whatText(r);
     const fills = { what, x: mm(how.d?.[0] ?? 0), y: mm(how.d?.[1] ?? 0), z: mm(how.d?.[2] ?? 0), deg: String(how.deg ?? ''), about: how.about || '', line: how.line || '' };
-    print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + staysText(refs) + alone + ' ' + tr('xf.undo.hint'));
+    const more = notesText([...held, ...r.notes]) + left + (keep ? overText(copiesOver(ctx.model.state, r.refs)) : '');
+    print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + more + alone + ' ' + tr('xf.undo.hint'), !!more);
   }
-  /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc, hand }; '' for nothing. */
-  function whatText({ members = 0, footings = 0, stairs = 0, rc = 0, hand = 0 }) {
-    const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc }), hand && tr('what.hand', { n: hand })].filter(Boolean);
+  /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc, hand, loose, generic }; '' for nothing. */
+  function whatText({ members = 0, footings = 0, stairs = 0, rc = 0, hand = 0, loose = 0, generic = 0 }) {
+    const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc }), hand && tr('what.hand', { n: hand }), loose && tr('app.count.rcbars', { n: loose }), generic && tr('app.count.gwall', { n: generic })].filter(Boolean);
     return [out.slice(0, -1).join(tr('app.count.sep')), ...out.slice(-1)].filter(Boolean).join(tr('what.and'));
   }
   const moves = canMove;
-  /** The selected concrete elements and bars read from a file stay where they are: told, never left out in silence. */
-  const staysText = (refs) => { const n = refs.filter((r) => r.kind === 'rc' || r.kind === 'rcbar').length; return n ? ' ' + tr('xf.note.concrete', { n }) : ''; };
+  const notesText = (notes) => notes.map((n) => ' ' + tr(n.key, { n: n.n, name: n.name })).join('');
+  /** Bars read from a file that are of these elements by their name only stay when they are not selected: told, never left out in silence. Asked before the move. */
+  const staysText = (refs) => { const q = looseLeft(ctx.model.state, refs); return q ? ' ' + tr('xf.note.loose-left', q) : ''; };
 
-  return { xfBlock, runXf, whatText, staysText };
+  return { xfBlock, runXf, whatText, staysText, notesText };
+}
+
+/** Copies that stand exactly on something already there (clipboard.js copiesOver): told, not refused. */
+export function overText({ members = 0, footings = 0, rc = 0 }) {
+  return (members ? ' ' + tr('app.paste.over', { n: members }) : '') + (footings ? ' ' + tr('xf.note.over.footings', { n: footings }) : '') + (rc ? ' ' + tr('xf.note.over', { n: rc }) : '');
 }

@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, pilares, losas y muros de hormigón armado
-summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 3867bf0b
+summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
+keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, placa de yeso, pladur, tabique, muro de ladrillo, muro de bloque, fábrica, fachada, muro curvo, horquillas, cercos cerrados, barras de borde, puerta, ventana, dividir un muro, dividir un pilar, pilar en tramos, muro inclinado, muro con pendiente, muro a dos aguas, muro piñón, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
+from: f92909fa
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -13,11 +13,143 @@ DetailCraft detalla las barras que usted le da. No las diseña. Cada resultado d
 
 ## Abrir la pestaña Hormigón
 
-Elija la pestaña {{ui:Hormigón}} bajo la vista. En una disposición con cinta, {{ui:Muro}}, {{ui:Losa}}, {{ui:Pilar de hormigón}} y {{ui:Viga de hormigón}}, en la pestaña {{ui:Modelado}}, la abren lista para añadir ese elemento, y {{ui:Barras de un elemento}}, en la pestaña {{ui:Detallado}}, la abre para las barras. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
+Elija la pestaña {{ui:Hormigón}} bajo la vista. En una disposición con cinta, {{ui:Pilar de hormigón}} y {{ui:Viga de hormigón}}, en la pestaña {{ui:Modelado}}, la abren lista para añadir ese elemento, y {{ui:Barras de un elemento}}, en la pestaña {{ui:Detallado}}, la abre para las barras. Con la línea de comandos del estilo de dibujo, escriba {{cmd:CONCRETE}}.
+
+## Dibujar muros, losas y huecos en la vista {#draw-walls-slabs-and-openings-in-the-view}
+
+{{ui:Muro}}, {{ui:Losa}} y {{ui:Hueco, puerta o ventana}} están en {{ui:Colocar}} › {{ui:Más}}, y en la pestaña {{ui:Modelado}} de una disposición con cinta. Con la línea de comandos del estilo de dibujo, escriba {{cmd:WALL}}, {{cmd:SLAB}} u {{cmd:OPENING}}.
+
+### Muros {#walls}
+
+1. Elija {{ui:Muro}}. A la derecha indique su {{ui:Espesor (mm)}}, su {{ui:Base}} ({{ui:Nivel pulsado}} o un nivel por su nombre) y {{ui:Hasta}} dónde llega: {{ui:El siguiente nivel}}, un nivel, o {{ui:Una altura}} que usted escribe.
+2. Haga clic donde empieza el eje del muro y después donde termina. Un contorno muestra el muro antes del clic.
+3. Siga haciendo clic: cada clic añade otro muro que empieza donde acabó el anterior, sobre la misma base. Haga clic otra vez en el primer punto para cerrar el recinto.
+4. Pulse {{key:Enter}} o elija {{ui:Terminar la cadena}} para terminar. {{key:Esc}} también termina la cadena, y si la pulsa de nuevo deja la herramienta.
+
+Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de rejilla, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de hormigón y las esquinas superiores de las losas. En un alzado el muro se apoya en el nivel donde hace clic, o en el que queda justo debajo, y sus dos extremos deben estar en sitios distintos de la planta.
+
+### Losas {#slabs}
+
+Elija {{ui:Losa}}, indique el espesor y elija su {{ui:Forma}}:
+
+- {{ui:Rectángulo}}: haga clic en dos esquinas opuestas.
+- {{ui:Por puntos}}: haga clic en cada esquina, para una L, una U o cualquier otro contorno de lados rectos.
+
+Dibuje en planta o en 3D. La altura del primer clic es la cara superior de la losa. Una losa no se puede dibujar en un alzado.
+
+Los muros y las losas dibujados así reciben las mismas barras de partida que los que se añaden por rejilla.
+
+### Una losa por puntos {#a-slab-by-points}
+
+1. Haga clic en las esquinas, una tras otra, o escríbalas: `6000, 0`, o `@4000, 0` desde la última. Todas las esquinas toman la altura de la primera.
+2. Para quitar la última esquina, pulse {{key:Backspace}} o elija {{ui:Quitar la última esquina}}. {{key:Esc}} descarta todo el dibujo.
+3. Para terminar, haga clic otra vez en la primera esquina, pulse {{key:Enter}} o elija {{ui:Terminar la losa}}. La losa es un único paso de deshacer.
+
+Una losa admite de 3 a 100 esquinas. Cada lado mide al menos 50 mm, y los lados no se pueden cruzar. Una esquina alineada con las dos contiguas se quita, y cuatro esquinas a escuadra dan una losa rectangular normal. Con {{ui:Girar con su rejilla}} marcado, las barras siguen una rejilla girada cuando una esquina está en una de sus intersecciones.
+
+**Cambiar las esquinas.** Seleccione la losa. La tabla **Esquinas** en {{ui:Propiedades}} da cada esquina en las coordenadas del modelo: escriba otra posición, o elija {{ui:Quitar}}. El signo más junto a una esquina añade otra después de ella. La nueva empieza en la mitad del lado y entra en la losa cuando usted escribe una posición fuera de esa línea. Las demás esquinas y los huecos se quedan donde están. Un cambio que haga que los lados se crucen o que corte un hueco se rechaza. La longitud y el ancho de una losa así solo se muestran.
+
+DetailCraft no pone paneles de malla en una losa por puntos ni horquillas en sus bordes, y no añade barras diagonales en las esquinas interiores. Si el ingeniero las pide, colóquelas a mano.
+
+### Inclinar la parte superior de un muro {#slope-the-top-of-a-wall}
+
+Un muro empieza horizontal. Su parte superior puede tener una pendiente, o dos con un punto más alto entre los extremos.
+
+- **Arrastrarla.** Seleccione el muro, y nada más. En 3D y en un alzado tiene un agarre en cada esquina superior: arrástrelo hacia arriba o hacia abajo, de 10 en 10 mm. Captura los niveles y la altura del otro extremo. {{key:Esc}} mientras arrastra la devuelve a su sitio.
+- **Escribirla.** En {{ui:Propiedades}}, indique {{ui:Altura al inicio (mm)}} y {{ui:Altura al final (mm)}}, medidas desde la base. El inicio es el extremo que dibujó primero. Dos alturas iguales dejan el muro horizontal de nuevo.
+- **Dos pendientes.** Elija {{ui:Añadir un punto más alto}}. Empieza en la mitad, 500 mm por encima de la línea entre los extremos. Arrastre su agarre, también a lo largo del muro, o escriba {{ui:Punto más alto, desde el inicio (mm)}} y {{ui:Su altura (mm)}}. {{ui:Quitar el punto más alto}} lo quita.
+
+Cada extremo mide al menos 300 mm de alto, el punto más alto está al menos a 50 mm de cada extremo, y ninguna pendiente pasa de 60°. Son límites del programa, no de una norma. Una pendiente que cortaría un hueco o su recubrimiento se rechaza, con el número del hueco. Un hueco que coloque o arrastre demasiado alto bajo una pendiente se baja si hay sitio.
+
+Un muro con pendiente no puede llevar paneles de malla, ni barras que vinieron de un archivo, ni barras verticales solapadas con las de un muro superior. Para esto último, elija primero {{ui:Paradas bajo la cabeza}} en {{ui:Barras verticales en la cabeza}}.
+
+:::warning
+Cada barra se corta según la pendiente menos el recubrimiento, así que cada longitud tiene su propia marca. Un muro de 6 m que sube de 3 a 4 m, con barras cada 300 mm, tiene 28 marcas; horizontal tiene 3. Una barra recta va a lo largo de la pendiente en cada cara. Es del diámetro de los refuerzos de hueco, que es el valor de partida de DetailCraft y no una cláusula de norma. En el punto más alto las barras de las dos pendientes terminan y no se unen. Las horquillas de los extremos que se saldrían por la pendiente se omiten, y las comprobaciones dicen cuántas. El ingeniero debe revisar estas barras, el anclaje de las barras cortadas y cómo apoya una viga en la pendiente.
+:::
+
+### Recortar un muro a una viga o un plano {#trim-a-wall-to-a-beam-or-plane}
+
+1. Seleccione un muro de hormigón y elija {{ui:Recortar a una viga o un plano}} en {{ui:Propiedades}}, o {{ui:Recortar o extender…}} en {{ui:Editar}} › {{ui:Más}}.
+2. Indique la {{ui:Holgura (mm)}} que quiere dejar, medida perpendicular a la viga, y las {{ui:Pendientes}}: {{ui:Una}}, o {{ui:Dos, con cumbrera}}.
+3. Lleve el puntero a la viga que está sobre el muro. Se muestra la nueva parte superior. Haga clic para recortar. Con dos pendientes, haga clic en una viga por cada lado, en cualquier orden.
+
+La parte superior sube o baja hasta la cara inferior de la viga. A lo ancho del espesor del muro cuenta el lado más bajo, para que el muro no se meta en la viga. La viga puede ser de acero o de hormigón. Debe ser recta, pasar sobre el muro e ir a lo largo de él, a no más de 45° en planta. La barra de estado da las alturas nuevas. Si la viga no cubre todo el muro, dice qué parte cubre: la pendiente continúa más allá.
+
+En lugar de una viga puede elegir un {{ui:Plano}}: un nivel, un plano con nombre o el plano de trabajo en uso. Después elija {{ui:Usar este plano}}.
+
+En planta, la viga que está sobre un muro normalmente se ve en la planta del nivel superior.
+
+:::warning
+El muro no sigue a la viga. Si la viga se mueve, recorte el muro de nuevo. Así, las barras que ya se enviaron nunca cambian por sí solas.
+:::
+
+### Puertas, ventanas y huecos {#doors-windows-and-openings}
+
+1. Elija {{ui:Hueco, puerta o ventana}} y su {{ui:Tipo}}. {{ui:Puerta}} empieza con 900 × 2100 mm sobre la base, {{ui:Ventana}} con 1200 × 1200 mm y {{ui:Antepecho (mm)}} de 900, {{ui:Hueco simple}} con 600 × 600 mm, centrado en el puntero; en planta toma el antepecho que escriba. Cambie las medidas por las suyas.
+2. Lleve el puntero a un muro de hormigón o a un [muro genérico](topic:reinforced-concrete#generic-walls), en 3D, en planta o en un alzado. El contorno muestra dónde queda el hueco.
+3. Haga clic. La herramienta sigue activa para el siguiente.
+
+Una losa solo admite huecos simples, centrados donde hace clic. Las posiciones se redondean a 10 mm. Un hueco demasiado cerca de un borde se mueve hacia dentro para respetar el recubrimiento, y la barra de estado lo dice. Si se solaparía con otro hueco, se rechaza.
+
+**Moverlo o cambiar su tamaño.** Seleccione el muro o la losa, y nada más. Cada hueco tiene un agarre en el centro, para moverlo, y uno en cada esquina, para cambiar su tamaño. En planta, un muro tiene agarres para mover el hueco a lo largo y para mover cada uno de sus lados. {{key:Esc}} mientras arrastra lo devuelve a su sitio. Para medidas exactas use la tabla de huecos en {{ui:Propiedades}} (consulte [Huecos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars)).
+
+### Dividir un muro {#divide-a-wall}
+
+1. Seleccione un muro de hormigón y elija {{ui:Dividir donde pulse}} en {{ui:Propiedades}}, o {{ui:Dividir…}} en {{ui:Editar}} › {{ui:Más}}.
+2. Mueva el puntero a lo largo del muro. La línea del corte captura la mitad del muro y las líneas de rejilla que lo cruzan, y el punto más alto de una parte superior inclinada; en lo demás avanza de 10 en 10 mm.
+3. Haga clic. El muro se convierte en dos, en un único paso de deshacer. La primera parte conserva el nombre; los huecos se quedan donde estaban.
+
+El corte se rechaza si pasa por un hueco o su recubrimiento, si una parte quedaría de menos de 300 mm, si queda junto al punto más alto de una parte superior inclinada (a menos de 50 mm, pero no en él), y en un muro cuyas barras vinieron de un archivo. Las dos partes de un muro inclinado conservan la parte superior que tenían.
+
+:::warning
+Las barras del muro se generan de nuevo para cada parte y no las unen. Si las dos partes deben trabajar juntas, el ingeniero debe indicar barras de espera: DetailCraft no las añade. Revise después las barras de los dos muros:
+
+- Las barras horizontales son más cortas y reciben marcas nuevas. En un muro con la parte superior inclinada pueden quedar a distinta altura en las dos partes; la barra de estado lo dice.
+- Cada parte recibe sus propias horquillas en el corte. Donde una parte es demasiado corta para sus patas, o hay un hueco cerca del corte, van cercos cerrados en su lugar, o no cabe nada: las {{ui:Comprobaciones}} de ese muro lo dicen. Consulte [Huecos, refuerzos y barras de borde](topic:reinforced-concrete#openings-trimmers-and-edge-bars).
+- Con un **número fijo** de barras verticales, cada parte recibe las necesarias para que no queden más separadas que antes. Con un **número a una separación**, la primera parte conserva las que caben en ella y la segunda recibe el resto; una parte a la que le tocan menos de 2 lleva barras con esa separación en toda su longitud, y la barra de estado lo dice.
+- Las barras colocadas a mano quedan como están, y un juego queda entero con el muro donde empieza. La barra de estado dice cuántas barras colocadas a mano cruzan el corte y cuántos juegos tienen barras en los dos muros.
+- La barra de estado también avisa cuando hay que comprobar las posiciones de los solapes y cuando los paneles de malla han vuelto a su sitio habitual.
+:::
+
+### Lo que conviene saber de los muros dibujados {#what-to-know-about-drawn-walls}
+
+- Donde se encuentran dos muros, la esquina no se une: cada muro termina en el punto de su propio eje, falta el cuadrado exterior de la esquina, y las barras de los dos chocan entre sí. Para llenar el cuadrado, dibuje uno de los muros más largo, la mitad del espesor del otro, escribiendo su punto final. Detalle usted las barras de la esquina.
+- Arrastre un muro o una losa enteros para moverlos, o [muévalos, gírelos, refléjelos o repítalos](topic:select-and-change#move-rotate-or-mirror) con su formulario. Los extremos de un muro y las esquinas de una losa no se pueden arrastrar: deshaga y dibuje de nuevo, o borre el elemento. Las esquinas de una losa por puntos se pueden escribir.
+- Las barras colocadas a mano no siguen los cambios de la parte superior de un muro, de las esquinas de una losa ni de la longitud y el ancho de una losa rectangular. La barra de estado dice cuántas hay, o cuántas han quedado fuera del hormigón. Mientras alguna salga, las {{ui:Comprobaciones}} de ese muro o losa dicen cuántas. En un muro horizontal o una losa rectangular lo dicen solo de los cambios hechos desde que se abrió el archivo. Muévalas o cámbielas usted; las que salen a propósito, como las barras de espera, pueden quedarse. No se comprueba su recubrimiento, ni si alguna pasa por un hueco.
+- Las puertas y ventanas son solo medidas de partida para un hueco: no hay una lista de ellas. Los planos de los muros con la parte superior inclinada y de las losas por puntos acotan cada hueco; los de los muros horizontales y las losas rectangulares muestran los huecos sin acotarlos.
+- Los muros de hormigón son rectos y verticales, con la parte superior horizontal o con una o dos pendientes. Las losas son horizontales, de lados rectos. Los huecos son rectángulos.
+
+:::touch
+En una pantalla táctil, un toque coloca el punto y el contorno aparece después del primero. Use {{ui:Terminar la cadena}} para terminar. Al recortar un muro, el primer toque en una viga muestra la nueva parte superior y el segundo toque en ella recorta.
+:::
+
+### Muros genéricos {#generic-walls}
+
+Un muro genérico solo representa algo que no se detalla aquí: un muro que ya existe, uno de placa de yeso, de ladrillo o de bloque, una fachada. No tiene barras, marcas, peso ni volumen de hormigón, y no sale en ninguna lista. Úselo para ver con qué no debe chocar el acero.
+
+1. Elija {{ui:Muro genérico}}, el último de {{ui:Colocar}} › {{ui:Más}}, que también está en la pestaña {{ui:Modelado}} de una disposición con cinta. Con la línea de comandos del estilo de dibujo, escriba {{cmd:GENERICWALL}}.
+2. A la derecha indique su {{ui:Tipo}} ({{ui:Existente}}, {{ui:Placa de yeso}}, {{ui:Fábrica de ladrillo o bloque}}, {{ui:Fachada}} u {{ui:Otro}}), su {{ui:Espesor (mm)}}, su {{ui:Base}} y {{ui:Hasta}} dónde llega. {{ui:Muro respecto a la línea trazada}} dice a qué lado de sus clics queda el espesor.
+3. Haga clic donde empieza y después donde termina. Siga haciendo clic: cada muro empieza donde acabó el anterior. Haga clic otra vez en el primer punto para cerrar el recinto.
+4. Pulse {{key:Enter}} o elija {{ui:Terminar}} para terminar. {{key:Backspace}} o {{ui:Un paso atrás}} deshace el último clic, o el último muro.
+
+**Un muro curvo.** En {{ui:Forma}} elija {{ui:Curvo}}. Haga clic en el inicio, en el final y en un punto del arco. Si escribe el radio, el tercer clic solo dice hacia qué lado se curva. Un arco es menor que medio círculo: dibuje uno más largo como dos muros. Los muros curvos se dibujan en 3D o en planta; los rectos, también en un alzado.
+
+**Puertas, ventanas y huecos.** Use {{ui:Hueco, puerta o ventana}} como en un muro de hormigón, también en uno curvo. Un hueco queda a 50 mm de los extremos y de la parte superior del muro, y del hueco siguiente.
+
+**Cambiarlo.** Seleccione el muro. En {{ui:Propiedades}} están su tipo, un nombre si lo quiere, sus medidas, sus huecos y su fase, con {{ui:Inclinar la parte superior}}, {{ui:Añadir un punto más alto}} y {{ui:Dividir donde pulse}}. Arrastre los agarres de sus extremos, de su parte superior, de la mitad de una curva y de sus huecos. Se mueve, se gira, se refleja, se repite, se copia y entra en grupos como el resto del modelo. En un muro curvo con la parte superior inclinada la altura cambia de forma uniforme a lo largo del muro: no es el corte de una cubierta plana.
+
+**En la vista.** Los muros genéricos son transparentes, con un color para cada tipo, y un clic toma primero el acero o el hormigón que está detrás. Para seleccionar un muro que tiene piezas detrás, haga clic donde no haya nada detrás, o escriba `muro genérico`, su tipo o su nombre en la casilla de búsqueda. Para quitarlos todos de la vista, consulte [Ver solo lo que necesita](topic:navigate-3d#show-only-what-you-need).
+
+Qué pasa con ellos en lo demás:
+
+- Las plantas y alzados generales los muestran con una línea tenue, que se puede quitar: [Los muros genéricos en los planos generales](topic:drawings#generic-walls-on-the-general-drawings).
+- {{ui:Reglas y seguimiento}} encuentra el acero y los tornillos que se meten en ellos: [Comprobar por reglas](topic:clash-check#check-by-rules-with-other-trades).
+- Van en el [archivo IFC](topic:ifc-export#what-is-in-the-file).
+- Un proyecto con muros genéricos [necesita esta versión de DetailCraft](topic:files#lost-work-recent-files-the-desktop-app).
 
 ## Añadir un elemento por rejilla
 
-Los elementos de hormigón se colocan sobre las líneas de rejilla y los niveles del modelo, así que configúrelos primero (panel izquierdo).
+Aquí los elementos de hormigón se colocan sobre las líneas de rejilla y los niveles del modelo, así que configúrelos primero (panel izquierdo).
 
 1. En {{ui:Añadir por rejilla}}, elija el {{ui:Elemento}}: {{ui:Viga de hormigón}}, {{ui:Pilar de hormigón}}, {{ui:Losa}} o {{ui:Muro}}.
 2. Elija las líneas de rejilla y los niveles:
@@ -37,8 +169,8 @@ Seleccione el elemento (en la vista o por su nombre en la pestaña {{ui:Hormigó
 |---|---|
 | Viga | Ancho, canto, recubrimiento libre; barras superiores e inferiores (tamaño, número, recta o gancho de 90° en los extremos); barras laterales; estribos (tamaño, ganchos de 135° o 90°, la distancia del primero a la cara de apoyo, la longitud y separación de la zona de extremo, la separación entre ellos); longitudes de apoyo; longitudes de solape |
 | Pilar | Ancho, canto en sentido transversal, giro, recubrimiento; barras longitudinales en cada cara; cercos como los estribos; cercos entre las esquinas (ninguno, suplementarios según la regla, en todas las barras o en las que usted elija, u otros cercos cerrados); qué hacen las barras en la parte superior (solape con el pilar de encima, gancho en la losa o terminar) |
-| Losa | Espesor, tamaño, armado superior, recubrimientos; parrilla inferior y parrilla superior en cada dirección (tamaño y separación) o paneles de malla electrosoldada en cualquiera de las dos capas; barras en U alrededor de los bordes; refuerzos de hueco; huecos |
-| Muro | Espesor, recubrimiento, una o dos capas, barras horizontales y verticales (o paneles de malla electrosoldada en la cara próxima o lejana), barras en U en los extremos, barras verticales solapadas hacia arriba o no, refuerzos de hueco, huecos |
+| Losa | Espesor, tamaño (o sus esquinas, en una losa por puntos), cota superior, recubrimientos; parrilla inferior y parrilla superior en cada dirección (tamaño y separación) o paneles de malla electrosoldada en cualquiera de las dos capas; barras en U alrededor de los bordes; refuerzos de hueco; huecos |
+| Muro | Alturas al inicio y al final, punto más alto, espesor, recubrimiento, una o dos capas, barras horizontales y verticales (o paneles de malla electrosoldada en la cara próxima o lejana), barras en U en los extremos, barras verticales solapadas hacia arriba o no, refuerzos de hueco, huecos |
 
 Cada cambio es un paso de deshacer. Un cambio que no se puede construir se rechaza y la barra de estado indica el motivo, por ejemplo: "El hueco no cabe dentro del elemento con su recubrimiento."
 
@@ -124,7 +256,7 @@ La planta bajo el formulario muestra el contorno de cada panel, una diagonal y s
 
 {{ui:Paneles de malla a pedir}} enumera los paneles completos y las piezas cortadas por tamaño con la cantidad, la superficie colocada, la superficie comprada (cada pieza sale de un panel entero; los recortes no se reutilizan) y el peso de los alambres colocados a 7,850 kg/m³. {{ui:Lista de malla como CSV}} o {{ui:Salida}} › {{ui:Más}} › {{ui:Lista de malla (CSV)}} la guarda como archivo de hoja de cálculo. El plano de taller de la losa o el muro muestra los paneles con sus marcas, los solapes acotados una vez a lo largo y una vez a lo ancho, y el recubrimiento. La tabla de doblado no enumera la malla.
 
-La comprobación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las comprobaciones de separación y solape del código de diseño no se aplican a la malla: los solapes quedan como se escriben. No cubierto: losas que no son rectangulares, losas con pendiente, malla y jaulas dobladas, malla en vigas, pilares y zapatas, malla en la exportación IFC (los paneles se omiten).
+La comprobación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las comprobaciones de separación y solape del código de diseño no se aplican a la malla: los solapes quedan como se escriben. No cubierto: losas que no son rectangulares, muros con la parte superior inclinada, losas con pendiente, malla y jaulas dobladas, malla en vigas, pilares y zapatas, malla en la exportación IFC (los paneles se omiten).
 
 ## Vigas en los pilares {#beams-at-the-columns}
 
@@ -216,6 +348,34 @@ Donde un pilar se apoya en otro más ancho, las barras del de abajo tienen que e
 Un pilar igual de ancho que el de arriba conserva sus barras rectas, dibujadas en el mismo lugar que aquellas con que solapan, y sus comprobaciones lo dicen. Para doblarlas un diámetro hacia dentro, o para dejar un pilar como está, selecciónelo y use {{ui:Dobladas hacia el solape de arriba}}.
 
 Con el Eurocódigo 2 las cifras siguen siendo las del ACI 318, y las comprobaciones lo dicen: no se comprueba lo que pide aquí el Eurocódigo 2.
+
+## Dividir pilares de hormigón {#split-concrete-columns}
+
+Un pilar alto se puede convertir en varios, uno sobre otro, todos de la altura que usted indique.
+
+1. Seleccione uno o varios pilares de hormigón. El formulario {{ui:Dividir pilares de hormigón}} está en {{ui:Propiedades}}; {{ui:Dividir…}}, en {{ui:Editar}} › {{ui:Más}}, le lleva a él.
+2. Escriba la {{ui:Longitud de cada pieza (mm)}}. Se mide desde el pie hacia arriba.
+3. En {{ui:El sobrante va}} elija {{ui:Arriba}}, {{ui:Al pie}} o {{ui:Repartido por igual, al pie y arriba}}.
+4. Lea en qué queda cada pilar y cuánto mide el solape sobre cada junta, y elija {{ui:Dividir}}. Es un único paso de deshacer.
+
+Si también hay elementos de acero seleccionados, el formulario es el del acero: elija ahí {{ui:Cada cierta longitud}} y deje la separación a 0 ([Dividir](topic:select-and-change#split)).
+
+- **Barras.** Las de cada pieza suben a la pieza de arriba y se solapan ahí, con el solape que el programa calcula para cualquier pilar que está sobre otro. Un pilar de 12000 mm cortado cada 3000 da cuatro de 3000 y tres juntas. Lleva más acero que el pilar entero, y las barras cambian de longitud y de marca. Si usted escribió un solape menor que el necesario, el formulario lo dice antes de dividir.
+- **Lo que se conserva.** La primera pieza conserva el nombre; las demás no tienen hasta que usted se lo dé. La última conserva lo que hacían las barras en la cabeza. Una ménsula va con la pieza en la que está.
+
+Un pilar queda entero, y el formulario dice por qué, cuando:
+
+- un corte quedaría dentro de una viga o una losa, o en su cara inferior, también si la losa coge solo una parte del pilar. En su cara superior sí se permite: dé una longitud que lleve la junta ahí;
+- un corte pasaría por una ménsula;
+- una pieza mediría menos de 300 mm de alto, o no llegaría para el solape que sube desde abajo;
+- sus barras vinieron de un archivo, o tiene barras colocadas a mano;
+- tiene solapes en posiciones escritas por usted, o zonas sin solapes. En {{ui:Solapes de los grupos de barras}} elija otra opción, por ejemplo {{ui:A separación igual}}, y quite las zonas.
+
+:::warning
+Revise después las {{ui:Comprobaciones}} de las piezas. El solape queda al pie de cada pieza, y en un pilar de un pórtico especial de momentos un solape a nivel del suelo nunca cumple: consulte [Pilares de pórticos de momentos](topic:concrete-column-reinforcement#columns-of-moment-frames). El ingeniero decide dónde puede llevar junta un pilar.
+:::
+
+Las vigas de hormigón no se dividen: el programa no tiene una junta con barras que pasen de una viga a la otra. Solo por sus barras, una viga larga no lo necesita, porque las que superan la longitud comercial ya se solapan dentro de ella.
 
 ## Barras colocadas a mano, y juegos a lo largo de un trazado {#bars-placed-by-hand-and-sets-along-a-path}
 
@@ -309,15 +469,32 @@ Cada comprobación que falla aparece en el panel de Problemas de la aplicación 
 
 No se conoce el tamaño del árido, así que la separación libre se comprueba sin él.
 
-## Huecos, refuerzos y barras de borde
+## Huecos, refuerzos y barras de borde {#openings-trimmers-and-edge-bars}
 
-Elija {{ui:Añadir un hueco}} bajo una losa o un muro seleccionado y defina dónde está y su tamaño. Las barras que atraviesa se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de hueco}} se añaden a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del hueco. Es la regla de partida de DetailCraft, no una cláusula de código: cambie los refuerzos por los del ingeniero. No se añaden barras de esquina. Cuando el borde de la losa o del muro no deja sitio para un refuerzo, o corta su longitud más allá del hueco, las comprobaciones lo dicen.
+Colóquelo con un clic en la vista ([Puertas, ventanas y huecos](topic:reinforced-concrete#doors-windows-and-openings)), o elija {{ui:Añadir un hueco}} bajo una losa o un muro seleccionado y defina dónde está y su tamaño. Un elemento admite 50 como máximo. Las barras que atraviesa se detienen a un recubrimiento de su borde. Los {{ui:Refuerzos de hueco}} se añaden a cada lado, en la misma capa, con la mitad del área de las barras cortadas, y se prolongan una longitud de anclaje más allá del hueco. Es la regla de partida de DetailCraft, no una cláusula de código: cambie los refuerzos por los del ingeniero. No se añaden barras de esquina. Cuando el borde de la losa o del muro no deja sitio para un refuerzo, o corta su longitud más allá del hueco, las comprobaciones lo dicen. Un refuerzo también termina en el recubrimiento antes de otro hueco que esté en su camino y no sigue al otro lado; donde así queda menos que la longitud de anclaje, o no cabe el refuerzo, las comprobaciones lo dicen para que decida un ingeniero.
 
-Las barras en U alrededor de los bordes libres de una losa y en los extremos de un muro tienen patillas de una longitud de solape. En los extremos de un muro van a la separación de las barras horizontales que cierran.
+Las horquillas alrededor de los bordes libres de una losa y en los extremos de un muro tienen patas de una longitud de solape. En los extremos de un muro van a la separación de las barras horizontales que cierran. Una losa por puntos no las lleva en sus bordes.
+
+Cerca de un hueco, o en un muro corto o una losa estrecha, esas patas pueden no caber. Lo que cierra el borde depende entonces del espacio entre dos recubrimientos: el del borde, y el del hueco o el del borde opuesto.
+
+| Espacio | Qué cierra el borde |
+|---|---|
+| Suficiente para la pata | La horquilla de siempre |
+| Un poco menos, pero al menos el solape | La horquilla, con sus patas hasta el recubrimiento |
+| Menos que el solape | Un cerco cerrado con dos ganchos de 135°, a la misma altura, alrededor del hormigón entre el borde y el hueco. Si no hay hueco, un solo cerco va de borde a borde en lugar de las dos horquillas |
+| Insuficiente incluso para doblar ese cerco | Ninguna barra |
+
+- En los dos últimos casos las {{ui:Comprobaciones}} del muro o de la losa dan una advertencia con la cantidad. Un ingeniero debe confirmar los cercos, o decidir cómo cerrar un borde que ha quedado sin barra.
+- Los ganchos de un cerco necesitan espesor: con 25 mm de recubrimiento, unos 182 mm con barra #4 y unos 162 mm con #3. Un muro de 150 mm recibe la advertencia y ninguna barra. Hay sitio con una barra más fina, con más espesor o con el hueco más lejos del borde.
+- Las barras horizontales rectas junto a los cercos quedan como están.
+
+:::warning
+Las versiones anteriores dejaban que esas patas atravesaran el hueco o salieran del hormigón. Un proyecto con un sitio así muestra otras barras, pesos y listas al abrirlo ahora. Compárelos con las listas que ya ha enviado al taller.
+:::
 
 ## Marcas de barra y tabla de doblado
 
-Las barras idénticas comparten una marca: las zapatas conservan marcas F (5F1), las vigas tienen B, los pilares C, las losas S y los muros W (7B1, 8C1, 4S2). La pestaña {{ui:Tabla de doblado}} y su CSV listan ahora cada barra de la estructura, primero las zapatas. {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}} la descarga.
+Las barras idénticas comparten una marca: las zapatas conservan marcas F (5F1), las vigas tienen B, los pilares C, las losas S y los muros W (7B1, 8C1, 4S2). Un muro con la parte superior inclinada o una losa por puntos tiene una marca para cada longitud de barra. La pestaña {{ui:Tabla de doblado}} y su CSV listan ahora cada barra de la estructura, primero las zapatas. {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}} la descarga.
 
 :::warning
 **Listas hechas con versiones anteriores: revise los cercos.** Los estribos y cercos cerrados con ganchos de 135° se listaban demasiado cortos, porque se tomaba que cada gancho empezaba antes de rodear la barra de la esquina. A cada uno le faltaban 67 mm en #3, 90 mm en #4, 112 mm en #5, 57 mm en H8, 71 mm en H10 y 85 mm en H12, o menos cuando un lado del cerco era muy corto. Un cerco cortado con esa lista tiene los ganchos demasiado cortos o queda pequeño. Las longitudes y los pesos ya son correctos, y las marcas no han cambiado: si una lista anterior muestra una longitud menor para la misma marca, mida las barras cortadas con ella antes de usarlas y consulte al ingeniero por las que ya estén colocadas. Los cercos con ganchos de 90° estaban bien. La tabla de doblado y las hojas de doblado llevan este aviso mientras la estructura tenga cercos de este tipo. El archivo CSV solo contiene la tabla.
@@ -369,11 +546,15 @@ La pestaña {{ui:Por fase}}, su CSV y su PDF, y el libro {{ui:Excel, todas las l
 
 El plano de cada elemento también da su volumen, con lo que se cuenta en los elementos con los que se cruza.
 
-## Planos de taller
+## Planos de taller {#shop-drawings}
 
 Elija {{ui:Salida}} › {{ui:Más}} › {{ui:Planos de armado}}, {{ui:Planos de armado}} en la pestaña {{ui:Hormigón}}, o {{ui:Plano de taller}} junto a un elemento. Cada elemento obtiene una hoja con un alzado (una planta, en el caso de una losa) que muestra cada barra y su marca, las zonas de estribos o cercos y los solapes acotados, y una sección en el centro; después, las hojas de tablas de doblado enumeran cada marca con un croquis de su forma, sus dimensiones, la cantidad, la longitud de corte y el peso.
 
 En una viga que pasa por pilares se acota cada vano libre, y la sección es del primer vano. {{ui:Planos del hormigón}}, en {{ui:Norma de cálculo y materiales}}, coloca el plano de un pilar con sus nombres y cotas fuera de las barras y las dos vistas juntas, y el de una viga con sus nombres, solapes, cotas y notas sin encimarse. Los proyectos nuevos lo traen; en uno anterior, elíjalo usted.
+
+Un muro con la parte superior inclinada y una losa por puntos tienen demasiadas marcas para escribir una en cada barra. En sus planos cada capa de barras lleva una sola etiqueta, por ejemplo `25 #5 5W3 a 5W17, 850 a 4419, en cada cara`: 25 barras #5 en cada cara, con las marcas 5W3 a 5W17 y longitudes de corte de 850 a 4419 mm. Si una marca intermedia es de otras barras, la etiqueta enumera las marcas sin ella. Las marcas también están en la primera barra, en la última y en la más larga, y las hojas de doblado dan la longitud de cada marca. El plano del muro acota la altura de los dos extremos y la altura y la posición del punto más alto; el de la losa sitúa cada esquina. Si un plano cuesta leerse, elija un papel mayor.
+
+Estos planos también acotan el tamaño y la posición de cada hueco. En un muro, las cotas de abajo van de un extremo al otro, y las del lateral suben desde el pie, con el antepecho y la altura de cada hueco. En una losa, las cotas van de borde a borde en las dos direcciones. Los huecos de una misma fila comparten una línea de cotas; donde se superponen, cada uno tiene la suya. Estas cotas ocupan sitio, así que un plano con muchos huecos puede salir a una escala menor. Los muros horizontales y las losas rectangulares conservan el plano que tenían, sin estas cotas.
 
 Las hojas se generan a partir del modelo cada vez, y de nuevo tras cada cambio mientras la ventana esté abierta: el cajetín lleva la referencia del modelo. Guarde {{ui:Esta hoja en PDF}} o {{ui:Todas las hojas en PDF}}.
 

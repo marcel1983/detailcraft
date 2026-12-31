@@ -23,10 +23,10 @@ export const reason = (v) => { const s = word(v, 1e6); return typeof v === 'stri
 export function gather(sets) {
   const out = [], under = new Map();   // under: what is written at a place or inside it, by the place
   const push = (op, k) => { const i = out.push(op) - 1; for (let n = k.length; n > 0; n = k.lastIndexOf('/', n - 1)) { const p = k.slice(0, n); (under.get(p) || under.set(p, new Set()).get(p)).add(i); } }, drop = (k, which) => { for (const i of under.get(k) || []) if (out[i] && which(out[i], at(out[i]) === k)) out[i] = null; };
-  for (const op of sets.flat()) {
+  for (let op of sets.flat()) {
     if (op.o === 'g') continue; const k = at(op);   // what a step belongs to in the window's own undo
     if (op.o === 'del') { let made = false; drop(k, (x, here) => { if (here && x.o === 'add') made = true; return !(here && x.o === 'del'); }); if (made) continue; }   // made here and gone again: as before, or deleted if it was there before that
-    else if (op.o === 'put') drop(k, (x, here) => !here || x.o === 'put');
+    else if (op.o === 'put') { let was = null; drop(k, (x, here) => { if (here && x.o === 'put') was = x.if; return !here || x.o === 'put'; }); if (was?.was) op = { ...op, if: { ...op.if, was: was.was, known: was.known } }; }   // the first of them was made on what is there now (live.js wallInTheWay)
     else if (op.o === 'ord') drop(k, (x, here) => here && x.o === 'ord');
     push(op, k);
   }

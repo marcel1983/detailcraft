@@ -48,6 +48,8 @@
 .dc-menu-list button:hover:not(:disabled), .dc-menu-list button:focus-visible { background: var(--sheet); text-decoration: underline; outline: none; }
 .dc-menu-list button:disabled { color: var(--ink-2); opacity: .6; cursor: default; }
 .dc-menu-list button kbd { font: inherit; font-size: .75rem; color: var(--ink-2); background: none; border: 0; padding: 0; }
+.dc-menu-list button.dc-menu-two { flex-direction: column; gap: 0; }   /* a second, small line under the name */
+.dc-menu-two small { font-size: .75rem; font-weight: 400; color: var(--ink-2); }
 .dc-menu-list hr { margin: .25rem 0; border: 0; border-top: var(--pen-1) solid var(--line); }
 
 /* Settings › DetailCraft (settings.inc lives in the shell's dialog, outside <main>) */
@@ -124,6 +126,11 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-viewbar { position: absolute; z-index: 3; top: .6rem; right: .6rem; display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 1.2rem); }
 .dc-viewbar .btn-line:not([aria-checked="true"]):not(:hover) { background: var(--sheet-2); }   /* readable over a scan or a full model */
 .dc-seg { display: inline-flex; gap: .25rem; }
+.dc-viewbar:has(.dc-menu[open]) { z-index: 5; }   /* over the selection box */
+.dc-look > summary { box-sizing: border-box; width: 1.9375rem; height: 1.9375rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.dc-look .dc-menu-list { left: auto; right: 0; max-height: 60vh; overflow-y: auto; }
+.dc-look .dc-menu-list button { justify-content: flex-start; gap: .5rem; }
+.dc-look .dc-menu-list button[aria-pressed="true"] { font-weight: 700; background: var(--sheet); box-shadow: inset 3px 0 0 var(--layer-violet); }
 .dc-vsel { width: auto; max-width: 11rem; background: var(--sheet-2); }
 .dc-hint {
   position: absolute; z-index: 2; top: 3.2rem; left: 1rem;
@@ -216,6 +223,8 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-status { grid-area: status; display: flex; align-items: center; gap: 1rem; padding: .2rem 1rem; font-size: .8125rem; background: var(--sheet-2); border-top: var(--pen-1) solid var(--line); min-width: 0; }
 .dc-node { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 11rem; }
 .dc-status-msg { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+.dc-status-msg.is-all { white-space: normal; }   /* what has to be checked after a move or a copy: all of it is read */
+.ws-statusbar .dc-status-msg.is-all { position: fixed; z-index: 5; bottom: 1.75rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(56rem, 70vw); max-height: 9rem; overflow: auto; padding: .4rem .75rem; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--line); }   /* a ribbon's bar is one line high: over it */
 .dc-counts { color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1100px) {
@@ -258,6 +267,12 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-phases { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .3rem; }
 .dc-phases li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: .4rem; align-items: center; }
 .dc-phases li.is-hidden .dc-input { color: var(--ink-2); }
+.dc-groups { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .3rem; }
+.dc-groups li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: .4rem; align-items: center; }
+.dc-groups li > .dc-linkbtn { justify-content: flex-start; text-align: left; min-width: 0; white-space: normal; overflow-wrap: anywhere; }   /* copies differ by the number at the end of the name: it is never cut off */
+.dc-groups li > .dc-linkbtn[aria-current="true"] { font-weight: 700; }
+.dc-groups li.is-hidden > .dc-linkbtn { color: var(--ink-2); }
+.dc-grp { margin: 0 0 .75rem; padding: 0 0 .75rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 /* drawing issue log (D17) */
 .dc-issue { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem .9rem; border-bottom: var(--pen-1) solid var(--line); font-size: .875rem; }
 .dc-issue[hidden] { display: none; }
@@ -279,7 +294,7 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
   .dc-menu-list [role="menuitem"] { min-height: 2.75rem; }
   .dc-input, .dc-select { min-height: 2.5rem; }
   .dc-vbtn, .dc-tab, .dc-tabgroup { min-height: 2.5rem; }
-  .dc-phases input[type="checkbox"], .dc-props input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+  .dc-phases input[type="checkbox"], .dc-groups input[type="checkbox"], .dc-props input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
   .dc-linkbtn { min-height: 2.25rem; }
 }
 /* ---- workspace layouts (0.7 WS.13, workspace-detailcraft.js; the blocks' own look is the shell's app-workspace.css) ---- */
@@ -900,6 +915,10 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 /* On a phone the status line is put away: a request still shows, by itself. */
 .dc .dc-status.shell-phone-status:has(> .dc-ask-bar:not([hidden])) { display: flex !important; }
 .dc .dc-status.shell-phone-status > .dc-ask-bar > span:first-child { flex-basis: 100%; }
+/* What the tools for concrete walls, slabs and openings say (rc-place-ui.js) shows there too: over the foot of the view, which keeps its size. */
+html.cc-phone.cc-st-closed .dc .dc-status.shell-phone-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) { display: block !important; position: relative; z-index: 42; height: 0; min-height: 0; padding: 0; border: 0; overflow: visible !important; pointer-events: none; }
+html.cc-phone.cc-st-closed .dc .dc-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) > :not(.dc-status-msg) { display: none !important; }
+html.cc-phone.cc-st-closed .dc .dc-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) > .dc-status-msg { position: absolute; left: 0; right: 0; bottom: 0; padding: .35rem .75rem; white-space: normal; background: var(--sheet-2); color: var(--ink); border-top: var(--pen-1) solid var(--line); }
 .dc-ask-list { max-height: 18rem; overflow: auto; list-style: none; padding: 0; display: grid; gap: .6rem; }
 .dc-ask-list > li { border: 1px solid var(--line); padding: .5rem .6rem; }
 .dc-ask-list p { margin: 0 0 .35rem; }
@@ -1021,6 +1040,7 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 .dc-stage > .dc-find ~ .dc-hint, .dc-stage:has(> .dc-find) > .dc-hint { margin-top: 2.4rem; }
 .dc-stage:not(.ws-stage):has(> .dc-find) > .dc-viewbar { max-width: calc(100% - 21rem); }
 @media (max-width: 1100px) { .dc-stage:not(.ws-stage):has(> .dc-find) > .dc-viewbar { max-width: calc(100% - 1.2rem); } .dc-stage:not(.ws-stage) > .dc-find { top: 3.4rem; } }
+@media (max-width: 30rem) { .dc-stage:not(.ws-stage) > .dc-find { top: 6rem; } .dc-stage:not(.ws-stage):has(> .dc-find) > .dc-hint { margin-top: 5rem; } }   /* under a view bar of two lines */
 @media print { .dc-find { display: none; } }
 
 /* mark-rules-ui.js, mark-state-ui.js: the Numbering window, and how firm a mark is */

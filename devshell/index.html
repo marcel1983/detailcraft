@@ -302,7 +302,7 @@
                 <button type="button" role="menuitem" data-act="move">Move <kbd>M</kbd></button>
                 <button type="button" role="menuitem" data-act="delete">Delete <kbd>Delete</kbd></button>
                 <button type="button" role="menuitem" data-act="trim" title="Move one end of the selected members to another member, a level or a grid line">Trim or extend…</button>
-                <button type="button" role="menuitem" data-act="split" title="Cut the selected members into pieces">Split…</button>
+                <button type="button" role="menuitem" data-act="split" title="Cut the selected members or wall into pieces">Split…</button>
                 <button type="button" role="menuitem" data-act="join" title="Make one member of the selected ones that lie end to end">Join into one</button>
                 <button type="button" role="menuitem" data-act="holes-array" title="Add a pattern of holes to every selected member and plate">Array of holes…</button>
                 <button type="button" role="menuitem" data-act="profile" title="Give the selected members another profile">Change profile…</button>
@@ -319,6 +319,11 @@
                 <button type="button" role="menuitem" data-act="select-filter" title="Select members by type, profile, material, phase, mark, length, lock or connections">Select by properties…</button>
                 <button type="button" role="menuitem" data-act="show-selection">Show selection</button>
                 <button type="button" role="menuitem" data-act="select-none">Select none <kbd>Esc</kbd></button>
+                <hr>
+                <button type="button" role="menuitem" data-act="group" title="Save the selected pieces as a group with a name: one click then selects all of them (Ctrl+G)">Create group <kbd>Ctrl+G</kbd></button>
+                <button type="button" role="menuitem" data-act="ungroup" title="The pieces stay in the model; only the group goes (Ctrl+Shift+G)">Dissolve group <kbd>Ctrl+Shift+G</kbd></button>
+                <button type="button" role="menuitem" data-act="group-add" title="Put the selected pieces that are in no group into a group there is">Add to group</button>
+                <button type="button" role="menuitem" data-act="group-take" title="The selected pieces leave their group and stay in the model">Take out of group</button>
                 <hr>
                 <button type="button" role="menuitem" data-act="lock" title="Lock the selected members and the parts welded to them: nothing can move, change or delete them, or their connections, until they are unlocked">Lock</button>
                 <button type="button" role="menuitem" data-act="unlock" title="Unlock the selected members, or the assembly they are welded into">Unlock</button>
@@ -351,10 +356,14 @@
               <i class="bi bi-dc-footing" aria-hidden="true"></i><span>Footing</span>
             </button>
                                           <details class="dc-menu" data-place-menu>
-              <summary class="dc-tool" title="More to place: walls, slabs, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld" aria-label="More to place: walls, slabs, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
+              <summary class="dc-tool" title="More to place: walls, slabs, openings, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld" aria-label="More to place: walls, slabs, openings, columns and beams of concrete, the grids, a plate by its outline, a tapered welded beam, a single weld"><i class="bi bi-three-dots" aria-hidden="true"></i><span>More</span></summary>
               <div class="dc-menu-list" role="menu">
-                                  <button type="button" role="menuitem" data-act="rc:wall" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Wall</button>
-                                  <button type="button" role="menuitem" data-act="rc:slab" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Slab</button>
+                                  <button type="button" role="menuitem" data-act="rc:wall" title="Draw concrete walls by clicking their ends">Wall</button>
+                                  <button type="button" role="menuitem" data-act="rc:slab" title="Draw a concrete slab by clicking its corners">Slab</button>
+                                  <button type="button" role="menuitem" data-act="tool:opening" title="Click a wall, concrete or generic, or a slab to put an opening in it">Opening, door or window</button>
+                                  <hr>
+                                  <button type="button" role="menuitem" class="dc-menu-two" data-act="tool:gwall" title="Generic wall: only shows something not detailed here. No bars, no marks, no quantities."><span>Generic wall</span><small>Not detailed: no bars, no marks</small></button>
+                                  <hr>
                                   <button type="button" role="menuitem" data-act="rc:column" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete column</button>
                                   <button type="button" role="menuitem" data-act="rc:beam" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete beam</button>
                                   <button type="button" role="menuitem" data-act="grids" title="The grid lines and their spacings, in the panel on the left">Grids</button>
@@ -542,6 +551,10 @@
       <summary class="dc-h">Phases</summary>
       <div data-phases></div>
     </details>
+    <details class="dc-sec dc-fold" data-af-id="groups">
+      <summary class="dc-h">Groups</summary>
+      <div data-groups></div>
+    </details>
         <details class="dc-sec dc-fold" data-af-id="issuelog" data-issues-details>
       <summary class="dc-h">Issues and revisions</summary>
       <div data-issues></div>
@@ -594,6 +607,25 @@
       </span>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="fit" title="Fit the model in the view"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i><span class="visually-hidden">Fit</span></button>
       <button type="button" class="dc-vbtn btn-icon-cc" data-act="connboxes" aria-pressed="true" title="A box around each connection in the view. Double-click in a box to change that connection"><i class="bi bi-bounding-box-circles" aria-hidden="true"></i><span class="visually-hidden">Connection boxes</span></button>
+      <details class="dc-menu dc-look" data-look-menu><!-- view-hidden.js, view-look.js -->
+        <summary class="dc-vbtn btn-icon-cc" title="Show and hide"><i class="bi bi-eye" aria-hidden="true"></i><span class="visually-hidden">Show and hide</span></summary>
+        <div class="dc-menu-list">
+          <button type="button" data-act="isolate" title="Isolate selection"><i class="bi bi-bullseye" aria-hidden="true"></i><span>Isolate selection</span></button>
+          <button type="button" data-act="hide-selection" title="Hide selection"><i class="bi bi-eye-slash" aria-hidden="true"></i><span>Hide selection</span></button>
+          <button type="button" data-act="show-all" title="Show all"><i class="bi bi-eye" aria-hidden="true"></i><span>Show all</span></button>
+          <button type="button" data-act="invert-shown" title="Invert visible"><i class="bi bi-circle-half" aria-hidden="true"></i><span>Invert visible</span></button>
+          <hr>
+          <button type="button" data-act="look:steel:fill" aria-pressed="false" title="Steel: Filled"><i class="bi bi-dc-steelfill" aria-hidden="true"></i><span>Steel: Filled</span></button>
+          <button type="button" data-act="look:steel:xray" aria-pressed="false" title="Steel: X-ray"><i class="bi bi-dc-steelxray" aria-hidden="true"></i><span>Steel: X-ray</span></button>
+          <button type="button" data-act="look:steel:wire" aria-pressed="false" title="Steel: Wireframe"><i class="bi bi-dc-steelwire" aria-hidden="true"></i><span>Steel: Wireframe</span></button>
+          <hr>
+          <button type="button" data-act="look:concrete:fill" aria-pressed="false" title="Concrete: Filled"><i class="bi bi-dc-concretefill" aria-hidden="true"></i><span>Concrete: Filled</span></button>
+          <button type="button" data-act="look:concrete:xray" aria-pressed="false" title="Concrete: X-ray"><i class="bi bi-dc-concretexray" aria-hidden="true"></i><span>Concrete: X-ray</span></button>
+          <button type="button" data-act="look:concrete:wire" aria-pressed="false" title="Concrete: Wireframe"><i class="bi bi-dc-concretewire" aria-hidden="true"></i><span>Concrete: Wireframe</span></button>
+          <hr>
+          <button type="button" data-act="gwall-show" aria-pressed="true" title="Generic walls"><i class="bi bi-dc-gwallsee" aria-hidden="true"></i><span>Generic walls</span></button>
+        </div>
+      </details>
     </div>
     <canvas class="dc-canvas" data-canvas aria-label="Model in 3D. Drag to turn, wheel to zoom, right-drag to pan. Click a part to select it."></canvas>
     <div class="dc-hint" data-hint>

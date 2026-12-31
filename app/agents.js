@@ -612,11 +612,11 @@ export function detailTools(app) {
         mode: { description: 'replace (default), add, remove, or keep (of the selection, only what matches).', type: 'string', enum: MODES },
       }),
       run: (a, ctx) => {
-        const o = { built: app.built(), marks: app.marks() }, hidden = app.hidden?.() || new Set(), got = filterMembers(M().state, a, { ...o, hidden });
+        const o = { built: app.built(), marks: app.marks() }, hidden = app.hidden?.() || new Set(), off = app.hiddenPieces?.() || null, got = filterMembers(M().state, a, { ...o, hidden, off });
         if (!got) throw new Error('Give at least one property.');
         const next = combine(app.selected(), got, a.mode);
-        const left = hidden.size ? filterMembers(M().state, a, o).length - got.length : 0;
-        return { matching: got.length, ...(left ? { leftOutHiddenPhases: left } : {}), selected: ctx?.preview ? next.length : app.select(next), members: got.slice(0, LIMIT).map((m) => m.id) };
+        const inPhases = off ? filterMembers(M().state, a, { ...o, hidden }).length : got.length, left = hidden.size ? filterMembers(M().state, a, o).length - inPhases : 0;
+        return { matching: got.length, ...(left ? { leftOutHiddenPhases: left } : {}), ...(inPhases > got.length ? { leftOutHiddenPieces: inPhases - got.length } : {}), selected: ctx?.preview ? next.length : app.select(next), members: got.slice(0, LIMIT).map((m) => m.id) };
       },
     },
     {

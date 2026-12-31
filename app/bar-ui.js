@@ -15,6 +15,7 @@ import { flipRec, barAtPlace } from './rc/barops.js';
 import { tessellate } from './rc/bars.js';
 import { cleanBarLap, flatten, pointAt, dragLap, barLine } from './rc/barlaps.js';   // MW.1514
 import { lapShift } from './rc/laps.js';
+import { ringSegs } from './winsel.js';
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -102,19 +103,28 @@ export function mountBarUi(ctx) {
   // ---------------------------------------------------------------- picking: nodes, bar ends, concrete corners and edges, faces, planes
   function barEnds() {
     const out = [], take = (polys) => { for (const p of polys) out.push(p[0], p[p.length - 1]); };
-    for (const it of ST.rcb?.items || []) for (const g of it.res.groups) take(g.polys);
-    for (const g of [...(ST.rcb?.hand || []), ...(ST.rcb?.loose || [])]) take(g.polys);
+    const off = ST.hidden?.off;   // no snapping to what is hidden
+    for (const it of ST.rcb?.items || []) if (!off?.('rc:' + it.el.id)) for (const g of it.res.groups) take(g.polys);
+    for (const g of ST.rcb?.hand || []) if (!off?.('rchand:' + g.recId)) take(g.polys);
+    for (const g of ST.rcb?.loose || []) take(off ? g.polys.filter((_, i) => !off('rcbar:' + g.ids[i])) : g.polys);
     return out;
   }
   function concreteEdges() {
     const corners = [], edges = [];
     for (const it of ST.rcb?.items || []) {
+      if (ST.hidden?.off?.('rc:' + it.el.id)) continue;
       const B = it.res.body, [a, b, c] = B.size;
+      if (B.ring) { const segs = ringSegs(B.o, B.ex, B.ey, B.ez, B.ring, c); edges.push(...segs); corners.push(...segs.filter((_, i) => i % 3 === 2).flat()); continue; }   // the third of each three goes through it, from corner to corner
       const q = (i, j, k) => add(add(add(B.o, mul(B.ex, a * i)), mul(B.ey, b * j)), mul(B.ez, c * k));
       for (const i of [0, 1]) for (const j of [0, 1]) for (const k of [0, 1]) corners.push(q(i, j, k));
       for (const u of [0, 1]) for (const v of [0, 1]) edges.push([q(0, u, v), q(1, u, v)], [q(u, 0, v), q(u, 1, v)], [q(u, v, 0), q(u, v, 1)]);
     }
     return { corners, edges };
+  }
+  /** A place on a face that need not be square to the axes, as the slope of a wall is: in whole steps along two of them, and on the face along the one nearest to square to it. */
+  function onFace(on, n, step) {
+    const k = [0, 1, 2].reduce((m, i) => (Math.abs(n[i]) > Math.abs(n[m]) ? i : m), 0), p = on.map((v, i) => (i === k ? v : Math.round(v / step) * step + 0));
+    return p.map((v, i) => r3(i === k ? v - dot(sub(p, on), n) / n[k] : v));
   }
   /** The node under the pointer for this tool (view3d asks it). → { p, n?, face?, snap?, host? } */
   function pick(px, py, touch = false) {
@@ -151,7 +161,7 @@ export function mountBarUi(ctx) {
     if (best) return { p: best.map(r3), snap: true, ...(under.normal ? { n: under.normal, onFace: true } : {}), host };
     const step = opts.shape.step > 0 ? opts.shape.step : 10;
     const snapPlane = (p, n) => p.map((v, i) => (Math.abs(n[i]) > 0.5 ? r3(v) : Math.round(v / step) * step + 0));
-    if (under.point && under.normal) return { p: snapPlane(under.point, under.normal), n: under.normal, face: true, host };
+    if (under.point && under.normal) { const n = under.normal, ring = host && ST.rcb?.items.find((it) => it.el.id === host)?.res.body.ring; return { p: ring ? onFace(under.point, n, step) : snapPlane(under.point, n), n, face: true, host }; }
     const P = ctx.plateUi.planes().find((q) => q.key === opts.shape.plane) || ctx.plateUi.plane();
     if (!P) return null;
     const hit = V.rayPlane(l, P.n, P.to3(0, 0));
@@ -657,7 +667,7 @@ export function mountBarUi(ctx) {
     if (!made.length && refused) { print(why(refused)); return []; }
     if (!made.length) { print(tr('rc.hand.lap.loose.none', { n: list.length })); return []; }
     let newIds = [];
-    if (!edit(tr('rc.hand.undo.loose'), (tx) => { newIds = made.map((r) => tx.addPlaced({ ...r, phase: ST.curPhase })); tx.removeLoose(done); return true; })) return [];
+    if (!edit(tr('rc.hand.undo.loose'), (tx) => { newIds = tx.placeLoose(made.map((r, i) => [done[i], { ...r, phase: ST.curPhase }])); return true; })) return [];
     ctx.setSelection(newIds.map((id) => ({ kind: 'rchand', id })));
     print(tr('rc.hand.lap.loose.done', { n: newIds.length, left: list.length - newIds.length }));
     return newIds;

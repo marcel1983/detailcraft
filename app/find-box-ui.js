@@ -35,7 +35,7 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   for (const e of ['pointerdown', 'wheel', 'dblclick', 'contextmenu']) root.addEventListener(e, (x) => x.stopPropagation());
 
   function kindWords() {
-    const k = { 'member:beam': words('find.w.beam'), 'member:column': words('find.w.column'), 'member:brace': words('find.w.brace'), 'member:plate': words('find.w.plate'), footing: words('find.w.footing'), stair: words('find.w.stair'), 'rc:beam': [tr('rc.kind.beam')], 'rc:column': [tr('rc.kind.column')], 'rc:slab': [tr('rc.kind.slab'), ...words('find.w.slab')], 'rc:wall': [tr('rc.kind.wall')], conn: words('find.w.conn'), steel: words('find.w.steel'), concrete: words('find.w.concrete') };
+    const k = { 'member:beam': words('find.w.beam'), 'member:column': words('find.w.column'), 'member:brace': words('find.w.brace'), 'member:plate': words('find.w.plate'), footing: words('find.w.footing'), stair: words('find.w.stair'), 'rc:beam': [tr('rc.kind.beam')], 'rc:column': [tr('rc.kind.column')], 'rc:slab': [tr('rc.kind.slab'), ...words('find.w.slab')], 'rc:wall': [tr('rc.kind.wall')], conn: words('find.w.conn'), steel: words('find.w.steel'), concrete: words('find.w.concrete'), gwall: words('find.w.gwall'), ...Object.fromEntries(['existing', 'drywall', 'masonry', 'facade', 'other'].map((q) => ['gwall:' + q, words('find.w.gwall.' + q)])) };
     for (const s of ['free', 'kept', 'issued', 'shop']) k['mark:' + s] = words('find.w.' + s);
     for (const t of kindTypes()) { const n = tr('ws.br.conn.' + t); if (n !== 'ws.br.conn.' + t) k['conn:' + t] = [n]; }
     return k;
@@ -43,7 +43,7 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   function index() {
     if (X && X.built === ST.built && X.version === ST.model.version) return X.index;
     const s = ST.model.state, m = ST.marks, phase = connPhases(s);
-    X = { built: ST.built, version: ST.model.version, index: indexOf(s, { built: ST.built, marks: m && { partMark: m.partMark, asmMark: m.asmMark, asmOf: m.asmOf, footingMark: m.footingMark, rcLabel: ST.rcb?.labels }, words: { kinds: kindWords(), keys: Object.fromEntries(['level', 'phase', 'length', 'mark', 'profile', 'material'].map((k) => [k, words('find.k.' + k)])) }, rcBox: zOf, connPhase: phase, firm: ST.markState && m ? ST.markState.states().of : null }) };
+    X = { built: ST.built, version: ST.model.version, index: indexOf(s, { built: ST.built, marks: m && { partMark: m.partMark, asmMark: m.asmMark, asmOf: m.asmOf, footingMark: m.footingMark, rcLabel: ST.rcb?.labels }, words: { kinds: kindWords(), keys: Object.fromEntries(['level', 'phase', 'length', 'mark', 'profile', 'material', 'group'].map((k) => [k, words('find.k.' + k)])) }, rcBox: zOf, connPhase: phase, firm: ST.markState && m ? ST.markState.states().of : null }) };
     return X.index;
   }
 
@@ -57,18 +57,18 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
       if (!s.facet) { const is = kept.star.includes(s.text); li.append(el('button', { type: 'button', className: 'dc-find-b', tabIndex: -1, 'aria-pressed': String(is), title: tr(is ? 'find.unstar' : 'find.star'), 'aria-label': tr(is ? 'find.unstar' : 'find.star'), onclick: () => { star(s.text); history(); if (on && !on.empty) tell(); } }, icon(is ? 'star-fill' : 'star'))); }
       return li; }));
   }
-  function history() { const all = [...kept.star, ...kept.last.filter((x) => !kept.star.includes(x))]; draw(all.length ? all.map((x) => ({ text: x, label: x })) : suggest(index(), '', { hidden: hiddenPhases, limit: 10 })); more.setAttribute('aria-expanded', String(open)); }
+  function history() { const all = [...kept.star, ...kept.last.filter((x) => !kept.star.includes(x))]; draw(all.length ? all.map((x) => ({ text: x, label: x })) : suggest(index(), '', { hidden: hiddenPhases, off: ST.offNow(), limit: 10 })); more.setAttribute('aria-expanded', String(open)); }
   function mark(i) { at = (i + list.length) % list.length; [...box.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === at))); box.children[at]?.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', 'dc-find-o' + at); }
   function take(i) { const s = list[i]; if (!s) return; input.value = s.text; input.focus(); update(false); }
 
-  const hides = () => [...hiddenPhases].sort().join(), seek = (text) => ({ ...find(index(), text, { hidden: hiddenPhases }), hides: hides() }), keysOf = () => selected().map(same).join('|');
+  const hides = () => [...hiddenPhases].sort().join() + '|' + ST.hidden.version + '|' + ST.settings.genericWalls, seek = (text) => ({ ...find(index(), text, { hidden: hiddenPhases, off: ST.offNow() }), hides: hides() }), keysOf = () => selected().map(same).join('|');
   /** `before` counts only while the selection is still the one this box made, and never with a piece that is hidden now. */
-  function sure() { if (!before) return; if (keysOf() !== mine) { before = null; return; } if (hiddenPhases.size) { const at = new Map(index().pieces.map((p) => [same(p.ref), p.phase])); before = before.filter((r) => !hiddenPhases.has(at.get(same(r)))); } }
+  function sure() { if (!before) return; if (keysOf() !== mine) { before = null; return; } if (ST.hidden.size) before = before.filter((r) => !ST.hidden.has(same(r))); if (hiddenPhases.size) { const at = new Map(index().pieces.map((p) => [same(p.ref), p.phase])); before = before.filter((r) => !hiddenPhases.has(at.get(same(r)))); } }
   function update(offer = true, light = true) {
     clearTimeout(timer); timer = 0; sure(); const text = input.value; clearB.hidden = !text; on = seek(text);
-    if (on.empty) { foot.hidden = true; look(null); if (offer && text) draw(suggest(index(), text, { hidden: hiddenPhases })); else shut(); return; }
+    if (on.empty) { foot.hidden = true; look(null); if (offer && text) draw(suggest(index(), text, { hidden: hiddenPhases, off: ST.offNow() })); else shut(); return; }
     foot.hidden = false; tell(); look(on.n && light ? on.refs : null);
-    if (offer) draw(suggest(index(), text, { hidden: hiddenPhases }).filter((s) => s.text.trim() !== text.trim())); else shut();
+    if (offer) draw(suggest(index(), text, { hidden: hiddenPhases, off: ST.offNow() }).filter((s) => s.text.trim() !== text.trim())); else shut();
   }
   function tell() {
     said.textContent = (on.n || !on.bad.length ? tr(on.n === 1 ? 'find.n.one' : 'find.n', { n: on.n }) : '') + (on.bad.length ? (on.n ? ' · ' : '') + tr('find.bad', { word: on.bad[0] }) : '');
@@ -80,7 +80,9 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   function put(refs) { shown = false; if (ST.tool !== 'select') setTool('select'); setSelection(refs); mine = keysOf(); }
   /** What is typed, against the model as it is this moment: before anything is done with it. */
   function now() { if (timer) update(false); else api.refresh(); }
-  function select() { now(); if (!on?.n) { if (on && !on.empty) print(tr(on.bad.length ? 'find.bad' : 'find.none', { word: on.bad[0] })); return; } const was = before || selected(); remember(); put(on.refs); before = was; shut(); tell(); print(tr(on.n === 1 ? 'find.done.one' : 'find.done', { n: on.n })); }
+  /** Said when a piece that fits is hidden by itself. */
+  const leftOut = () => (ST.hidden.size && find(index(), input.value, { hidden: hiddenPhases }).n > on.n ? ' ' + tr('app.hide.leftout') : '');
+  function select() { now(); if (!on?.n) { if (on && !on.empty) print(on.bad.length ? tr('find.bad', { word: on.bad[0] }) : tr('find.none') + leftOut()); return; } const was = before || selected(); remember(); put(on.refs); before = was; shut(); tell(); print(tr(on.n === 1 ? 'find.done.one' : 'find.done', { n: on.n }) + leftOut()); }
   /** To what was selected before the search: right after Enter that is the selection Enter took the place of. */
   function change(how) { now(); if (!on?.n) return; const base = before || selected(), F = new Set(on.refs.map(same)), had = new Set(base.map(same)), next = how === 'add' ? [...base, ...on.refs.filter((r) => !had.has(same(r)))] : base.filter((r) => !F.has(same(r))); remember(); put(next); before = null; shut(); tell(); print(tr('find.now', { n: selected().length })); }
   function show() { now(); if (on?.n && ST.view) focusRefs(ST.view, ST.model.state, on.refs, { built: ST.built }); }

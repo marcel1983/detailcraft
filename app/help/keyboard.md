@@ -22,7 +22,9 @@ These work when the cursor is not in a text or number field.
 | {{key:F}} | {{ui:Footing}} |
 | {{key:S}} | {{ui:Stair}} |
 | {{key:M}} | Move the selection by picking two points ([Select by window, move, rotate, mirror, change many](topic:select-and-change)) |
-| {{key:Esc}} | Drop a selection window being dragged, or put dragged parts back; cancel a move, the first point of a beam, brace or plate, or a paste; press again to go back to {{ui:Select}}; in {{ui:Select}}, clear the selection. With the {{ui:More}} menu open, close it |
+| {{key:Esc}} | Drop a selection window being dragged, or put dragged parts back; cancel a move, the first point of a beam, brace, plate or slab, all the corners of a slab by points, or a paste; put the top of a wall back while it is dragged; end a chain of walls; press again to go back to {{ui:Select}}; in {{ui:Select}}, clear the selection. With the {{ui:More}} menu open, close it |
+| {{key:Enter}} | With {{ui:Wall}} or {{ui:Generic wall}}: end the chain of walls. With {{ui:Slab}}, {{ui:By points}}: finish the slab |
+| {{key:Backspace}} | While you draw a slab {{ui:By points}}: take the last corner off. With {{ui:Generic wall}}: take back the last click, or the last wall |
 | {{key:Delete}} or {{key:Backspace}} | Delete the selection (everything selected, in one undo step) |
 
 ## File and edit
@@ -40,13 +42,15 @@ These work when the cursor is not in a text or number field (there they copy, pa
 
 | Key | Does |
 |---|---|
-| {{key:Mod+C}} | {{ui:Copy}} the selected members and footings (with their holes, copes and connections) |
-| {{key:Mod+X}} | {{ui:Cut}}: copy the selection, then delete it |
+| {{key:Mod+C}} | {{ui:Copy}} the selected members, footings, stairs and concrete elements, with what belongs to them |
+| {{key:Mod+X}} | {{ui:Cut}}: copy the selection, then delete it, concrete too. Pictures stay |
 | {{key:Mod+V}} | {{ui:Paste}}: the copy follows the pointer; click a grid intersection for it |
 | {{key:Mod+Shift+V}} | {{ui:Paste in place}}: at the coordinates it was copied from |
 | {{key:Mod+D}} | {{ui:Duplicate}}: a copy at once, moved by the offset in [DetailCraft settings](topic:settings) |
 | {{key:Mod+A}} | {{ui:Select all}}: everything in the phases shown |
 | {{key:Mod+F}} | {{ui:Select by typing}}: goes to the box at the top left of the view |
+| {{key:Mod+G}} | {{ui:Create group}}: saves the selected pieces as a [group](topic:select-and-change#groups) with a name |
+| {{key:Mod+Shift+G}} | {{ui:Dissolve group}}: the group goes, its pieces stay |
 | {{key:Esc}} | {{ui:Select none}} |
 
 If you have selected text on the page (in a report table, say) and nothing in the model, {{key:Mod+C}} copies the text, as usual.
@@ -78,12 +82,15 @@ None of these keys do anything while a dialog (the shop drawing preview or a que
 | Action | In 3D | In Plan and Elevation |
 |---|---|---|
 | Click | Select a part, or place at the nearest intersection when a placing tool is on (or paste there while pasting) | The same |
-| {{key:Shift}}, {{key:Ctrl}} or {{key:Mod}} and click | Add the part to the selection, or take it out | The same |
+| Click a piece of a [group](topic:select-and-change#groups) | Select the whole group; click that piece again to select it alone | The same |
+| {{key:Alt}} and click | Select only that piece, not its group | The same |
+| {{key:Shift}}, {{key:Ctrl}} or {{key:Mod}} and click | Add the part to the selection, or take it out; with a piece of a group, the whole group | The same |
 | Press on a selected part and drag | Move the selection across the level; with {{key:Mod}} held, up and down | Move the selection (in an elevation: along it and up and down) |
 | Drag with the left button | Turn the model | With {{ui:Select}}: a selection window (to the right: wholly inside; to the left: touching). While placing: pan |
 | {{key:Shift}} and drag with the left button | With {{ui:Select}}: a selection window, added to the selection. While placing: pan | With {{ui:Select}}: a selection window, added to the selection |
 | {{key:Ctrl}} or {{key:Mod}} and drag with the left button | Pan | Nothing |
 | Drag with the right button | Pan | Pan |
+| Click the right button | With {{ui:Select}}: a menu with what can be done with the part or the selection | The same |
 | Wheel | Zoom toward the middle of the view | Zoom |
 | Drag with the middle button | Zoom | With {{ui:Select}}: pan. Otherwise zoom |
 | Drop a `.detailcraft` file on the app | Open it | Open it |
@@ -97,7 +104,7 @@ A click only counts if the pointer moves less than about 5 pixels between press 
 | Two-finger swipe up or down, or pinch | Zoom |
 | Press and drag | Turn (3D) or pan (Plan and Elevation) |
 | {{key:Shift}} and press and drag | Pan in 3D |
-| Two-finger click | Right-click (there is no menu in the view) |
+| Two-finger click | Right-click: opens the menu of the view |
 
 ## Touch
 
@@ -105,7 +112,7 @@ On a tablet or a touch screen:
 
 | Action | Does |
 |---|---|
-| Tap | Select a part, or place at the nearest grid intersection when a placing tool is on (a tap within about a finger's width of it counts) |
+| Tap | Select a part, or place at the nearest grid intersection when a placing tool is on (a tap within about a finger's width of it counts). A piece of a group selects the whole group; tap it again for that piece alone |
 | Long press on a part | Add it to the selection, or take it out (what {{key:Shift}}+click does with a mouse) |
 | One finger on a selected part, then drag | Move the selection, snapping onto grid intersections |
 | One finger elsewhere | Turn the model (3D) or pan (Plan and Elevation) |

@@ -26,7 +26,7 @@
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { Model, readModel } from '../app/model.js';
-import { createLive, putSteps, ONE_BY_ONE } from '../app/live.js';
+import { createLive, putSteps, wallInTheWay, ONE_BY_ONE } from '../app/live.js';
 import { rightsNeeded, limitWhy, limited, partOf, lockWhy, phasesIn } from '../app/central-rights.js';
 import { sortOut } from '../app/central-quick.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
@@ -313,7 +313,10 @@ export class Room {
     for (const r of rightsNeeded(ops)) if (!who.rights.includes(r)) return { code: 'right', right: r };
     let why = null;
     const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after, { sheets: this.sheets.of(now) }) || held(now, after) || prodWhy(ops, now, after) || this._sentWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
-    return why || (bad ? { code: 'invalid' } : null);
+    if (why || !bad) return why;
+    const k = wallInTheWay(ops, st); if (!k) return { code: 'invalid' };
+    const el = st.rc?.elements?.find((x) => k === 'rc/elements/#' + x.id), ends = (el && !el.a ? ['x', 'y', 'z0', 'z1'] : ['a', 'b']).map((f) => this.writes.get('e:' + k + '\0' + f)).filter(Boolean).sort((p, q) => q.q - p.q);   // who divided a wall gave it an end
+    return { code: 'changed', by: (ends[0] || this.structs.get('e:' + k))?.by };   // a wall would stand in a part made of it
   }
   /** What was sent to production stays as it was sent (app/send-guard.js), also for edits that crossed on the way. */
   _sentWhy(ops, now, after) { if (!now.sendings?.length && !after.sendings?.length || !mayReach(ops)) return null; const w = sentWhy(now, after, this._built ||= {}); return w && { code: w.code, what: w.what, by: w.send }; }

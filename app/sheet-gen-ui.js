@@ -138,6 +138,11 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
         told.replaceChildren(...l.map(note)); go.disabled = false; }, 30); }   // the window first: a large set takes a while to draw
       return [el('h3', { className: 'dc-h' }, tr('bar2.plan.title')), p(tr(on ? 'bar2.plan.on' : 'bar2.plan.off')), told, go];
     }
+    /** The generic walls (gwall.js) on the general plans and elevations. No sheet is another for them, so there is nothing to look into first. */
+    function walls() {
+      const on = state.sheetSetup?.genericWalls !== false; if (!state.genericWalls?.length && on) return [];
+      return [el('h3', { className: 'dc-h' }, tr('gwall.sheet.title')), p(tr(on ? 'gwall.sheet.on' : 'gwall.sheet.off')), note(tr('gwall.sheet.quiet')), act(on ? 'gwalls-off' : 'gwalls', tr(on ? 'gwall.sheet.back' : 'gwall.sheet.go'), (tx) => tx.setSheetSetup({ genericWalls: on ? false : null }))];
+    }
     const bars = barListOn(state), next = withSetup(state, { sheetGen: bars ? 2 : f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];
     const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
     // three steps: the older way, the sheets the newer way (2), the lists of bars too (3); each step back goes to the one before it
@@ -148,7 +153,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
       body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k))), el('li', {}, tr('bar2.gen.what'))), note(tr('sgen.what.same')), note(tr(state.sheetSetup?.says ? 'says.kept' : 'says.after')), lists(next),
         ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('go', tr('sgen.go'), (tx) => { tx.setSheetSetup({ sheetGen: SHEET_GEN }); tx.keepMarks(stay); }));
     }
-    body.push(...plans());
+    body.push(...plans(), ...walls());
     if (f.unlike.length) {
       const st = withMarks(state), after2 = markParts(built, markOpts(st));
       body.push(el('h3', { className: 'dc-h' }, tr('sgen.unlike')), p(tr('sgen.unlike.what')),

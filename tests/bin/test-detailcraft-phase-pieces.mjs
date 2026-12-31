@@ -74,11 +74,10 @@ const refs = (m) => [...m.state.members.map((x) => ({ kind: 'member', id: x.id }
   eq([{ members: 1 }, { members: 2, footings: 1 }, { rc: 1 }, { stairs: 1 }, { members: 2, footings: 1, stairs: 1, rc: 3 }, {}].map(what), ['1 member', '2 members and 1 footing', '1 concrete element', '1 stair', '2 members, 1 footing, 1 stair and 3 concrete elements', ''], 'names every kind');
   eq(Ph.countKinds?.([...refs(m), { kind: 'conn', id: 'j1' }, { kind: 'picture', id: 'p1' }]), { members: 2, footings: 1, stairs: 1, rc: 2 }, 'counted from the selection');
   const all = refs(m), rc = all.filter((r) => r.kind === 'rc'), go = (r, keep = false) => { said.length = 0; const was = m.version; xf.runXf(r, moveXf(1000, 0, 0), keep, { kind: 'move', d: [1000, 0, 0] }); return [said.join('|'), m.version !== was]; };
-  const stay = '2 concrete elements or bars read from a file stayed where they were: these are not moved, turned, mirrored or copied. To change their place, delete them and add them again.';
-  eq(go(rc), [stay, false], 'concrete alone: told, and no undo step'); eq(go(rc, true), [stay, false], 'nor a copy');
-  const [t2, did] = go(all.filter((r) => r.kind !== 'member')); ok(did && t2.startsWith('Moved 1 footing and 1 stair by x 1000, y 0, z 0 mm. ' + stay), 'a footing and a stair move, the concrete is told: ' + t2); eq(m.state.rc.elements.map((e) => e.x), [0, 4000], 'the columns are where they were');
+  const m0 = m.state.rc.elements.length; eq(go(rc), ['Moved 2 concrete elements by x 1000, y 0, z 0 mm. Ctrl+Z undoes it.', true], 'concrete alone moves (test-detailcraft-rc-move.mjs)'); eq(go(rc, true), ['Copied 2 concrete elements x 1000, y 0, z 0 mm away. Ctrl+Z undoes it.', true], 'and is copied'); eq(m.state.rc.elements.length, m0 + 2, 'two more'); m.undo(); m.undo();
+  const [t2, did] = go(all.filter((r) => r.kind !== 'member')); ok(did && t2.startsWith('Moved 1 footing, 1 stair and 2 concrete elements by x 1000, y 0, z 0 mm. '), 'a footing, a stair and the concrete move together: ' + t2); eq(m.state.rc.elements.map((e) => e.x), [1000, 5000], 'the columns went once');
   eq(go(all.filter((r) => r.kind === 'member'))[0].startsWith('Moved 2 members by x 1000, y 0, z 0 mm. '), true, 'steel reads as it did'); ok(!said[0].includes('concrete'), 'with nothing more');
-  eq(xf.xfBlock(rc).length, 0, 'no form to move what cannot be moved'); ok(xf.xfBlock(all).length > 0, 'there is one when something can');
+  ok(xf.xfBlock(rc).length > 0 && xf.xfBlock(all).length > 0, 'concrete has the form to move, alone or with the rest'); eq(xf.xfBlock([{ kind: 'conn', id: 'j1' }]).length, 0, 'a connection has none');
   for (const l of ['es-MX', 'es-ES']) { I.init({ strings: words(l), fallback: words('en') }); ok(/^2 (elementos de concreto|elementos de hormigón)$/.test(what({ rc: 2 })) && !/^\S+$/.test(go(rc)[0]) && !/stayed/.test(go(rc)[0]), 'in ' + l); } I.init({ strings: words('en') });
 }
 
