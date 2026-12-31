@@ -51,6 +51,7 @@ import { mirror2 } from './steelstair/stair-rec.js';
 import { mirror3, outline3 } from './steelstair/rail-own.js';
 import { outline2 } from './steelstair/stair-make.js';
 import { lineOfMember, turnedOver, placeAt } from './curve-shape.js';   // a member rolled to runs or a helix
+import { isRuled, askedOf } from './conn-by.js';
 import { turnedAngles } from './conn-slots.js';   // slots typed by angle
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
 import { turnHeld } from './analysis-held.js';   // the supports of the analysis
@@ -290,7 +291,7 @@ export function transformRefs(tx, state, refs, xf) {
   const memberIds = new Set(refs.filter((r) => r.kind === 'member').map((r) => r.id));
   const footingIds = new Set(refs.filter((r) => r.kind === 'footing').map((r) => r.id));
   const stairIds = new Set(refs.filter((r) => r.kind === 'stair').map((r) => r.id));
-  const notes = [], turned = new Set();
+  const notes = [], turned = new Set(), ruled = new Set(state.connections.filter((c) => c.by && membersOf(c).some((id) => memberIds.has(id)) && isRuled(c)).map((c) => c.id));
   let n = 0, nf = 0;
   // about a line that is not plumb, only steel turns: concrete, a footing or a stair would lean, so they stay and the note says how many
   const { go, stay } = whoGoes(state, refs, xf), ofKind = (kind) => new Set(go.filter((r) => r.kind === kind).map((r) => r.id));
@@ -351,6 +352,7 @@ export function transformRefs(tx, state, refs, xf) {
   // what a connection says in the directions of the model (conn-kinds.js worldTurn): it turns with its member
   for (const c of state.connections) { const p = kindAsk(c, 'worldTurn', c, { moved: memberIds, dir: (d) => applyDir(xf, d), at: (p) => applyPt(xf, p), was: (id) => was.get(id), now: (id) => tx.s.members.find((q) => q.id === id) }); if (p) tx.updateConnection(c.id, p); }
   for (const c of angled) if (membersOf(c).every((id) => memberIds.has(id))) { const p = turnedAngles(axesOf.get(c.id), tx.s.connections.find((q) => q.id === c.id), before, seen(tx.s.members), (v) => applyDir(xf, v)); if (p) tx.updateConnection(c.id, p); }
+  if (ruled.size) for (const c of tx.s.connections) if (ruled.has(c.id)) tx.stampConnection(c.id, { r: c.by.r, q: askedOf(c) });   // one as its rule made it is still that, on its other side
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   if (bolts.length) { const by = new Set(bolts); for (const b of tx.s.bolts) if (by.has(b.id)) { b.head = cleanPt(applyPt(xf, b.head)); b.axis = applyDir(xf, b.axis).map((v) => Math.round(v * 1e6) / 1e6 + 0); } }
   let unbolted = 0;

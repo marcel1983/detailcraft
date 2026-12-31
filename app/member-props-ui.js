@@ -4,6 +4,8 @@
  * mountMemberProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { REACT_KEYS, withForce } from './end-force.js';
+import { typedName, toShown, fromShown, unitSet, caseKind } from './aisc/report.js';
 import { isGenTag } from './gen-kinds.js';   // a member a form made may be changed by hand: its form sees it and asks
 import { placeRows } from './site-places.js';
 import { byName } from './conn-names.js';
@@ -44,6 +46,11 @@ export function mountMemberProps(ctx) {
       }
       return edit(label, (tx) => tx.updateMember(m.id, patch));
     };
+    /** Another profile: what the rules for the connections then ask for is asked with it (conn-rules-ui.js). */
+    const resize = (v) => {
+      const asks = m.gen && !isGenTag(m.gen); if (asks && !window.confirm(tr('plant.detach.ask'))) { ctx.renderProps(); return; }
+      ctx.connRules.newProfile({ label: tr('app.undo.profile'), ids: [m.id], to: v, change: (tx) => { if (asks) tx.detachMember(m.id); return tx.updateMember(m.id, { profile: v }); } });
+    };
     const out = [];
     if (m.gen) {
       const pid = m.gen.slice(0, m.gen.indexOf(':')), pl = ST.model.plant(pid);
@@ -63,7 +70,7 @@ export function mountMemberProps(ctx) {
       const pr = getProfile(m.profile, ST.model.state.profiles);
       p.append(...field(tr('app.f.thickness'), numIn(pr?.t ?? 20, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(v, pr?.b ?? 200) }), { min: 0.1 })));
       if (!m.outline && !m.shell) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
-    } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }), { id: 'dc-member-profile' })), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, (v) => upd(tr('app.undo.profile'), { profile: v })));
+    } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, resize, { id: 'dc-member-profile' })), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, resize));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
     { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); q.append(...field(tr('mrule.f.finish'), f)); }
     if (m.type !== 'plate' && !m.curve?.kind) p.append(...field(tr('app.f.position'), selectIn(positionOptions, m.position, (v) => upd(tr('app.undo.position'), { position: v }))));
@@ -113,6 +120,16 @@ export function mountMemberProps(ctx) {
       ends.append(el('span', { className: 'k' }, tr('app.member.' + end)), row, el('span', { className: 'v span dc-muted' }, nodeName(ST.model.state, m[end])));   // i18n-ignore (class names)
     }
     out.push(ends);
+    if (m.type !== 'plate') {   // end-force.js: what the engineer's drawing gives at the ends, in the units of the project
+      const set = unitSet(ST.inForce?.dims), r = m.react || null, box = el('details', { className: 'dc-block', open: !!r, dataset: { react: '' } }, el('summary', {}, tr(r ? 'react.has' : 'react.title'))), g = el('div', { className: 'dc-props' });
+      const what = (k) => tr('react.' + k.toLowerCase(), { u: typedName(caseKind(k), set) });
+      g.append(el('span', { className: 'k' }), el('div', { className: 'dc-xyz dc-muted', 'aria-hidden': 'true' }, ...REACT_KEYS.map((k) => el('span', {}, what(k)))));
+      for (const end of ['start', 'end']) g.append(el('span', { className: 'k' }, tr('app.member.' + end)), el('div', { className: 'dc-xyz' }, ...REACT_KEYS.map((k) => {
+        const i = numIn(toShown(r?.[end]?.[k] || 0, caseKind(k), set), (v) => upd(tr('react.undo'), { react: withForce(m.react, end, k, fromShown(v, caseKind(k), set)) }), { id: 'dc-react-' + end + k }); i.setAttribute('aria-label', tr('react.aria', { end: tr('app.member.' + end), what: what(k) })); return i;
+      })));
+      if (r) g.append(...field(tr('react.kind'), selectIn([['lrfd', tr('react.kind.lrfd')], ['asd', tr('react.kind.asd')]], r.asd ? 'asd' : 'lrfd', (v) => upd(tr('react.undo'), { react: { ...m.react, asd: v === 'asd' } }), { id: 'dc-react-kind' })));
+      box.append(g, el('p', { className: 'dc-note' }, tr('react.note'))); out.push(box);
+    }
     if (part) {
       const head = el('dl', { className: 'dc-props', dataset: { memberHead: '' } }), info = el('dl', { className: 'dc-props dc-block' });
       const rows = [[tr('app.k.part-mark'), ST.marks.partMark.get(m.id), 'part', ST.marks.partMark.get(m.id)], [tr('app.k.assembly'), ST.marks.byRule?.posOf(ST.marks.asmOf.get(m.id)) || ST.marks.asmMark.get(ST.marks.asmOf.get(m.id)), 'asm', ST.marks.asmMark.get(ST.marks.asmOf.get(m.id))], null, [tr('mrule.k.place'), ST.marks.byRule?.loc || ST.marks.byRule?.no ? placeRows(ST.model.state, ST.built, [ST.marks.asmOf.get(m.id)])[0]?.place : ''], [tr('app.k.profile-from'), part.profile.massPub !== undefined ? PROFILE_SOURCES[part.profile.source] : part.profile.massFrom]];

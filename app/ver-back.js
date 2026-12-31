@@ -82,7 +82,7 @@ export function planPicked(now, old, picked, match, newId) {
   if (next.edgeWelds) { next.edgeWelds = next.edgeWelds.filter((w) => here.has(w.on)); if (!next.edgeWelds.length) delete next.edgeWelds; }
   for (const b of next.bolts || []) if (b.on && !here.has(b.on)) { const on = at(b.on); if (on) b.on = on; else delete b.on; }
   for (const k of ['dappedEnds', 'corbels']) for (const r of next[k] || []) if (r.host && !stands.has(r.host.el)) delete r.host;
-  settleCovers(next); tidyGroups(next);
+  settleCovers(next); tidyGroups(next); if (!next.connRules) for (const c of next.connections) delete c.by;   // of rules that are not here
   return { state: next, also, notes: [...notes.values()] };
 }
 export function checked(next, readModel, last) {

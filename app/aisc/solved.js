@@ -5,6 +5,7 @@
  *   combosFor(frame, sol, method) → [combo]     LRFD: the strength combinations; ASD: the ones of ASCE 7 2.4 the loads panel makes ("ASD …"). Never one for the other; overstrength ones are left out
  *   placeOf(state, conn) → [member id, 'start'|'end'] | null       whose end carries the joint; a purlin that runs over it has none
  *   forcesOf(state, frame, sol, combo, place, D) → { V, N, M, H, Mz, T } in kN and kN·m, or null      N > 0 pulls, V > 0 bears down on the support, M > 0 pulls the top
+ *   forcesAt(frame, sol, combo, place, { up, away, u }) → the same, with the directions of that end given
  *   solvedCases(state, conn, built, frame, sol, method) → { cases, of, why }     every combination as a case, the same forces once; why 'not-in-analysis' | 'left-out' | 'no-combos' when none
  *   checkSolved(state, conn, built, frame, sol) → { why } | checkCases' answer
  */
@@ -35,8 +36,9 @@ export function placeOf(state, conn) {
   return end ? [id, end] : null;
 }
 
-export function forcesOf(state, frame, sol, combo, [id, which], D) {
-  const list = frame.parts.get(id), R = sol.results['combo:' + combo.id], m = endOfMember(D, id, which); if (!list?.length || !R || !m) return null;
+export const forcesOf = (state, frame, sol, combo, [id, which], D) => forcesAt(frame, sol, combo, [id, which], endOfMember(D, id, which));
+export function forcesAt(frame, sol, combo, [id, which], m) {
+  const list = frame.parts.get(id), R = sol.results['combo:' + combo.id]; if (!list?.length || !R || !m) return null;
   const { k } = which === 'start' ? list[0] : list.at(-1), e = R.ends.subarray(12 * k + (which === 'start' ? 0 : 6), 12 * k + (which === 'start' ? 6 : 12)), a = memberAxes(frame.model, frame.model.members[k]);
   // what the end puts on the joint is the opposite of what the joint puts on the end
   const world = (i) => mul(add(add(mul(a.ex, e[i]), mul(a.ey, e[i + 1])), mul(a.ez, e[i + 2])), -1), F = world(0), Q = world(3);

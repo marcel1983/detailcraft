@@ -96,7 +96,7 @@ export function copyClip(state, refs, { connections = true, onThem: whole = fals
   const clip = {
     format: CLIP_FORMAT, version: versionOf(rc, generic, covers, shapes),
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
-    from: state.name, base,
+    from: state.name, ...(state.uid && conns.some((c) => c.by) ? { job: state.uid } : {}), base,
     members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}), ...(gens.length ? { gens } : {}), ...(bolts.length ? { bolts: copy(bolts) } : {}), ...copy(carryHeld(state.analysis, mIds)),
     ...(edgeWelds.length ? { edgeWelds: copy(edgeWelds) } : {}),
     ...(rc.length ? { rc: copy(rc), dappedEnds: copy(dappedEnds), corbels: copy(corbels) } : {}),
@@ -151,6 +151,7 @@ export function readClip(obj) {
     format: CLIP_FORMAT, version: versionOf(rc, state.genericWalls, state.covers, state.coverShapes), ...(j.cut === true ? { cut: true } : {}),
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
     from: String(j.from ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80),
+    ...(/^[0-9a-f]{16}$/.test(j.job) ? { job: j.job } : {}),
     base, ...held, members: state.members, connections: state.connections, footings: state.footings, stairs: state.stairs, profiles: state.profiles, ...(state.welds ? { welds: state.welds } : {}), ...(state.gens ? { gens: state.gens.map((g) => { const h = j.gens.find((x) => x?.id === g.id)?.hand; return Array.isArray(h) ? { ...g, hand: h.slice(0, 20000).filter((k) => typeof k === 'string' && k.length < 50) } : g; }) } : {}), ...(state.bolts?.length ? { bolts: state.bolts } : {}), ...(state.ownConns ? { ownConns: state.ownConns } : {}), warnings,
     ...(state.edgeWelds ? { edgeWelds: state.edgeWelds } : {}),
     ...(rc.length ? { rc, dappedEnds: state.dappedEnds || [], corbels: state.corbels || [] } : {}),
@@ -267,6 +268,7 @@ export function pasteInto(tx, clip, offset = [0, 0, 0], { back = false, home = n
     if (!membersOf(c).every((m) => ids.has(m))) continue;
     const q = structuredClone(c); kindAsk(q, 'mapMembers', q, (m) => ids.get(m));
     q.extra = mapExtra(q, { member: (m) => ids.get(m) }); if (q.extra?.own) { const own = owns.get(q.extra.own); if (!own) continue; q.extra = { ...q.extra, own }; }
+    if (q.by && !(clip.job && clip.job === tx.s.uid && tx.s.connRules?.rules.some((r) => r.id === q.by.r))) delete q.by;   // a rule of another project says nothing here, though one here may have its number
     keep(c.id); const id = tx.addConnection(q); conns.set(c.id, [id, q]);
     refs.push({ kind: 'conn', id });
   }

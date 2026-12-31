@@ -2,7 +2,7 @@
 title: Guardar los ajustes de una conexión como plantilla
 summary: Guarde los números y las opciones de una conexión con un nombre, póngalos en una junta o en muchas a la vez y lleve las plantillas en un archivo.
 keywords: plantilla, plantilla de conexión, preajuste, guardar ajustes, reutilizar, chapa de testa, rigidizadores, varias juntas, archivo
-from: e1d765e0
+from: 6ac27cad
 ---
 
 Una plantilla es los ajustes de una conexión guardados con un nombre. Úsela para dar a muchas juntas del mismo tipo la misma placa, tornillos, soldaduras y rigidizadores de pilar.
@@ -28,5 +28,7 @@ Una plantilla nunca cambia el tipo de una conexión: una plantilla de chapas de 
 ## Límites
 
 El ajuste cubre las chapas de testa (ancho de placa, gramil de tornillos, rigidizadores de pilar). Los demás tipos de conexión toman los números tal como están. Los esfuerzos escritos para la comprobación EN no se guardan en una plantilla. Los rigidizadores de pilar no se comprueban a resistencia.
+
+Para que las plantillas se pongan solas en todos los lugares de una clase, escriba una [regla](topic:connection-rules).
 
 Siguiente: [Unir vigas a pilares con chapas de testa](topic:end-plates).

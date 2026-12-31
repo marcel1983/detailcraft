@@ -70,7 +70,10 @@ All lengths are millimeters, points `[x, y, z]` with z up, as in the model.
 | `connection_get` | Read | One connection by id: its type, the members it joins and every parameter as the panel on the right shows it (millimeters, grades); use these names with `connection_set` |
 | `connection_set` | Edit | Changes parameters of one or more connections by id, as the panel on the right does; on a [bracing gusset](topic:bracing-gussets) also the force and the own settings of each brace. Names it does not know for that connection are listed as ignored, and the problems found on the changed connections come back |
 | `connection_delete` | Edit | Deletes connections by id; the members stay |
-| `member_set` | Edit | Changes one member: start and end points, profile, material, rotation, position (top, middle, bottom), name, phase, camber and shear studs of a beam. Fields left out are kept |
+| `member_set` | Edit | Changes one member: start and end points, profile, material, rotation, position (top, middle, bottom), name, phase, camber and shear studs of a beam, and the forces the engineer gives at its ends. Fields left out are kept |
+| `connection_rules` | Read | The project's [rules for its connections](topic:connection-rules), its templates, and what the rules say of each place: ready, out of date, cannot be built and why, by hand. It says which ones were checked with known forces and which were not |
+| `connection_rules_set` | Edit | Adds, changes, orders or deletes those rules. No connection of the model changes |
+| `connection_rules_apply` | Edit | Puts the connections the rules ask for, in the whole model, at some members or at some places, after trying them all. What you put or changed by hand stays |
 | `member_delete` | Edit | Deletes members by id; their connections go with them |
 | `member_trim` | Edit | Trims or extends an end of members to another member, a level, a grid line or a plane |
 | `member_split` | Edit | Splits members at a distance, a point, a crossing member, a level or grid line, or into equal pieces |

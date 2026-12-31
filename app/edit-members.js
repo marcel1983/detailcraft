@@ -58,6 +58,7 @@ import { joinBuiltup, splitBuiltup, trimBuiltup } from './edit-builtup.js';   //
 import { fillsClash } from './weld-filler.js';
 import { everyCuts, cutRing } from './split-lengths.js';
 import { joinGroupOf, groupIdOf, putInGroup } from './groups.js';
+import { splitReact, joinReact } from './end-force.js';   // the forces given at the ends
 import { t } from './i18n.js';
 
 export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
@@ -562,7 +563,7 @@ function applySplit(tx, S, { runs, shapes, outlines, holes, slots, conns, welded
   const m = S.m, id = m.id, n = runs.length - 1, src = structuredClone({ cuts: m.cuts, preps: m.preps || [] }), P = runs.map(([a, b]) => [a > 0 ? at(m, a) : m.start, b < S.L ? at(m, b) : m.end]), shape = (i) => (outlines ? {} : shapes ? shapes[i] : S.W ? rolledPiece(m, ...runs[i]) : { start: P[i][0], end: P[i][1] });
   if (m.gen) tx.detachMember(id); const was = onPlates(tx, [id]);
   const { id: _id, holes: _h, cuts: _c, preps: _p, gen: _g, locked: _l, ...like } = m; const line = runs.map((_, i) => shape(i));
-  const made = [id], beam = (i) => ({ ...(camber ? { camber: camber[i] || null } : {}), ...(studs ? { studs: studs[i] } : {}) });
+  const made = [id], beam = (i) => ({ ...(camber ? { camber: camber[i] || null } : {}), ...(studs ? { studs: studs[i] } : {}), ...(m.react ? { react: splitReact(m.react, i === 0, i === n) } : {}) });
   // a plate's edges: 0 and 2 along it, 1 across its end, 3 across its start (plate.js rectOutline)
   const edges = (i) => src.preps.filter((g) => g.edge === 0 || g.edge === 2 || (g.edge === 3 && i === 0) || (g.edge === 1 && i === n));
   /** A plate with an outline of its own is given its piece's; its prepared edges go with it, and an edge the cut made has none. */
@@ -784,6 +785,7 @@ function joinTwo(tx, aId, bId) {
     if (xs.length && !(beam.studs = studsAt(a.studs && b.studs && a.studs.mode !== b.studs.mode ? { ...a.studs, mode: 'zones' } : a.studs || b.studs, xs, steel))) throw no('studs-fit');
     if (!xs.length) beam.studs = a.studs || b.studs;
   }
+  if (a.react || b.react) { const A1 = [a.react, other(eA)], B1 = [b.react, other(eB)], r = eA === 'end' ? joinReact(A1, B1) : joinReact(B1, A1); if (r === undefined) throw no('join-react'); beam.react = r; }   // of the two ends that are left
   const ends = (m) => ({ id: m.id, start: [...m.start], end: [...m.end] }), loadsOf = joinLoads(state.analysis, ends(a), ends(b), A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
 
   const between = (w) => w.on.includes(a.id) && w.on.includes(b.id), hand = (state.welds || []).filter((w) => w.on.some((id) => id === a.id || id === b.id)), lines = new Map(hand.map((w) => [w.id, lineIn(w, state)]));
