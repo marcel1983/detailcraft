@@ -20,7 +20,11 @@
  *   And since file version 68 (usesSeams): `sideLap` of one that is not free, and
  *     form 'seam', seam: 90 | 180     a standing seam: `depth` is how high the seam is, and at how many degrees it is closed. It has no pitch: its cover is from seam to seam. One piece from eave to ridge, and no screw goes through it
  *     clips     { n, kind: 'fixed' | 'sliding', screws }     its clips for each sheet on each support, and the screws in each clip
+ *               seam: 'snap'   it is pressed on and snaps shut          clips: { kind: 'none' }   it has none: how it is held is its supplier's, and nothing of that is counted. No `clips` at all is "nobody said"
  *     maxSpan   how far apart its supports may be, as its supplier says; `span` in a line of gauges is the same for that gauge (spanFor). It is compared and nothing more: no strength follows from it
+ *     said      { pitch } or { cover }     of ribs and waves whose printed pitch does not add up to the printed cover: `cover` and `pitch` are always those that govern, and this is the printed figure that does not: the pitch when the cover
+ *               governs, the cover when the pitch does. Then the cover is a whole number of that pitch (pitchGap)
+ *     a line of gauges may have a weight and no `t`: its thickness is not given, and nothing makes one up
  *   What a surface of such a shape does not say itself (its laps, longest sheet, screws) it has from the shape, and follows it when the shape changes. None of it says how much it carries.
  *
  *   A gauge number is never a thickness by itself: "26" is 0.43 to 0.55 mm, as the maker goes. So `thicknessOf` answers only for a shape whose own papers say it, and all else is typed.
@@ -39,6 +43,7 @@
  *   spanFor(shape, { t, label }) → mm | null      the greatest distance between supports that the supplier says for this gauge, else for the shape
  *   countOf(shape) → how many ribs or waves its cover holds, as it is: 10.5 of one that was made before only whole ones could be; null for one by legs and for a standing seam
  *   halfWave(shape) → null, or { n, near: [{ n, pitch, cover }] }     a cover that ends at half a wave: its sheets do not meet with the same side up, so it is to be put right. near: the whole numbers next to it, with the pitch that keeps the cover, and the cover that keeps the pitch
+ *   apart(n, pitch, cover) → { n, pitch, cover, made: n pitches, off: made less the cover, differs: by more than 1 mm, far: by more than 5 per cent }          pitchGap(shape) → the same with by: 'cover' | 'pitch', what governs; or null
  *   nearOf(cover, pitch) → [{ n, pitch, cover }]       pitchOf(cover, n) → the pitch that is kept for n of them      isWhole(n)
  *   draftOf(shape) → what checkShape takes, to begin a new one from a copy: its name and its paper are for who makes it to say
  */
@@ -83,14 +88,16 @@ export const SHAPES = freeze({
   L25: { key: 'L25', name: '25', use: ['deck'], form: 'deck', cover: 914.4, pitch: 304.8, depth: 63.5, labels: ['24', '22', '20', '18'], sheets: [], rough: true },
 });
 
-export const SEAMS = Object.freeze([90, 180]), CLIPS = Object.freeze(['fixed', 'sliding']);
+export const SEAMS = Object.freeze([90, 180, 'snap']), CLIPS = Object.freeze(['fixed', 'sliding']);
 export const OWN = Object.freeze({ clips: 20, clipScrews: 10, spanMin: 100, spanMax: 20000, most: 200, name: 40, source: 200, coverMin: 50, coverMax: 3000, depthMax: 300, coilMax: 4000, tMin: 0.1, tMax: 10, kgMax: 200, laps: 8, lapMax: 2000, slopeMax: 1000, gauges: 24, label: 12, longMin: 500, longMax: 40000, count: 60, stitchMin: 10, stitchMax: 5000, screw: 60, back: 20 });
 /** What only file version 67 has. */
-const NEWER = ['maxSpan', 'legs', 'lapped', 'sideLap', 'laps', 'maxLen', 'gauges', 'fix', 'drawn', 'printed'];
+const NEWER = ['maxSpan', 'said', 'legs', 'lapped', 'sideLap', 'laps', 'maxLen', 'gauges', 'fix', 'drawn', 'printed'];
 export const isProfile = (s) => !!s && (s.form === 'free' || s.form === 'seam' || NEWER.some((k) => s[k] !== undefined));
 export const usesProfiles = (state) => !!state?.coverShapes?.some(isProfile);
 /** What only file version 68 has: a build before it would leave it out without a word. */
-export const isSeamed = (s) => !!s && (s.form === 'seam' || s.maxSpan !== undefined || (s.form !== 'free' && s.sideLap !== undefined) || !!s.gauges?.some((g) => g.span !== undefined));
+export const isSeamed = (s) => !!s && (s.form === 'seam' || s.maxSpan !== undefined || s.said !== undefined || (s.form !== 'free' && s.sideLap !== undefined) || !!s.gauges?.some((g) => g.span !== undefined || g.t === undefined));
+/** A standing seam without clips: how it is held is its supplier's to say, and is not counted. */
+export const isBare = (s) => s?.form === 'seam' && s.clips?.kind === 'none';
 export const usesSeams = (state) => !!state?.coverShapes?.some(isSeamed);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v), no = (why, vars = {}) => ({ why, vars });
 /** One line of plain text: no control characters, none that turn the direction of writing. */
@@ -108,6 +115,14 @@ export function checkShape(x) {
   if (!isNum(x.depth) || x.depth < 1 || x.depth > OWN.depthMax) return no('depth', { min: 1, max: OWN.depthMax });
   const s = { name, source, use: ['roof', 'wall', 'deck'].filter((u) => Array.isArray(x.use) && x.use.includes(u)), form: ['wave', 'deck'].includes(x.form) ? x.form : 'rib', cover: r3(x.cover), pitch: r3(x.pitch), depth: r3(x.depth) };
   if (!s.use.length) s.use = s.form === 'deck' ? ['deck'] : ['roof', 'wall'];
+  if (has('said')) {
+    if (typeof x.said !== 'object' || Array.isArray(x.said)) return no('what'); const { pitch, cover } = x.said, on = (v) => v !== undefined && v !== null, bad = no('said', { min: 10, max: OWN.coverMax }); if (on(pitch) && on(cover)) return bad;
+    if (on(pitch)) { if (!isNum(pitch) || pitch < 10 || pitch > OWN.coverMax) return bad; s.said = { pitch: r3(pitch) }; }
+    if (on(cover)) {   // the pitch governs: the cover is so many of it
+      const n = s.cover / s.pitch; if (!isNum(cover) || cover < OWN.coverMin || cover > OWN.coverMax) return no('said', { min: OWN.coverMin, max: OWN.coverMax }); if (!isWhole(n)) return no('ribs', { n: r3(n) });
+      s.cover = r3(Math.round(n) * s.pitch); s.said = { cover: r3(cover) }; if (s.cover < OWN.coverMin || s.cover > OWN.coverMax) return no('cover', { min: OWN.coverMin, max: OWN.coverMax });
+    }
+  }
   if (has('top') || has('base')) {
     if (!isNum(x.top) || !isNum(x.base) || x.top <= 0 || x.base < x.top || x.base > x.pitch) return no('rib', { max: r3(x.pitch) });
     s.top = r3(x.top); s.base = r3(x.base);
@@ -129,9 +144,9 @@ function checkSeam(x, s) {
   if (!SEAMS.includes(x.seam)) return no('seam');
   Object.assign(s, { use: ['roof', 'wall'].filter((u) => Array.isArray(x.use) && x.use.includes(u)), form: 'seam', cover: r3(x.cover), depth: r3(x.depth), seam: x.seam }); if (!s.use.length) s.use = ['roof', 'wall'];
   if (x.clips !== undefined && x.clips !== null) {
-    const c = x.clips, count = (v, most) => Number.isInteger(v) && v >= 1 && v <= most; if (!count(c.n, OWN.clips) || !count(c.screws, OWN.clipScrews) || !CLIPS.includes(c.kind)) return no('clips', { max: OWN.clips, screws: OWN.clipScrews }); s.clips = { n: c.n, kind: c.kind, screws: c.screws };
+    const c = x.clips, count = (v, most) => Number.isInteger(v) && v >= 1 && v <= most; if (c.kind === 'none') s.clips = { kind: 'none' }; else if (!count(c.n, OWN.clips) || !count(c.screws, OWN.clipScrews) || !CLIPS.includes(c.kind)) return no('clips', { max: OWN.clips, screws: OWN.clipScrews }); else s.clips = { n: c.n, kind: c.kind, screws: c.screws };
   }
-  const { laps: _l, printed: _p, drawn: _d, fix, ...rest } = x, screw = fix && typeof fix === 'object' ? fix.screw : null; return checkRest({ ...rest, ...(screw ? { fix: { screw } } : {}) }, s, s.cover);
+  const { laps: _l, printed: _p, drawn: _d, fix, ...rest } = x, screw = fix && typeof fix === 'object' && !isBare(s) ? fix.screw : null; return checkRest({ ...rest, ...(screw ? { fix: { screw } } : {}) }, s, s.cover);
 }
 /** What any shape may have. */
 function checkRest(x, s, cover) {
@@ -152,8 +167,8 @@ function checkRest(x, s, cover) {
   if (has('gauges')) {
     if (!Array.isArray(x.gauges) || x.gauges.length > OWN.gauges) return no('gauges', { most: OWN.gauges }); const rows = [];
     for (const q of x.gauges) {
-      const label = lineText(q?.label, OWN.label), kg = q?.kg !== undefined && q?.kg !== null, span = q?.span !== undefined && q?.span !== null, n = rows.length + 1; if (!label || !within(q.t, OWN.tMin, OWN.tMax) || (kg && !(within(q.kg, 0, OWN.kgMax) && q.kg > 0))) return no('gauge', { n, min: OWN.tMin, max: OWN.tMax });
-      if (rows.some((r) => r.label === label)) return no('gauge-twice', { label }); if (span && !within(q.span, OWN.spanMin, OWN.spanMax)) return no('span', { min: OWN.spanMin, max: OWN.spanMax }); rows.push({ label, t: r3(q.t), ...(kg ? { kg: r3(q.kg) } : {}), ...(span ? { span: r3(q.span) } : {}) });
+      const label = lineText(q?.label, OWN.label), thick = q?.t !== undefined && q?.t !== null, kg = q?.kg !== undefined && q?.kg !== null, span = q?.span !== undefined && q?.span !== null, n = rows.length + 1; if (!label || !(thick || kg) || (thick && !within(q.t, OWN.tMin, OWN.tMax)) || (kg && !(within(q.kg, 0, OWN.kgMax) && q.kg > 0))) return no('gauge', { n, min: OWN.tMin, max: OWN.tMax });
+      if (rows.some((r) => r.label === label)) return no('gauge-twice', { label }); if (span && !within(q.span, OWN.spanMin, OWN.spanMax)) return no('span', { min: OWN.spanMin, max: OWN.spanMax }); rows.push({ label, ...(thick ? { t: r3(q.t) } : {}), ...(kg ? { kg: r3(q.kg) } : {}), ...(span ? { span: r3(q.span) } : {}) });
     }
     if (rows.length) s.gauges = rows;
   }
@@ -223,7 +238,7 @@ export function lapFor(shape, slope) { const L = shape?.laps; return L?.length ?
 
 /** kg of one metre of a whole sheet. In this order: what was typed on the surface; what a paper prints for this very shape and thickness; the coil it is rolled from. Else null, which is "not given" and never zero. */
 export function kgPerMetre(shape, { t: typed, label, kg } = {}) {
-  if (isNum(kg) && kg > 0) return kg; const t = thickOf(shape, { t: typed, label });
+  if (isNum(kg) && kg > 0) return kg; const t = thickOf(shape, { t: typed, label }), row = t === null && label ? shape?.gauges?.find((x) => x.label === String(label)) : null; if (row) return row.kg ?? null;   // of a gauge whose paper gives its weight and no thickness
   if (!shape || !isNum(t) || !(t > 0)) return null;
   const q = shape.sheets?.find((x) => x.kg2 && x.label === String(label) && Math.abs(x.t - t) < 0.002); if (q && shape.cover) return q.kg2 * shape.cover / 1000;
   const g = shape.gauges?.filter((x) => x.kg && Math.abs(x.t - t) < 0.002 && (!label || x.label === String(label))) || []; if (g.length && g.every((x) => x.kg === g[0].kg)) return g[0].kg;
@@ -243,6 +258,8 @@ export const isWhole = (n) => isNum(n) && n > 0.5 && Math.abs(n - Math.round(n))
 export const pitchOf = (cover, n) => r3(cover / n);
 export const countOf = (s) => (!s || s.form === 'free' || s.form === 'seam' || !(s.pitch > 0) || !(s.cover > 0) ? null : isWhole(s.cover / s.pitch) ? Math.round(s.cover / s.pitch) : r3(s.cover / s.pitch));
 export const nearOf = (cover, pitch) => [...new Set([Math.floor(cover / pitch), Math.ceil(cover / pitch)])].filter((n) => n >= 1 && pitchOf(cover, n) >= 10).map((n) => ({ n, pitch: pitchOf(cover, n), cover: r3(n * pitch) }));
+export const apart = (n, pitch, cover) => { const made = r3(n * r3(pitch)), off = r3(made - cover); return { n, pitch: r3(pitch), cover, made, off, differs: Math.abs(off) > 1, far: Math.abs(off) > cover * 0.05 }; };
+export function pitchGap(s) { const q = s?.said, n = countOf(s); return !q || !Number.isInteger(n) ? null : isNum(q.cover) ? { by: 'pitch', ...apart(n, s.pitch, q.cover) } : { by: 'cover', ...apart(n, q.pitch, s.cover) }; }
 export function halfWave(s) { if (s?.form !== 'wave') return null; const n = countOf(s), two = Math.round(n * 2); return two % 2 && Math.abs(n * 2 - two) <= 0.1 ? { n: two / 2, near: nearOf(s.cover, s.pitch) } : null; }
 /** A pitch is kept to a thousandth, so that of 1020 / 7 is a hair short: what is worked out takes the true one. */
 const truePitch = (W, P) => { const n = Math.round(W / P); return n > 0 && Math.abs(n * P - W) <= 0.0006 * n ? W / n : P; };
@@ -285,11 +302,12 @@ export function measuresOf(shape) {
 }
 export function compareFigures(shape) {
   const m = measuresOf(shape), out = [], { cover, wide } = shape.printed || {}, put = (k, is, said, tol, more = {}) => { if (isNum(said) && isNum(is) && Math.abs(is - said) > tol) out.push({ k, is, said, ...more }); };
-  put('cover', m.cover, cover, 1); if (!m.rough) { put('wide', m.wide, wide, Math.max(2, (wide || 0) * 0.005)); if (!shape.drawn) put('coil', m.coil, shape.coil, Math.max(3, (shape.coil || 0) * 0.015)); }   // the ribs of a paper are round to the millimetre, and the bends are round
+  const G = pitchGap(shape), known = G?.by === 'pitch' ? Math.abs(G.off) : 0;   // the person chose the pitch: what that takes from the cover is known, and is not told again
+  put('cover', known ? G.cover : m.cover, cover, 1); if (!m.rough) { put('wide', m.wide, wide, known + Math.max(2, (wide || 0) * 0.005)); if (!shape.drawn) put('coil', m.coil, shape.coil, known + Math.max(3, (shape.coil || 0) * 0.015)); }   // the ribs of a paper are round to the millimetre, and the bends are round
   const coil = shape.coil && !shape.drawn ? shape.coil : m.rough ? null : m.coil; if (coil) for (const g of shape.gauges || []) put('kg', r3(coil / 1000 * g.t * STEEL), g.kg, (g.kg || 0) * 0.1, { label: g.label });   // a weight for a square metre is easily taken for one of a metre
   return out;
 }
-const COPIED = ['use', 'form', 'pitch', 'depth', 'top', 'base', 'legs', 'coil', 'kg', 'kgT', 'minSlope', 'lapped', 'sideLap', 'laps', 'maxLen', 'gauges', 'fix', 'printed', 'drawn', 'seam', 'clips', 'maxSpan'];
+const COPIED = ['use', 'form', 'pitch', 'depth', 'top', 'base', 'legs', 'coil', 'kg', 'kgT', 'minSlope', 'lapped', 'sideLap', 'laps', 'maxLen', 'gauges', 'fix', 'printed', 'drawn', 'seam', 'clips', 'maxSpan', 'said'];
 export function draftOf(shape) {
   const cover = shape.cover || shape.covers?.[0], own = !Object.hasOwn(SHAPES, shape.key ?? ''), out = JSON.parse(JSON.stringify({ name: shape.name, source: '', ...(shape.form === 'free' ? {} : { cover }), ...Object.fromEntries(COPIED.filter((k) => shape[k] !== undefined && !(k === 'coil' && shape.drawn) && !(k === 'pitch' && shape.form === 'seam')).map((k) => [k, shape[k]])) }));
   if (own) return out;   // of one of the program: its lap from its least slope on, and its thicknesses with what they weigh

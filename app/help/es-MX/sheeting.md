@@ -2,7 +2,7 @@
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: c7323912
+from: df0d74ca
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -20,7 +20,7 @@ Las láminas y los tornillos solo se cuentan. El programa no revisa que resistan
 
 Las aguas y los muros salen de [un marco rígido o de largueros hechos con un formulario](topic:forms), con uno o varios claros, marquesinas, limahoyas, cabeceras y puertas. También sirven los largueros y las vigas que usted colocó a mano, si dos o más van lado a lado en un mismo plano.
 
-Un valor que deja vacío queda **sin dato**. Sin el espesor no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
+Un valor que deja vacío queda **sin dato**. Sin el espesor, o sin un calibre con su peso, no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
 
 ## Dibujar una por puntos
 
@@ -54,9 +54,11 @@ Las crestas de algunas formas se dibujan solo como idea, porque su documento no 
 
 ### Lámina engargolada
 
-Las láminas engargoladas se unen con un doblez vertical, cerrado a 90 o 180 grados, y se sujetan con clips, fijos o deslizantes. Ningún tornillo atraviesa la lámina. Las listas y el plano cuentan los clips y sus tornillos. Si no se dieron los clips de una forma, no se cuentan, y una nota lo dice.
+Las láminas engargoladas se unen con un doblez vertical, cerrado a 90 o 180 grados o a presión, y se sujetan con clips, fijos o deslizantes. Ningún tornillo atraviesa una lámina con clips. Las listas y el plano cuentan los clips y sus tornillos. Si no se dieron los clips de una forma, no se cuentan, y una nota lo dice.
 
-Cada lámina es de una pieza, del alero a la cumbrera. Si resulta más larga que la lámina más larga, {{ui:Problemas}} lo dice: divida la superficie o pida láminas más largas. El detalle del engargolado y su clip es un esquema.
+Algunas no llevan clips. Entonces no se cuentan clips ni tornillos, y las listas y el plano dicen que la fijación es la del proveedor y no se cuenta.
+
+Cada lámina es de una pieza, del alero a la cumbrera. Si resulta más larga que la lámina más larga, {{ui:Problemas}} lo dice: divida la superficie o pida láminas más largas. El detalle del engargolado, con su clip si lo lleva, es un esquema.
 
 ### Apoyos muy separados
 
@@ -74,22 +76,28 @@ Llene lo que está siempre a la vista. Deje plegado lo demás si el proveedor no
 
 1. Elija el tipo: con crestas, ondulada, engargolada o para losa.
 2. Escriba el nombre, el {{ui:Ancho útil}} y cuántas crestas u ondas caben en él. Cuéntelas en el dibujo del proveedor: siempre es un número entero. El programa calcula su separación.
-3. Escriba la altura y elija el {{ui:Traslape lateral}}: una o dos crestas u ondas, o {{ui:Por ancho total}}. Con el ancho total, el traslape lateral es el ancho total menos el ancho útil. La engargolada pide en su lugar 90 o 180 grados.
-4. Escriba el calibre con su espesor real, y la fuente. {{ui:Otro calibre}} agrega más. La fuente es obligatoria; el calibre, no.
+3. Escriba la altura y elija el {{ui:Traslape lateral}}: una o dos crestas u ondas, o {{ui:Por ancho total}}. Con el ancho total, el traslape lateral es el ancho total menos el ancho útil. La engargolada pide en su lugar cómo se cierra: 90°, 180° o {{ui:A presión}}.
+4. Escriba el calibre con su espesor real, o con el peso de un metro de lámina, y la fuente. Basta uno de los dos. Con solo el peso, el programa dice que el espesor queda sin dato. {{ui:Otro calibre}} agrega más. La fuente es obligatoria; el calibre, no.
 5. Cuando diga {{ui:Listo para guardar.}}, oprima {{ui:Guardar el perfil}}.
 
 Una parte plegada muestra en un renglón lo que tiene. Se abre sola cuando algo en ella se debe corregir.
 
 - {{ui:Empezar con una copia o un archivo}}: una forma del programa, del proyecto o de su lista, o un archivo de perfiles.
-- {{ui:Medidas exactas de la cresta}}: los anchos de la cresta arriba y en la base, la lámina lisa y los pesos. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide. {{ui:Escribirla tramo por tramo}} hace una forma libre, cada tramo con su largo y su ángulo. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué.
+- {{ui:Medidas exactas de la cresta}}: la separación impresa, los anchos de la cresta arriba y en la base, la lámina lisa y los pesos. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide. {{ui:Escribirla tramo por tramo}} hace una forma libre, cada tramo con su largo y su ángulo. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué.
 - {{ui:Traslape de extremo y pendiente}}: un traslape de extremo, o varios según la pendiente, y la pendiente mínima. La pendiente mínima queda vacía hasta que usted la escribe.
-- {{ui:Tornillos}}: cuántos en cada apoyo y a qué separación en el traslape lateral. La engargolada tiene {{ui:Clips}} en su lugar.
+- {{ui:Tornillos}}: cuántos en cada apoyo y a qué separación en el traslape lateral. La engargolada tiene {{ui:Clips}} en su lugar, donde usted elige {{ui:Con clips}} o {{ui:Sin clips}}.
 - {{ui:Límites del proveedor}}: la separación máxima de apoyos y la lámina más larga.
 - {{ui:Uso y dónde guardarlo}}: techo, muro o losa, y el proyecto o su lista.
 
 En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
 
-Lo que dice la forma es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando la forma tiene calibres, la superficie tiene una lista para elegir uno, y el espesor viene con él.
+### Una separación impresa que no coincide
+
+Algunos proveedores imprimen una separación que no da su ancho útil. Por ejemplo, siete crestas a 140 mm dan 980 mm, y el ancho útil impreso es de 1000 mm. Escríbala en {{ui:Separación impresa}}, dentro de {{ui:Medidas exactas de la cresta}}. Si difieren en más de 1 mm, usted ve los dos anchos y la diferencia, y elige {{ui:Cuál manda}}.
+
+Manda el ancho útil hasta que usted elige la separación. Las láminas, su cantidad, el peso y el plano usan lo que manda. El otro dato se guarda con la forma. Si difieren en más de 5 %, puede ser un error del catálogo: pregunte al proveedor. De todos modos puede guardarla.
+
+Lo que dice la forma es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando la forma tiene calibres, la superficie tiene una lista para elegir uno, y el espesor, o el peso, viene con él.
 
 Guarde el perfil en el proyecto, en su lista de esta computadora, o en los dos. {{ui:Guardar como archivo…}} hace un archivo para enviarlo a otra persona, que lo abre con {{ui:Abrir un archivo de perfiles…}}.
 
@@ -99,7 +107,7 @@ Las láminas nunca se voltean, así que en el ancho útil debe caber un número 
 
 ### Cambiar, copiar o eliminar uno
 
-{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de esta computadora. Un proyecto con tabla de calibres, traslapes según la pendiente, una forma libre, lámina engargolada o separación máxima de apoyos necesita esta versión del programa.
+{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de esta computadora. Un proyecto con tabla de calibres, traslapes según la pendiente, una forma libre, lámina engargolada, separación impresa, un calibre con solo su peso o separación máxima de apoyos necesita esta versión del programa.
 
 - Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas láminas, la más larga y el peso, antes y después. También se listan los problemas nuevos, aunque ninguna lámina cambie. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
 - Un perfil en uso no se elimina hasta que usted elige con qué forma se harán sus superficies.

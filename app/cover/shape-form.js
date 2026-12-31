@@ -16,9 +16,12 @@
  *   withLap(draft, n) → draft                        of one by legs: n ribs in its side lap, and the cover follows from the legs
  *   lapsOf(draft) → [n]                              how many ribs or waves the window offers to lap: 1 or 2, what it laps now, and of a deck none or 1
  *   weightsOf(draft, coil) → [kg or null]            what each line of the table of gauges weighs by its flat sheet, to compare
+ *   gapOf(draft) → null, or apart() of shapes.js with by: 'cover' | 'pitch'     what the printed pitch and the cover make of each other. `pitchSaid` stands in the draft for the pitch that is printed, and `pitchRules`: true when it governs; `cover` stays what was typed
+ *   laidOf(draft) → the draft with the cover and the pitch that govern          withPrinted(draft, mm) → draft      withRule(draft, 'cover' | 'pitch') → draft
+ *   withHeld(draft, clips) → draft                   a standing seam with clips or without: `noClips` in the draft, and the clips that were typed wait there
  *   isEmpty(v)
  */
-import { SHAPES, checkShape, draftOf, measuresOf, shapeProfile, halfWave, nearOf, pitchOf, isWhole, countOf, OWN, STEEL } from './shapes.js';
+import { SHAPES, checkShape, draftOf, measuresOf, shapeProfile, halfWave, nearOf, pitchOf, isWhole, countOf, apart, isBare, OWN, STEEL } from './shapes.js';
 import { LEGS, checkLegs, legsFrom, simplify } from './legs.js';
 
 export const FORMS = Object.freeze(['rib', 'wave', 'seam', 'deck', 'free']);
@@ -26,7 +29,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000 + 0, isNum = (v) => typeof v === '
 export const isEmpty = (v) => v === undefined || v === null || v === '' || (typeof v === 'number' && Number.isNaN(v));
 
 /** Where a refusal of checkShape is put right. */
-const FOLD_OF = { legs: 'sizes', leg: 'sizes', fold: 'sizes', cross: 'sizes', back: 'sizes', wide: 'sizes', rib: 'sizes', coil: 'sizes', printed: 'sizes', drawn: 'sizes', kg: 'sizes', nest: 'sizes', laps: 'laps', lap: 'laps', slope: 'laps', screws: 'fix', stitch: 'fix', clips: 'fix', maxlen: 'limits', span: 'limits' }, foldOf = (k) => FOLD_OF[k] || 'main';
+const FOLD_OF = { legs: 'sizes', leg: 'sizes', fold: 'sizes', cross: 'sizes', back: 'sizes', wide: 'sizes', rib: 'sizes', said: 'sizes', coil: 'sizes', printed: 'sizes', drawn: 'sizes', kg: 'sizes', nest: 'sizes', laps: 'laps', lap: 'laps', slope: 'laps', screws: 'fix', stitch: 'fix', clips: 'fix', maxlen: 'limits', span: 'limits' }, foldOf = (k) => FOLD_OF[k] || 'main';
 /** Sizes for a drawing with no numbers yet. They are no product. */
 const LIKE = { rib: { pitch: 200, depth: 30, cover: 1000 }, wave: { pitch: 76, depth: 18, cover: 836 }, deck: { pitch: 150, depth: 40, cover: 900 }, seam: { pitch: 400, depth: 50, cover: 400 } };
 const LIKE_LEGS = [[40, 60], [30, 0], [40, -60], [130, 0], [40, 60], [30, 0], [40, -60], [130, 0], [40, 60], [30, 0], [40, -60]];
@@ -35,20 +38,22 @@ const LAPPED = { rib: 1, wave: 1, deck: 0, free: 1 }, CLIPPED = { n: 1, kind: 'f
 /** What the papers have in common is there to begin with: an end lap of 200, a screw every 500 along the side lap. The least slope is not: it goes from 2 to 20 %, so it is empty until it is typed. */
 export const newDraft = () => ({ name: '', source: '', form: 'rib', use: ['roof', 'wall'], lapped: 1, drawn: true, laps: [{ from: 0, lap: 200 }], fix: { stitch: 500 } });
 /** Of a wave the program has only what it covers: a copy of it laps one wave, or its total width and its flat sheet would be those of a sheet that laps nothing. */
-export const fromShape = (shape) => { const of = Object.hasOwn(SHAPES, shape.key ?? ''), { sideLap, ...d } = draftOf(shape); return { ...d, ...(sideLap === undefined ? {} : shape.form === 'free' ? { sideLap } : { total: r3(d.cover + sideLap) }), source: of ? '' : shape.source || '', ...(of && shape.form === 'wave' ? { lapped: 1 } : {}) }; };
+export const fromShape = (shape) => { const of = Object.hasOwn(SHAPES, shape.key ?? ''), { sideLap, said, ...d } = draftOf(shape), more = {}; if (isBare(shape)) { delete d.clips; more.noClips = true; }
+  if (said?.pitch) more.pitchSaid = said.pitch; if (said?.cover) { Object.assign(more, { cover: said.cover, count: countOf(shape), pitchSaid: d.pitch, pitchRules: true }); delete d.pitch; }   // the cover that was typed is there again
+  return { ...d, ...(sideLap === undefined ? {} : shape.form === 'free' ? { sideLap } : { total: r3(d.cover + sideLap) }), ...more, source: of ? '' : shape.source || '', ...(of && shape.form === 'wave' ? { lapped: 1 } : {}) }; };
 
 const GAUGE = ['label', 't', 'kg', 'span'], full = (row, keys) => row && keys.some((k) => !isEmpty(row[k]));
 export function rawOf(d) {
   const out = {}, put = (k, v) => { if (!isEmpty(v)) out[k] = v; }, some = (o) => { const q = Object.fromEntries(Object.entries(o || {}).filter(([, v]) => !isEmpty(v))); return Object.keys(q).length ? q : null; };
   const seam = d.form === 'seam'; for (const k of ['name', 'source', 'form', 'coil', 'kg', 'kgT', 'minSlope', 'maxLen', 'maxSpan', ...(seam ? [] : ['lapped'])]) put(k, d[k]); out.use = [...(d.use || [])];
   if (d.form === 'free') { out.legs = (d.legs || []).map((l) => [...l]); if (isEmpty(out.lapped)) put('sideLap', d.sideLap); }
-  else if (seam) { for (const k of ['cover', 'depth', 'seam']) put(k, d[k]); put('clips', some(d.clips)); }
+  else if (seam) { for (const k of ['cover', 'depth', 'seam']) put(k, d[k]); put('clips', d.noClips ? { kind: 'none' } : some(d.clips)); }
   else {
-    for (const k of ['cover', 'pitch', 'depth', 'top', 'base']) put(k, d[k]); if (isEmpty(d.pitch) && isNum(d.count) && d.count > 0 && isNum(d.cover)) out.pitch = pitchOf(d.cover, d.count);
-    if (isEmpty(out.lapped) && isNum(d.total) && isNum(d.cover)) out.sideLap = r3(d.total - d.cover);
+    const q = laidOf(d); for (const k of ['cover', 'pitch', 'depth', 'top', 'base']) put(k, q[k]); if (isEmpty(q.pitch) && isNum(d.count) && d.count > 0 && isNum(d.cover)) out.pitch = pitchOf(d.cover, d.count);
+    if (isEmpty(out.lapped) && isNum(d.total) && isNum(q.cover)) out.sideLap = r3(d.total - q.cover); if (!isEmpty(d.pitchSaid)) out.said = q === d ? { pitch: d.pitchSaid } : { cover: d.cover };
   }
-  const laps = (d.laps || []).filter((q) => full(q, ['from', 'lap'])), gauges = (d.gauges || []).filter((q) => full(q, GAUGE)).map(({ label, t, kg, span }) => ({ label, t, ...(isEmpty(kg) ? {} : { kg }), ...(isEmpty(span) ? {} : { span }) }));
-  if (laps.length && !seam) out.laps = laps; if (gauges.length) out.gauges = gauges; put('fix', some(seam ? { screw: d.fix?.screw } : d.fix)); if (!seam) put('printed', some(d.printed));
+  const laps = (d.laps || []).filter((q) => full(q, ['from', 'lap'])), gauges = (d.gauges || []).filter((q) => full(q, GAUGE)).map(({ label, t, kg, span }) => ({ label, ...(isEmpty(t) ? {} : { t }), ...(isEmpty(kg) ? {} : { kg }), ...(isEmpty(span) ? {} : { span }) }));
+  if (laps.length && !seam) out.laps = laps; if (gauges.length) out.gauges = gauges; put('fix', some(seam ? { screw: d.noClips ? null : d.fix?.screw } : d.fix)); if (!seam) put('printed', some(d.printed));
   if (d.drawn && !seam && isEmpty(out.coil) && !(d.form !== 'free' && d.form !== 'wave' && (isEmpty(d.top) || isEmpty(d.base)))) out.drawn = true;   // of ribs whose widths nobody gave no flat sheet can be worked out
   return out;
 }
@@ -80,7 +85,8 @@ export function drawable(d) {
     return { shape: { ...shape, sideLap: 0 }, guessed: [...guessed, 'sideLap'] };
   }
   const L = LIKE[d.form] || LIKE.rib, form = LIKE[d.form] ? d.form : 'rib', take = (k, lo, hi) => { if (isNum(d[k]) && d[k] >= lo && d[k] <= hi) return d[k]; guessed.push(k); return null; };
-  if (form === 'seam') return { shape: { form, cover: take('cover', OWN.coverMin, OWN.coverMax) ?? L.cover, depth: take('depth', 1, OWN.depthMax) ?? L.depth, seam: d.seam === 90 ? 90 : 180 }, guessed };
+  if (form === 'seam') return { shape: { form, cover: take('cover', OWN.coverMin, OWN.coverMax) ?? L.cover, depth: take('depth', 1, OWN.depthMax) ?? L.depth, seam: d.seam ?? 180 }, guessed };
+  d = laidOf(d);
   if (isEmpty(d.pitch) && isWhole(d.count) && isNum(d.cover)) d = { ...d, pitch: pitchOf(d.cover, d.count) };
   const pitch = take('pitch', 10, OWN.coverMax) ?? (isNum(d.cover) && d.cover >= OWN.coverMin && d.cover <= OWN.coverMax ? pitchOf(d.cover, Math.max(1, Math.round(d.cover / L.pitch))) : L.pitch), depth = take('depth', 1, OWN.depthMax) ?? Math.min(L.depth, pitch / 2), cover = take('cover', Math.max(OWN.coverMin, pitch - 0.5), OWN.coverMax) ?? Math.max(1, Math.round(L.cover / pitch)) * pitch;
   const ribs = form !== 'wave' && isNum(d.top) && isNum(d.base) && d.top > 0 && d.base >= d.top && d.base <= pitch ? { top: d.top, base: d.base } : {}, lapped = isNum(d.lapped) && d.lapped >= 0 && d.lapped <= 20 ? { lapped: d.lapped } : isNum(d.total) && d.total >= cover && d.total <= 2 * cover ? { sideLap: r3(d.total - cover) } : d.total !== undefined ? (guessed.push('sideLap'), { lapped: LAPPED[form] }) : {};
@@ -101,6 +107,14 @@ export function withForm(d, form) {
   return out;
 }
 
+// ---- the pitch that is printed, and what holds a standing seam
+
+export function gapOf(d) { const n = ['rib', 'wave', 'deck'].includes(d.form) ? ribsIn(d) : null; return isNum(d.pitchSaid) && isNum(d.cover) && isWhole(n) ? { by: d.pitchRules ? 'pitch' : 'cover', ...apart(Math.round(n), d.pitchSaid, d.cover) } : null; }
+export function laidOf(d) { const g = gapOf(d); if (g?.by !== 'pitch') return d; const { count: _c, ...q } = d; return { ...q, cover: g.made, pitch: g.pitch }; }
+export const withRule = (d, by) => { const { pitchRules: _r, ...q } = d; return by === 'pitch' ? { ...q, pitchRules: true } : q; };
+export function withPrinted(d, v) { const { pitchSaid: _p, ...q } = d; if (isEmpty(v)) return withRule(q, 'cover'); const to = { ...q, pitchSaid: v }, g = gapOf(to); return g && !g.differs ? withRule(to, 'cover') : to; }   // one that goes with the cover leaves nothing to choose
+export const withHeld = (d, on) => { const { noClips: _n, ...q } = d; return on ? { ...q, clips: d.clips || CLIPPED } : { ...q, noClips: true }; };
+
 // ---- how many ribs or waves, and the side lap, as they are asked for in one screen
 
 export const ribsIn = (d) => (isEmpty(d.pitch) ? (isNum(d.count) ? d.count : null) : countOf({ form: d.form, cover: d.cover, pitch: d.pitch }));
@@ -112,7 +126,7 @@ export function withCover(d, cover) { if (halfLap(d) && isNum(cover) && isWhole(
 export function wholesOf(d) { const n = ribsIn(d), pitch = isEmpty(d.pitch) ? d.cover / n : d.pitch; return isNum(n) && n > 0 && isNum(d.cover) && !isWhole(n) ? nearOf(d.cover, pitch) : []; }
 const totalOf = (d) => (isNum(d.total) && isEmpty(d.lapped) ? d.total : (() => { const { shape, guessed } = drawable(d); return guessed.length ? null : measuresOf(shape).wide; })());
 export function sideOf(d) {
-  const total = totalOf(d), whole = isNum(d.lapped) && Number.isInteger(d.lapped), n = whole ? d.lapped : isEmpty(d.lapped) && d.total === undefined ? LAPPED[d.form] ?? null : null; return { by: n === null ? 'total' : 'ribs', n, total, lap: total === null || !isNum(d.cover) ? null : r3(total - d.cover) };
+  d = laidOf(d); const total = totalOf(d), whole = isNum(d.lapped) && Number.isInteger(d.lapped), n = whole ? d.lapped : isEmpty(d.lapped) && d.total === undefined ? LAPPED[d.form] ?? null : null; return { by: n === null ? 'total' : 'ribs', n, total, lap: total === null || !isNum(d.cover) ? null : r3(total - d.cover) };
 }
 export function withSide(d, { ribs, total }) { if (d.form === 'free') return ribs === undefined ? d : withLap(d, ribs); const { sideLap: _s, total: _t, ...q } = d; return ribs === undefined ? { ...q, lapped: null, total: isEmpty(total) ? null : total } : { ...q, lapped: ribs }; }
 export function mended(d, n, keep = 'cover') {

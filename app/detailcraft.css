@@ -722,8 +722,8 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-sp-seg button:first-child { border-left: 0; }
 .dc-sp-seg button[aria-pressed="true"] { background: var(--layer); color: var(--paper, var(--sheet)); font-weight: 700; }
 .dc-sp-seg button:focus-visible { outline-offset: -3px; }
-.dc-sp-gauge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: .35rem; margin-bottom: .35rem; }
-.dc-sp-gauge > :nth-child(2):last-child { grid-column: 2 / -1; }
+.dc-sp-gauge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: .35rem; margin-bottom: .35rem; }
+.dc-sp-gauge > :nth-child(3):last-child { grid-column: 3 / -1; }
 .dc-sp .dc-own-row { align-items: start; }
 .dc-sp .dc-own-row > label, .dc-sp .dc-own-lab { padding-top: .3rem; }
 .dc-sp .dc-own-in .dc-note { margin: .2rem 0 0; }

@@ -59,7 +59,7 @@ export const CLIP_VERSION = 1, CLIP_SHAPED = 2;   // 2: with a wall with a slope
 export const CLIP_GENERIC = 3;   // with generic walls (gwall.js), which a build before them would leave out without a word
 export const CLIP_COVER = 4;   // with surfaces of sheets (cover/cover-rec.js), the same
 export const CLIP_PROFILE = 5;   // … of a shape with legs, laps by slope or gauges (cover/shapes.js), which a build before it would paste without them
-export const CLIP_SEAM = 6;   // … that is a standing seam, or has a side lap by the total width or the greatest distance of its supports, the same
+export const CLIP_SEAM = 6;   // … that is a standing seam, or has what else file version 68 has (cover/shapes.js isSeamed), the same
 const versionOf = (rc, walls, covers, shapes) => (covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more

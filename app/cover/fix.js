@@ -11,12 +11,14 @@
  *     deck      { pattern: '36/7' | [places], sideEvery }     instead of ends, field and edge: the fastener on the rib that two sheets share is one, so n sheets of 36/7 have 6 n + 1 on a support
  *     spare     per cent, as for the bolts (site-bolts.js sparePercent)
  *   support = { ends, field, edge, n, more, rows } | null      side = { n, more, laps } | null      null: not given, which is not zero      clips = { n, more, each, screws, kind } | null: of a standing seam alone, and then `support` has the screws of its clips
+ *   theirs: true, and support and clips null: a standing seam without clips, whose fixing is its supplier's and is not counted
  *   spacesOf(pattern)      stitches(s0, s1, at, most)
  *
  * An end lap is one row of screws through both sheets. A butt joint is two: each end is fixed by itself. A sheet cut lengthwise takes its share, by the ribs it still has.
  * A side lap has one screw at each support, and as many between two of them as keep the distance.
  */
 import { SPARE } from '../site-bolts.js';
+import { isBare } from './shapes.js';
 const EPS = 1e-6, isCount = (v) => Number.isFinite(v) && v >= 0;
 /** How many spaces a pattern has across a whole sheet: 36/7 has 6. */
 export function spacesOf(pattern) { if (Array.isArray(pattern)) return pattern.length > 1 ? pattern.length - 1 : null; const m = /^\d{2,4}\/(\d{1,2})$/.exec(String(pattern || '')); return m && m[1] > 1 ? m[1] - 1 : null; }
@@ -40,6 +42,7 @@ export function countFix({ laid, supports = [], shape, fix = {}, ends = 'lap', l
       const w = left(p, s); if (w > 1) rows.push({ p, s, w, above: atLow, end: i === 0 || i === on.length - 1, edge: fix.strip > 0 && (p.u0 < lo + fix.strip - EPS || p.u1 > hi - fix.strip + EPS) });
     });
   }
+  if (isBare(shape)) return { support: null, side: { n: 0, more: 0, laps: 0 }, total: null, clips: null, theirs: true };
   if (shape.form === 'seam') {
     const c = shape.clips, all = c ? rows.length * c.n : 0, sum = c ? all * c.screws : 0, support = c ? { ends: null, field: null, edge: null, n: sum, more: more(sum), rows: rows.length } : null;
     return { support, side: { n: 0, more: 0, laps: 0 }, total: support && sum, clips: c ? { n: all, more: more(all), each: c.n, screws: c.screws, kind: c.kind } : null };
