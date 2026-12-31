@@ -13,8 +13,11 @@
  *       'shut'    it would change, and it is locked or sent (why)           'wait'   a rule takes the place and nothing of what it says can be made: why, the first cause
  *       'left'    a rule leaves it without one: why.vars.note               'none'   no rule takes it
  *       'free', 'no-kind', 'sizes'    no rule could: see conn-index.js bareOf
+ *              tries [{ rule, why }]     the rules that took the place and could make nothing there, in order, when there are any
+ *     sides    (item) → [facts, facts from the other side | null]      what the rules asked of the place (conn-rules.js factsOf); null for one they are not asked about
  *     rules    [{ id, takes, fits, warn }]     how many places it takes, how many it would alone; warn: 'covered' the rules before it take all of them, 'unused' there is none in this model
  *     counts   { new, ok, … }: how many of each state
+ *   jointOf(state, item) → { parts, bolts }      what the connection of an item (its row) would be, built by itself on a copy of the members it joins: for the picture before it is put
  *   checkPlan(state, plan, { keys, built }) → { made, clashes: [{ keys, text }] }     the whole model built once with those rows in it: what is wrong then that is not now, and at which places
  *   applyPlan(tx, plan, keys?) → { added, changed, replaced, failed: [{ key, why }] }     inside model.change(). keys: a Set of the items' keys; without it every new and stale one
  *   withProfile(state, ids, to) → { again, stay }       the connections at these members that would no longer be as their rule asks, had they that profile: what can be made again, and what no longer can
@@ -39,7 +42,7 @@ import { ownerOf } from './hand-welds.js';
 
 export const STATES = Object.freeze(['new', 'ok', 'stale', 'hand', 'gen', 'shut', 'wait', 'left', 'none', 'free', 'no-kind', 'sizes']);
 const SUITS = new Set(['tubeWay', 'colJoin', 'epThru']);   // how a plate or angles meet a tube is the column's matter; with any other number changed it is no longer the template
-const OWN_AT = { column: 'column', girder: 'girder', pair: 'line', foot: 'foot', top: 'head' };
+export const OWN_AT = { column: 'column', girder: 'girder', pair: 'line', foot: 'foot', top: 'head' };
 const r1 = (v) => Math.round(v * 10) / 10 + 0, run = (steps) => { for (;;) { const r = steps.next(); if (r.done) return r.value; } };
 const fullOf = (row, id) => ({ ...row, id, params: { ...DEFAULTS_OF[row.type], ...row.params } });
 
@@ -133,7 +136,7 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
     for (;;) {
       i = choose(rules, sides, i + 1, quiet); if (i < 0) break; const r = rules[i]; use.get(r.id).takes++;
       got = yield* put(n, r, sides[0]); if (got.row) { const taken = (kindAsk(got.row, 'takes', got.row) || []).find((q) => (holds.has(q) && holds.get(q) !== n.conn) || usedKeys.has(q)); if (taken) got = { why: { code: 'taken', vars: {} } }; }
-      if (!got.why) { item.rule = r.id; break; } first ||= { why: got.why, rule: r.id }; if (!r.next) break;
+      if (!got.why) { item.rule = r.id; break; } first ||= { why: got.why, rule: r.id }; (item.tries ||= []).push({ rule: r.id, why: got.why }); if (!r.next) break;
     }
     if (got?.why || (!got && first)) { got = { why: first.why }; item.rule = first.rule; }
     if (!got) { if (quiet) continue; item.state = c ? 'stale' : 'none'; if (c) item.why = { code: 'no-rule', vars: {} }; }
@@ -149,7 +152,12 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
   if (!own && !back) { const told = new Set(items.map((i) => i.key)); for (const b of bareOf(state, X)) if (b.code !== 'open' && !(b.key && told.has(b.key))) items.push({ key: b.key || 'bare:' + b.id + ':' + (b.end || ''), type: null, member: b.id, end: b.end, members: [b.id, ...(b.on ? [b.on] : [])], conn: null, rule: null, state: b.code, why: { code: b.code, vars: b.vars } }); }
   for (const r of rules) { const u = use.get(r.id); if (!r.off && !own) u.warn = !u.fits ? 'unused' : !u.takes ? 'covered' : null; }
   const counts = {}; for (const i of items) counts[i.state] = (counts[i.state] || 0) + 1;
-  return { items, rules: [...use.values()], counts };
+  return { items, rules: [...use.values()], counts, sides: (i) => { const n = X.by.get(i.key); return n?.type ? [facts(n), facts(n, true)] : null; } };
+}
+export function jointOf(state, item) {
+  const ids = new Set([...item.members, ...membersOf(item.row)].filter(Boolean)), near = nearBy(state, [...ids]);   // with what is around it: a gusset may lie against two pieces
+  const made = build({ ...near, connections: [fullOf(newOne(near, item.row), 'j0')], footings: [], stairs: [], bolts: [], welds: [], edgeWelds: [], plant: [], gens: [], groups: undefined, rc: undefined });
+  return { parts: made.parts.filter((p) => p.conn === 'j0' && !p.member), bolts: made.bolts.filter((b) => b.conn === 'j0') };
 }
 
 const doable = (plan, keys) => plan.items.filter((i) => i.row && (i.state === 'new' || i.state === 'stale') && (!keys || keys.has(i.key)));

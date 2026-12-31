@@ -80,7 +80,7 @@ export function cleanRule(raw) {
   return { ...(name ? { name } : {}), ...(raw.off === true ? { off: true } : {}), on: raw.on, ...(Object.keys(when).length ? { when } : {}), put, ...(raw.next === true && put.do !== 'leave' ? { next: true } : {}) };
 }
 /** What two rules say that is not the same: without the id, and without the ids of the templates, which are of the project. */
-const rulePrint = (r) => { const { id, off, ...rest } = r; return idsHash(JSON.stringify([rest, !!off])).slice(-14); };
+export const rulePrint = (r) => { const { id, off, ...rest } = r; return idsHash(JSON.stringify([rest, !!off])).slice(-14); };
 export function cleanRules(raw, { uid = (id) => id, tpl = null, own = null } = {}) {
   if (!isObj(raw) || !Array.isArray(raw.rules)) return { rec: null, dropped: raw === undefined ? 0 : 1 };
   const rules = [], now = new Map(); let dropped = Math.max(0, raw.rules.length - RULES_MAX);

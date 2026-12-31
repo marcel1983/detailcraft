@@ -41,6 +41,8 @@ function gentle(state, j) { const m = state.members.find((q) => q.id === j.beam)
 export const SPLICED = ['I', 'C', TUBE, ROUND];   // the sections a splice is made for
 const END_TYPE = { endplates: 'endplate', sheartabs: 'sheartab', clipangles: 'clipangle', moments: 'moment', weldflanges: 'moment' };
 const BUILT_IN = { endplate: 'endplates', sheartab: 'sheartabs', clipangle: 'clipangles', purlin: 'purlins' };
+/** What a command makes: its type, and the choice that tells it from another of that type. */
+export const madeBy = (cmd) => ({ type: END_TYPE[cmd] || (cmd === 'purlins' ? 'purlin' : cmd), ...(cmd === 'weldflanges' ? { params: { flangeJoin: 1 } } : {}) });
 /** The command that makes a connection like this one. */
 export const commandOf = (c) => (c.type === 'moment' ? (c.params?.flangeJoin ? 'weldflanges' : 'moments') : BUILT_IN[c.type] || c.type);
 

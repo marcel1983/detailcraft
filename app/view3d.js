@@ -72,6 +72,7 @@ import { hardware } from './bolt-size.js';   // the true sizes of a bolt made by
 import { studPoint, STUD_HEADS } from './studs.js';
 import { shellShaded } from './shell-solid.js';   // a plate rolled, conical or twisted
 import { ConnBoxes } from './conn-boxes.js';   // a box around each connection
+import { NodeMarks } from './view3d-nodes.js';   // a mark at each place for a connection
 import { pedSeat } from './foot-rec.js';   // the pedestals of a footing
 
 /** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
@@ -125,6 +126,7 @@ export class View3D {
     this.overlay.scale.setScalar(MM);
     this.scene.add(this.overlay);
     this.connBoxes = new ConnBoxes(this, MM);
+    this.nodeMarks = new NodeMarks(this, MM);
     this.mode = '3d';
     this.modeOpts = {};
     this.selection = [];
@@ -263,7 +265,7 @@ export class View3D {
     const see = (color, opacity) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color), side: THREE.DoubleSide, transparent: true, opacity, depthTest: false, depthWrite: false });
     this.mats.fill = see(this.colors.pick, 0.16); this.mats.markFill = see(0xe67e22, 0.5); this.mats.markLine = new THREE.LineBasicMaterial({ color: 0xe67e22, depthTest: false, transparent: true });
     this.mats.rubber = new THREE.LineDashedMaterial({ color: new THREE.Color(this.colors.pick), dashSize: 150, gapSize: 90, depthTest: false });
-    applyLook(this.mats, this.look); this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw();
+    applyLook(this.mats, this.look); this.styleBars(); this.cmpLayer?.themed(); this.connBoxes?.draw(); this.nodeMarks?.themed();
     if (this.clipPlanes) this.applyClipping();
     this.render();
   }
@@ -324,7 +326,7 @@ export class View3D {
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
     this.trueCuts.pause();
-    if (this.updateParts(state, built, marks)) { if (this.mode === 'elevation' && (this.lastUpdate.added || this.lastUpdate.removed)) drawElevationMarks(this); this.connBoxes.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { if (this.mode === 'elevation' && (this.lastUpdate.added || this.lastUpdate.removed)) drawElevationMarks(this); this.connBoxes.sync(); this.nodeMarks.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -593,7 +595,7 @@ export class View3D {
         byMat: new Map(this.batches.map((bm) => [bm.userData.mat, bm])), restBox, changes: 0 };
     }
     this.applySelection();
-    this.connBoxes.sync();
+    this.connBoxes.sync(); this.nodeMarks.sync();
     this.applyClipping();
     this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync();
     if (!this.fitted && !this.box.isEmpty()) { this.fit(); this.fitted = true; }
@@ -972,7 +974,7 @@ export class View3D {
     for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine', 'fill', 'markFill', 'markLine', 'markGrip'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
     drawElevationMarks(this);
-    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes); this.reserveLayer?.clip(planes);
+    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes); this.reserveLayer?.clip(planes); this.nodeMarks?.clip(planes);
     this.render();
   }
 
@@ -1424,10 +1426,11 @@ export class View3D {
       box.classList.toggle('is-crossing', win.mode === 'crossing');
       box.hidden = false;
     };
+    let markAt = null;   // the mark of a node that was pressed
     // capture phase: decided before OrbitControls sees the press (a Shift+drag in 3D must not pan)
     this.canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      const touch = e.pointerType === 'touch';
+      const touch = e.pointerType === 'touch'; markAt = null;
       if (touch) { touches.add(e.pointerId); if (touches.size > 1) { stopLong(); down = null; if (drag) this.cancelDrag(); return; } }
       down = { x: e.clientX, y: e.clientY, touch };
       // a long press with one finger: the app's Shift+click (add to the selection or take away)
@@ -1474,6 +1477,7 @@ export class View3D {
         }
       }
       if (!this._boxSelect) return;
+      if (!e.shiftKey && !e.altKey && (markAt = this.nodeMarks.under(local(e), touch))) return;   // a press on a mark: neither the steel under it nor a window
       // a press on an end grip of the selected member: drag that end; a press on a selected part: drag it (and the rest of the selection)
       if ((this.dragParts || this.endGrips) && !e.shiftKey && !e.altKey) {
         const l = local(e);
@@ -1619,6 +1623,7 @@ export class View3D {
       const l = local(e);
       this.lastPointer = touch ? null : l; this.lastTap = touch ? l : null;   // a finger leaves no pointer behind, only the place of its tap (rc-place-ui.js)
       if (this.partPick) { this.partPick.click(this.pickRef(l), l); return; }
+      if (markAt) { const k = markAt; markAt = null; this.nodeMarks.onPick?.(k); return; }
       if (this.placing) {
         const n = this.nearestNode(l.x, l.y, touch);
         if (n) this.onNode(n);

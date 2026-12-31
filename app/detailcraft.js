@@ -1593,6 +1593,7 @@ async function start(root) {
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
     if (ST.tool === 'select') ST.central?.reserveProps?.(selected(), body);   // reserve-ui.js
     if (ST.tool === 'select') body.unshift(...groupsUi.block(selected()));
+    if (ST.tool === 'select' && ST.reportTab === 'autopilot') body.unshift(...(ST.autopilot?.views.card() || []));   // the node chosen in "Connect all"
     const pdoc = ui.props.ownerDocument;   // the panel may be in the panels window
     const focusedId = pdoc.activeElement && ui.props.contains(pdoc.activeElement) ? pdoc.activeElement.id : null;
     const focusedRow = pdoc.activeElement && ui.props.contains(pdoc.activeElement) ? pdoc.activeElement.getAttribute('data-pg-row') : null;   // a property grid row (0.8)
@@ -1644,7 +1645,7 @@ async function start(root) {
     get settings() { return ST.settings; },
   });
 
-  const connRules = mountConnRules({ ST, print, edit, root, renderProps: () => renderProps(), setSelection: (refs) => setSelection(refs) });   // another profile, and the rules for the connections
+  const connRules = mountConnRules({ ST, print, edit, root, renderProps: () => renderProps(), setSelection: (refs) => setSelection(refs), makeRule: (id) => ST.autopilot.views.fromConn(id), editRule: (id) => ST.autopilot.views.editRule(id) });   // another profile, and the rules for the connections
   const editUi = mountEdit({ connRules, ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions });
   const groupsUi = mountGroups({ ST, root, box: ui.groups, print, edit, act, selected, setSelection, setTool, hiddenPhases, showPieces, field, describe: describeRef });
   const findBox = ST.findBox = mountFindBox({ ST, stage: root.querySelector('[data-stage]'), selected, setSelection, setTool, print, hiddenPhases });
@@ -1775,7 +1776,8 @@ async function start(root) {
     download, safeName, root, sheetGen: () => sheetGen, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
   ST.congestion = mountCongestion({ getModel: () => ST.model, rerender: renderReport, print, select, label: (id) => { const m = ST.marks?.footingMark?.get(id); return m || id; }, setProblems: (list) => ST.congSet?.(list) });
-  ST.autopilot = mountAutopilot({ getModel: () => ST.model, edit, print, selected, rerender: renderReport, label: (id) => ST.marks?.partMark.get(id) || ST.model.member(id)?.name || id, setProblems: (list) => { ST.autoProblems = list; ST.autoSet?.(list); } });
+  ST.autopilot = mountAutopilot({ getModel: () => ST.model, edit, print, selected, rerender: renderReport, label: (id) => ST.marks?.partMark.get(id) || ST.model.member(id)?.name || id, setProblems: (list) => { ST.autoProblems = list; ST.autoSet?.(list); },
+    root, view: () => ST.view, setSelection: (refs) => { if (ST.tool !== 'select') setTool('select'); setSelection(refs); }, renderProps: () => renderProps(), openConn: (id) => openConn(id, null), connect: () => nodeUi.start(), built: () => ST.built, report: () => ui.report, download: (...a) => download(...a), fileHost: () => fileHost, author: () => whoAmI(), withUnits: (fn) => withUnits(ST.inForce?.dims, fn), storage: () => { try { return window.localStorage; } catch { return null; } } });
   ST.analysis = mountAnalysis({ getModel: () => ST.model, getMarks: () => ST.marks, getDims: () => ST.inForce?.dims, getView: () => ST.view, edit, selected, select, selectMany: setSelection, print, download, safeName, rerender: renderReport, setFrameProblems: (list) => { ST.frameProblems = list; ST.frameProblemsSet?.(list); }, setBreakProblems: (list) => { ST.breakProblems = list; ST.breakSet?.(list); } });
   mountReportsSplitter(root.querySelector('.dc-reports'), { label: tr('page.rep.resize') });
 

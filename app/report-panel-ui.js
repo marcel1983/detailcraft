@@ -30,7 +30,7 @@ export function mountReportPanel(ctx) {
   const tabs = mountReportTabs(root, { now: () => ST.reportTab, open(id) { ST.reportTab = id; renderReport(); } });
 
   function renderReport() {
-    tabs.sync();
+    tabs.sync(); if (ST.reportTab !== 'autopilot') ST.autopilot?.views.away();
     tabs.count('problems', ST.built.problems.length);
     { const f = ST.clashFollow?.last(), n = f ? f.count.new : ST.clashRes?.clashes.length; tabs.count('clashes', n); }
     const out = [];
