@@ -2,7 +2,7 @@
 title: Guardar los ajustes de una conexión como plantilla
 summary: Guarde los números y opciones de una conexión con un nombre, póngalos en una unión o en muchas a la vez y lleve las plantillas en un archivo.
 keywords: plantilla, plantilla de conexión, preajuste, guardar ajustes, reutilizar, placa de extremo, rigidizadores, varias uniones, archivo
-from: e1d765e0
+from: 6ac27cad
 ---
 
 Una plantilla son los ajustes de una conexión guardados con un nombre. Úsela para dar a muchas uniones del mismo tipo la misma placa, pernos, soldaduras y rigidizadores de columna.
@@ -28,5 +28,7 @@ Una plantilla nunca cambia el tipo de una conexión: una plantilla de placas de 
 ## Límites
 
 El ajuste cubre las placas de extremo (ancho de placa, gramil de pernos, rigidizadores de columna). Los demás tipos de conexión toman los números tal como están. Las fuerzas escritas para la revisión EN no se guardan en una plantilla. Los rigidizadores de columna no se revisan por resistencia.
+
+Para que las plantillas se pongan solas en todos los lugares de una clase, escriba una [regla](topic:connection-rules).
 
 Siguiente: [Conectar vigas a columnas con placas de extremo](topic:end-plates).

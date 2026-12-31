@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * test-detailcraft-conn-rules-agent.mjs: the rules for the connections and the engineer's end forces for the person's assistant (agents-rules.js, agents.js): read, changed, tried and put through the real dispatcher (host.js), with its
+ * schemas, its previews and one undo step for each call; hand-made connections stay, and what was not checked is told as not checked.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(HERE, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)));
+let pass = 0, fail = 0;
+const ok = (v, what) => { if (v) pass++; else { fail++; console.error('FAIL ' + what); } }, say = (x) => String(JSON.stringify(x)).slice(0, 700), same = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), what + ': ' + say(a) + ' is not ' + say(b));
+const { Model, starterState } = await load('model.js'), I = await load('i18n.js'), { build } = await load('build.js'), { markParts } = await load('marks.js'), Ag = await load('agents.js'), Ru = await load('agents-rules.js'), An = await load('analysis.js'), H = await load('host.js');
+I.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
+
+const TAB = { rows: 3, boltD: 20, hole: 22, weld: 8, tp: 10 };
+function open() {
+  const m = new Model(starterState('F')); let ids; m.change('m', (tx) => { ids = [...[0, 6000].map((x) => ({ type: 'column', profile: 'W12x50', material: 'A992', start: [x, 0, 0], end: [x, 0, 4000], rotation: 90 })), { type: 'beam', profile: 'W16x26', material: 'A992', start: [0, 0, 3500], end: [6000, 0, 3500] }].map((x) => tx.addMember(x)); tx.addTemplate({ name: 'ST2', type: 'sheartab', params: { ...TAB, rows: 2 } }); tx.addTemplate({ name: 'ST4', type: 'sheartab', params: { ...TAB, rows: 4 } }); });
+  const app = { model: () => m, built: () => build(m.state), marks: () => markParts(build(m.state)), selected: () => [], busy: () => app.why || null, analysis: () => ({ result: app.result }) }; let allowed = ['read', 'edit'];
+  const d = H.createDispatcher({ server: { name: 'detailcraft', title: 'D', version: 'test' }, allowed: () => allowed, rollback: H.stackRollback(() => m) }); for (const x of Ag.detailTools(app)) d.tool(x);
+  return { m, ids, app, allow: (l) => { allowed = l; }, call: async (name, a = {}) => { const r = await d.call(name, a); return { bad: !!r.isError, v: r.structuredContent, text: (r.content || []).map((c) => c.text || '').join(' ') }; } };
+}
+const R = open(), { m, ids, call } = R, A = 'end:' + ids[2] + ':start', B = 'end:' + ids[2] + ':end', tabs = { name: 'Tabs', on: 'column', when: { profile: 'W16*' }, put: { do: 'make', cmd: 'sheartabs', tpl: ['ST2', 'st4'] } };
+
+// ---- a project without rules ----
+let r = await call('connection_rules'); same([r.v.rules, r.v.templates.map((x) => x.name), !!r.v.note], [[], ['ST2', 'ST4'], true], 'none yet, and the templates it could name'); ok(r.text.includes(H.UNTRUSTED_NOTE), 'its text is from the file: said'); ok((await call('connection_rules_apply')).bad, 'nothing to apply');
+
+// ---- written ----
+let n = m.undoStack.length; r = await call('connection_rules_set', { save: [{ on: 'any', put: { do: 'size' } }, tabs] }); same([r.v.rules.map((x) => x.name || x.on), m.state.connRules.rules[0].put.tpl, m.undoStack.length - n, m.undoStack.at(-1).label, m.state.connections.length], [['Tabs', 'any'], m.state.connTemplates.map((x) => x.id), 1, 'Assistant: rules for the connections', 0], 'before the one for any place, templates by name, one step, and no connection touched');
+const [L1, L2] = m.state.connRules.rules.map((x) => x.id), before = JSON.stringify(m.state.connRules), bad = async (a, re, what) => { const x = await call('connection_rules_set', a); ok(x.bad && re.test(x.text) && JSON.stringify(m.state.connRules) === before, what + ': ' + x.text); };
+await bad({}, /Nothing to change/, 'nothing asked'); await bad({ save: [{ ...tabs, put: { ...tabs.put, tpl: ['ST9'] } }] }, /No template "ST9"/, 'an unknown template'); await bad({ save: [{ ...tabs, put: { do: 'make', cmd: 'sheartabs' } }] }, /names no template/, 'none named'); await bad({ save: [{ ...tabs, on: 'foot' }] }, /cannot be read/, 'a kind that does not go there');
+await bad({ save: [{ ...tabs, when: { V: [60, 50] } }] }, /cannot be read/, 'from over to'); await bad({ save: [{ ...tabs, when: { bogus: 'x' } }] }, /Invalid arguments/, 'a condition that there is not'); await bad({ remove: ['l99'] }, /No rule/, 'an unknown rule'); await bad({ order: [L2] }, /each rule/, 'an order that leaves one out'); await bad({ order: [L2, L2] }, /each rule/, 'or names one twice'); await bad({ order: [L1, L2, L1] }, /each rule/, 'also beside all of them'); await bad({ save: [{ ...tabs, put: { do: 'own', own: 'X' } }] }, /No drawn connection/, 'a drawing that there is not');
+n = m.undoStack.length; r = await call('connection_rules_set', { order: [L2, L1], preview: true }); same([r.bad, r.v?.applied, JSON.stringify(m.state.connRules) === before, m.undoStack.length], [false, false, true, n], 'a preview changes nothing'); await call('connection_rules_set', { order: [L2, L1], afterProfileChange: 'always' }); same([m.state.connRules.rules.map((x) => x.id), m.state.connRules.after], [[L2, L1], 'always'], 'the order'); m.undo(); await call('connection_rules_set', { save: [{ id: L1, ...tabs, strong: true }], remove: [L2] }); same(m.state.connRules.rules.map((x) => [x.id, x.strong]), [[L1, true]], 'one changed, one away');
+
+// ---- what they say, with the engineer's forces ----
+r = await call('member_set', { id: ids[2], endForces: { start: { V: 60 } } }); same([r.v.endForces, m.member(ids[2]).react], [{ start: { V: 60 }, service: false }, { start: { V: 60 } }], 'a force at an end'); await call('member_set', { id: ids[2], endForces: { end: { V: 40, N: 5 }, service: true } }); same(m.member(ids[2]).react, { start: { V: 60 }, end: { V: 40, N: 5 }, asd: true }, 'the other is kept'); await call('member_set', { id: ids[2], endForces: { end: { N: 6 } } }); same(m.member(ids[2]).react, { start: { V: 60 }, end: { V: 40, N: 6 }, asd: true }, 'and that they are service loads'); await call('member_set', { id: ids[2], endForces: { end: { V: 0, N: 0 }, service: false } }); same(m.member(ids[2]).react, { start: { V: 60 } }, '0 takes it off'); ok((await call('member_set', { id: ids[2], endForces: { start: { V: 'x' } } })).bad, 'words are no force');
+let pl; m.change('p', (tx) => { pl = tx.addMember({ type: 'plate', start: [9000, 0, 0], end: [9500, 0, 0], plateT: 10, plateW: 200 }); }); r = await call('member_set', { id: pl, endForces: { start: { V: 5 } } }); ok(r.bad && /plate/.test(r.text), 'not on a plate: ' + r.text); m.undo();
+r = await call('connection_rules'); const at = (v, k) => v.places.find((x) => x.key === k); same([at(r.v, A).state, at(r.v, A).strength.checked, at(r.v, A).strength.method, at(r.v, A).strength.forces, at(r.v, A).puts], ['new', true, 'LRFD', 'typed', 'sheartab'], 'the end with a force is checked'); same([at(r.v, B).strength, r.v.rules[0].places], [{ checked: false, why: 'no force is known there' }, 2], 'the other is not, and it is said'); same((await call('connection_rules', { states: ['new'], limit: 1 })).v.places.length, 1, 'at most so many'); same((await call('connection_rules', { states: ['new'], members: [ids[0]] })).v.places.map((x) => x.key), [A], 'only the places of a member'); ok((await call('connection_rules', { members: ['m99'] })).bad, 'an unknown member');
+
+// ---- put ----
+R.allow(['read']); ok((await call('connection_rules_apply')).bad && !m.state.connections.length, 'not without leave to edit'); R.allow(['read', 'edit']); R.app.why = 'placing a member'; ok(/placing/.test((await call('connection_rules_apply')).text), 'nor while the person is in the middle of something'); R.app.why = null;
+n = m.undoStack.length; r = await call('connection_rules_apply', { preview: true }); same([r.v.would.wouldAdd, r.v.would.strengthPassed, r.v.would.strengthNotChecked, m.state.connections.length, m.undoStack.length], [2, 1, 1, 0, n], 'tried, and nothing put'); ok(/Nothing to put at: end:x:start/.test((await call('connection_rules_apply', { keys: ['end:x:start', A] })).text) && !m.state.connections.length, 'an unknown place');
+r = await call('connection_rules_apply', { keys: [A] }); same([r.v.added, m.state.connections.map((c) => [c.end, c.by.r]), r.v.strengthNotChecked], [1, [['start', L1]], 0], 'only that one'); r = await call('connection_rules_apply'); same([r.v.added, r.v.strengthPassed, r.v.strengthNotChecked, m.undoStack.length - n, m.undoStack.at(-1).label], [1, 0, 1, 2, 'Assistant: connections by the rules'], 'the rest, one step each'); r = await call('connection_rules_apply'); ok(r.bad && /Nothing to put/.test(r.text), 'and then no more');
+// one by hand stays; one out of date is told, with what would change, and made again
+const c = (e) => m.state.connections.find((x) => x.end === e); m.change('h', (tx) => tx.updateConnection(c('end').id, { tp: 14 })); m.change('t', (tx) => tx.addTemplate({ name: 'ST2', type: 'sheartab', params: { ...TAB, rows: 2, tp: 12 } })); r = await call('connection_rules'); same([at(r.v, A).state, at(r.v, A).changes.map((x) => [x.name, x.from, x.to]), at(r.v, B), r.v.counts.hand], ['stale', [['tp', '10', '12']], undefined, 1], 'out of date'); ok((await call('connection_rules_apply', { again: false })).bad, 'only the new ones: there is none'); r = await call('connection_rules_apply'); same([r.v.changed, r.v.added, c('start').params.tp, c('end').params.tp], [1, 0, 12, 14], 'made again; the one by hand is as it was'); r = await call('undo'); same([c('start').params.tp, r.v.undone.length], [10, 1], 'and undone');
+// one that cannot be made says why
+await call('member_set', { id: ids[2], endForces: { start: { V: 900 } } }); r = await call('connection_rules', { members: [ids[2]] }); ok(at(r.v, A).state === 'stale' && /strength check/.test(at(r.v, A).why) && !at(r.v, A).puts, 'none passes with that force: ' + say(at(r.v, A)));
+
+// ---- a trial that finds something ----
+{
+  const Q = open(), foot = (n) => 'foot:' + Q.ids[n], told = []; Q.m.change('b', (tx) => tx.addTemplate({ name: 'BP', type: 'baseplate', params: { length: 450, width: 400, tp: 25 } })); await Q.call('connection_rules_set', { save: [{ on: 'foot', put: { do: 'make', cmd: 'baseplate', tpl: ['BP'] } }] });
+  const apply = Ru.ruleTools({ M: () => Q.m, app: Q.app, known() {}, obj: (x) => x, step: (l, f) => Q.m.change(l, f), tried: (s, plan, o) => { told.push([...o.keys]); return { clashes: [{ keys: [foot(0)], text: 'something wrong', hard: true }] }; } }).find((x) => x.name === 'connection_rules_apply');
+  let w = apply.preview({}); same([w.wouldAdd, w.problems, w.problemsTotal, told], [2, [{ keys: [foot(0)], text: 'something wrong', hard: true }], 1, [[foot(0), foot(1)]]], 'all of them are tried at once, and what is wrong then is told, with its place'); w = apply.run({ leaveProblems: true }); same([w.added, w.leftForProblems, Q.m.state.connections.map((x) => x.column)], [1, 1, [Q.ids[1]]], 'or left out');
+}
+// ---- the analysis ----
+{
+  const Q = open(); await Q.call('connection_rules_set', { save: [{ ...tabs, when: { force: 'given' } }] }); Q.m.change('a', (tx) => { tx.s.analysis = An.cleanAnalysis({ ...An.ANALYSIS_DEFAULTS(I.t), beamEnds: 'pinned', cases: [{ id: 'c1', name: 'D', kind: 'dead', selfWeight: false, loads: [{ type: 'udl', member: Q.ids[2], dir: 'Z', w: -20 }] }], combos: [{ id: 'k1', name: '1.4D', limit: 'strength', factors: [{ case: 'c1', f: 1.4 }] }] }); });
+  let x = await Q.call('connection_rules'); ok(/has not been run/.test(x.v.analysis || '') && !x.v.counts.new, 'not run: told'); Q.app.result = { ...An.analyse(Q.m.state, Q.m.state.analysis), version: Q.m.version }; x = await Q.call('connection_rules'); same([x.v.analysis, x.v.counts.new], [undefined, 2], 'run: its forces count'); x = await Q.call('connection_rules_apply'); same(x.v.added, 2, 'also when they are put');
+}
+console.log(`detailcraft conn-rules-agent: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
