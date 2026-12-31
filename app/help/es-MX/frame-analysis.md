@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: d444afad
+from: 8d400ace
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -55,7 +55,7 @@ El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a par
 - **Apoyos suyos y miembros fuera**: vea [Apoyos y miembros fuera del análisis](topic:frame-analysis#supports-and-members-left-out).
 - Acero en todo: E = 200 GPa, G = 77 GPa.
 
-Si el marco puede moverse sin flexionar nada (un mecanismo, como bases articuladas sin contraventeo en una dirección), la ejecución se detiene y dice dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a una viga de marco no sostiene nada, y esa es la causa más común. Una primero esos extremos, porque un apoyo puesto ahí escondería la separación; o deje fuera los que solo están dibujados, con el botón en {{ui:Marco}}. Si no hay extremos sueltos, sujete ese punto con un apoyo, una unión rígida o un contraventeo.
+Si el marco puede moverse sin flexionar nada (un mecanismo, como bases articuladas sin contraventeo en una dirección), la ejecución se detiene y dice dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a una viga de marco no sostiene nada, y esa es la causa más común. El extremo libre de un voladizo también sale en la lista, y no es una falla; la parte alta libre de una columna solo sale si hay un miembro a menos de 1 m. Una primero los que deberían tocar, porque un apoyo puesto ahí escondería la separación; o deje fuera los que solo están dibujados, con el botón en {{ui:Marco}}. Si todos los extremos están como deben, sujete ese punto con un apoyo, una unión rígida o un contraventeo.
 
 ## Apoyos y miembros fuera del análisis {#supports-and-members-left-out}
 

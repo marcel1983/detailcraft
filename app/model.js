@@ -115,7 +115,7 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { SIGNED_KEYS, paramLabel, zeroSizes, renamedParams, slotsUp } from './connections.js';
+import { SIGNED_KEYS, paramLabel, zeroSizes, plateSizeError, renamedParams, slotsUp } from './connections.js';
 import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion, usesJoined } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
@@ -1264,10 +1264,11 @@ class Tx {
     const c = byNumber(this._s, 'connections', id);
     if (!c) throw new Error(t('model.err.conn-gone'));
     const next = { ...c.params }, later = laterParams(c.type), fresh = newParams(c.type);
-    for (const [k, v] of Object.entries(renamedParams(c.type, params) || {})) {
+    const sent = Object.entries(renamedParams(c.type, params) || {}), asked = { ...next, ...Object.fromEntries(sent.map(([k, v]) => [k, Number(v)])) };   // asked: tells whether a size of 0 is in use
+    for (const [k, v] of sent) {
       if (!Object.hasOwn(next, k) && Object.hasOwn(later, k)) next[k] = later[k];   // 0.13 FX.745: an EN check parameter is written only once it is set
       if (!Object.hasOwn(next, k)) continue;   // own names only: 'constructor' or 'toString' from an assistant is not a parameter
-      if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(Number.isFinite(n) ? t('model.err.param-range', { name: paramLabel(c.type, k), from: SIGNED_KEYS.has(k) ? -10000 : 0, to: 10000 }) : t('model.err.param-mm', { name: paramLabel(c.type, k) })); next[k] = n; }
+      if (typeof next[k] === 'number') { const n = Number(v), no = n === next[k] || !Number.isFinite(n) || (n === 0 && !zeroSizes(c.type, asked).includes(k)) ? null : plateSizeError(k, n, c.type); if (no) throw new Error(no); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(Number.isFinite(n) ? t('model.err.param-range', { name: paramLabel(c.type, k), from: SIGNED_KEYS.has(k) ? -10000 : 0, to: 10000 }) : t('model.err.param-mm', { name: paramLabel(c.type, k) })); next[k] = n; }
       else next[k] = cleanText(v, 30);
     }
     for (const k of Object.keys(params)) { const most = slotMost(c.type, k); if (most && next[k] > most) throw new Error(t('model.err.param-range', { name: paramLabel(c.type, k), from: 0, to: most })); }

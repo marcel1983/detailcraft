@@ -62,11 +62,14 @@ await part('the moment under a point load', () => {
 });
 
 await part('what breaks first, second order', async () => {
-  const BF = await load('frame/frame-breakit.js'), B = await load('study/breakit.js'), D = { ...US, ky: 2, kz: 2 };      // free at the top: with K = 1 it gets no figure
-  const { frame: F } = AN.analyse(st([mem('c', 'column', 'W8x31', [0, 0, 0], [0, 0, 5000])]), only([{ type: 'node', at: [0, 0, 5000], F: [8000, 0, -3e5, 0, 0, 0] }]));
+  const BF = await load('frame/frame-breakit.js'), B = await load('study/breakit.js'), two = { ...US, ky: 2, kz: 2 };
+  // free at the top: with K = 1 it gets no figure under 300 kN, and one that is partly checked under 200
+  for (const [D, P, less] of [[two, 3e5, 0.97], [US, 2e5, 0.95]]) {
+  const { frame: F } = AN.analyse(st([mem('c', 'column', 'W8x31', [0, 0, 0], [0, 0, 5000])]), only([{ type: 'node', at: [0, 0, 5000], F: [8000, 0, -P, 0, 0, 0] }]));
   const so = FD.checkFrame(F.model, FS.solveFrame(F.model, { secondOrder: true }), D), b = await BF.breakFrame(F.model, D, { B, secondOrder: true }), first = await BF.breakFrame(F.model, D, { B });
-  near(b.combo.util, so.max, 1e-9, 'it finds what the checks of a second-order run say'); ok(b.reserve.factor < 0.97 * first.reserve.factor, 'and less in reserve than to first order');
+  near(b.combo.util, so.max, 1e-9, 'it finds what the checks of a second-order run say'); ok(b.reserve.factor < less * first.reserve.factor, 'and less in reserve than to first order');
   ok(FD.designTables(so, t)[0].rows.some((x) => /^Second order/.test(x[1])), 'the report says second order');
+  }
 });
 
 await part('ground motion', async () => {

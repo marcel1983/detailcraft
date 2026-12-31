@@ -110,7 +110,7 @@ const gusset = (o, params = {}, col = {}) => read(make([column(col), brace(o)], 
 // sizes at 0
 {
   const s = atColumn('endplate'), set = (p) => { try { s.m.change('P', (tx) => tx.updateConnection(s.j, p)); return ''; } catch (e) { return e.message; } };
-  ok(/Plate thickness.*more than 0/.test(set({ tp: 0 })) && s.m.connection(s.j).params.tp === 20, 'a plate of no thickness is refused');
+  ok(/Plate thickness must be 1–500 mm/.test(set({ tp: 0 })) && s.m.connection(s.j).params.tp === 20, 'a plate of no thickness is refused');
   ok(!set({ weld: 0, mid: 0, haunchD: 0, cstT: 0 }) && /Column stiffener thickness/.test(set({ cstSides: 2 })), '0 where it means none or is not used is taken; it is refused once it counts');
   const file = JSON.parse(JSON.stringify(s.m.state)); file.connections[0].params.tp = 0;
   const m = new Md.Model(Md.readModel(JSON.stringify(file)).state), b = build(m.state);

@@ -33,6 +33,7 @@ import { add, mul, frame, voffFor, dot, sub, toWorld } from './geom.js';
 import { TWIN } from './double-angle.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
+import { plateSizeError } from './connections.js';
 import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
@@ -528,7 +529,7 @@ export function applyToMany(tx, state, ids, field, value) {
     else if ((field === 'plateT' || field === 'plateW') && m.type === 'plate' && !(field === 'plateW' && (m.outline || m.shell))) {
       const p = getProfile(m.profile, state.profiles);
       const t = field === 'plateT' ? Number(value) : p?.t ?? 20, w = field === 'plateW' ? Number(value) : p?.b ?? 200;
-      if (!(t > 0 && w > 0)) throw new Error('bad-plate');
+      if (!(t > 0 && w > 0)) throw new Error(plateSizeError(field === 'plateT' ? 'tp' : 'width', Number(value)));
       patch = { profile: plateName(t, w) };
     } else if (field === 'material' || field === 'finish') patch = { [field]: value };
     else if (field === 'position' && m.type !== 'plate' && !m.curve?.kind) patch = { position: value };

@@ -75,7 +75,7 @@ await part('a point where only a load acts braces nothing', () => {
   const cut = line([0, 4000, 8000], ends('n2'), [{ type: 'node', node: 'n1', F: P }]).check(US), one = line([0, 8000], ends('n1'), [{ type: 'point', member: 'b.1', dir: 'Z', P: -30e3, a: 4000 }]).check(US);
   near(cut.members[0].lb, 8000, 1e-6, 'braced length'); near(cut.max, one.max, 1e-6, 'the same beam, the load put on a point or on the member');
   const land = (more) => line([0, 4000, 8000], [...ends('n2'), ...more], [{ type: 'node', node: 'n1', F: P }], { nodes: [{ id: 's', x: 4000, y: 2000, z: 0 }], members: [{ id: 'k', i: 'n1', j: 's' }] }).check(US).members[0];
-  near(land([{ node: 's', fix: PIN }]).lb, 4000, 1e-6, 'a beam that lands there does'); near(land([]).lb, 8000, 1e-6, 'one whose other end hangs free does not');
+  near(land([{ node: 's', fix: PIN }]).lb, 4000, 1e-6, 'a beam that lands there does'); near(land([{ node: 's', fix: RIGID }]).lb, 4000, 1e-6, 'and one that is held itself'); near(land([]).lb, 8000, 1e-6, 'one whose other end hangs free does not');
 });
 
 await part('each member its own steel', async () => {

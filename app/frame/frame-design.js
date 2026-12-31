@@ -44,7 +44,7 @@ import { axialCounts, momentCounts, torsionShare, SMALL, MOST, isMain, drawnRows
 
 export const GRADES = Object.freeze({
   'asce-aisc': Object.freeze({ A992: { fy: 345, fu: 450 }, A36: { fy: 250, fu: 400 }, 'A572 Gr 50': { fy: 345, fu: 450 }, 'A913 Gr 65': { fy: 450, fu: 550 },
-    'A500 Gr B': { fy: 315, fu: 400, fyRound: 290 }, 'A500 Gr C': { fy: 345, fu: 425, fyRound: 315 } }),      // hollow sections: a round one yields lower (AISC Manual, 15th ed., Table 2-4)
+    'A500 Gr B': { fy: 315, fu: 400, fyRound: 290 }, 'A500 Gr C': { fy: 345, fu: 425, fyRound: 315 }, 'A53 Gr B': { fy: 240, fu: 415 } }),      // tubes: 46 and 50 ksi, round ones 42 and 46 (AISC Manual, 15th ed., Table 2-4: the older A500; newer editions give more, see ROUND_NEW)
   en: Object.freeze({ S235: { fy: 235, fu: 360, fy40: 215, fu40: 360 }, S275: { fy: 275, fu: 430, fy40: 255, fu40: 410 }, S355: { fy: 355, fu: 490, fy40: 335, fu40: 470 }, S450: { fy: 440, fu: 550, fy40: 410, fu40: 550 } }),
 });
 /** Round tubes of the newer A500 yield at 46 and 50 ksi (AISC Manual, 16th ed., Table 2-4): only when the person says the tubes are of that edition (design.a500New). */
@@ -113,17 +113,16 @@ function gradeNamed(code, mat) {
   return en && GRADES.en[en] ? en : null;
 }
 
-/**
- * The steel of a tube to AISC when what is named is one of GRADES that tubes are not made of (a column is drawn in A992 until somebody says otherwise): a Pipe
- * is A53 Gr B and an HSS A500 Gr C, never with more strength than what is named. `own`: the member itself names it; the project's grade says nothing of a Pipe.
- */
 const PIPE_STEEL = 'A53 Gr B', isPipe = (sec) => /^pipe/i.test(sec?.name || '');
+/**
+ * The steel of a tube to AISC when what is named is not a tube steel (a column is drawn in A992 until somebody says otherwise): a Pipe is A53 Gr B and an
+ * HSS A500 Gr C, never with more strength than what is named. `own`: the member itself names it; the project's grade says nothing about a Pipe.
+ */
 function tubeSteel(sec, name, own) {
-  const pipe = isPipe(sec), round = sec.shape.kind === 'CHS';
-  if (/^A500\b/.test(name) && (own || !pipe)) return name;
-  if (pipe) return PIPE_STEEL;      // the weakest of them all
-  const u = gradeProps('asce-aisc', 'A500 Gr C', 0, round), g = gradeProps('asce-aisc', name, 0, round);
-  return g && (g.fy < u.fy || (g.fy === u.fy && g.fu <= u.fu)) ? name : 'A500 Gr C';
+  const pipe = isPipe(sec), round = sec.shape.kind === 'CHS', usual = pipe ? PIPE_STEEL : 'A500 Gr C';
+  if (/^A(53|500)\b/.test(name) && (own || !pipe)) return name;
+  const u = gradeProps('asce-aisc', usual, 0, round), g = gradeProps('asce-aisc', name, 0, round);
+  return g && (g.fy < u.fy || (g.fy === u.fy && g.fu <= u.fu)) ? name : usual;
 }
 
 /** The steel one member is checked with: its own override, else the grade its material names, else the project's grade; for a tube, see tubeSteel. */
@@ -135,7 +134,7 @@ export function memberSteel(model, m, design) {
   const tube = shape?.kind === 'CHS' || shape?.kind === 'RHS';
   if (tube && !grade && design.code === 'en' && isPipe(sec)) return { error: 'grade-other' };      // a Pipe is no EN steel unless its material says so
   const use = tube && design.code === 'asce-aisc' ? tubeSteel(sec, grade || design.grade, !!grade) : grade || design.grade;
-  if (use === PIPE_STEEL) return more?.(use, shape, sec.name) || { grade: use, fy: 240, fu: 415 };      // the same numbers as a Pipe that says so
+  if (use === PIPE_STEEL && shape && shape.kind !== 'CHS') return { error: 'grade-other' };      // ASTM A53 is pipe: no other section is made of it, whether the member or the project names it
   const t = !shape ? 0 : shape.kind === 'I' ? Math.max(shape.tf, shape.tw) : shape.t;
   const g = gradeProps(design.code, use, t, shape?.kind === 'CHS'), low = g && shape?.kind === 'CHS' && ROUND_NEW[use] && design.code === 'asce-aisc';
   return g ? { grade: use, ...g, ...(low ? (design.a500New ? ROUND_NEW[use] : { low: true }) : {}) } : { error: 'no-grade' };
@@ -658,6 +657,9 @@ export function utilKeyRows(of = '') {
 }
 const pc = (v) => (v === null || !Number.isFinite(v) ? '' : (Math.round(v * 1000) / 10).toFixed(1) + ' %');
 
+/** The buckling lengths a member was checked with, K in them: strong / weak axis, mm. */
+export const lengthsText = (m) => (m.Lcy ? Math.round(m.Lcy) + ' / ' + Math.round(m.Lcz) : '');
+
 /** Drawn member → its largest utilisation. A piece that was not checked makes the member read as not checked (null), unless another piece fails. */
 export function utilByPart(parts, members) {
   const out = new Map();
@@ -692,8 +694,8 @@ export function designTables(res, t) {
     ...(D.code === 'en' ? [[t('frame.des.na'), 'γM0 ' + D.na.steel.gammaM0 + ', γM1 ' + D.na.steel.gammaM1 + ', γM2 ' + D.na.steel.gammaM2 + ', η ' + D.na.steel.eta + (D.na.steel.ltbMethod === 'rolled' ? ', ' + t('frame.des.ltb-rolled') + ' (λ̄LT,0 ' + D.na.steel.lamLT0 + ', β ' + D.na.steel.beta + ')' : '') + ' · γG ' + D.na.combos.gammaG + ', γQ ' + D.na.combos.gammaQ]] : []),
     [t('frame.des.counts'), t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos })],
   ] });
-  T.push({ title: t('frame.des.summary'), head: [t('frame.rep.member'), t('frame.rep.part'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set')], numeric: [3],
-    rows: res.drawn.map((m) => [m.id, m.ref, m.section, pc(m.util), t('frame.des.st.' + m.status), resultText(m, t), m.set ? (res.members.length ? (m.sets.find((s) => s.set === m.set)?.name || '') : '') : '']) });
+  T.push({ title: t('frame.des.summary'), head: [t('frame.rep.member'), t('frame.rep.part'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set'), t('frame.des.len-both') + ' (mm)'], numeric: [3, 7],
+    rows: res.drawn.map((m) => [m.id, m.ref, m.section, pc(m.util), t('frame.des.st.' + m.status), resultText(m, t), m.set ? (res.members.length ? (m.sets.find((s) => s.set === m.set)?.name || '') : '') : '', lengthsText(m)]) });
   /* i18n-ignore-end */
   const long = res.members.filter((m) => m.Lcy);
   if (long.length) T.push({ title: t('frame.des.lengths-used'), head: [t('frame.rep.member'), t('frame.des.len-strong') + ' (mm)', t('frame.des.len-weak') + ' (mm)', t('frame.des.len-lb') + ' (mm)'], numeric: [1, 2, 3], // i18n-ignore: unit

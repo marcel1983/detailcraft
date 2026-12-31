@@ -18,7 +18,7 @@ import { sheetDxf, sheetModel, pictures, scansBehind, logoFiles, LAYER_SETS } fr
 import { zip } from './zip.js';
 import { mountCad } from './cad-ui.js';
 import { hasSolid } from './export-ui.js';
-import { shopSet, shopWeldText } from './shop.js';
+import { shopSet, shopWeldText, shopRefusal } from './shop.js';
 import { keptFrom } from './kept-marks.js';
 import { issuedState } from './model.js';
 import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js';
@@ -225,7 +225,9 @@ export function mountDrawings(ctx) {
   function openShop() {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     const part = selectedPart();
-    if (!fillShop(part ? part.id : null, 0)) return;
+    const open = fillShop(part ? part.id : null, 0);
+    if (part && shopRefusal(part)) print(shopRefusal(part));
+    if (!open) return;
     steps.clear();
     ctx.lastFocus = document.activeElement;
     ui.shop.showModal();
@@ -237,7 +239,8 @@ export function mountDrawings(ctx) {
     const date = localDay();
     // clip angles welded to the column on site: no shop weld of the angle. A project whose sheets are written the older way keeps the line it was issued with
     const onSite = (x) => x.field && x.whereKey === 'sj.weld.ca-toe' && sheetGenOn(state);
-    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => !onSite(x) && x.between.includes(part.id) && !skip?.(x)); return w ? shopWeldText(w) : ''; };
+    const by = new Map(); for (const w of ctx.built.welds) if (!onSite(w)) for (const id of w.between) (by.get(id) || by.set(id, []).get(id)).push(w);
+    const weld = (part, skip = null) => { const w = by.get(part.id)?.find((x) => !skip?.(x)); return w ? shopWeldText(w) : ''; };
     const o = opts(state, set);
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }

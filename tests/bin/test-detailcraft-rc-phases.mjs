@@ -22,10 +22,12 @@ const Md = await load('model.js'), { build } = await load('build.js'), Mk = awai
 function made(m) {
   const built = build(m.state), rcb = Rd.rcBuild(m.state); built.rc = rcb;
   const marks = Mk.markParts(built, {}), schedule = Rd.mergeSchedule(Rb.bendingSchedule(m.state.footings), rcb);
-  return { state: m.state, built, marks, schedule, rcb, rep: Rp.phaseReport(m.state, built, marks, schedule), total: schedule.rows.reduce((s, r) => s + r.totalWeight, 0) };
+  const rep = Rp.phaseReport(m.state, built, marks, schedule);
+  return { state: m.state, built, marks, schedule, rcb, rep, kg: rep.phases.map((p) => p.totals.rebar), total: schedule.rows.reduce((s, r) => s + r.totalWeight, 0) };
 }
 const fresh = (fn) => { const m = new Md.Model(Md.emptyState('Bars')); m.change('made', fn); return m; };
 const COL = (x, phase, more = {}) => ({ kind: 'column', x, y: 0, z0: 0, z1: 3000, phase, ...more });
+const pdfOf = (r) => Rp.reportSheets(r.rep).flatMap((p) => p.items).filter((i) => i.k === 'text').map((i) => i.s);
 const foot = (x, more = {}) => ({ x, y: 0, top: 0, L: 1500, B: 1500, H: 400, ...more });
 
 // By hand, one column 400 x 400 x 3000 of the form's own values:
@@ -36,6 +38,15 @@ const foot = (x, more = {}) => ({ x, y: 0, top: 0, L: 1500, B: 1500, H: 400, ...
   near(r.rep.phases[1].totals.rebar, 132.0, 0.15, 'a column of phase 2 weighs there'); ok(r.rep.phases[0].totals.rebar === 0, 'and nothing in phase 1');
   near(r.rep.totals.rebar, r.total, 1e-6, 'the total is the bending schedule\'s');
   const id = m.state.rc.elements[0].id; m.change('phase', (tx) => tx.setPhaseOf([{ kind: 'rc', id }], 1)); near(made(m).rep.phases[0].totals.rebar, r.total, 1e-6, 'put in phase 1 it weighs there'); m.undo(); near(made(m).rep.phases[1].totals.rebar, r.total, 1e-6, 'undone, in phase 2 again');
+}
+
+// with a footing in phase 1: what the PDF and the CSV say of each
+{
+  const r = made(fresh((tx) => { tx.addPhase('Up'); tx.addFooting(foot(0)); tx.addRc(COL(0, 2)); }));
+  near(r.kg[1], 132.0, 0.15, 'the column of phase 2 weighs there'); ok(r.kg[0] > 10, 'the footing in phase 1');
+  near(r.kg[0] + r.kg[1], r.total, 1e-6, 'and they add up to the bending schedule'); near(r.rep.totals.rebar, r.total, 1e-6, 'as the total does');
+  const pdf = pdfOf(r); ok(pdf.includes(`Rebar in this phase's footings: ${r.kg[0].toFixed(1)} kg (see the bending schedule).`) && pdf.includes("Rebar in this phase's footings and concrete: 132.0 kg (see the bending schedule)."), 'the PDF says whose bars they are');
+  ok(Rp.reportCsv(r.rep).includes('Phase 2: Up: rebar (kg),132.0'), 'the CSV has them'); ok(Rp.reportTables(r.rep).summary.length === 4, 'and no line that is not needed');
 }
 
 // one mark in two phases: each has its own bars, three columns and one of the same marks
@@ -93,6 +104,28 @@ const oneByOne = (r, n) => r.state.footings.filter((f) => f.phase === n).flatMap
   ok(kg > 50 && r.rep.totals.rebar < slab(false).rep.totals.rebar, 'the layer has mesh in place of bars'); near(r.rep.totals.rebar, r.total, 1e-6, 'the total stays that of the bars');
   ok(T.notes.at(-1) === `Welded mesh sheets are not in the rebar weights: ${kg.toFixed(1)} kg of wires, in the mesh list of the Concrete tab.`, 'and the mesh is told', T.notes.at(-1));
   ok(!Rp.phaseReport(r.state, r.built, r.marks, Ph.NO_BARS).mesh, 'not in a lot of steel');
+}
+
+// bars placed by hand, each in its own phase: a set of five 1 m bars, and a single one with a mark of its own
+{
+  const at = (x) => ({ o: [x, 0, 0], x: [1, 0, 0], y: [0, 1, 0] }), one = { bar: '#5', shape: 'S', dims: { A: 1000 }, mark: '' };
+  const r = made(fresh((tx) => {
+    tx.addPhase('Two'); tx.addFooting(foot(0)); tx.addRc(COL(0, 2));
+    tx.addPlaced({ ...one, frame: at(5000), phase: 2, set: { path: [[5000, 0, 0], [5000, 0, 800]], rule: { kind: 'fixed', n: 5 }, startOff: 0, endOff: 0, side: 1 } });
+    tx.addPlaced({ ...one, frame: at(9000), phase: 1, mark: 'H1' });
+  })), none = made(fresh((tx) => { tx.addPhase('Two'); tx.addFooting(foot(0)); tx.addRc(COL(0, 2)); }));
+  near(r.kg[1] - none.kg[1], 5 * 1.552, 0.01, 'the set weighs in phase 2'); near(r.kg[0] - none.kg[0], 1.552, 0.003, 'and the single bar in phase 1');
+  near(r.kg[0] + r.kg[1], r.total, 1e-6, 'the phases add up to the schedule'); near(r.rep.totals.rebar, r.total, 1e-6, 'as the total does'); ok(r.rep.loose === 0, 'none is without a phase');
+  ok(pdfOf(r).some((x) => x.startsWith("Rebar in this phase's footings and concrete") && x.includes(r.kg[0].toFixed(1))), 'the PDF of phase 1 no longer says footings only');
+  // a lapped bar: its pieces weigh more than the bar, all in its phase
+  const long = made(fresh((tx) => { tx.addPhase('Two'); tx.addPlaced({ ...one, dims: { A: 20000 }, frame: at(0), phase: 2, lapPlan: { mode: 'equal' } }); }));
+  near(long.kg[1], long.total, 1e-6, 'a lapped bar, in pieces'); ok(long.kg[0] === 0 && long.total > 20 * 1.552 && long.schedule.rows.length > 0, 'and nothing in phase 1: ' + long.total);
+}
+
+// a project whose first phase is not 1: what names a phase it lost goes in the first, as its steel does
+{
+  const m = fresh((tx) => { tx.addPhase('Two'); tx.addRc(COL(0, 2)); }); m.change('x', (tx) => { tx.s.phases = [{ n: 2, name: '' }, { n: 3, name: '' }]; tx.s.rc.elements = tx.s.rc.elements.map((e) => ({ ...e, phase: 1 })); });
+  const r = made(m); near(r.kg[0], r.total, 1e-6, 'nothing is lost'); ok(r.total > 100, 'and there is something');
 }
 
 // a project of footings alone reads as it did

@@ -4,7 +4,7 @@
  *
  *   looseEnds(frame) → [{ part, end: 'start' | 'end', node, at, near, gap }]    nearest gap first
  *       frame   { model, loose: [{ part, end, node, column? }] } as the app's builder lists them; near: the drawn member nearest to that end, gap: mm to its line (null when there is no other)
- *   looseText(list, t, lenText, of) → "80 ends touch nothing. The nearest member is 281 mm away." or ''
+ *   looseText(list, t, lenText, nameOf) → how many there are, the nearest member and the gap, or ''      nameOf: a member's id → its name
  */
 import { partOf } from './frame-design.js';
 import { nearest } from './frame-cross.js';
@@ -27,7 +27,7 @@ export function looseEnds(frame) {
   kept.set(frame.loose, out); return out;
 }
 
-export function looseText(list, t, lenText) {
+export function looseText(list, t, lenText, nameOf = (id) => id) {
   if (!list.length) return '';
-  return t('frame.loose.n', { n: list.length }) + (list[0].gap === null ? '' : ' ' + t('frame.loose.near', { d: lenText(list[0].gap) }));
+  return t('frame.loose.n', { n: list.length }) + (list[0].gap === null ? '' : ' ' + t('frame.loose.near', { member: nameOf(list[0].near), d: lenText(list[0].gap) }));
 }

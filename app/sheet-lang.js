@@ -38,7 +38,8 @@ export const roleOf = (part) => (plainly ? part.type : part.role);
 export const whereAt = (key) => ({ where: t(key), whereKey: key });
 export const whereOf = (weld) => (plainly && weld.whereKey ? nameOf(weld.whereKey) : weld.where || '');
 
-export const plainHashes = (draw) => new Map(inNoLanguage(draw).map((s) => [s.id, s.hash]));
+/** `earlier`: the sheets among them that are drawn as they were issued (drawings.js asIssued). */
+export const plainHashes = (draw) => { const l = inNoLanguage(draw); return Object.assign(new Map(l.map((s) => [s.id, s.hash])), { earlier: new Set(l.filter((s) => s.earlier).map((s) => s.id)) }); };
 export function issuedElsewhere(issues, draw) {
   if (plainly) return null;
   const last = new Map((issues || []).map((x) => [x.sheet, x])), here = locale();

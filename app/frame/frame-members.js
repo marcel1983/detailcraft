@@ -26,7 +26,7 @@ const fin3 = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => typeof 
 const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
 const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 
-/** The design shape of a catalogue tube (t = its design wall), or null for any other section. */
+/** The shape record of a tube of the section table (t = its design wall), or null. */
 export function hollowRecord(p) {
   if (p.kind === 'RHS') return { kind: 'RHS', h: p.h, b: p.b, t: p.t, ro: p.ro ?? 2 * p.t, hot: /^(SHS|RHS)\d/i.test(p.name) };     // UK hot finished (EN 10210) names carry no CF; AISC HSS are cold formed
   return p.kind === 'CHS' ? { kind: 'CHS', D: p.D, t: p.t, hot: /^CHS\d/i.test(p.name) } : null;

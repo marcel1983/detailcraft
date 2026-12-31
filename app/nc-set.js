@@ -2,9 +2,9 @@
 /**
  * nc-set.js — every NC file of a model by a machine's choices (nc-machine.js), their names, and what is told of each part mark. No DOM.
  *
- *   ncSet({ built, marks, order, opt, pieces }) → { files: [{ name, data }], rows, skipped, unmarked, unsigned, pieces, renamed }
+ *   ncSet({ built, marks, order, opt, pieces }) → { files: [{ name, data }], rows, skipped, bought, unmarked, unsigned, pieces, renamed }
  *       rows: [{ mark, count, part, why } | { mark, count, part, files: [names], text, has, unmarked, unsigned }], one for each part mark
- *       skipped, unmarked, unsigned: the marks with no file, without the outlines of welded pieces, without their own mark
+ *       skipped, bought, unmarked, unsigned: the marks with no file, those of what is bought to size, such as grating, without the outlines of welded pieces, without their own mark
  *       renamed: [[the name it would have, the name it has]] of files whose names differ only in capitals, or are kept by the system (file-names.js)
  *       pieces: a shop splice's { files, skipped, pieces } (splice-nc.js), put with the rest
  * The file of a mark names every steel grade its pieces have (marks-by-rule.js asRow); that of one piece its own. Where each assembly has a number of its own (B5/2)
@@ -50,7 +50,7 @@ export function ncSet({ built, marks, order, opt = NC_DEFAULTS, pieces = null })
   const lost = (list) => list.filter((f) => !hasSign(f.data)).map((f) => f.name.replace(/\.[^.]+$/, ''));
   return {
     files: D.files, renamed: D.changed, rows, pieces: pieces?.pieces || [],
-    skipped: [...rows.filter((r) => !r.text).map((r) => r.mark), ...(pieces?.skipped || [])], unmarked: rows.filter((r) => r.unmarked).map((r) => r.mark),
+    skipped: [...rows.filter((r) => !r.text && !r.part?.bought).map((r) => r.mark), ...(pieces?.skipped || [])], bought: rows.filter((r) => r.part?.bought).map((r) => r.mark), unmarked: rows.filter((r) => r.unmarked).map((r) => r.mark),
     unsigned: opt.sign ? [...rows.filter((r) => r.unsigned).map((r) => r.mark), ...lost(D.files.slice(files.length))] : [],
   };
 }

@@ -10,7 +10,7 @@
  *     input = buildFrame's input (members [{ id, a, b, section, roll? }] in mm +Z up, supports, equipment, nodeLoads, selfWeight)
  *   → { ok, error?, code, build, sol, design, welds, summary, warnings, notReviewed: true }
  *     summary = { members, memberMax, memberFailed, memberNotChecked, memberPartly, welds, weldMax, weldFailed, weldNotChecked, worst: { kind, id, util } | null, pass }
- *     pass is true only when something was checked, nothing failed and nothing was left unchecked; items not checked are counted, never counted as passing.
+ *     pass is true only when something was checked, nothing failed and nothing was left out; items not or partly checked are counted, never counted as passing.
  *   partTables(result, t) → report tables (design then weld) for frame-report.js / frame-pdf.js
  */
 import { buildFrame, jointWelds } from './frame-members.js';

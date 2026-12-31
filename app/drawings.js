@@ -120,7 +120,7 @@ import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an eleva
 import { holeSize, slotDir, slotForm, slotRing, ringDash } from './slot.js';
 import { groove, jointSize, drawJoint } from './splice-joint.js';   // the shop splice of a member
 import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain, acrossFigures, acrossText } from './stacked-rows.js';   // drawingSet's layout 'stacked'
-import { weldForm } from './marks.js';
+import { weldForm, weldThere } from './marks.js';
 import { drawZones, zoneNotes, fieldZone, fieldZoneNote } from './sheet-protect.js';
 import { isLarge, detailWelds, figures, isSeismicAssembly, assemblyWelds, asmTip } from './seismic-detail.js';   // the site detail of a prequalified connection
 import { drawWeld, weldFrom } from './weld-symbol.js';   // the symbols of welds put in by hand
@@ -598,6 +598,12 @@ let PLACES = null;                // the model state while assembly drawings lis
 let MODEL = null;                 // { state } of the sheets being drawn: how the project has them written (sheet-gen.js)
 const written = () => !!MODEL && sheetGenOn(MODEL.state);
 const said = (word) => !!MODEL && says(MODEL.state, word);
+/**
+ * The way a few things were drawn before: a second weld at one spot had no symbol of its own though it was on both sides and the first was not, and a site detail had
+ * room for fewer lines, so a plate could be cut from its list. A sheet issued like that stays like that for as long as nothing else on it changes (asIssued). `met`: a sheet had such a case.
+ */
+const EARLIER = { on: false, met: false }, asLater = () => { EARLIER.met = true; return !EARLIER.on; };
+export function asEarlier(fn) { const was = EARLIER.on; EARLIER.on = true; try { return fn(); } finally { EARLIER.on = was; } }
 let UNPLACED = null;             // heights (one-flange.js) that a section of the assembly sheet being drawn has no clear place for: its notes, made before the section, say them
 let AWAY = null;                  // keys of the weld groups (weld-typ.js) that have no clear place on the assembly sheet being drawn: they are on the sheet after it
 /** The welds of an assembly sheet, those alike together; null without the word 'typ'. */
@@ -2033,7 +2039,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     }
     const { tip, right } = tipAt(w, b);
     // the same weld at the same spot (a plate on each side of the web) is one symbol; the notes count the places
-    if (!w.hand && S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound)) continue;
+    if (!w.hand && S.welds.some((q) => Math.hypot(q.x - tip[0], q.y - tip[1]) < 1 && q.size === w.size && q.allAround === !!w.allRound && (!!q.both === !!w.both || !asLater()))) continue;
     // a bottom flange's groove at an end goes under its joint, out past the end, clear of the dimensions under the member
     alongHand(w, tip, right);
     S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { ...weldLook(w), dir: (right ? 1 : -1) * (w.zone < 0 ? -1 : 1), ...(w.zone < 0 ? { below: true } : {}) }));
@@ -2562,7 +2568,8 @@ export function fieldSheets(state, built, marks, types = fieldTypes(state, built
       for (const s of new Set(g.plates.filter((p) => p.tells).map((p) => marks.partMark.get(p.id) + ': ' + goesWhere(p.tells)))) notes.push(s);
       const stack = g.as === 'bracing' && views.length > 1 && g.conn.layout !== 'mid', sum = (l) => l.reduce((a, b) => a + b, 0);   // a section seen from over it goes under the view
       const wide = (stack ? (l) => Math.max(...l) : sum)(views.map((v) => v.win[1] - v.win[0])), high = (stack ? sum : (l) => Math.max(...l))(views.map((v) => v.win[3] - v.win[2])), between = stack ? 30 : 0;
-      const full = isLarge(g), round = full ? [60, 44] : [0, 0], most = holes.length + (g.plates.some((p) => /\.shim\d$/.test(p.id)) ? 3 : 0) + g.fieldWelds.filter((w) => w.groove?.step).length + (full ? 24 : large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5), foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) - (g.as === 'capplate' ? 20 : 0) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);
+      const full = isLarge(g), round = full ? [60, 44] : [0, 0], extra = holes.length + (g.plates.some((p) => /\.shim\d$/.test(p.id)) ? 3 : 0) + g.fieldWelds.filter((w) => w.groove?.step).length, [few, all] = full ? [24, 24] : large ? [11, 11] : g.type === 'flangeweld' ? [10, 10] : g.shopWelds.length ? [7, 8] : [5, 12];
+      const most = extra + (all > few && notes.length > extra + few && asLater() ? all : few), foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) - (g.as === 'capplate' ? 20 : 0) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);
       scales.add(n);
       const name = 'D' + (from + i + 1), where = g.places.map((p) => (p.b === undefined ? p.a : p.a + '–' + p.b) + (p.n > 1 ? ' ×' + p.n : ''));
       let list = '', shown = 0;
@@ -2957,6 +2964,10 @@ export function partPrints(built, marks, connections = []) {
     const p = built.byId.get(id), M = built.byId.get(main), o = toLocal(M.frame, p.frame.o);
     return crc([...made.get(id), [o.x, o.u, o.v].map((n) => at(n, 0.1)), [p.frame.x, p.frame.u].flatMap((d) => [M.frame.x, M.frame.u, M.frame.v].map((e) => at(dot(d, e), 0.001))), weld.get('part:' + id) || '']);
   };
+  // the same welds as the main repository prints them, under the same names in a file: an issue made there clouds no weld that is as it was
+  const there = (l) => crc(l.map((w) => weldThere(w) + (w.zone || 0)).sort()), asmsOf = (w) => new Set(w.between.map((id) => marks.asmOf.get(id)));
+  weld.there = (id) => there((weldsOf.get(id) || []).filter((w) => { const on = asmsOf(w); return on.size === 1 && on.has(marks.asmOf.get(id)); }));
+  fieldWeld.there = (id) => there((weldsOf.get(id) || []).filter((w) => asmsOf(w).size > 1));
   return { detail, ga, approval, weld, fieldWeld, asIn, handIn };
 }
 
@@ -3031,7 +3042,7 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
     if (!prints.has(g.key)) continue;   // nothing says how it is, so nothing says it changed
     if (g.key.startsWith(RC_ON + '.') && base.parts[RC_ON] === undefined) continue;   // the plans of that issue had no concrete at all: the note that says it now has a cloud, not every beam
     if (g.as && (other || had(g.as) || had(g.asWas))) continue;
-    const weldSame = was(g.key) === undefined || !welds?.has(g.key) || was(g.key) === welds.get(g.key);
+    const weldSame = was(g.key) === undefined || !welds?.has(g.key) || was(g.key) === welds.get(g.key) || was(g.key) === welds.there?.(g.key.slice(5));
     if (!(still && g.as) && weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
     (byKey.get(g.key) || byKey.set(g.key, []).get(g.key)).push(g);
   }
@@ -3129,11 +3140,29 @@ export const KIT = Object.freeze({
 const FORM_KIT = { sheetBuilder, frameOfSheet, SHEET, TB, ratio, pickScale, STYLE };
 function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null, plain = null) {
   const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom, plain };
-  const raw = [];
+  const raw = [], printSets = partPrints(built, marks, state.connections);
   /** One sheet (or a list of them) with what it has of its own: opts, kept for its title block. */
   const make = (id, what, draw, more = {}) => {
-    const opts = { ...more, ...optionsFor(ctx, id, what), said: [] }, r = withSheet({ scale: null, ...opts }, draw);
-    return (Array.isArray(r) ? r : r ? [r] : []).map((x) => ({ ...x, ...(what.part ? { own: what.part.id } : {}), opts }));
+    const once = () => {
+      const opts = { ...more, ...optionsFor(ctx, id, what), said: [] }, r = withSheet({ scale: null, ...opts }, draw);
+      return (Array.isArray(r) ? r : r ? [r] : []).map((x) => ({ ...x, ...(what.part ? { own: what.part.id } : {}), opts }));
+    };
+    EARLIER.met = false;
+    const l = once(); return EARLIER.met && state.issues?.length ? asIssued(l, once) : l;
+  };
+  const lastOf = (id) => state.issues.findLast((x) => x.sheet === id);
+  /** The sheets `l`, with those that were issued as things were drawn before (EARLIER) and are still that sheet drawn so again: a program that says more makes no new issue. */
+  const asIssued = (l, once) => {
+    if (!l.some((r) => lastOf(r.id))) return l;
+    const tried = asEarlier(once), still = tried.map((r) => {
+      const last = lastOf(r.id); if (!last) return false;
+      const { hash, drawnHash } = withSheet({ ...r.opts, scale: null }, () => { samePieces(r, built, marks, printSets); return finishSheet(r, ctx); });
+      return drawnHash ? !!plain.earlier?.has(r.id) : hash === last.hash || hash === last.plain;
+    });
+    if (!still.some(Boolean)) return l;
+    const was = asEarlier(once).map((r) => ({ ...r, earlier: true }));
+    if (was.length === l.length && was.every((r, i) => r.id === l[i].id)) return l.map((r, i) => (still[i] ? was[i] : r));
+    return tried.every((r, i) => still[i] || !lastOf(r.id)) ? was : l;
   };
   const views = (pre, more) => [   // the plans and elevations: marked, and once more for approval
     ...[...state.levels].sort((a, b) => a.z - b.z).flatMap((lv, i) => make(pre + 'plan:' + lv.name, { kind: 'plan' }, () => planSheet(state, built, marks, lv, i), more)),
@@ -3157,7 +3186,6 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   for (const g of state.gens || []) if (openingSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(openingSheetId(g), { kind: 'gen' }, () => openingSheets(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its openings
   for (const g of state.gens || []) if (roofSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(roofSheetId(g), { kind: 'gen' }, () => roofSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its roof
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
-  const printSets = partPrints(built, marks, state.connections);
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
   const blockK = new Map();
   if (OFFICE) for (const r of raw) withSheet(r.opts, () => {
@@ -3188,7 +3216,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));
     if (r.gw && (r.kind === 'plan' || r.kind === 'elevation')) genericLines(state, r, KIT);   // the generic walls, when all the rest is where it goes (gwall-plan.js)
-    return { id: r.id, kind: r.kind, ...(r.drawnHash ? { drawnHash: r.drawnHash } : {}), number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, ...(S.saying.length ? { says } : {}), clouds,
+    return { id: r.id, kind: r.kind, ...(r.earlier ? { earlier: true } : {}), ...(r.drawnHash ? { drawnHash: r.drawnHash } : {}), number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, ...(S.saying.length ? { says } : {}), clouds,
       ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, cad: S.cad, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));

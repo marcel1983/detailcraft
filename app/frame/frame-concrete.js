@@ -113,13 +113,14 @@ export function rcOf(concrete, model) {
   return cleanRc({ code: 'aci318', ...c.mat, sections });
 }
 
-/** Whether these pairs of points close a ring: lines that only cross a level, or run along it, hold no floor. */
+/** Whether these node pairs close a ring (two members between the same nodes count once). */
 function closes(pairs) {
-  const up = new Map(), root = (n) => { while (up.has(n) && up.get(n) !== n) n = up.get(n); return n; }, seen = new Set();
-  for (const [i, j] of pairs) { const key = [i, j].sort().join('|'); if (seen.has(key)) continue; seen.add(key); const a = root(i), b = root(j); if (a === b) return true; up.set(a, b); up.set(b, b); }
+  const up = new Map(), root = (n) => { while (up.has(n)) n = up.get(n); return n; };
+  for (const [i, j] of new Map(pairs.map((p) => [[...p].sort().join('|'), p])).values()) { const a = root(i), b = root(j); if (a === b) return true; up.set(a, b); }
   return false;
 }
-/** Levels above the lowest support where the horizontal members close at least one bay: what may be a floor. Only a person knows whether a slab or a diaphragm is there. */
+
+/** Levels above the lowest support where the members lying in them close at least one bay. Only a person knows whether a slab is there. */
 export function suggestFloors(model) {
   const at = new Map(model.nodes.map((q) => [q.id, q]));
   const base = Math.min(...model.supports.map((s) => at.get(s.node)?.z ?? 0), Infinity);

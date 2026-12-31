@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: cdcf5a3f
+from: bab31c8d
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -35,7 +35,7 @@ Para un perfil I:
 - **Sección** a través del perfil.
 - **Cotas:** posiciones de agujeros en cadena a lo largo de la pieza más la longitud total, alturas de los agujeros del alma, el gramil y las dimensiones de los recortes.
 - **Lista de agujeros:** cada grupo de agujeros, por ejemplo «8 x Ø22 en el patín superior».
-- **Soldadura**, cuando la pieza tiene placas soldadas.
+- **Soldadura**, cuando la pieza tiene placas soldadas. Cuando placas con una misma marca se sueldan de forma distinta, la hoja da la soldadura en cada ensamble; la hoja de un miembro, y la de una placa soldada de dos formas en una misma marca de ensamble, dice que no son iguales.
 - **Contraflecha**, en una [viga que la lleva](topic:place-members#camber-a-beam): la nota en mayúsculas, y un croquis pequeño si cabe en la hoja. Las vistas muestran la viga recta.
 - **Vista de la pieza rolada**, en un miembro rolado: su forma verdadera con radio, cuerda, flecha y distancias para revisarla, en la hoja o en una propia ([Miembros rolados en los planos](topic:drawings#rolled-members-on-the-drawings)). La elevación muestra la barra recta, como se corta.
 - **Cajetín:** marca de pieza, marca de ensamble, perfil, material, longitud, cantidad, peso unitario y total, nombre del modelo y fecha. Una pieza usada en varios ensambles nombra cada uno con cuántas lleva, por ejemplo "B1 ×6, B2 ×2"; si no caben todos, dice cuántos más hay. También lleva [el nombre y la dirección de su oficina y quién dibujó](topic:drawings#put-your-office-on-the-title-block), cuando los ha escrito.

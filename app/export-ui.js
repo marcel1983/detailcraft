@@ -99,14 +99,16 @@ export function mountExports(ctx) {
   // 0.8 round 3 (EG.40): "Send NC to a machine…". Studio's desktop shell offers `window.ccSendToMachine({ app, kind, files: [{ name, bytes }], note }) → Promise<{ ok, sent, error? }>`
   // (the dialog that picks the machine, studio_PART_3) and the bridge `cadcraftDesktop.machines`; without both the button stays hidden. Files are uploaded, never started from here.
   const machinesReady = () => !!(window.ccSendToMachine && window.cadcraftDesktop && window.cadcraftDesktop.machines);
+  /** The marks of what is bought to size, such as grating: no file cuts it. */
+  const boughtMarks = (P) => P.marks.parts.filter((r) => P.built.byId.get(r.ids[0])?.bought).map((r) => r.mark);
   /** What the person is told about the marks with no file, with no plate outlines and with no part mark in it. */
-  const ncNotes = (made) => [['skipped2', made.skipped], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('') + (made.renamed?.length ? ' ' + tr('mrule.files', { list: made.renamed.map((q) => q.join(' → ')).join(', ') }) : '');
+  const ncNotes = (made) => [['skipped2', made.skipped], ['bought', made.bought], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('') + (made.renamed?.length ? ' ' + tr('mrule.files', { list: made.renamed.map((q) => q.join(' → ')).join(', ') }) : '');
   /** The NC files of some of the pieces (a lot: prod-part.js) and what is to be said of them. */
   const ncOf = (part) => { const made = ncFiles(undefined, part); return { files: made.files, notes: ncNotes(made) + ncMachine() }; };
   async function sendNc() {
     if (!machinesReady()) { print(tr('ncsend.none')); return; }
     const made = ncFiles(), { files } = made;
-    if (!files.length) { print(tr(ctx.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing')); return; }
+    if (!files.length) { print(tr(ctx.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing') + ncNotes(made)); return; }
     const enc = new TextEncoder();
     try {
       const r = await window.ccSendToMachine({ app: 'detailcraft', kind: 'nc1', files: files.map((f) => ({ name: f.name, bytes: typeof f.data === 'string' ? enc.encode(f.data) : f.data })), note: ctx.model.state.name });
@@ -145,7 +147,7 @@ export function mountExports(ctx) {
   /** Puts a set of NC files in one zip: what the person is told, or '' when it was not saved. */
   async function saveNc(made, by = '', P = of()) {
     const files = [...made.files], { pieces } = made;
-    if (!files.length) return tr(P.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing');
+    if (!files.length) return tr(P.built.parts.length ? 'app.export.nc.none2' : 'app.export.nothing') + ncNotes(made);
     if (pieces.length) files.push({ name: tr('nest.tr.file') + '.csv', data: '\ufeff' + toCsv(withUnits(ctx.settings.dims, () => spliceTable(pieces))) });
     if (!(await download(stem(P) + ' NC.zip', new Blob([zip(files)], { type: 'application/zip' })))) return '';
     return tr('app.export.nc.done', { n: files.length - (pieces.length ? 1 : 0) }) + (pieces.length ? ' ' + tr('nest.tr.done', { file: tr('nest.tr.file') + '.csv' }) : '') + ncNotes(made) + by + ' ' + tr('app.export.nc.check');
@@ -169,9 +171,9 @@ export function mountExports(ctx) {
   async function exportCutDxf(part) {
     const P = of(part);
     const files = cutFiles(P.built, P.marks);
-    if (!files.length) { print(tr('app.export.cutdxf.none')); return; }
+    if (!files.length) { print(tr('app.export.cutdxf.none') + ncNotes({ bought: boughtMarks(P) })); return; }
     if (!(await download(stem(P) + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' })))) return;
-    print(tr('app.export.cutdxf.done', { n: files.length }));
+    print(tr('app.export.cutdxf.done', { n: files.length }) + ncNotes({ bought: boughtMarks(P) }));
   }
   async function exportBom(part) {
     const P = of(part);

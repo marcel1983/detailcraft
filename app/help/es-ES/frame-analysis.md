@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: d444afad
+from: 8d400ace
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -55,7 +55,7 @@ El análisis empieza con tres: **Permanente** (el peso propio de las barras, seg
 - **Apoyos suyos y miembros fuera**: vea [Apoyos y miembros fuera del análisis](topic:frame-analysis#supports-and-members-left-out).
 - Acero en todos los elementos: E = 200 GPa, G = 77 GPa.
 
-Si el pórtico puede moverse sin flectar nada (un mecanismo, como bases articuladas sin arriostramiento en una dirección), el cálculo se detiene e indica dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a un dintel no sostiene nada, y esa es la causa más común. Una primero esos extremos, porque un apoyo puesto ahí escondería la separación; o deje fuera los que solo están dibujados, con el botón en {{ui:Pórtico}}. Si no hay extremos sueltos, sujete ese punto con un apoyo, un nudo rígido o una riostra.
+Si el pórtico puede moverse sin flectar nada (un mecanismo, como bases articuladas sin arriostramiento en una dirección), el cálculo se detiene e indica dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a un dintel no sostiene nada, y esa es la causa más común. El extremo libre de un voladizo también sale en la lista, y no es un fallo; la parte alta libre de un pilar solo sale si hay un miembro a menos de 1 m. Una primero los que deberían tocar, porque un apoyo puesto ahí escondería la separación; o deje fuera los que solo están dibujados, con el botón en {{ui:Pórtico}}. Si todos los extremos están como deben, sujete ese punto con un apoyo, un nudo rígido o una riostra.
 
 ## Apoyos y miembros fuera del análisis {#supports-and-members-left-out}
 
