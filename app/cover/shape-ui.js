@@ -11,7 +11,7 @@
  */
 import { el } from '../ui-util.js';
 import { t as tr } from '../i18n.js';
-import { SHAPES, OWN, shapeOf, checkShape, measuresOf, compareFigures } from './shapes.js';
+import { SHAPES, OWN, shapeOf, checkShape, measuresOf, compareFigures, turnsOver } from './shapes.js';
 import { STEPS, FORMS, newDraft, fromShape, rawOf, lookAt, drawable, withForm, withLap, lapsOf, lapNow, weightsOf, isEmpty } from './shape-form.js';
 import { sectionScene, lapsScene, thumbScene } from './shape-draw.js';
 import { legsTable } from './legs-ui.js';
@@ -134,7 +134,7 @@ export function mountShapeUi(ctx) {
       const d = S.d, isFree = d.form === 'free', byRib = !isEmpty(d.lapped) || !isFree, m = measuresOf(drawable(d).shape), known = !S.guessed.some((k) => k !== 'sideLap'), all = lapsOf(d), now = lapNow(d), out = [sub('side')];
       if (isFree) out.push(field(tr('cover.sp.lap.by'), choose('lap-by', [['ribs', tr('cover.sp.lap.ribs')], ['mm', tr('cover.sp.lap.mm')]], byRib ? 'ribs' : 'mm', (v) => { if (v === 'ribs') { set(withLap(d, 1)); return; } const { lapped: _l, ...q } = d; set({ ...q, sideLap: known && m.lap ? Math.round(m.lap * 10) / 10 : null }); }), tr('cover.sp.lap.by.note')));
       if (byRib) out.push(field(tr(d.form === 'wave' ? 'cover.sp.lap.waves' : 'cover.f.lapped'), choose('lapped', (all.includes(now) ? all : [now, ...all].sort((a, b) => a - b)).map((n) => [String(n), asks.nf(n, 1)]), now, (v) => set(withLap(d, Number(v)))))); else out.push(one('sideLap', { min: 0, max: OWN.coverMax }));
-      if (known && m.cover && !S.guessed.includes('sideLap')) out.push(el('p', { className: 'dc-sp-sum', dataset: { spCover: '' } }, tr(m.rough ? 'cover.sp.lap.sum.about' : 'cover.sp.lap.sum', { wide: U.len(m.wide), lap: U.len(m.lap), cover: U.len(m.cover), unit: U.ft ? '' : 'mm' }).trim()));
+      if (known && m.cover && !S.guessed.includes('sideLap')) out.push(el('p', { className: 'dc-sp-sum', dataset: { spCover: '' } }, tr(m.rough ? 'cover.sp.lap.sum.about' : 'cover.sp.lap.sum', { wide: U.len(m.wide), lap: U.len(m.lap), cover: U.len(m.cover), unit: U.ft ? '' : 'mm' }).trim())); if (known && turnsOver(drawable(d).shape)) out.push(note('cdwg.s.turned'));
       out.push(sub('ends'), note('cover.sp.ends'), table('laps', { from: null, lap: null }, OWN.laps, [tr('cover.sp.col.from'), U.label(tr('cover.sp.col.lap'))], (i) => [cell('laps', i, 'from', { from: null, lap: null }, (v, f) => U.box(v, f, { kind: 'num', min: 0, max: OWN.slopeMax, id: fid('laps-' + i + '-0'), label: tr('cover.sp.col.from') + ' ' + (i + 1), wrong })), cell('laps', i, 'lap', { from: null, lap: null }, (v, f) => U.box(v, f, { min: 0, max: OWN.lapMax, id: fid('laps-' + i + '-1'), label: tr('cover.sp.col.lap') + ' ' + (i + 1), wrong }))]),
         sub('limits'), one('minSlope', { kind: 'num', min: 0, max: 100 }), one('maxLen', { min: OWN.longMin, max: OWN.longMax }), note('cover.sp.limits')); return out;
     }

@@ -10,7 +10,7 @@
  *     o: { len(mm) → text, say(k, vars) → text, guessed: [k], mark: which leg (free), laps: [{ from, lap }] }       a size in `guessed` is not written: nobody gave it
  *   zoomOf(shape, mark) → [x0, x1]          the part that is drawn larger
  */
-import { shapeProfile, measuresOf, ribsOf } from './shapes.js';
+import { shapeProfile, measuresOf, ribsOf, turnsOver } from './shapes.js';
 import { boxOf } from './legs.js';
 
 const W = 720, M = 34, r2 = (v) => Math.round(v * 100) / 100 + 0;
@@ -63,11 +63,12 @@ export function sectionScene(shape, { len, say, guessed = [], mark = null } = {}
 
 export function lapsScene(shape, { len, say, guessed = [], laps = [] } = {}) {
   const { pts } = outline(shape), { wide, high } = boxOf(pts), m = measuresOf(shape), { rough } = m, C = m.cover ?? wide, items = [], no = guessed.some((g) => ['cover', 'pitch', 'legs', 'sideLap'].includes(g)), put = (p, c, k, x, y) => { if (p.length > 1) items.push(line(c, ...placed(p, k, x, y))); };
-  const all = C + wide, k = Math.min((W - 2 * M) / all, 80 / high), x = (W - all * k) / 2, y = 30 + high * k; items.push(text(M / 2, 14, say('two'), 'start', 'title')); put(pts.map((p) => [p[0] + C, p[1]]), 'other', k, x, y + 2); put(pts, 'sheet', k, x, y - 2); let next = y + 26;
+  const next1 = (turnsOver(shape) ? pts.map((p) => [p[0], high - p[1]]) : pts).map((p) => [p[0] + C, p[1]]);   // the sheet beside it
+  const all = C + wide, k = Math.min((W - 2 * M) / all, 80 / high), x = (W - all * k) / 2, y = 30 + high * k; items.push(text(M / 2, 14, say('two'), 'start', 'title')); put(next1, 'other', k, x, y + 2); put(pts, 'sheet', k, x, y - 2); let next = y + 26;
   if (!no) { items.push(...across(x, x + C * k, next, [y + 4], say('cover', { d: len(C) })), ...across(x + C * k, x + all * k, next, [y + 4], say(rough ? 'total.about' : 'total', { d: len(wide) }))); next += 8; }
   // the side lap, larger: the sheet that was laid first is under it
   const lap = wide - C, room = Math.max(lap, high * 2, 40) * 0.45, z0 = Math.max(0, C - room), z1 = Math.min(all, wide + room), q = Math.min((W - 160) / (z1 - z0), 110 / high), X = (W - (z1 - z0) * q) / 2 - z0 * q, capt = next + 28, Y0 = capt + 18, Y = Y0 + high * q, on = (v) => X + v * q;
-  items.push(text(M / 2, capt, say('side'), 'start', 'title')); for (const p of cutTo(pts.map((p) => [p[0] + C, p[1]]), z0, z1)) put(p, 'other', q, X, Y + 3); for (const p of cutTo(pts, z0, z1)) put(p, 'sheet', q, X, Y - 3);
+  items.push(text(M / 2, capt, say('side'), 'start', 'title')); for (const p of cutTo(next1, z0, z1)) put(p, 'other', q, X, Y + 3); for (const p of cutTo(pts, z0, z1)) put(p, 'sheet', q, X, Y - 3);
   let low = Y + 26; if (!no && lap > 0.5) items.push(...across(on(C), on(wide), low, [Y + 6], say('lap', { d: len(lap) })));
   // along the slope: the upper sheet lies over the lower one
   const row = laps.find((r) => Number.isFinite(r?.lap) && r.lap > 0 && Number.isFinite(r.from)); low += 38; items.push(text(M / 2, low, say('end'), 'start', 'title'));

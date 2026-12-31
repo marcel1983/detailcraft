@@ -29,7 +29,8 @@ const LIKE_LEGS = [[40, 60], [30, 0], [40, -60], [130, 0], [40, 60], [30, 0], [4
 const LAPPED = { rib: 1, wave: 1, deck: 0, free: 1 };
 
 export const newDraft = () => ({ name: '', source: '', form: 'rib', use: ['roof', 'wall'], lapped: 1, drawn: true });
-export const fromShape = (shape) => ({ ...draftOf(shape), source: Object.hasOwn(SHAPES, shape.key ?? '') ? '' : shape.source || '' });
+/** Of a wave the program has only what it covers: a copy of it laps one wave, or its total width and its flat sheet would be those of a sheet that laps nothing. */
+export const fromShape = (shape) => { const of = Object.hasOwn(SHAPES, shape.key ?? ''); return { ...draftOf(shape), source: of ? '' : shape.source || '', ...(of && shape.form === 'wave' ? { lapped: 1 } : {}) }; };
 
 const full = (row, keys) => row && keys.some((k) => !isEmpty(row[k]));
 export function rawOf(d) {

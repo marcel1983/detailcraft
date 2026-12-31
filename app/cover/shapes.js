@@ -32,6 +32,7 @@
  *   measuresOf(shape) → { wide, cover, lap, coil, ribs, pitch, depth, bends, rough }     from its section. coil: the legs added up, each bend as a sharp corner (legs.js flatWidth). rough: its ribs are no sizes, so neither is the coil
  *   compareFigures(shape) → [{ k: 'wide' | 'cover' | 'coil' | 'kg', is, said, label? }]      where the section and what the supplier prints do not go together
  *   ribsOf(pts) → { at: [the middle of each rib], open }      a rib: what stands over half the depth. open: the sheet begins or ends in the middle of one
+ *   turnsOver(shape) → is every second sheet laid upside down, for its waves to meet
  *   draftOf(shape) → what checkShape takes, to begin a new one from a copy: its name and its paper are for who makes it to say
  */
 import { checkLegs, pointsOf, legsFrom, flatWidth, bendsOf, boxOf } from './legs.js';
@@ -100,10 +101,11 @@ export function checkShape(x) {
     if (!isNum(x.top) || !isNum(x.base) || x.top <= 0 || x.base < x.top || x.base > x.pitch) return no('rib', { max: r3(x.pitch) });
     s.top = r3(x.top); s.base = r3(x.base);
   }
-  if (has('lapped')) {
+  if (x.drawn === true && s.form === 'wave' && !has('lapped')) return no('lapped', { min: 0.5, max: 20 });   // its flat sheet cannot be worked out without its lap
+  if (has('lapped') || (x.drawn === true && s.form === 'rib')) {
     const step = s.form === 'wave' ? 0.5 : 1, n = s.cover / s.pitch, whole = Math.round(n / step) * step, max = Math.min(s.form === 'deck' ? 1 : 20, whole), min = s.form === 'deck' ? 0 : step;
     if (whole < step || Math.abs(n - whole) > 0.05) return no('ribs', { n: r3(n) });   // the last ribs would not lie on the first of the next sheet
-    if (!isNum(x.lapped) || x.lapped < min || x.lapped > max || Math.abs(x.lapped / step - Math.round(x.lapped / step)) > 1e-9) return no('lapped', { min, max }); s.lapped = r3(x.lapped);
+    if (has('lapped')) { if (!isNum(x.lapped) || x.lapped < min || x.lapped > max || Math.abs(x.lapped / step - Math.round(x.lapped / step)) > 1e-9) return no('lapped', { min, max }); s.lapped = r3(x.lapped); }
   }
   return checkRest(x, s, s.cover);
 }
@@ -222,6 +224,9 @@ export function shapeProfile(shape) {
   for (let i = 0; i <= n; i++) { const x = i * P; put(x - base / 2, 0); put(x - top / 2, D); put(x + top / 2, D); put(x + base / 2, 0); }
   return { pts, rough: shape.rough !== false };
 }
+
+/** A sheet of waves that covers half a wave more than whole ones: it ends low where it began high, so every second one is laid upside down. */
+export const turnsOver = (s) => s?.form === 'wave' && s.lapped !== undefined && Math.round(s.cover / s.pitch * 2) % 2 === 1;
 
 /** The true length of one wave, crest to crest: the sum over a whole wave of a smooth curve is as good as exact. */
 const waveLength = (P, D) => { let s = 0; const n = 720; for (let i = 0; i < n; i++) s += Math.hypot(1, Math.PI * D / P * Math.sin(2 * Math.PI * i / n)); return P * s / n; };

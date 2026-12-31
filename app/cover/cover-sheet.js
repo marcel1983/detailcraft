@@ -17,7 +17,7 @@ import { lenText, areaText, headText } from '../dim-style.js';
 import { sheetScale } from '../sheet-context.js';
 import { gridsOf, linesOf } from '../grids.js';
 import { edgeOf, pieceLines, foldsOf, fromOf, within } from './body.js';
-import { shapeOf, shapeProfile, topAt } from './shapes.js';
+import { shapeOf, shapeProfile, topAt, turnsOver } from './shapes.js';
 import { numberOf } from './cover-rec.js';
 import { coverName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
@@ -183,8 +183,9 @@ export function coverSheets(kit, state, built, w, i = 0) {
     function profile() {
       const { pts } = shapeProfile(made.shape), W = made.shape.cover, reach = Math.max((made.shape.form !== 'free' ? made.shape.pitch : Math.min(made.shape.pitch, 400, made.shape.lapped ? 400 : (made.shape.sideLap || 0) + 2 * made.shape.depth)) * (made.shape.form === 'wave' ? 1.6 : 0.85), 40), k1 = sheetScale('details', kit.pickScale(2 * reach, w1 - 4)), X = (v) => cx + (v - W) / k1, Y = (v, up) => cy - made.shape.depth / 2 / k1 + v / k1 + up; Q.toView(V, k1);
       if (made.shape.form === 'free') { const at = W + (made.shape.at || 0), Xa = (v) => cx + (v - at) / k1, lines = (off, up) => { let L = []; const end = () => { if (L.length > 1) Q.P(L, { w: 0.4 }); L = []; }; for (let m = 1; m < pts.length; m++) { const q = within1(pts[m - 1], pts[m], at - reach - off, at + reach - off); if (!q) { end(); continue; } if (!L.length) L.push([Xa(q[0][0] + off), Y(q[0][1], up)]); L.push([Xa(q[1][0] + off), Y(q[1][1], up)]); if (q[2]) end(); } end(); }; lines(0, 0.8); lines(W, 0); screw(Xa(at), Y(topAt(pts, at), 0.8)); return k1; }
-      const cut = (off, lo, hi, up) => { const L = []; for (let m = 1; m < pts.length; m++) { const [a, b] = [pts[m - 1], pts[m]].map(([u, v]) => [u + off, v]), p = Math.max(a[0], lo), q = Math.min(b[0], hi); if (q - p < 1e-6 && Math.abs(b[0] - a[0]) > 1e-6) continue; const g = (u) => a[1] + (b[1] - a[1]) * (b[0] === a[0] ? 0 : (u - a[0]) / (b[0] - a[0])); if (!L.length) L.push([X(p), Y(g(p), up)]); L.push([X(q), Y(g(q), up)]); } return L; };
-      Q.P(cut(0, W - reach, W + reach, 0.8), { w: 0.4 }); Q.P(cut(W, W - reach, W + reach, 0), { w: 0.4 }); const top = Y(pts.at(-1)[1] === 0 && made.shape.form === 'rib' ? made.shape.depth : pts.at(-1)[1], 0.8); screw(X(W), top); return k1;
+      const cut = (off, lo, hi, up, from = pts) => { const L = []; for (let m = 1; m < from.length; m++) { const [a, b] = [from[m - 1], from[m]].map(([u, v]) => [u + off, v]), p = Math.max(a[0], lo), q = Math.min(b[0], hi); if (q - p < 1e-6 && Math.abs(b[0] - a[0]) > 1e-6) continue; const g = (u) => a[1] + (b[1] - a[1]) * (b[0] === a[0] ? 0 : (u - a[0]) / (b[0] - a[0])); if (!L.length) L.push([X(p), Y(g(p), up)]); L.push([X(q), Y(g(q), up)]); } return L; };
+      Q.P(cut(0, W - reach, W + reach, 0.8), { w: 0.4 }); const over = turnsOver(made.shape); Q.P(cut(W, W - reach, W + reach, 0, over ? pts.map(([u, v]) => [u, made.shape.depth - v]) : pts), { w: 0.4 }); if (made.shape.form === 'wave' && made.shape.lapped !== undefined) { const at = W + (over ? made.shape.pitch / 2 : 0); screw(X(at), Y(topAt(pts, at), 0.8)); return k1; }   // on the crest
+      const top = Y(pts.at(-1)[1] === 0 && made.shape.form === 'rib' ? made.shape.depth : pts.at(-1)[1], 0.8); screw(X(W), top); return k1;
     }
     /** The part of a fold between two lines across: [from, to, was its end cut off]. */
     function within1(a, b, lo, hi) { const d = b[0] - a[0]; if (Math.abs(d) < 1e-6) return a[0] >= lo && a[0] <= hi ? [a, b, false] : null; const put = (x) => Math.max(lo, Math.min(hi, x)), x0 = put(a[0]), x1 = put(b[0]), at = (x) => [x, a[1] + (b[1] - a[1]) * (x - a[0]) / d]; return Math.abs(x1 - x0) < 1e-6 ? null : [at(x0), at(x1), x1 !== b[0]]; }
@@ -217,7 +218,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     }
   }
   function saysOf(d) {
-    if (d.key === 'side') return [t(made.shape.form === 'rib' || (made.shape.form === 'free' && made.shape.lapped) ? 'cdwg.s.side' : 'cdwg.s.side.wave'), t('cdwg.s.ribs', { p: lenText(made.shape.pitch), d: lenText(made.shape.depth) }), d.stitch > 0 ? t('cdwg.fix.side', { d: lenText(d.stitch) }) : t('cdwg.s.stitch.none')];
+    if (d.key === 'side') return [t(made.shape.form === 'rib' || (made.shape.form === 'free' && made.shape.lapped) ? 'cdwg.s.side' : 'cdwg.s.side.wave'), ...(turnsOver(made.shape) ? [t('cdwg.s.turned')] : []), t('cdwg.s.ribs', { p: lenText(made.shape.pitch), d: lenText(made.shape.depth) }), d.stitch > 0 ? t('cdwg.fix.side', { d: lenText(d.stitch) }) : t('cdwg.s.stitch.none')];
     if (d.key === 'screws') return [...(d.ends > 0 && d.field > 0 && d.ends !== d.field ? [] : [t('cdwg.s.each', { n: d.ends || d.field })]), t('cdwg.s.where')];
     if (d.key === 'endlap') return [t(wall || made.kind === 'deck' ? 'cdwg.s.endlap' : 'cdwg.s.endlap.roof', { d: lenText(d.lap) })];
     if (d.key === 'butt') return [t('cdwg.s.butt')];
