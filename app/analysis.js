@@ -80,7 +80,7 @@ export const MERGE_TOL = 1;        // mm: points this close are one node
 const END_TOL = 0.5;               // mm: a load position this little past a member's end is on it
 export const MEMBER_KINDS = ['beam', 'column', 'brace'];
 
-/** The shape a design check reads (0.7 SU.878): catalogue I-shapes and tubes as rolled (a tube's t is its design wall); a custom I is marked welded (not checked). */
+/** The shape a design check reads (0.7 SU.878): catalogue I-shapes and tubes as rolled (a tube's t is its design wall); a custom I is marked welded (checked to AISC only). */
 const shapeOf = (p) => {
   const own = p.source === 'custom' || p.family === 'custom';
   if (p.kind === 'I' && p.d > 0 && p.bf > 0 && p.tw > 0 && p.tf > 0) return { kind: 'I', d: p.d, bf: p.bf, tw: p.tw, tf: p.tf, r: p.r || 0, ...(own ? { welded: true } : {}) };

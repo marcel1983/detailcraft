@@ -26,7 +26,8 @@ export function mountConnTemplates(ctx) {
 
   function use(tpl, ids) {
     const plan = planUse(ST.model.state, tpl, ids), was = new Set((ST.built?.problems || []).filter((p) => p.hard).map((p) => p.ref));
-    if (plan.set.length) edit(tr('tpl.undo.use', { name: tpl.name }), (tx) => { for (const s of plan.set) { tx.updateConnection(s.id, s.params); if (s.fields) tx.setConnFields(s.id, s.fields); } });
+    // refused (a template can hold a size that is no plate): nothing was set, and the reason stays on the status line
+    if (plan.set.length && edit(tr('tpl.undo.use', { name: tpl.name }), (tx) => { for (const s of plan.set) { tx.updateConnection(s.id, s.params); if (s.fields) tx.setConnFields(s.id, s.fields); } }) === null) return;
     const lines = [];
     for (const s of plan.set) for (const c of s.changes) lines.push(tr('tpl.changed', { joint: jointName(s.id), what: ctx.label(c.key, ST.model.connection(s.id)?.type).toLowerCase(), from: ctx.r1(c.from), to: ctx.r1(c.to), why: tr(c.why) }));
     for (const s of plan.skipped) lines.push(tr('tpl.skipped', { joint: jointName(s.id), why: tr('tpl.skip.' + s.reason) }));

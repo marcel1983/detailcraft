@@ -441,13 +441,13 @@ const lenOf = (p) => p.length ?? Math.hypot(p.end[0] - p.start[0], p.end[1] - p.
 export function cutList(layout, { profileOf = () => null } = {}) {
   const rows = new Map();
   for (const p of layout.parts) {
-    const length = Math.round(lenOf(p) * 10) / 10, key = (p.label || p.profileName) + '|' + length + '|' + p.group.replace(/\d+[LR]?$/, '') + '|' + p.role;
-    if (!rows.has(key)) rows.set(key, { item: 0, group: p.group.replace(/\d+[LR]?$/, ''), role: p.role, section: p.label || p.profileName, length, qty: 0, unitKg: 0, totalKg: 0, note: '' });
+    const length = Math.round(lenOf(p) * 10) / 10, section = p.label || p.profileName, key = section + '|' + length + '|' + p.group.replace(/\d+[LR]?$/, '') + '|' + p.role;
+    if (!rows.has(key)) rows.set(key, { item: 0, group: p.group.replace(/\d+[LR]?$/, ''), role: p.role, section, length, qty: 0, unitKg: 0, totalKg: 0, note: '' });
     const row = rows.get(key);
     row.qty++;
     row.unitKg = Math.round(massOf(profileOf, p.profileName, length) * 100) / 100;
     // i18n-ignore: cut-list note written into the cut list file
-    if (/^Grating/.test(p.role)) row.note = 'bought grating; weight as the equivalent solid plate of the bars (bearing bar depth x thickness / pitch); cross bars and banding not counted';
+    if (p.bought) row.note = 'bought to size; mass as the equivalent solid plate of the bars (bearing bar depth x thickness / pitch); cross bars and banding not counted';
   }
   const out = [...rows.values()].sort((a, b) => a.group.localeCompare(b.group) || a.role.localeCompare(b.role) || b.length - a.length);
   out.forEach((r, i) => { r.item = i + 1; r.totalKg = Math.round(r.unitKg * r.qty * 100) / 100; });

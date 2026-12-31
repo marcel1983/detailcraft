@@ -335,15 +335,15 @@ export function framePanel(host) {
   function looseBlock() {
     const list = looseEnds(frameNow()); if (!list.length) return null;
     const ids = [...new Set(list.map((q) => q.part))];
-    return el('div', { className: C.block + ' fa-loose', 'data-fa-loose': String(list.length), tabIndex: -1 }, head(looseText(list, t, distText)), note(t('frame.leave.loose-about')),
+    return el('div', { className: C.block + ' fa-loose', 'data-fa-loose': String(list.length), tabIndex: -1 }, head(looseText(list, t, distText, nameOf)), note(t('frame.leave.loose-about')),
       host.selectMany ? btn(t('frame.loose.show'), () => host.selectMany(ids), { 'data-fa-loose-show': '' }) : null, host.leaveOut ? ' ' : null, host.leaveOut ? leaveButton(leaveUi, ids, t('frame.leave.loose', { n: ids.length }), { 'data-fa-loose-leave': '' }) : null,
-      el('ul', {}, ...list.slice(0, 8).map((q) => el('li', {}, link(nameOf(q.part), () => host.select(q.part)), ' ' + (q.gap === null ? t('frame.loose.alone') : t('frame.loose.row', { d: distText(q.gap), near: nameOf(q.near) })))), list.length > 8 ? el('li', {}, t('frame.loose.more', { n: list.length - 8 })) : null));
+      el('ul', {}, ...list.slice(0, 8).map((q) => el('li', {}, link(nameOf(q.part), () => host.select(q.part)), ' ' + t(q.gap === null ? 'frame.loose.alone' : 'frame.loose.row', { at: ptText(q.at), d: distText(q.gap ?? 0), near: q.near ? nameOf(q.near) : '' }))), list.length > 8 ? el('li', {}, t('frame.loose.more', { n: list.length - 8 })) : null));
   }
   function errorText(r) {
     const e = r.error;
     if (!e) return '';
     if (e.code === 'internal') return t('frame.err.internal', { message: e.message });
-    if (e.code === 'mechanism' && loose().length) return looseText(loose(), t, distText) + ' ' + t('frame.err.mechanism-loose', { at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '' });
+    if (e.code === 'mechanism' && loose().length) return looseText(loose(), t, distText, nameOf) + ' ' + t('frame.err.mechanism-loose', { at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '' });
     return t('frame.err.' + e.code, { passes: e.passes ?? '', at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '', member: e.member || '' });
   }
 

@@ -56,7 +56,7 @@ The analysis starts with three: **Dead** (the members' own weight, from their dr
 - **Supports of your own and members left out**: see [Supports and members left out](topic:frame-analysis#supports-and-members-left-out).
 - Steel everywhere: E = 200 GPa, G = 77 GPa.
 
-If the frame can move without bending anything — a mechanism, such as pinned bases with no bracing in one direction — the run stops and says where and which way. It first lists the ends that touch nothing, each with the nearest member and how far away it is, and {{ui:Show them}} selects their members: a purlin that ends beside a rafter holds nothing, and that is the usual cause. Join those first, for a support put there would hide the gap; or leave out the ones that are only drawn, with the button in {{ui:Frame}}. When no end is loose, hold that place with a support, a rigid joint or a brace.
+If the frame can move without bending anything — a mechanism, such as pinned bases with no bracing in one direction — the run stops and says where and which way. It first lists the ends that touch nothing, each with the nearest member and how far away it is, and {{ui:Show them}} selects their members: a purlin that ends beside a rafter holds nothing, and that is the usual cause. A cantilever's free end is listed too, and is not a fault; the free top of a post is listed only when a member is within 1 m. Join the ones that should touch first, for a support put there would hide the gap; or leave out the ones that are only drawn, with the button in {{ui:Frame}}. When every end is as it should be, hold that place with a support, a rigid joint or a brace.
 
 ## Supports and members left out
 

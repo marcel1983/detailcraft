@@ -13,6 +13,7 @@
  * 'stringer' or 'plate'; the treads and the right stringer are attached to the left one, so a stair is one assembly).
  * A member of two angles back to back ('2L…', double-angle.js) is two parts: <member> and <member>.2, each an angle with its own frame; the second is attached to the first.
  * part.shell, part.shellFrame: a rolled, conical or twisted plate (shell.js): its outline is its flat pattern, its frame the plane that touches it in the middle.
+ * part.bought: grating, drawn as the plate of its weight (profile) and called what it is (profileName): bought to size, not cut from plate.
  * part.outline: a shaped plate's outline (plate.js; FX.852): its weight is that face × thickness, not the box.
  * part.attachTo also comes from a member's own `attach` (a built-up member, an imported assembly); `weld` makes a fillet.
  * part.phase: the member's phase; a plate's is its main member's (0.4 D13). bolt.phase: its connection's (the main
@@ -26,7 +27,7 @@
  */
 import { joistParts } from './joist-shape.js';
 import { zoneFaults } from './conn-seismic.js';
-import { getProfile, missesSteel } from './profiles.js';
+import { getProfile, missesSteel, PL_MAX_T, PL_MAX_W } from './profiles.js';
 import { cellKey } from './cells.js';
 import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
 import { weldPending, zeroSizes, paramLabel } from './connections.js';
@@ -85,6 +86,7 @@ function generate(c, parts, conns, profiles, code, owns) {
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => q.section || getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
+  if (bad && /^PL/i.test(bad.profileName) && !getProfile(bad.profileName, profiles)) return { problems: [[t('build.err.plate-size', { name: bad.profileName, maxT: PL_MAX_T, maxW: PL_MAX_W }), ...zero('conn.warn.no-size')].join(' ')] };   // and which setting is at 0
   if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
   return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size'), ...boltFit(c, r.bolts)] };
 }

@@ -178,6 +178,8 @@ function turnPreps(p, v) {
   const [rev, fu, fv] = FLIPS[v];
   return prepsOf(p).map((g) => [(g.edge % 2 ? rev : fu) ? (g.edge + 2) % 4 : g.edge, g.text, (fv ? -g.side : g.side) + 0]).sort(cmpArr);
 }
+/** The welds that counted in an assembly's mark in the main repository before every weld did: those of grooved flanges, of moment connections, and of haunches and stiffened seats (`told`). Marks were kept, and sheets issued, by them alone. */
+export const countedBefore = (w) => !!(w.open || (w.both && (w.moment || w.zone === 0 || w.told)));
 /** A shaped plate's form: the same whichever way it was drawn. Kept per part object. */
 const SHAPE = new WeakMap();
 function shapeOf(p, tol) {
@@ -300,6 +302,22 @@ function poseOf(p, tol, own, dir) {
   return best;
 }
 
+/** The same in the main repository's words: the piece's own x and u, seen from the main part (formsThere). */
+function lieThere(p, tol, own, dir) {
+  const k = p.profile, plain = !p.holes.length && !p.cuts.length && !p.endCuts && !p.curve && !p.bends && !p.preps?.length && !p.outline, text = (a) => a.map((n) => r(n, 0.01)).join();
+  if (plain && k.kind === 'CHS') return [text(dir([1, 0, 0])), text(dir([-1, 0, 0]))].sort()[0];
+  let best = null;
+  const take = (x, u) => { const s = text(dir(x)) + '/' + text(dir(u)); if (best === null || s < best) best = s; };
+  for (const way of waysToLie(p, tol, own)) {
+    const o = way({ x: 0, u: 0, v: 0 }), col = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(([x, u, v]) => { const q = way({ x, u, v }); return [q.x - o.x, q.u - o.u, q.v - o.v]; }), axis = (i) => col.map((c) => c[i]);
+    take(axis(0), axis(1));
+    if (plain && (k.kind === 'RHS' || k.kind === 'PL') && Math.abs(k.width - k.depth) < 0.1) take(axis(0), axis(2));
+    if (plain && k.kind === 'L' && Math.abs(k.width - k.depth) < 0.1) take(axis(0).map((n) => -n), axis(2));
+    if (plain && k.kind === 'PL' && Math.abs(k.width - p.length) <= tol) take(axis(1), axis(0).map((n) => -n));
+  }
+  return best;
+}
+
 /** What a sheet says of a weld: kind, size, both sides, all round, its groove and a tube's slot. Not its length or class, which no sheet shows. */
 export function weldForm(w) {
   const g = w.groove;
@@ -312,6 +330,9 @@ export function weldForm(w) {
  * counted two: the piece is the same steel, so its form says what it said, and a stair sent before does not read as another one. Those of the later stairs carry `oneSide` (stair.js).
  */
 const keptForm = (w) => weldForm(w.both && w.stair && !w.oneSide && w.where === 'treads to stringers' ? { ...w, both: false } : w);   // i18n-ignore
+
+/** What the main repository says of a weld in the marks and prints it keeps: kind, size, groove and whether nobody has sized it, which a groove joint's or a moment connection's weld says itself there; `sides`: both sides and all round too. */
+export const weldThere = (w, sides = true) => JSON.stringify([w.kind, w.size, w.groove || 0, w.pending || (w.kind === 'fillet' ? !w.size && (w.moment || w.zone === 0) : w.kind === 'pjp' && !(w.groove?.angle && w.groove.depth && w.groove.throat)) ? 1 : 0, ...(sides ? [w.both ? 1 : 0, w.allRound ? 1 : 0] : [])]);
 
 /** Where a weld put in by hand lies in its assembly: the ends and the middle of its line on each side that has one, whichever end it was drawn from. */
 function linesOfHand(w, at) {
@@ -424,6 +445,30 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     if (!st) ASM_FORMS.set(p, [{ tol, subs, own, names, form }, ...had.slice(0, 1)]);
     return form;
   };
+  /** An assembly's forms as the main repository words them (its marks.js): with every weld, and with those that counted before (countedBefore). A mark kept there is found by them. */
+  const formsThere = (p) => {
+    const subs = attached.get(p.id) || [], M = lieFrame(p), said = [new Map(), new Map()], say = (m, id, f) => m.set(id, [...(m.get(id) || []), f].sort());
+    for (const w of weldsThere().get(p.id) || []) {
+      const on = w.between.filter((id) => asmOf.get(id) !== id);
+      if (w.between.every((id) => asmOf.get(id) === p.id)) for (const id of on) say(said[0], id, weldThere(w));
+      if (countedBefore(w) && on.length && asmOf.get(on[0]) === p.id) say(said[1], on[0], weldThere(w, false));
+    }
+    const ways = waysToLie(p, tol, formOfPart(p)), lies = subs.map(lieFrame);
+    return said.map((m) => {
+      let best = null;
+      for (const turn of ways) {
+        const o = turn({ x: 0, u: 0, v: 0 }), at = subs.map((s, i) => {
+          const F = lies[i], c = toLocal(M, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
+          const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, M.x), u: dot(w, M.u), v: dot(w, M.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
+          return [partMark.get(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), lieThere(s, tol, formOfPart(s), dir), (m.get(s.id) || []).join()];
+        }).sort(cmpArr), text = JSON.stringify([partMark.get(p.id), at.map((a) => a.slice(0, 4)), at.map((a) => a[4]), ...(at.some((a) => a[5]) ? [at.map((a) => a[5])] : [])]);
+        if (best === null || text < best) best = text;
+      }
+      return best;
+    });
+  };
+  let byMain = null;   // main part → the welds that touch its assembly, site welds too
+  const weldsThere = () => { if (!byMain) { byMain = new Map(); for (const w of built.welds || []) for (const id of new Set(w.between.map((q) => asmOf.get(q)))) (byMain.get(id) || byMain.set(id, []).get(id)).push(w); } return byMain; };
   /** Equal assemblies by the bolts put in at the shop: bolt-alike.js settle, or null when the model cannot have such a case. */
   const shopB = shopBoltsOf(built, asmOf), unlike = [];
   /** The shop bolts an assembly holds, in its main part's own coordinates. */
@@ -467,7 +512,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre])) || sent?.taken[count === counters ? 'part' : 'asm'].has((pre + num(count[pre])).toLowerCase())); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
     const claim = (list, kind, form, letters, kindOf) => {
       if (!kept.length) return { marks: new Map(), taken: new Set() };
-      const as = new Map(list.filter((g) => !g.mark).map((g) => [{ print: printOf(form(g)), ...(g.prints ? { prints: g.prints } : {}), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
+      const as = new Map(list.filter((g) => !g.mark).map((g) => [{ print: printOf(form(g)), ...(g.prints ? { prints: g.prints } : {}), old: g.there ? [...new Set([...(g.old && g.old !== g.sig ? [g.old] : []), ...g.there])].map(printOf) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
       return { marks: new Map([...c.marks].map(([q, m]) => [as.get(q), m])), taken: c.taken };
     };
     const partKept = claim(ordered, 'part', (g) => ownSig.get(g.ids[0]), (g) => PP[g.mtype], (g) => g.mtype);
@@ -504,6 +549,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       for (const c of q.classes) agroups.set(say(c), { sig: say(c), old: c === had ? g.old : null, prints: [printOf(say(c)), ...(c === had ? [printOf(g.sig)] : [])], ids: c.ids, main: built.byId.get(c.ids[0]) });
     }
     const aordered = [...agroups.values()].sort((a, b) => ph(a.main) - ph(b.main) || TYPE_ORDER[fam(a.main)] - TYPE_ORDER[fam(b.main)] || natural(partMark.get(a.main.id), partMark.get(b.main.id)) || (a.sig < b.sig ? -1 : 1));
+    if (kept.some((k) => k.id === 'asm:' + k.m)) for (const g of aordered) g.there = g.mark ? null : formsThere(g.main);
     const acount = {}, asmKept = claim(aordered, 'asm', (g) => g.sig, (g) => AP[fam(g.main)], (g) => fam(g.main));
     for (const g of lateLast('asm', aordered)) {
       const pre = pre0(g.main) + AP[fam(g.main)];

@@ -36,7 +36,7 @@ For an I-shape:
 - **Section** through the profile.
 - **Dimensions:** chained hole positions along the part plus the overall length, web hole heights, the gauge, and cope sizes.
 - **Hole list:** each group of holes, for example "8 x Ø22 in the top flange".
-- **Weld**, when the part has plates welded to it.
+- **Weld**, when the part has plates welded to it. When plates with one mark are welded differently, the sheet gives the weld in each assembly; a member's sheet, and that of a plate welded in two ways under one assembly mark, says that they differ.
 - **Camber**, on a [beam that has it](topic:place-members#camber-a-beam): the note in capitals, and a small sketch when the sheet has room. The views show the beam straight.
 - **View as rolled**, for a rolled member: its true shape with radius, chord, rise and distances to check it, on the sheet or on one of its own ([Rolled members on the drawings](topic:drawings#rolled-members-on-the-drawings)). The elevation shows the bar straight, as cut.
 - **Title block:** part mark, assembly mark, profile, material, length, quantity, weight each and total, model name and date. A part used in several assemblies names each with how many go to it, for example "B1 ×6, B2 ×2"; where they do not all fit, it says how many more there are. It also carries [your office's name, address and drawn by](topic:drawings#put-your-office-on-the-title-block), when you have typed them in.

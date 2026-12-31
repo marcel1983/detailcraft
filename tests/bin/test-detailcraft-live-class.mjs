@@ -271,5 +271,19 @@ await part('what an edit touches, during help', async () => {
   set(T, 'W14X74'); await go(); const skipped = []; a.client.on('undo-skipped', (x) => skipped.push(x.reason)); a.m.undo(); await go(); a.m.undo(); await go();
   ok(profs(a) === 'W14X74' && profs(T) === 'W14X74' && a.m.state.members[0].rotation === 0 && skipped.join() === 'changed', 'and undo still knows that the teacher changed the same one since', [profs(a), a.m.state.members[0].rotation, skipped]);
 });
+await part('a large copy that is ready later than the next one', async () => {
+  const { people: [T, a], go } = await classOf({ Teacher: 'W12X40', Ana: 'W14X90' });
+  a.m.change('many', (tx) => { for (let i = 0; i < 3000; i++) tx.addMember({ type: 'beam', profile: 'W10X33', start: [0, i, 0], end: [6000, i, 0] }); }); await go(); const first = a.room.sendSnapshot(); a.m.undo();
+  await Promise.all([first, a.room.sendSnapshot()]); await go(); ok(copyOf(T, a) === 'W14X90', 'does not replace it', copyOf(T, a).length);
+});
+await part("what waited for a student's key", async () => {
+  const s = session(FILES), { people: [T, , b], go, letIn } = s; await go(); await T.room.start(); await go(); letIn(2); await go();
+  s.late.add(3); letIn(3); await go(); await Promise.all([b.room.accept(), go()]); await go(); set(b, 'W10X33'); await go(); s.comes(3); await go(); add(b, 'W8X31'); await go(); T.room.tick(); await go();
+  ok(copyOf(T, b) === 'W10X33,W8X31', 'goes in before what came after it', copyOf(T, b));
+});
+await part('who may only look, asked for a copy', async () => {
+  const { people: [, a], go } = await classOf({ Teacher: 'W12X40', Ana: 'W14X90' }, ['Ana']);
+  set(a, 'W18X35'); await go(); a.room.sendSnapshot(); await go(); ok(profs(a) === 'W18X35' && !a.refused.length, 'sends none, and is not told that it was refused', [profs(a), a.refused]);
+});
 console.log(`live, class room: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

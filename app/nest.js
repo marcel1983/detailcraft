@@ -134,7 +134,7 @@ export function plateRows(built, marks) {
 }
 /**
  * FX.852: the plates to cut, one row per plate mark (header first, total last): thickness, material, the blank (the plate's
- * box) and the true face area and weight. Plates are not nested: [] when there are none.
+ * box) and the true face area and weight. Plates are not nested, and grating is bought: [] when there are none.
  */
 export function plateCutTable(built, marks, dims = null) {
   if (dims) return withUnits(dims, () => plateCutTable(built, marks));

@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: 377b1575
+from: f47b5e02
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca. Para otros prefijos, números o series, [defina sus propias reglas de marcas](topic:set-mark-rules).
@@ -34,6 +34,7 @@ Emitir una hoja ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-
 - Cuando se cambian todas las piezas con una marca fijada, la marca permanece: es una revisión de ese plano, y una hoja emitida dice que cambió desde su última emisión: un plano de ensamblaje, y también un plano de pieza una vez emitido ([Emitir un plano de pieza](topic:shop-drawings#issue-a-part-drawing)). Reemítalo y envíelo de nuevo al taller.
 - Cuando solo se cambian algunas, esas toman una marca nueva y las demás conservan la suya.
 - Las piezas iguales en acero pero con pernos de otro grado, diámetro o largo puestos en taller reciben marcas de ensamble distintas. Si esa marca ya estaba emitida, se queda en todas (también en un proyecto hecho antes de esta versión, en cuanto se emitió una planta, un detalle o un plano de pieza) y {{ui:Problemas}} lo dice: {{ui:Planos}}, {{ui:Ver qué cambia…}}, {{ui:Darles su propia marca}} la divide. Los pernos que se ponen en obra nunca dividen una marca; el plano los lista por lugar.
+- Los ensambles que solo difieren en una soldadura tenían una misma marca antes de que DetailCraft comparara las soldaduras. Si esa marca está conservada, se queda con la mayoría de sus piezas y las demás toman una nueva: revise las soldaduras de ese plano y emítalo de nuevo.
 - El número de una pieza eliminada no se vuelve a usar.
 - {{ui:Renumerar todo}} deja ir las marcas fijadas. Úselo solo antes de que algo haya ido al taller: un plano emitido puede entonces nombrar otra pieza. Deshacer las devuelve.
 

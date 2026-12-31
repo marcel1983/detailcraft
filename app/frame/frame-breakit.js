@@ -115,6 +115,6 @@ export async function breakFrame(model, design, { B, connections = [], secondOrd
     ...conn.filter((c) => c.util > 1).map((c) => ({ kind: 'connection', id: c.id, level: 'fail' })),
     ...(conn[0] && conn[0].util <= 1 ? [{ kind: 'connection', id: conn[0].id, level: 'weakest' }] : []),
   ];
-  return { ok: true, secondOrder: !!sol.secondOrder, code: chk.code, edition: chk.edition, findings: ranked, combo: gov, combos, members: checked, reserve, connections: conn, notChecked, highlight,
+  return { ok: true, secondOrder: !!sol.secondOrder, code: chk.code, edition: chk.edition, findings: ranked, combo: gov, combos, counts: { ...chk.counts, combos: chk.combos }, members: checked, reserve, connections: conn, notChecked, highlight,
     total: chk.drawn.length, unchecked: chk.drawn.filter((r) => r.status === 'not-checked').map((r) => ({ id: r.id, ref: r.ref, why: r.why })), partly: chk.counts.partial };
 }

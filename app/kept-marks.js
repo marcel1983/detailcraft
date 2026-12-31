@@ -10,7 +10,7 @@
  *
  *   claimKept(groups, kept, kind, { phased }) → { marks: Map(group → mark), taken: Set(marks) }
  *     groups  [{ print, old, ids, phase, letters }], each a kind of piece that needs one mark; old: the print of an assembly's form without
- *             its welds, which a mark was kept by before they counted (null = the same)
+ *             its welds, which a mark was kept by before they counted (null = the same); several where the main repository kept it by forms of its own (marks.js)
  *             prints: every form in the group, where the rules count several as one; kind: what it is, for a kept mark that says it (f)
  *     1. A group with the form a mark was kept for has that mark.
  *     2. A mark whose form is gone from the model stays with the parts that had it, when they were all changed: that is a
@@ -38,7 +38,7 @@ export function claimKept(groups, kept, kind, { phased = false } = {}) {
   for (const g of groups) for (const id of g.ids) of.set(id, g);
   const shared = (k) => { const n = new Map(); for (const id of k.ids) { const g = of.get(id); if (g && fits(k, g)) n.set(g, (n.get(g) || 0) + 1); } return n; };
   const by = new Map();
-  for (const g of groups) for (const s of [...(g.prints || [g.print]), ...(g.old ? [g.old] : [])]) (by.get(s) || by.set(s, []).get(s)).push(g);
+  for (const g of groups) for (const s of [...(g.prints || [g.print]), ...[].concat(g.old || [])]) (by.get(s) || by.set(s, []).get(s)).push(g);
   let left = list.map((k) => [k, shared(k)]);
   const drawn = (k, g) => (of.get(k.ids[0]) === g ? 1 : 0);   // the piece its sheet was drawn from, where as many went each way
   for (const old of [false, true]) left = left.filter(([k, n]) => {   // the whole form first, then the one of a mark kept before welds counted
