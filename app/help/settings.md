@@ -27,6 +27,17 @@ A column and a beam have one button for steel and for concrete. Choose {{ui:Stee
 
 The menu styles of the classic layout keep the last one used.
 
+## Order of the commands
+
+Where each command is in the toolbar, in the tabs of the ribbons and in the report tabs. The commands, their keys, the words you type and the right-click menu are the same in both.
+
+- {{ui:By workflow}}: the groups follow the work, from modeling to erection. A new user starts with this one.
+- {{ui:Classic}}: the order DetailCraft had before. Newer commands are in it too, most of them under {{ui:More}} or an arrow.
+
+If you already used DetailCraft, it stays on {{ui:Classic}} and a notice offers the new order once. The change takes effect at once, and your model, your selection and the tool in use stay as they are. {{ui:Reset DetailCraft settings}} does not change this one.
+
+A toolbar you arranged yourself stays arranged in both orders. If you arrange it again in one of them, the buttons of the groups that only the other one has go back to their own places.
+
 ## Duplicate and paste
 
 - **Offset (mm)**: x, y and z. {{ui:Duplicate}} ({{key:Mod+D}}) puts the copy this far from the original, and the {{ui:Paste by offset (mm, from the original)}} form starts with it. It starts at 6000, 0, 0: one 6 m bay along the numbered grids. Set it to your bay spacing, or to a level height in z to copy a floor up.

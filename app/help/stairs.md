@@ -10,7 +10,7 @@ A straight steel stair: two stringers (channels with their toes in, or flat bars
 
 ## Place a stair
 
-1. Choose {{ui:Stair}} in the {{ui:Assistants}} group, or press {{key:S}}.
+1. Choose {{ui:Stair}} in the {{ui:Assistants}} group ({{ui:Place}} in the classic order), or press {{key:S}}.
 2. Set the stair on the right: the **direction of climb** (0° climbs along +x, 90° along +y), the **rise** (0 = up to the next level), the **going**, the **clear width** between the stringers, the **highest riser allowed**, the **stringer**, the **tread plate thickness**, the **nosing** and the material.
 3. Click a grid intersection: that is the foot of the first riser, on the stair's center line.
 

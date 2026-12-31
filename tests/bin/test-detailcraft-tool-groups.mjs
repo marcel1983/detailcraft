@@ -3,7 +3,7 @@
 /*
  * test-detailcraft-tool-groups.mjs: how the tools are grouped (ui.inc, input-detailcraft.js, workspace-detailcraft.js). Every command has the button it presses, both ribbons have every command
  * once, Home has a group for each use of the program, the tools of modeling by hand come first and in their order, what a form makes is in Assistants, the bars of concrete are in Detailing,
- * and every command has a drawing of its own (tool-icons.js). No browser.
+ * and every command has a drawing of its own (tool-icons.js). This is the order of the work; the classic one, and both side by side: test-detailcraft-command-order.mjs. No browser.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,6 +23,7 @@ const rows = ['file', 'place', 'assist', 'connect', 'rebar', 'edit', 'output'].f
 for (const c of COMMANDS) {
   let m = /^\.dc-tool-row > \[data-act="([^"]+)"\]$/.exec(c.sel); if (m) { ok(rows.includes(m[1]), c.id + ' is a button of the toolbar'); continue; }
   m = /^\[data-(\w+)-menu\] \[data-act="([^"]+)"\]$/.exec(c.sel); if (m && m[1] !== 'edit' && !m[2].startsWith('conn:')) ok(menus[m[1]].includes(m[2]), c.id + ' is in the menu of ' + m[1]);
+  m = /^\.dc-tools \[data-act="([^"]+)"\]$/.exec(c.sel); if (m) ok([...rows, ...menus.assist].includes(m[1]), c.id + ' is on the toolbar');   // its place is another one in the classic order
   m = /^\[data-tab="(\w+)"\]$/.exec(c.sel); if (m) ok(ui.includes(`data-tab="${m[1]}"`), c.id + ' opens a tab that is there');
 }
 for (const a of [...menus.place, ...menus.assist, ...rows]) ok(a.startsWith('tool:') || dc.includes(/^(gen|plant|rc):/.test(a) ? `a.startsWith('${a.split(':')[0]}:')` : `case '${a}':`), a + ' does something');
@@ -59,8 +60,8 @@ same(panel('steel', 'detailing', 'rebar').slice(0, 2), ['rebar.bar', 'place.conc
 same(tabOf('steel', 'modify').panels[0].items.map((i) => i.id).slice(0, 2), ['edit.move', 'edit.duplicate'], 'Modify: moving and copying first');
 same(panel('steel', 'review', 'check'), ['review.problems', 'review.clashes', 'review.measure'], 'Review: the checks'); { const n = STYLES.steel.tabs.map((t) => t.label.slice(8)); same(n[n.indexOf('drawings') + 1], 'review', 'Review stands beside Drawings'); same(STYLES.steel.tabs.filter((t) => t.context).length, 0, 'no tab comes and goes'); }
 // a layout a person changed names tabs and groups: those of the first ribbons keep their names
-same(TAB_IDS.steel, { modeling: '0', detailing: '1', modify: '2', drawings: '3', fabrication: '4', view: '5' }, 'Steel ribbon: the names of the tabs in a saved layout'); same(TAB_IDS.drafting, { home: '0', view: '1', output: '2' }, 'Drafting classic: the same');
-for (const s of ['steel', 'drafting']) { const n = STYLES[s].tabs.map((t) => TAB_IDS[s][t.label.slice(8)] ?? t.label.slice(8)); same(new Set(n).size, n.length, s + ': no two tabs of one name'); ok(Object.keys(TAB_IDS[s]).every((k) => tabOf(s, k)), s + ': every tab named is there'); }
+same(TAB_IDS.steel, { modeling: '0', detailing: '1', edit: '2', modify: '2', drawings: '3', fabrication: '4', view: '5' }, 'Steel ribbon: the names of the tabs in a saved layout'); same(TAB_IDS.drafting, { home: '0', view: '1', output: '2' }, 'Drafting classic: the same');
+for (const s of ['steel', 'drafting']) { const n = STYLES[s].tabs.map((t) => TAB_IDS[s][t.label.slice(8)] ?? t.label.slice(8)); same(new Set(n).size, n.length, s + ': no two tabs of one name'); ok(Object.keys(TAB_IDS[s]).every((k) => k === 'edit' || tabOf(s, k)), s + ': every tab named is there'); }
 
 // ---- the icons ----
 { const { ICONS, iconCss } = await load('tool-icons.js'), used = COMMANDS.filter((c) => !c.keyOnly), by = new Map(); for (const c of used) by.set(c.icon, [...(by.get(c.icon) || []), c.id]);

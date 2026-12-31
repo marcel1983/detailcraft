@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 36026ba1
+from: 3fe0bd86
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -17,7 +17,9 @@ La barra fina de la parte superior pertenece al sitio de CadCraft, no al modelo.
 
 ## La barra de herramientas
 
-La barra de herramientas tiene cinco grupos; {{ui:Archivo}} y {{ui:Editar}} van primero. En un diseño con filas de herramientas, una caja de herramientas o conjuntos de herramientas, les sigue un grupo {{ui:Vista}}. Pase el ratón sobre un botón para ver qué hace y su tecla.
+La barra de herramientas tiene siete grupos; {{ui:Archivo}} y {{ui:Editar}} van primero. En un diseño con filas de herramientas, una caja de herramientas o conjuntos de herramientas, les sigue un grupo {{ui:Vista}}. Pase el ratón sobre un botón para ver qué hace y su tecla.
+
+Esta página describe el orden {{ui:Por flujo de trabajo}}. Con {{ui:Clásico}}, en {{ui:Orden de los comandos}} de {{ui:Ajustes}}, la barra tiene los grupos {{ui:Archivo}}, {{ui:Editar}}, {{ui:Colocar}}, {{ui:Conectar}} y {{ui:Salida}}: lo que aquí está en {{ui:Asistentes}} y {{ui:Armado}} está allí en {{ui:Colocar}}. Consulte [Orden de los comandos](topic:settings#order-of-the-commands).
 
 | Grupo | Botones | Qué hacen |
 |---|---|---|
@@ -75,6 +77,8 @@ Los campos numéricos se aplican al pulsar {{key:Enter}} o al salir del campo. C
 ## Las pestañas de informes (abajo)
 
 El panel inferior tiene dos filas de pestañas. La primera tiene las etapas del trabajo; la segunda, las pestañas de la etapa abierta.
+
+Con {{ui:Clásico}} en {{ui:Orden de los comandos}}, todas las pestañas están en una sola fila, sin etapas.
 
 | Etapa | Pestañas | Para qué sirven |
 |---|---|---|

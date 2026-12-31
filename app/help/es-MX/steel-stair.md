@@ -2,14 +2,14 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura de piso a piso, el recorrido y el ancho: desnivel y huella según un conjunto de reglas que usted elige, descansos, barandales y balaustres, planos de taller y una lista de corte con pesos. Cuando un descanso o un tramo tiene más notas o piezas de las que caben en su hoja de ensamble, van en hojas aparte (A-ST3 N, A-ST3 L), con la posición de cada pieza.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, placa antiderrapante, rejilla de piso, charola doblada, descanso, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descanso sobre postes, tensores, altura libre, hueco, charola con concreto
-from: bdef64e3
+from: c2d7a698
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos cuantos números: las zancas, los peldaños, los descansos cuando el tramo es demasiado alto, los pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (ver Escaleras), con un interruptor adicional.
 
 ## Colocar una escalera de acero
 
-1. Elija {{ui:Escalera}} en el grupo {{ui:Asistentes}}, o presione {{key:S}}.
+1. Elija {{ui:Escalera}} en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), o presione {{key:S}}.
 2. A la derecha, marque {{ui:Usar el generador de escaleras de acero}}.
 3. Elija el **conjunto de reglas** para el lugar donde se construye la escalera, el **desnivel** (de piso a piso; 0 = hasta el siguiente nivel), el **recorrido disponible** (0 = que lo decida la regla), el **ancho libre** y el **tipo de peldaño**: placa antiderrapante, rejilla de piso o charola de placa doblada.
 4. Defina la sección de la zanca, los descansos (según la regla, o un número), los pasamanos (ambos lados, uno, ninguno), la altura del barandal y la separación de balaustres.

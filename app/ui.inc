@@ -7,7 +7,7 @@
  *
  *   top     toolbar (role=toolbar, a direct child of <main>, so screen modes can hide it): File · Place · Assistants · Connect · Reinforcement ·
  *           Edit (Undo, Redo, Copy, Paste + the "More" menu: cut, copy, paste, paste in place, duplicate, delete,
- *           select all, select none — each with its key) · Output
+ *           select all, select none — each with its key) · Output. This is the order of the work; the classic order is the same buttons moved (command-order.js)
  *   left    model name · grids · levels · phases (show/hide, names, current phase, marks per phase) · custom profiles · part marks
  *   stage   three.js view (3D / plan / elevation) · view bar · hints
  *   right   tool options or the selection's properties
@@ -146,7 +146,7 @@ $__tools = [
   <div class="dc-tools" role="toolbar" aria-label="<?= Lang::e('page.tools.label') ?>">
     <?php $__tools = array_merge(array_flip(['file', 'edit']), $__tools); // ORS4 menu (owner 2026-11-27): File first, then Edit and View; each group keeps its key ?>
     <?php foreach ($__tools as $__group => [$__groupLabel, $__items]): ?>
-      <div class="dc-tool-group" role="group" aria-label="<?= e($__groupLabel) ?>">
+      <div class="dc-tool-group" role="group" aria-label="<?= e($__groupLabel) ?>" data-tool-group="<?= e($__group) ?>">
         <span class="dc-tool-label" aria-hidden="true"><?= e($__groupLabel) ?></span>
         <div class="dc-tool-row">
           <?php foreach ($__items as [$__act, $__icon, $__label, $__title]): ?>

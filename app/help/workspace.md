@@ -18,7 +18,9 @@ The slim bar at the very top belongs to the CadCraft site, not to the model. It 
 
 ## The toolbar
 
-The toolbar has five groups; {{ui:File}} and {{ui:Edit}} come first. In a layout with tool rows, a toolbox or tool sets, a {{ui:View}} group follows them. Hover over a button to see what it does and its key.
+The toolbar has seven groups; {{ui:File}} and {{ui:Edit}} come first. In a layout with tool rows, a toolbox or tool sets, a {{ui:View}} group follows them. Hover over a button to see what it does and its key.
+
+This page describes the order {{ui:By workflow}}. With {{ui:Classic}}, under {{ui:Order of the commands}} in {{ui:Settings}}, the toolbar has the groups {{ui:File}}, {{ui:Edit}}, {{ui:Place}}, {{ui:Connect}} and {{ui:Output}}: what is under {{ui:Assistants}} and {{ui:Reinforcement}} here is in {{ui:Place}} there. See [Order of the commands](topic:settings#order-of-the-commands).
 
 | Group | Buttons | What they do |
 |---|---|---|
@@ -76,6 +78,8 @@ Number fields take effect when you press {{key:Enter}} or leave the field. Each 
 ## The report tabs (bottom)
 
 The bottom panel has two rows of tabs. The first row has the stages of the work; the second has the tabs of the stage that is open.
+
+With {{ui:Classic}} under {{ui:Order of the commands}}, all the tabs are in one row, without stages.
 
 | Stage | Tabs | What they are for |
 |---|---|---|
