@@ -63,6 +63,13 @@ export function wouldReplace(list, tpl) {
   return had && says(had) !== says(tpl) ? had : null;
 }
 
+/** What a template says, whatever its name and its number are; null for one that cannot be read. */
+export const templateSays = (x) => { const c = cleanTemplate(x); return c && JSON.stringify([c.type, Object.entries(c.params).sort(([a], [b]) => (a < b ? -1 : 1)), c.extra || null, c.design || null]); };
+/** The one in the list that says the same, of any name, or null. */
+export const sameTemplate = (list, x) => { const say = templateSays(x); return list.find((y) => y.type === x.type && templateSays(y) === say) || null; };
+/** A name for it that no other of its type has in the list: "Name (2)". */
+export const freeTemplate = (list, x) => { const has = new Set(list.filter((y) => y.type === x.type).map((y) => y.name.toLowerCase())); if (!has.has(x.name.toLowerCase())) return x.name; for (let n = 2; ; n++) { const end = ' (' + n + ')', v = x.name.slice(0, NAME_MAX - end.length).trim() + end; if (!has.has(v.toLowerCase())) return v; } };
+
 /** The file: { format, version, templates: [{ name, type, params, extra?, design? }] }. Version 2, 3 or 4 only when a build before it would lose something. */
 const listText = (list, version) => JSON.stringify({ format: TEMPLATE_FORMAT, version, templates: list.map(({ name, type, params, extra, design }) => ({ name, type, params, ...(extra ? { extra } : {}), ...(design ? { design } : {}) })) }, null, 1);
 export const templateFileText = (list) => listText(list, list.some(newerConn) ? 4 : list.some(usesSeismic) ? 3 : list.some(needsConnVersion) ? 2 : 1);

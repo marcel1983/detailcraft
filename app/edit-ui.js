@@ -257,9 +257,10 @@ export function mountEdit(ctx) {
   function profileForm(ids) {
     const list = ids.map((id) => ST.model.member(id)).filter(takesProfile); if (list.length < (selected().length > 1 ? 1 : 2)) return [];
     let to = list[0].profile;
+    const said = (n) => { if (n !== null) print(tr('edit.profile.done', { n, profile: to }) + ' ' + tr('xf.undo.hint')); };
     return [form('editProfile', tr('page.edit.profile'), [...wide(tr('app.f.profile'), selectIn(profileOptions(), to, (v) => { to = v; }, { id: 'dc-ed-profile' })), go(tr('edit.profile.go', { n: list.length }))], () => {
-      const n = run(tr('app.undo.profile'), list.map((m) => m.id), (tx) => { const change = list.filter((m) => m.profile !== to); for (const m of change) { if (m.gen) tx.detachMember(m.id); tx.updateMember(m.id, { profile: to }); } return change.length; });
-      if (n !== null) print(tr('edit.profile.done', { n, profile: to }) + ' ' + tr('xf.undo.hint'));
+      if (!askDetach(askedGen(ST.model.state, list.map((m) => m.id)))) return;
+      ctx.connRules.newProfile({ label: tr('app.undo.profile'), ids: list.filter((m) => m.profile !== to).map((m) => m.id), to, done: said, change: (tx) => { const change = list.filter((m) => m.profile !== to); for (const m of change) { if (m.gen) tx.detachMember(m.id); tx.updateMember(m.id, { profile: to }); } return change.length; } });
     })];
   }
   function editBlock(list) {

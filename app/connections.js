@@ -1767,7 +1767,8 @@ const MITRE_MIN_ANGLE = 15;   // degrees between the two members; sharper is ref
 export function findMitres(state, ids = null) {
   const ms = state.members.filter((m) => m.type !== 'plate' && (!ids || ids.includes(m.id)) && getProfile(m.profile, state.profiles)?.kind === 'I');
   const out = [];
-  for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
+  const ends = pointGrid(2 * TOL); ms.forEach((m, i) => { ends.add(i, m.start); ends.add(i, m.end); });   // as in findSplices: only two with ends at one point, in the order of the double loop
+  for (let i = 0; i < ms.length; i++) for (const j of [...new Set([...ends.near(ms[i].start), ...ends.near(ms[i].end)])].filter((k) => k > i).sort((p, q) => p - q)) {
     const A = ms[i], B = ms[j];
     for (const aEnd of ['start', 'end']) for (const bEnd of ['start', 'end']) {
       if (len(sub(A[aEnd], B[bEnd])) > TOL) continue;

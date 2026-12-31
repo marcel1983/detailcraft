@@ -2,7 +2,7 @@
 title: Usar DetailCraft con un asistente de IA
 summary: Deje que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, agregue miembros y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
 keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde, casilla preguntar, cuánto piensa, automático, bajo, medio, alto
-from: 28371e8c
+from: 39f644cb
 ---
 
 ## Qué aprenderá
@@ -69,7 +69,10 @@ Todas las longitudes están en milímetros; los puntos `[x, y, z]` con z hacia a
 | `connection_get` | Leer | Una conexión por id: su tipo, los miembros que une y cada parámetro como lo muestra el panel de la derecha (milímetros, grados); use estos nombres con `connection_set` |
 | `connection_set` | Editar | Cambia parámetros de una o más conexiones por id, como lo hace el panel de la derecha; en una [placa de unión de contravientos](topic:bracing-gussets) también la fuerza y los ajustes propios de cada contraviento. Los nombres que no conoce para esa conexión se listan como ignorados, y regresan los problemas encontrados en las conexiones cambiadas |
 | `connection_delete` | Editar | Elimina conexiones por id; los miembros permanecen |
-| `member_set` | Editar | Cambia un miembro: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre, fase, contraflecha y pernos de cortante de una viga. Los campos omitidos se conservan |
+| `member_set` | Editar | Cambia un miembro: puntos de inicio y fin, perfil, material, rotación, posición (superior, media, inferior), nombre, fase, contraflecha y pernos de cortante de una viga, y las fuerzas que da el ingeniero en sus extremos. Los campos omitidos se conservan |
+| `connection_rules` | Leer | Las [reglas del proyecto para sus conexiones](topic:connection-rules), sus plantillas y lo que dicen las reglas de cada lugar: lista, desactualizada, no se puede armar y por qué, a mano. Dice cuáles se revisaron con fuerzas conocidas y cuáles no |
+| `connection_rules_set` | Editar | Agrega, cambia, ordena o elimina esas reglas. No cambia ninguna conexión del modelo |
+| `connection_rules_apply` | Editar | Pone las conexiones que piden las reglas, en todo el modelo, en algunos miembros o en algunos lugares, después de probarlas todas. Lo que usted puso o cambió a mano se queda |
 | `member_delete` | Editar | Elimina miembros por id; sus conexiones se van con ellos |
 | `member_trim` | Editar | Recorta o extiende un extremo de miembros hasta otro miembro, un nivel, un eje o un plano |
 | `member_split` | Editar | Divide miembros a una distancia, en un punto, donde cruza otro miembro, en un nivel o eje, o en piezas iguales |

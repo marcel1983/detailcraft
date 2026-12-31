@@ -7,7 +7,7 @@
  *   detailTools(app) → [tool definitions] (DOM-free; bin/test-detailcraft.mjs runs them through host.js's dispatcher)
  *   installAgents(app) → registers them on host.control and configures it (the page calls it once)
  *
- * app = { model() (the open Model), analysis() (the Analysis tab's panel, for frame_break), built(), marks(), selected() → refs, select(refs) (the page shows it), busy() → null |
+ * app = { model() (the open Model), analysis() (the Analysis tab's panel, for frame_break and the rules for connections), built(), marks(), selected() → refs, select(refs) (the page shows it), busy() → null |
  *         what the person is in the middle of, save(), exports: { ifc, nc, bom, bending, kiss, cutlist },
  *         download(name, data, type) → true when saved, downloads() → how many were saved so far }
  * Units: millimetres; points [x, y, z] in the model's coordinates (z up).
@@ -27,7 +27,7 @@
  *   connection_get   read    one connection: type, members and every parameter (the names connection_set takes)
  *   connection_set   edit    changes connection parameters, as the Details panel does (Model.updateConnection; one undo step)
  *   connection_delete edit   deletes connections; the members stay
- *   member_set       edit    moves a member or changes its profile, material, rotation, position, name or phase (Model.updateMember)
+ *   member_set       edit    moves a member or changes its profile, material, rotation, position, name, phase or the engineer's end forces (Model.updateMember)
  *   member_delete    edit    deletes members and the connections on them (Model.removeMembers)
  *   member_trim      edit    trims or extends one end of members to another member, a level, a grid line or a plane (edit-members.js trimMembers)
  *   member_split     edit    cuts members in pieces (splitMembers) · member_join: makes members end to end in one line one member (joinMembers)
@@ -38,6 +38,7 @@
  *   bolt_add         edit    loose bolts or anchor rods (Model.addBolt)
  *   weld_places      read    the lines where two parts touch (hand-welds.js seams)
  *   weld_add         edit    a weld on one of them · weld_update, weld_delete: changes and deletes those (Model.addWeld, updateWeld, removeWelds)
+ *   connection_rules, connection_rules_set, connection_rules_apply    read, edit, edit: the project's own rules for its connections, changing them, and putting what they ask for (agents-rules.js)
  *   undo             edit    undoes the assistant's last steps (others' only with any: true)
  *   model_save       save    the app's own Save
  *   model_export     export  IFC, NC files, BOM, bending schedule, KISS or cut list: to a path in Studio (no window) or the app's own download
@@ -59,6 +60,8 @@ import { about, planeAt } from './work-plane.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
+import { withProfile, follow } from './conn-rules-plan.js';
+import { ruleTools, END_FORCES, endForcesOn, saidForces } from './agents-rules.js';   // the project's own rules for its connections
 import { listedMembers, kindOfType, offeredKinds, laterParams, newOne, DEFAULTS_OF } from './conn-kinds.js';
 import { renamedParams } from './connections.js';
 import { clashCheck } from './clash.js';
@@ -144,7 +147,7 @@ export function detailTools(app) {
   const refOk = (r) => { const s = M().state; return r.kind === 'member' ? s.members.some((x) => x.id === r.id) : r.kind === 'conn' ? s.connections.some((x) => x.id === r.id) : r.kind === 'footing' ? s.footings.some((x) => x.id === r.id) : (s.stairs || []).some((x) => x.id === r.id); };
   const describeRef = (r) => {
     const s = M().state, mk = app.marks();
-    if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end, ...(m.camber ? { camber: m.camber } : {}), ...(m.studs ? { studs: { ...m.studs, made: app.built().studs?.get(m.id)?.at.length || 0 } } : {}) }; }
+    if (r.kind === 'member') { const m = s.members.find((x) => x.id === r.id); return { ...r, type: m.type, profile: m.profile, mark: mk.partMark.get(r.id) || null, start: m.start, end: m.end, ...(m.camber ? { camber: m.camber } : {}), ...saidForces(m.react), ...(m.studs ? { studs: { ...m.studs, made: app.built().studs?.get(m.id)?.at.length || 0 } } : {}) }; }
     if (r.kind === 'conn') { const c = s.connections.find((x) => x.id === r.id); return { ...r, type: c.type, members: listedMembers(c) }; }
     if (r.kind === 'footing') { const f = s.footings.find((x) => x.id === r.id); return { ...r, mark: mk.footingMark?.get(r.id) || null, center: [f.x, f.y, f.top], size: [f.L, f.B, f.H] }; }
     const x = (s.stairs || []).find((q) => q.id === r.id); return { ...r, foot: [x.x, x.y, x.z], rise: x.rise, width: x.width };
@@ -160,6 +163,8 @@ export function detailTools(app) {
     grid: { description: 'Grid line label, also of a further grid (as model_describe gives it), or the name of a work plane; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
   /** Camber and shear studs after a trim, split or join: only what there is to say. */
   const beamNotes = (r) => ({ ...(r.camber?.length ? { camberToCheck: r.camber } : {}), ...(r.studs ? { studsRemoved: r.studs } : {}), ...(r.bare ? { lengthWithoutStuds: r.bare } : {}) });
+  /** In a project with rules of its own those say what goes where, also what is left without a connection: the program's sizes over them would stay as put by hand. */
+  const noRules = () => { if (M().state.connRules) throw new Error('This project has rules of its own for its connections: use connection_rules and connection_rules_apply. Nothing was changed.'); };
   const known = (ids) => { const bad = ids.filter((id) => !M().state.members.some((m) => m.id === id)); if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.'); };
   /** A TARGET as edit-members.js takes it. */
   const target = (o) => {
@@ -398,19 +403,20 @@ export function detailTools(app) {
     },
     {
       name: 'connection_autopilot', group: 'edit', title: 'Connect every open joint',
-      description: 'Adds a connection at every joint that has none: base plates under columns, cap plates where a beam runs over a column, shear tabs (or end plates for the moment beams you list) at beam ends on columns and girders, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added, the joints left for the person with the reason, and the connections whose bolts no longer fit their beam (tight).',
+      description: 'Adds a connection at every joint that has none: base plates under columns, cap plates where a beam runs over a column, shear tabs (or end plates for the moment beams you list) at beam ends on columns and girders, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added, the joints left for the person with the reason, and the connections whose bolts no longer fit their beam (tight). Not in a project that has rules of its own for its connections (connection_rules): there use connection_rules_apply.',
       inputSchema: obj({ moment: { description: 'Ids of beams whose ends are moment connections (end plates).', type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 500 },
         uniformKNm: { description: 'A uniform load on every beam in kilonewtons per metre: end shear = w times length over two.', type: 'number', minimum: 0, maximum: 100000 },
         reactionKN: { description: 'One end shear for every beam in kilonewtons.', type: 'number', minimum: 0, maximum: 1000000 },
         grade: { description: 'Bolt grade.', type: 'string', enum: ['A325', 'A490'] }, mitres: { description: 'true also adds miters where members meet end to end at an angle (default false).', type: 'boolean' } }),
-      preview: (a) => { const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, ...autopilotRest(p) }; },
+      preview: (a) => { noRules(); const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, ...autopilotRest(p) }; },
       run: (a) => {
-        const p = autopilotPropose(M().state, a);
+        noRules(); const p = autopilotPropose(M().state, a);
         if (!p.items.length) throw new Error('No open joint to connect' + (p.left.length ? ' (' + p.left.length + ' left for the person: see problems_list)' : '') + '.');
         const ids = step('connection autopilot', (tx) => autopilotApply(tx, p));
         return { added: ids, counts: p.counts, ...autopilotRest(p), startingValues: true };
       },
     },
+    ...ruleTools({ M, app, step, known, obj }),
     {
       name: 'undo', group: 'edit', title: 'Undo',
       description: 'Undo the assistant\'s last steps (labeled "Assistant: …"); steps the person made are only undone with any: true.',
@@ -525,7 +531,7 @@ export function detailTools(app) {
     },
     {
       name: 'member_set', group: 'edit', rollbackPreview: true, title: 'Change a member',
-      description: 'Changes one member: start and end points [x, y, z] (mm), profile (catalog name), material, rotation (degrees about its axis), position (top, middle, bottom), name or phase; on a beam also its camber and its shear studs. Fields left out are kept, those of the studs too. One undo step.',
+      description: 'Changes one member: start and end points [x, y, z] (mm), profile (catalog name), material, rotation (degrees about its axis), position (top, middle, bottom), name, phase or the engineer\'s end forces; on a beam also its camber and its shear studs. Fields left out are kept, those of the studs too. One undo step.',
       inputSchema: obj({
         id: { description: 'Member id (m…).', type: 'string', maxLength: 80 },
         start: { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 3 },
@@ -533,15 +539,17 @@ export function detailTools(app) {
         profile: { type: 'string', maxLength: 255 }, material: { type: 'string', maxLength: 255 },
         rotation: { type: 'number' }, position: { type: 'string', enum: ['top', 'middle', 'bottom'] },
         name: { type: 'string', maxLength: 40 }, phase: { type: 'integer', minimum: 1 },
-        camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' },
+        camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' }, endForces: END_FORCES,
+        applyRules: { description: 'With another profile, in a project that has rules for its connections: true makes the connections the rules made again, as they ask for the new profile (in the same undo step); false leaves them. Left out: as the project is set, and where it is set to ask they are left and told under outOfDate.', type: 'boolean' },
       }, ['id']),
       run: (a) => {
-        const { id, ...patch } = a, m = M().state.members.find((x) => x.id === id);
+        const { id, applyRules, endForces, ...patch } = a, m = M().state.members.find((x) => x.id === id);
         if (!m) throw new Error('No member "' + id + '".');
         if ((patch.camber || patch.studs) && m.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
-        if (patch.studs) patch.studs = studsOn(m.studs, patch.studs);
-        step('change member ' + id, (tx) => tx.updateMember(id, patch));
-        return describeRef({ kind: 'member', id });
+        if (patch.studs) patch.studs = studsOn(m.studs, patch.studs); if (endForces) patch.react = endForcesOn(m, endForces);
+        const s = M().state, rules = patch.profile !== undefined && patch.profile !== m.profile && s.connRules ? withProfile(s, [id], patch.profile) : null, apply = applyRules ?? s.connRules?.after === 'always', again = new Set((rules?.again || []).map((i) => i.conn)); let made = 0;
+        step('change member ' + id, (tx) => { tx.updateMember(id, patch); if (apply && again.size) made = follow(tx, [id], again); });
+        return { ...describeRef({ kind: 'member', id }), ...(rules && (again.size || rules.stay.length) ? { connectionsMadeAgain: made, outOfDate: [...(made ? [] : again), ...rules.stay.map((i) => i.conn)] } : {}) };
       },
     },
     {

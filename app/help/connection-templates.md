@@ -30,4 +30,6 @@ A template never changes a connection's kind: a template for end plates is not o
 
 Fitting covers end plates (plate width, bolt gauge, column stiffeners). The other kinds of connection take the numbers as they are. Typed forces for the EN check are not kept in a template. Column stiffeners are not checked for strength.
 
+To have templates put by themselves at every place of a kind, write a [rule](topic:connection-rules).
+
 Next: [Connect beams to columns with end plates](topic:end-plates).

@@ -60,6 +60,8 @@ The forces come from the end of the member the connection is on. A shear tab is 
 
 ## The autopilot
 
+This is what the tab does in a project without rules. To choose the connections yourself, write [rules](topic:connection-rules).
+
 In the {{ui:Connect all}} tab, {{ui:Count the bolts by}} {{ui:EN 1993-1-8}} gives the number of bolts from the smaller of one bolt's single shear and its bearing, class 8.8 and S355 plates. The connections it adds carry those EN values. It still sizes bolts only: check the result, which may flag the weld.
 
 It proposes only a connection that can be made at that joint. The tab counts the joints that stay without one and lists each with the reason, for example a tube beam, a girder too shallow for the bolts, a purlin with no cleat, or two sizes in line. The ends of beams and braces that meet no other piece are listed after the proposals as {{ui:Free end}}.

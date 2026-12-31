@@ -9,6 +9,7 @@
  *                            offers: [{ cmd, row }] }]       row: for addConnection. With `conn`, offers are what could take its place
  *   commandsFor(state, ids) → a Set of the commands (connectOrder's names) that would add something
  *   tellsFor(state, ids)    → those that say in words why they add nothing here (conn-kinds.js why, asks): they stay on
+ *   rowsAt(state, ids), placeOf(c)   what the list of the whole model is made of too (conn-index.js)
  */
 import { getProfile } from './profiles.js';
 import { findBeamEnds, freeSplices, findSplices, gussetsFor, freeMitres } from './connections.js';
@@ -40,11 +41,13 @@ function gentle(state, j) { const m = state.members.find((q) => q.id === j.beam)
 export const SPLICED = ['I', 'C', TUBE, ROUND];   // the sections a splice is made for
 const END_TYPE = { endplates: 'endplate', sheartabs: 'sheartab', clipangles: 'clipangle', moments: 'moment', weldflanges: 'moment' };
 const BUILT_IN = { endplate: 'endplates', sheartab: 'sheartabs', clipangle: 'clipangles', purlin: 'purlins' };
+/** What a command makes: its type, and the choice that tells it from another of that type. */
+export const madeBy = (cmd) => ({ type: END_TYPE[cmd] || (cmd === 'purlins' ? 'purlin' : cmd), ...(cmd === 'weldflanges' ? { params: { flangeJoin: 1 } } : {}) });
 /** The command that makes a connection like this one. */
 export const commandOf = (c) => (c.type === 'moment' ? (c.params?.flangeJoin ? 'weldflanges' : 'moments') : BUILT_IN[c.type] || c.type);
 
 /** The place a connection, or the row of a new one, is in: its first beam or brace end, a column's foot or head, a pair of members. */
-function placeOf(c) {
+export function placeOf(c) {
   if (c.type === 'baseplate' || c.type === 'ownfoot') return 'foot:' + c.column;
   if (c.type === 'capplate' || c.type === 'hatplate') return 'head:' + c.column;
   if (c.a && c.b) return (c.type === 'beamplate' ? 'over:' : 'pair:') + [c.a, c.b].sort().join('|');
@@ -53,22 +56,23 @@ function placeOf(c) {
   return e ? 'end:' + e[0] + ':' + e[1] : 'cross:' + membersOf(c).join('|');
 }
 
-/** Every row that could be added at the members `ids` now: [{ cmd, row }]. */
-function rowsAt(state, ids) {
-  const out = [], own = new Set(ids), of = (type) => state.members.filter((m) => own.has(m.id) && m.type === type).map((m) => m.id), put = (cmd, row) => out.push({ cmd, row });
+/** Every row that could be added at the members `ids` now (null: in the whole model): [{ cmd, row }]. Each search of the model is made once, however many they are. */
+export function rowsAt(state, ids = null) {
+  const by = new Map(state.members.map((m) => [m.id, m])), two = (...l) => ({ ...state, members: [...new Set(l)].map((id) => by.get(id)).filter(Boolean), connections: [] });   // a place is judged by its own members
+  const out = [], own = ids && new Set(ids), of = (type) => state.members.filter((m) => (!own || own.has(m.id)) && m.type === type).map((m) => m.id), put = (cmd, row) => out.push({ cmd, row });
   const taken = takenBeamEnds(state.connections), beams = of('beam'), braces = of('brace');
-  if (beams.length) for (const j of findBeamEnds(state, beams)) if (!taken.has(j.beam + ':' + j.end)) for (const [cmd, fits] of Object.entries(END_FITS)) if (END_TYPE[cmd] && fits(state, j)) put(cmd, { type: END_TYPE[cmd], beam: j.beam, end: j.end, column: j.column, ...(cmd === 'weldflanges' ? { params: { flangeJoin: 1 } } : {}) });
+  if (beams.length) for (const j of findBeamEnds(state, ids && beams)) if (!taken.has(j.beam + ':' + j.end)) for (const [cmd, fits] of Object.entries(END_FITS)) if (END_TYPE[cmd] && fits(two(j.beam, j.column), j)) put(cmd, { type: END_TYPE[cmd], beam: j.beam, end: j.end, column: j.column, ...(cmd === 'weldflanges' ? { params: { flangeJoin: 1 } } : {}) });
   const cols = of('column');
   // two pieces in line are spliced where nothing stands between them: beams that end at a column or a girder are joined to it
-  if (beams.length || cols.length) for (const j of spliceable(state, freeSplices(state, ids))) if ([j.a, j.b].every((id) => SPLICED.includes(kindIn(state, id)))) put('splice', { type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b });
-  for (const j of freeMitres(state)) if ((own.has(j.a) || own.has(j.b)) && mitres(state, j)) put('mitre', { type: 'mitre', ...j });
+  if (beams.length || cols.length) for (const j of spliceable(state, freeSplices(state, ids))) if ([j.a, j.b].every((id) => SPLICED.includes(kindIn(two(id), id)))) put('splice', { type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b });
+  for (const j of freeMitres(state)) if ((!own || own.has(j.a) || own.has(j.b)) && mitres(two(j.a, j.b), j)) put('mitre', { type: 'mitre', ...j });
   if (braces.length) for (const row of gussetsFor(state, braces)) put('gusset', row);
-  if (beams.length) for (const j of freeCrossings(state, beams)) put('purlins', { type: 'purlin', purlin: j.purlin, support: j.support });
-  if (cols.length) { const has = footed(state); for (const id of cols) if (!has.has(id) && standsFree(state, id)) put('baseplate', { type: 'baseplate', column: id }); }
-  for (const k of offeredKinds()) for (const row of k.free(state, ids)) if (k.type !== 'tee' || END_FITS.tee(state, row)) put(k.type, row);
+  if (beams.length) for (const j of freeCrossings(state, ids && beams)) put('purlins', { type: 'purlin', purlin: j.purlin, support: j.support });
+  if (cols.length) { const has = footed(state), on = standing(state); for (const id of cols) if (!has.has(id) && !on.has(id + ':' + lowEnd(by.get(id)))) put('baseplate', { type: 'baseplate', column: id }); }
+  for (const k of offeredKinds()) for (const row of k.free(state, ids)) if (k.type !== 'tee' || END_FITS.tee(two(row.beam, row.column), row)) put(k.type, row);
   return out;
 }
-const lowEnd = (m) => (m.start[2] <= m.end[2] ? 'start' : 'end'), highEnd = (m) => (lowEnd(m) === 'start' ? 'end' : 'start');
+export const lowEnd = (m) => (m.start[2] <= m.end[2] ? 'start' : 'end'), highEnd = (m) => (lowEnd(m) === 'start' ? 'end' : 'start');
 /** Of the splices found, those with no end that lands on a column or a girder (`ends`: findBeamEnds of the whole model, when it is there already). */
 export function spliceable(state, list, ends = null) {
   if (!list.length) return list;
@@ -81,11 +85,8 @@ function mitres(state, j) {
   const n = norm(cross(norm(sub(A.end, A.start)), norm(sub(B.end, B.start)))), flat = (m) => Math.abs(dot(frame(m.start, m.end, m.rotation || 0).u, n)) > 0.99;
   return Math.abs(p.d - q.d) <= 0.1 * Math.max(p.d, q.d) && flat(A) && flat(B);
 }
-/** A column that goes on from another one below has a splice there and no base plate. */
-function standsFree(state, id) {
-  const m = state.members.find((q) => q.id === id), low = lowEnd(m);
-  return !findSplices(state).some((j) => (j.a === id && j.aEnd === low) || (j.b === id && j.bEnd === low));
-}
+/** The ends that meet another piece in line ('m1:start'): a column that goes on from another one below has a splice there and no base plate. */
+const standing = (state) => new Set(findSplices(state).flatMap((j) => [j.a + ':' + j.aEnd, j.b + ':' + j.bEnd]));
 
 /** Does a connection, or a row, belong to this selection? One member: at one of its ends. Several: between two of them at least, and none outside but the beam that two others go over. */
 function mine(state, c, own, one) {

@@ -52,6 +52,8 @@ import { withoutBars2 } from './bars2.js';
 import { placedOf } from './placed-rc.js';
 import { shaped } from './rc/outline.js';
 import { usesGeneric } from './gwall.js';
+import { usesConnRules } from './conn-rules.js';
+import { usesReact } from './end-force.js';
 import { usesCovers } from './cover/cover-rec.js';
 
 export function olderModel(model, { built, marks }) {
@@ -76,6 +78,8 @@ export function olderModel(model, { built, marks }) {
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
   if (out.state.groups) { const { groups, ...rest } = out.state; out = new Model(rest); }   // the named groups: said by detailcraft.js saveOlder
+  if (usesConnRules(out.state)) { const { connRules, ...rest } = out.state; out = new Model({ ...rest, connections: rest.connections.map(({ by, ...c }) => c) }); }   // the rules for the connections, and what each remembers of its own: said by detailcraft.js saveOlder
+  if (usesReact(out.state)) out = new Model({ ...out.state, members: out.state.members.map(({ react, ...m }) => m) });   // the forces given at the ends: said by detailcraft.js saveOlder
   if (usesCovers(out.state)) { const { covers, coverShapes, ...rest } = out.state; out = new Model(rest); }   // the surfaces of sheets: no steel is another without them. Said by detailcraft.js saveOlder, with how many
   if (usesGeneric(out.state)) {   // the generic walls, that the sheets are without them and the clash rules that name them: they stand for what is not detailed, and no list misses them. Said by detailcraft.js saveOlder
     const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
