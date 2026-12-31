@@ -31,7 +31,7 @@ const plainTpl = ({ id, name, type, params, extra, design }) => ({ id, name, typ
 /** What a rule says, with what it puts in told by its contents and not by its name (it may have come in as "Name (2)"), so that rules of two projects can be compared. */
 function teller(templates, owns) {
   const T = new Map(templates.map((x) => [x.id, x])), O = new Map(owns.map((d) => [d.id, d]));
-  return (r) => { const { id, put, ...rest } = r, p = { ...put }; if (p.tpl) p.tpl = p.tpl.map((q) => (T.has(q) ? numbers(T.get(q)) : null)); if (p.own) p.own = O.has(p.own) ? ownText({ ...O.get(p.own), name: '' }) : null; return JSON.stringify([rest.name || '', !!rest.off, rest.on, Object.entries(rest.when || {}).sort(([a], [b]) => (a < b ? -1 : 1)), Object.entries(p).sort(([a], [b]) => (a < b ? -1 : 1)), !!rest.next]); };
+  return (r) => { const { id, put, ...rest } = r, p = { ...put }; if (p.tpl) p.tpl = p.tpl.map((q) => (T.has(q) ? numbers(T.get(q)) : null)); if (p.own) p.own = O.has(p.own) ? ownText({ ...O.get(p.own), name: '' }) : null; return JSON.stringify([rest.name || '', !!rest.off, rest.on, Object.entries(rest.when || {}).sort(([a], [b]) => (a < b ? -1 : 1)), Object.entries(p).sort(([a], [b]) => (a < b ? -1 : 1)), !!rest.next, !!rest.strong]); };
 }
 
 export function packOf(state, name, rev = 1) {
@@ -102,7 +102,7 @@ export function takePack(tx, pack, { use = new Set(), sizeOff = false } = {}) {
   }
   const size = list.find((q) => isSize(q.r)); if (!size) list.push({ r: { on: 'any', ...(sizeOff ? { off: true } : {}), put: { do: 'size' } }, of: null, size: true }); else { if (!size.of) size.size = true; if (sizeOff && !size.r.off) { size.r = { ...size.r, off: true }; size.size = true; } }
   const { from: _, ...rec } = tx.s.connRules || {}; tx.setConnRules({ ...rec, rules: list.map((q) => q.r) });
-  const now = tx.s.connRules.rules, was = {}; list.forEach((q, i) => { if (q.of || q.size) was[now[i].id] = q.of?.is === 'other' && !use.has(q.of.i) ? rulePrint({ ...q.of.rule, put: { ...q.of.rule.put, its: 1 } }) : rulePrint(now[i]); });   // one that stayed as the project had it is one changed here
+  const now = tx.s.connRules.rules, was = {}; list.forEach((q, i) => { if (q.of || q.size) was[now[i].id] = q.of?.is === 'other' && !use.has(q.of.i) ? rulePrint({ ...now[i], its: 1 }, tx.s) : rulePrint(now[i], tx.s); });   // one that stayed as the project had it is one changed here
   tx.setConnRules({ ...tx.s.connRules, from: { name: pack.name, rev: pack.rev, was } }); return out;
 }
 

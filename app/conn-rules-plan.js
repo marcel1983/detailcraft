@@ -214,7 +214,7 @@ function putRow(tx, row, id, r) {
   if (!c || c.type !== row.type) { if (c) tx.removeConnections([id]); return tx.addConnection({ ...row, by }); }
   const to = withSides(row, c), params = { ...newParams(c.type), ...DEFAULTS_OF[c.type], ...to.params }; delete params.boltStd; for (const k of CHECK_KEYS) delete params[k];
   tx.updateConnection(id, params);
-  if (c.extra || row.extra || row.design) tx.setConnFields(id, { extra: besides(row, c), ...(row.design ? { design: { ...(c.design?.cases ? { cases: c.design.cases } : {}), ...row.design } } : {}) });
+  if (c.extra || row.extra || c.design || row.design) tx.setConnFields(id, { extra: besides(row, c), design: { ...row.design, ...(c.design?.cases ? { cases: c.design.cases } : {}) } });   // of what the last template said of its check only the forces typed for it stay
   tx.stampConnection(id, by); return id;
 }
 export function applyPlan(tx, plan, keys = null) {

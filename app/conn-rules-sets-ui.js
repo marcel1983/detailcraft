@@ -4,7 +4,7 @@
  * brings is shown before it comes in, and no connection of the model is changed by it. The sets themselves: conn-rules-library.js.
  *
  *   openRuleSets(app, { done() }) → the window      app: that of conn-rules-views.js; done(): rules came in, so the nodes are shown
- *   changesFrom(rec) → { changed: [rule], fresh: [rule], gone: n }      what is not as the standard of the project had it
+ *   changesFrom(state) → { changed: [rule], fresh: [rule], gone: n }      what is not as the standard of the project had it
  */
 import { el } from './ui-util.js';
 import { t, has as hasKey } from './i18n.js';
@@ -17,9 +17,9 @@ import { ruleTitle, forText, putText, numberOf } from './conn-rules-tell.js';
 const btn = (label, onclick, data, { main = false, off = false } = {}) => el('button', { type: 'button', className: (main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', disabled: off, dataset: data, onclick }, label);
 const low = (s) => String(s || '').toLowerCase(), said = (e) => e.message || String(e);
 
-export function changesFrom(rec) {
-  const was = rec?.from?.was; if (!was) return { changed: [], fresh: [], gone: 0 }; const ids = new Set(rec.rules.map((r) => r.id));
-  return { changed: rec.rules.filter((r) => was[r.id] && was[r.id] !== rulePrint(r)), fresh: rec.rules.filter((r) => !was[r.id]), gone: Object.keys(was).filter((id) => !ids.has(id)).length };
+export function changesFrom(state) {
+  const rec = state.connRules, was = rec?.from?.was; if (!was) return { changed: [], fresh: [], gone: 0 }; const ids = new Set(rec.rules.map((r) => r.id));
+  return { changed: rec.rules.filter((r) => was[r.id] && was[r.id] !== rulePrint(r, state)), fresh: rec.rules.filter((r) => !was[r.id]), gone: Object.keys(was).filter((id) => !ids.has(id)).length };
 }
 
 export function openRuleSets(app, { done } = {}) {
@@ -29,7 +29,7 @@ export function openRuleSets(app, { done } = {}) {
   /** The rules of the project as a set of the name that was typed. The revision goes up when the standard it came from is saved again with changes. */
   function mine() {
     const rec = S().connRules, n = name.value.trim(); if (!rec) return null; if (!n) { D.tell(t('rules.set.need-name')); name.focus?.(); return null; }
-    const f = rec.from, known = f && low(f.name) === low(n), rev = known ? f.rev + (changedHere(rec) ? 1 : 0) : 1, r = packOf(S(), n, rev); if (!r.pack.rules.length) { D.tell(t('rules.lib.none', { dropped: r.left })); return null; } return r;
+    const f = rec.from, known = f && low(f.name) === low(n), rev = known ? f.rev + (changedHere(S()) ? 1 : 0) : 1, r = packOf(S(), n, rev); if (!r.pack.rules.length) { D.tell(t('rules.lib.none', { dropped: r.left })); return null; } return r;
   }
   const told = (r, text) => [text, r.left ? t('rules.set.skipped', { n: r.left }) : ''].filter(Boolean).join(' ');
   function keep() {
@@ -38,7 +38,7 @@ export function openRuleSets(app, { done } = {}) {
   }
   async function save() {
     if (!same()) return; const r = mine(); if (!r) return; const from = S().connRules; let ok = false; try { ok = await app.download(t('rules.set.file') + ' ' + r.pack.name.replace(/[\\/:*?"<>|]+/g, '-') + '.json', packText(r.pack), 'application/json'); } catch (e) { D.tell(said(e)); return; }
-    if (!ok || !same()) return; if (S().connRules === from && (from.from?.name !== r.pack.name || from.from.rev !== r.pack.rev || changedHere(from))) app.edit(t('rules.set.undo.save'), (tx) => { tx.setConnRules(asStandard(tx.s.connRules, r.pack.name, r.pack.rev)); return true; });   // from now on the project has its rules from that file
+    if (!ok || !same()) return; if (S().connRules === from && (from.from?.name !== r.pack.name || from.from.rev !== r.pack.rev || changedHere(S()))) app.edit(t('rules.set.undo.save'), (tx) => { tx.setConnRules(asStandard(tx.s.connRules, tx.s, r.pack.name, r.pack.rev)); return true; });   // from now on the project has its rules from that file
     app.rerender(); draw(); D.tell(told(r, t('rules.set.saved', { name: r.pack.name, rev: r.pack.rev })));
   }
   async function open() {
@@ -47,10 +47,10 @@ export function openRuleSets(app, { done } = {}) {
   }
   const bring = (pack, o) => { D.close(); openPack(app, pack, { ...o, done, back: () => openRuleSets(app, { done }) }); };
   function difference(rec) {
-    const c = changesFrom(rec), line = (key) => (r) => el('li', {}, t(key, { n: numberOf(rec, r.id), name: ruleTitle(r) }) + ' ' + putText(S(), r)); return units(() => el('ul', { className: 'dc-msgs', dataset: { setDiff: '' } }, ...c.changed.map(line('rules.set.diff.changed')), ...c.fresh.map(line('rules.set.diff.new')), ...(c.gone ? [el('li', {}, t('rules.set.diff.gone', { n: c.gone }))] : [])));
+    const c = changesFrom(S()), line = (key) => (r) => el('li', {}, t(key, { n: numberOf(rec, r.id), name: ruleTitle(r) }) + ' ' + putText(S(), r)); return units(() => el('ul', { className: 'dc-msgs', dataset: { setDiff: '' } }, ...c.changed.map(line('rules.set.diff.changed')), ...c.fresh.map(line('rules.set.diff.new')), ...(c.gone ? [el('li', {}, t('rules.set.diff.gone', { n: c.gone }))] : [])));
   }
   function draw() {
-    const rec = S().connRules, r = rec && packOf(S(), 'x'), n = rec ? changedHere(rec) : 0, sets = readSets(store()), out = [el('h4', {}, t('rules.set.project'))];
+    const rec = S().connRules, r = rec && packOf(S(), 'x'), n = rec ? changedHere(S()) : 0, sets = readSets(store()), out = [el('h4', {}, t('rules.set.project'))];
     if (!rec) out.push(el('p', { className: 'dc-note' }, t('rules.set.none')));
     else out.push(el('p', { dataset: { setMine: '' } }, [t('rules.set.has', { n: rec.rules.length, tpl: r.pack.templates.length }), rec.from ? t('rules.set.from', { name: rec.from.name, rev: rec.from.rev }) : '', rec.from ? t(n ? 'rules.set.changed' : 'rules.set.equal', { n }) : ''].filter(Boolean).join(' ')),
       ...(n && differ ? [difference(rec)] : []), el('div', { className: 'dc-tb-row' }, el('label', { for: 'dc-set-name' }, t('rules.set.name')), name),

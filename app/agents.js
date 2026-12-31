@@ -163,6 +163,8 @@ export function detailTools(app) {
     grid: { description: 'Grid line label, also of a further grid (as model_describe gives it), or the name of a work plane; with axis when both ways have it.', type: 'string', maxLength: 80 }, axis: { description: 'x: a grid line at one x; y: at one y.', type: 'string', enum: ['x', 'y'] }, plane: obj({ point: PT, normal: PT }, ['point', 'normal']) });
   /** Camber and shear studs after a trim, split or join: only what there is to say. */
   const beamNotes = (r) => ({ ...(r.camber?.length ? { camberToCheck: r.camber } : {}), ...(r.studs ? { studsRemoved: r.studs } : {}), ...(r.bare ? { lengthWithoutStuds: r.bare } : {}) });
+  /** In a project with rules of its own those say what goes where, also what is left without a connection: the program's sizes over them would stay as put by hand. */
+  const noRules = () => { if (M().state.connRules) throw new Error('This project has rules of its own for its connections: use connection_rules and connection_rules_apply. Nothing was changed.'); };
   const known = (ids) => { const bad = ids.filter((id) => !M().state.members.some((m) => m.id === id)); if (bad.length) throw new Error('Unknown members: ' + bad.slice(0, 10).join(', ') + '.'); };
   /** A TARGET as edit-members.js takes it. */
   const target = (o) => {
@@ -401,14 +403,14 @@ export function detailTools(app) {
     },
     {
       name: 'connection_autopilot', group: 'edit', title: 'Connect every open joint',
-      description: 'Adds a connection at every joint that has none: base plates under columns, cap plates where a beam runs over a column, shear tabs (or end plates for the moment beams you list) at beam ends on columns and girders, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added, the joints left for the person with the reason, and the connections whose bolts no longer fit their beam (tight).',
+      description: 'Adds a connection at every joint that has none: base plates under columns, cap plates where a beam runs over a column, shear tabs (or end plates for the moment beams you list) at beam ends on columns and girders, splices and gussets. Sizes come from the shapes and, if given, the end shear; they are starting values, not a connection design. Returns what was added, the joints left for the person with the reason, and the connections whose bolts no longer fit their beam (tight). Not in a project that has rules of its own for its connections (connection_rules): there use connection_rules_apply.',
       inputSchema: obj({ moment: { description: 'Ids of beams whose ends are moment connections (end plates).', type: 'array', items: { type: 'string', maxLength: 40 }, maxItems: 500 },
         uniformKNm: { description: 'A uniform load on every beam in kilonewtons per metre: end shear = w times length over two.', type: 'number', minimum: 0, maximum: 100000 },
         reactionKN: { description: 'One end shear for every beam in kilonewtons.', type: 'number', minimum: 0, maximum: 1000000 },
         grade: { description: 'Bolt grade.', type: 'string', enum: ['A325', 'A490'] }, mitres: { description: 'true also adds miters where members meet end to end at an angle (default false).', type: 'boolean' } }),
-      preview: (a) => { const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, ...autopilotRest(p) }; },
+      preview: (a) => { noRules(); const p = autopilotPropose(M().state, a); return { wouldAdd: p.counts, ...autopilotRest(p) }; },
       run: (a) => {
-        const p = autopilotPropose(M().state, a);
+        noRules(); const p = autopilotPropose(M().state, a);
         if (!p.items.length) throw new Error('No open joint to connect' + (p.left.length ? ' (' + p.left.length + ' left for the person: see problems_list)' : '') + '.');
         const ids = step('connection autopilot', (tx) => autopilotApply(tx, p));
         return { added: ids, counts: p.counts, ...autopilotRest(p), startingValues: true };

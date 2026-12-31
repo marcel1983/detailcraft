@@ -24399,7 +24399,7 @@
   "rules.f.from": "de",
   "rules.f.to": "a",
   "rules.f.profile": "Perfil que llega",
-  "rules.f.depth": "Canto (mm)",
+  "rules.f.depth": "Canto ({u})",
   "rules.f.depth.has": "De ese canto en este modelo: {list}",
   "rules.f.depth.none": "Ningún perfil de este modelo tiene ese canto.",
   "rules.f.support": "Perfil que recibe",

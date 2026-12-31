@@ -26,7 +26,9 @@
  *   factsOf(state)(node, turn) → what a rule asks of a node; two pieces end to end are looked at from both sides (turns)
  *   whyNotFit(rule, facts) → null when the rule takes it, else the condition that fails
  *   takes(rule, sides), choose(rules, sides, from, quiet) → does it take the node; the first that does, as its place in the list, or -1. sides: the facts from each side; quiet: a place that waits for nobody, which a rule for any place leaves alone
- *   changedHere(rec)          how many rules are not as the standard had them (or are new, or gone)
+ *   rulePrint(rule, state)    what it says, with its templates and its own connection told by what is in them: another number of a template is no change, and other settings in it are one
+ *   asStandard(rec, state, name, rev)      the rules as a standard of this name has them now
+ *   changedHere(state)        how many rules of the project are not as its standard had them (or are new, or gone)
  *   usedBy(rec, templateId)   the rules that name a template
  */
 import { getProfile } from './profiles.js';
@@ -34,6 +36,8 @@ import { NODE_TYPES, TYPE_KINDS } from './conn-types.js';
 import { listed, anyOf } from './select-filter.js';
 import { readPhases } from './mark-rules.js';
 import { groupsOf } from './groups.js';
+import { templateSays } from './conn-templates.js';
+import { ownText } from './own-def.js';
 import { ruleIdOk } from './conn-by.js';
 import { idsHash } from './ids/record.js';
 import { frame } from './geom.js';
@@ -80,8 +84,11 @@ export function cleanRule(raw) {
   if (!put) return null;
   return { ...(name ? { name } : {}), ...(raw.off === true ? { off: true } : {}), on: raw.on, ...(Object.keys(when).length ? { when } : {}), put, ...(raw.strong === true && put.do === 'make' ? { strong: true } : {}), ...(raw.next === true && put.do !== 'leave' ? { next: true } : {}) };
 }
-/** What two rules say that is not the same: without the id, and without the ids of the templates, which are of the project. */
-export const rulePrint = (r) => { const { id, off, ...rest } = r; return idsHash(JSON.stringify([rest, !!off])).slice(-14); };
+export function rulePrint(r, state) {
+  const { id, off, put, ...rest } = r, p = { ...put }, own = p.own && (state.ownConns || []).find((d) => d.id === p.own);
+  if (p.tpl) p.tpl = p.tpl.map((q) => { const x = (state.connTemplates || []).find((y) => y.id === q); return x ? templateSays(x) : null; }); if (p.own) p.own = own ? ownText({ ...own, name: '' }) : null;
+  return idsHash(JSON.stringify([{ ...rest, put: p }, !!off])).slice(-14);
+}
 export function cleanRules(raw, { uid = (id) => id, tpl = null, own = null } = {}) {
   if (!isObj(raw) || !Array.isArray(raw.rules)) return { rec: null, dropped: raw === undefined ? 0 : 1 };
   const rules = [], now = new Map(); let dropped = Math.max(0, raw.rules.length - RULES_MAX);
@@ -95,11 +102,10 @@ export function cleanRules(raw, { uid = (id) => id, tpl = null, own = null } = {
   const f = raw.from, name = isObj(f) ? line(f.name, RULE_NAME) : '', was = name && isObj(f.was) ? Object.fromEntries(Object.entries(f.was).slice(0, RULES_MAX).filter(([k, v]) => ruleIdOk(k) && typeof v === 'string' && /^[0-9a-f]{14}$/.test(v)).map(([k, v]) => [now.get(k) || k, v])) : {};
   return { rec: { v: 1, rules, ...(AFTER.includes(raw.after) ? { after: raw.after } : {}), ...(name ? { from: { name, rev: Number.isInteger(f.rev) && f.rev > 0 && f.rev < 1e9 ? f.rev : 1, was } } : {}) }, dropped, ids: now };
 }
-/** The rules as a standard of this name has them now: what changedHere counts from. */
-export const asStandard = (rec, name, rev = 1) => ({ ...rec, from: { name, rev, was: Object.fromEntries(rec.rules.map((r) => [r.id, rulePrint(r)])) } });
-export function changedHere(rec) {
-  if (!rec?.from) return 0; const was = rec.from.was, ids = new Set(rec.rules.map((r) => r.id));
-  return rec.rules.filter((r) => was[r.id] !== rulePrint(r)).length + Object.keys(was).filter((id) => !ids.has(id)).length;
+export const asStandard = (rec, state, name, rev = 1) => ({ ...rec, from: { name, rev, was: Object.fromEntries(rec.rules.map((r) => [r.id, rulePrint(r, state)])) } });
+export function changedHere(state) {
+  const rec = state.connRules; if (!rec?.from) return 0; const was = rec.from.was, ids = new Set(rec.rules.map((r) => r.id));
+  return rec.rules.filter((r) => was[r.id] !== rulePrint(r, state)).length + Object.keys(was).filter((id) => !ids.has(id)).length;
 }
 export const usedBy = (rec, id) => (rec?.rules || []).filter((r) => r.put.tpl?.includes(id));
 

@@ -4,7 +4,7 @@
  *
  *   unitSet(dims) → 'us' (kip, in., ksi) when the drawings are in feet and inches, else 'si' (kN, mm, MPa)
  *   show(v, unit, set) → '86.3'     unit one the check uses (N, Nmm, Nmm/mm, MPa, mm, mm2, mm3, ''); unitName(unit, set) → 'kip'
- *   toShown(v, kind, set), fromShown     what a person types: kind 'force' kN, 'moment' kN·m, 'stress' MPa, 'area' mm² (as c.design keeps them)
+ *   toShown(v, kind, set), fromShown     what a person types: kind 'force' kN, 'moment' kN·m, 'stress' MPa, 'area' mm², 'length' mm (as c.design keeps them)
  *   lsText(row, t), placeText(row, t), whyText(row, t, set), noteText(row, t, set), refText(row), assumeText([key, vars], t)
  *   reportTables({ state, conn, built, marks, res, t, set, date }) → [{ title, head, rows, numeric }]     res = checkCases' answer
  *   strengthPdf(opts) → { bytes, pages, missing }     the notice and the page number at the foot of every page
@@ -27,7 +27,7 @@ import { reportCsv } from '../frame/frame-report.js';
 const LBF = 4.4482216152605, IN = 25.4;
 const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], 'N/mm': ['kN/mm', 1e3, 3], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0], mm4: ['mm⁴', 1, 0], 'kg/m': ['kg/m', 1, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
 const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], 'N/mm': ['kip/in', LBF * 1e3 / IN, 2], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2], mm4: ['in⁴', IN ** 4, 2], 'kg/m': ['lb/ft', 1.48816394, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
-const TYPED = { force: ['N', 1e3], moment: ['Nmm', 1e6], stress: ['MPa', 1], area: ['mm2', 1] };
+const TYPED = { force: ['N', 1e3], moment: ['Nmm', 1e6], stress: ['MPa', 1], area: ['mm2', 1], length: ['mm', 1] };
 /* i18n-ignore-end */
 export const unitSet = (dims) => (dims?.units === 'ftin' ? 'us' : 'si');
 const of = (unit, set) => (set === 'us' ? US : SI)[unit] || ['', 1, 3];
