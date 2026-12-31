@@ -30,6 +30,9 @@ import { connTitle } from './conn-names.js';
 import { stairName } from './stair-model.js';
 import { changeRows } from './cmp-out.js';
 import { stateCode } from './cmp-words.js';
+import { madeOf, cutsText } from './cover/cover-list.js';
+import { coverMarks, pieceId } from './cover/marks.js';
+import { coverName } from './cover/cover-words.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null), yn = (v) => (v ? 'y' : 'n');
 
@@ -149,5 +152,15 @@ function changes({ cmp }) {
   return { rows: changeRows(cmp, list).map((c, i) => ({ group: c[0], state: stateCode(list[i]), piece: c[2], place: c[3], change: String(c[4]).replace(/\n/g, '; '), effect: c[5], diff: list[i].weight ? list[i].kg : null, how: list[i].how || '', made: c[8] || '', count: 1, ...(list[i].weight ? {} : { $in: { diff: true } }) })), notes: [t('orep.note.versions', { from: cmp.from, to: cmp.to })] };
 }
 
-const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes };
+/** The ribbed sheets of roofs, walls and decks, one by one: as cover/cover-list.js counts them. */
+function sheets({ state, built }) {
+  const { rows: marks, of } = coverMarks(state, built), kinds = new Map(marks.map((k) => [k.mark, k])), at = new Map(marks.map((k, i) => [k.mark, i])), list = madeOf({ state, built }), rows = [];
+  for (const m of list) for (const p of m.laid.pieces) {
+    const k = kinds.get(of.get(pieceId(m, p))), kg = m.metre === null ? null : p.order / 1000 * m.metre;
+    rows.push({ mark: k.mark, use: m.kind, surface: coverName(m.w, state.covers), pos: p.key, shape: k.shape, tmm: num(k.t), gauge: k.label, finish: k.finish, colour: k.colour, length: p.order, across: p.wide, count: 1, run: p.order, acover: p.area / 1e6, abuy: p.order * m.shape.cover / 1e6, each: kg, weight: kg, cuts: cutsText(k), phase: String(m.w.phase || 1) });
+  }
+  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: [...(rows.length ? [t('cover.note')] : []), ...(rows.length ? [{ f: 'weight', s: t('clist.note.steel') }] : [])] };
+}
+
+const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets };
 export const rowsOf = (list, ctx) => (Object.hasOwn(FROM, list) ? FROM[list](ctx) : { rows: [], notes: [] });

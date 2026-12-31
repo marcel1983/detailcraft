@@ -30,6 +30,7 @@ import { mainKey } from './stair-model.js';
 import { TAB_IDS, groupId } from './input-detailcraft.js';
 import { order } from './command-order.js';
 import { nameOf } from './gwall.js';
+import { coverName } from './cover/cover-words.js';
 import { faceOf as faceFor, settled } from './material-first.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
@@ -38,10 +39,10 @@ const TOOLBOX = { work: [   // ORS4 menu (owner 2026-11-27): File, Edit and View
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.trim', 'edit.split', 'edit.profile', 'edit.delete']],
   ['view', ['view.fit', 'view.selection', 'view.3d', 'view.plan', 'view.elevation']],
   ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
-  ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
+  ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.sheets', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
-  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.takeout', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
+  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.takeout', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'review.sheets', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
 ], classic: [   // the toolbox as it was (command-order.js); what came later is under More of its group
   ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.delete']],
@@ -181,9 +182,10 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     const rc = s.rc?.elements || [], made = sub(tr('input.m.concrete'), rc.map((e) => item({ 'data-br-ref': 'rc:' + e.id }, dc.rcLabels.get(e.id) || tr('rc.kind.' + e.kind), picked.has('rc:' + e.id))));
     if (prefer() === 'concrete') mem.unshift(made, mem.splice(MEMBER_KINDS.length, 1)[0]); else mem.push(made);   // with the footings, which are concrete too
     if (s.genericWalls) mem.push(sub(tr('gwall.names'), s.genericWalls.map((w) => item({ 'data-br-ref': 'gwall:' + w.id }, nameOf(w, tr, s.genericWalls), picked.has('gwall:' + w.id)))));   // gwall.js: listed to be picked, not counted
+    if (s.covers) mem.push(sub(tr('cover.names'), s.covers.map((w) => item({ 'data-br-ref': 'cover:' + w.id }, coverName(w, s.covers), picked.has('cover:' + w.id)))));
     const nMem = s.members.length + s.footings.length + (s.stairs || []).length + rc.length;
     groups.members.querySelector('summary').textContent = tr('ws.br.members', { n: nMem });
-    groups.members.lastChild.replaceChildren(...(nMem || s.genericWalls ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));
+    groups.members.lastChild.replaceChildren(...(nMem || s.genericWalls || s.covers ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));
     { const L = dc.groupsUi.rows(); named.hidden = !L.length; named.querySelector('summary').textContent = tr('ws.br.groups', { n: L.length });
       named.lastChild.replaceChildren(el('ul', {}, L.map((g) => item({ 'data-br-group': g.id, title: tr('grp.row.select', { name: g.name }) }, g.name + '  ' + tr('grp.count', { n: g.n }), g.on)))); }
     const con = CONN_KINDS.map((k) => sub(tr('ws.br.conn.' + k), s.connections.filter((c) => c.type === k).map((c) =>
@@ -242,7 +244,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     if (got) soon();
     return !!got;
   }
-  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'wallcut' || t === 'gwallcut' ? label('edit.split') : t === 'walltrim' ? label('edit.trim') : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
+  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'cover' ? label('assist.sheets') : t === 'coveropen' ? label('place.opening') : t === 'wallcut' || t === 'gwallcut' || t === 'covercut' ? label('edit.split') : t === 'walltrim' ? label('edit.trim') : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
   const vp3 = createViewports({ stage, getView: () => dc.view, getCanvas: () => stage.querySelector('.dc-canvas'), t: tr });
   window.detailcraftViewports = vp3;   // tests: layout, views (1 or 4), active
   // 0.14 FX.993 (as CivilCraft's FX.971): with Properties in the left panel's palette the right panel holds nothing and steps aside, but an add-on's panel
@@ -290,7 +292,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     endTool() { if (dc.tool && dc.tool !== 'select') dc.setTool('select'); },
     options(s) {
       const running = s.tool && s.tool !== 'select';
-      const how = ['refmodel', 'slab', 'walltrim', 'gwall'].includes(s.tool) && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
+      const how = ['refmodel', 'slab', 'walltrim', 'gwall', 'cover', 'coveropen', 'covercut'].includes(s.tool) && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
       return { title: running ? s.toolLabel : tr('ws.opt.title'),
         text: running ? (how && how !== 'app.tool.how.' + s.tool ? how : tr('ws.opt.tool')) : s.selection.length ? tr('ws.opt.sel', { n: s.selection.length }) : tr('tool.select.how') };
     },

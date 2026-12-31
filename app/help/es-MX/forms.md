@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 79584e31
+from: 3d409390
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -156,7 +156,7 @@ Cada formulario tiene una **hoja de trazo** al final del juego de planos. Dice p
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, láminas de cubierta, cuerdas de perfil I con placas en una armadura que termina en punta, ni la unión del descanso de una escalera con el piso.
+- Aquí no se hacen: ménsulas de grúa, cuerdas de perfil I con placas en una armadura que termina en punta, ni la unión del descanso de una escalera con el piso. Las láminas de techo y muro tienen [su propio comando](topic:sheeting).
 - Las cartelas, los miembros de sección variable, los nudos de armadura y las placas del contraventeo no tienen revisión de conexión. Donde la unión es una de las conexiones del programa, como una placa de extremo, sus revisiones funcionan como siempre.
 - Las placas que unen una armadura con sus columnas y sus placas de apoyo tampoco tienen revisión de resistencia.
 - Las tuercas de los contraflambeos están en las listas, pero no se dibujan.

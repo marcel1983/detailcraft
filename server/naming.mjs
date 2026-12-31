@@ -19,6 +19,7 @@ import { valueAt } from '../app/central-join.js';
 import { split, listAt } from '../app/state-lists.js';
 import { rcAnchor } from '../app/rc-detail.js';
 import { ownerOf } from '../app/hand-welds.js';
+import { middleOf as middleOfCover } from '../app/cover/cover-rec.js';
 import { settings, all } from './values.mjs';
 
 /** The list of a piece that has a mark, by the first letter of its number. */
@@ -40,7 +41,7 @@ export class Names {
     for (const [id, mark] of this.marks) if (is(mark)) { const own = ownerOf(id), l = PART[own?.[0]]; if (l) out.add(l + '/#' + own); }
     for (const x of listAt(this.state, 'rc/elements') || []) { const k = (nth.get(x.kind) || 0) + 1; nth.set(x.kind, k); if (is(x.name || k)) out.add('rc/elements/#' + x.id); }
     for (const l of ['rc/loose', 'rc/placed']) for (const x of listAt(this.state, l) || []) if (is(x.mark)) out.add(l + '/#' + x.id);
-    for (const l of ['footings', 'stairs', 'plant', 'genericWalls']) for (const x of this.state[l] || []) if (is(x.name || x.label)) out.add(l + '/#' + x.id);
+    for (const l of ['footings', 'stairs', 'plant', 'genericWalls', 'covers', 'coverShapes']) for (const x of this.state[l] || []) if (is(x.name || x.label)) out.add(l + '/#' + x.id);
     return out;
   }
   _place(a, b) { try { return point(a) && point(b) ? placeOf(this.state, a, b).slice(0, 60) : ''; } catch { return ''; } }
@@ -64,6 +65,7 @@ export class Names {
     if (list === 'rc/placed') { const p = x.set?.path || [x.frame?.o]; return put({ name: String(x.bar || ''), mark: String(x.mark || ''), place: this._place(p[0], p.at(-1)) }); }
     if ((list === 'dappedEnds' || list === 'corbels') && x.host) { const e = (listAt(this.state, 'rc/elements') || []).find((q) => q.id === x.host.el), on = e && this.of('rc/elements', e.id, e); return put({ name: String(x.name || ''), place: on?.place }); }
     if (list === 'genericWalls') { const p = [x.a, x.b].map((q) => [...(Array.isArray(q) ? q : []), x.z0]); return put({ name: String(x.name || ''), place: this._place(p[0], p[1]) }); }
+    if (list === 'covers') { const p = middleOfCover(x); return put({ name: String(x.name || x.no || ''), place: p && this._place(p, p) }); }
     const at = Number.isFinite(x.x) && Number.isFinite(x.y) ? [x.x, x.y, 0] : null, on = ['welds', 'spotWelds', 'edgeWelds', 'bolts'].includes(list) && x.on ? this._marks([x.on].flat().map((k) => String(k).split('.')[0])).join('–') : '';
     return put({ name: String(x.name || x.label || x.title || x.text || x.sheet || (list === 'phases' ? x.n : '') || ''), mark: on || (typeof x.mark === 'string' ? x.mark : ''), place: at && this._place(at, at) });
   }

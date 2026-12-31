@@ -6,7 +6,8 @@
  *
  *   listSheets({ state, built, marks, schedule, nest, dims, plates }) → [{ name, rows }] for writeXlsx; a list with nothing in it has no sheet
  *                plates: the cut list's settings { sheet, kerf, trim }, for the plates laid out on sheets; left out without them
- *   hasLists({ built, schedule }) → is there anything to list: steel, bolts, or the bars or welded mesh of footings and concrete
+ *   hasWeights({ built, schedule }) → is there anything the weight report counts: steel, bolts, or the bars or welded mesh of footings and concrete
+ *   hasLists({ state, built, schedule }) → is there anything to list: those, or sheets of roofs and walls (cover/cover-list.js), which are in no weight of the steel
  *
  * The lists are the ones the tabs and the CSV files show, in the same units and words, so they always agree; what differs is that a number is
  * a number. Feet and inches cannot be one, so those lengths are written in decimal inches and their heading says so.
@@ -19,6 +20,7 @@ import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { siteRows } from './mark-notes.js';
 import { siteBolts, siteTables } from './site-bolts.js';
 import { weldRows, cellText, metalNote, columnsOf } from './weld-list.js';
+import { coverTables, madeOf, NUMERIC as COVER_NUMBERS } from './cover/cover-list.js';
 
 /** A figure as a list writes it → the number it is: 1234.5, or 1'-3 1/2" and 5/8" in decimal inches; text when it is not a figure. */
 export function toNumber(s) {
@@ -37,7 +39,8 @@ export function numbered(rows, numeric) {
 
 const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch', 'dim', 'thin', 'thick']);
 
-export const hasLists = ({ built, schedule }) => !!(built.parts.length || built.bolts.length || schedule?.rows.length || built.rc?.mesh?.totals?.weight);
+export const hasWeights = ({ built, schedule }) => !!(built.parts.length || built.bolts.length || schedule?.rows.length || built.rc?.mesh?.totals?.weight);
+export const hasLists = (X) => hasWeights(X) || (!!X.state && madeOf(X).length > 0);
 
 export function listSheets({ state, built, marks, schedule, nest, dims = null, plates = null }) {
   return withUnits(dims || dimStyle(), () => {
@@ -60,6 +63,7 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null, p
       const T = siteTables(siteBolts({ state, built, marks })); add('xlsx.site-bolts', T.rows, T.numeric.rows); add('xlsx.site-bolts-total', T.total, T.numeric.total); out.at(-1).rows.push([], ...T.notes.map((s) => [s]));
     }
     add('xlsx.plate-sheets', L.table, [0, 1, 4, 5]);
+    if (madeOf({ state, built }).length) { const [g] = coverTables({ state, built }); add('xlsx.sheeting', g.sheets, COVER_NUMBERS.sheets); add('xlsx.sheeting-screws', g.screws, COVER_NUMBERS.screws); if (g.sheets.length > 1) out.findLast((s) => s.name === t('xlsx.sheeting')).rows.push([], [g.sum], ...g.notes.map((s) => [s])); }
     out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : []), ...(L.tooBig.length ? [t('nest.sheet.too-big', { marks: L.tooBig.join(', ') })] : [])].map((n) => [n]) });
     return out;
   });

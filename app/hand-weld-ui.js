@@ -236,7 +236,7 @@ export function mountHandWeldUi(ctx) {
   function weldAt(l, hit) {
     if (!ST.model.state.welds?.length || ST.tool !== 'select') return null;
     const near = nearestLine(marks().filter((m) => m.id), l, 9);
-    if (!near || (hit?.point && ST.view.depthOf(hit.point) < ST.view.depthOf(near.p) - 40)) return null;
+    if (!near || (hit?.point && ST.view.depthOf(hit.point) < ST.view.depthOf(near.p) - (hit.ref?.kind === 'cover' ? 2 : 40))) return null;   // roof sheets lie close over the welds of the purlins
     return { kind: 'weld', id: near.c.id };
   }
 

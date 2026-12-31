@@ -3,7 +3,7 @@
  * kept-marks.js — marks that no longer change, because a drawing that shows them was issued. No DOM.
  *
  * The model stores them: state.keptMarks = [{ id, m, p, s, ids }]
- *   id   'part:b1' | 'asm:B1' | 'foot:F1' (what the mark names, and the mark);  m the mark;  p the phase it was kept in
+ *   id   'part:b1' | 'asm:B1' | 'foot:F1' | 'cover:RS1' (what the mark names, and the mark; the last is a sheet of a roof or a wall, cover/marks.js);  m the mark;  p the phase it was kept in
  *   s    a fingerprint of the piece's form (marks.js), so the same piece gets the same mark wherever it stands
  *   f    the kind of piece (mark-rules.js KINDS), n: the position numbers of ids, B5/1 …, o: the other forms the mark was given to: only where the project has mark rules
  *   ids  the parts (an assembly's main parts, the footings) that had the mark
@@ -88,7 +88,7 @@ export const footingForm = (f, pits = '') => JSON.stringify([f.L, f.B, f.H, f.co
 export function cleanKept(x) {
   if (!x || typeof x !== 'object') return null;
   const m = String(x.m || ''), id = String(x.id || '');
-  if (!RULE_MARK_RE.test(m) || !['part:', 'asm:', 'foot:'].some((k) => id === k + m) || !/^[0-9A-F]{16}$/.test(String(x.s))) return null;
+  if (!RULE_MARK_RE.test(m) || !['part:', 'asm:', 'foot:', 'cover:'].some((k) => id === k + m) || !/^[0-9A-F]{16}$/.test(String(x.s))) return null;
   const p = Number(x.p), o = (Array.isArray(x.o) ? x.o : []).slice(0, 500).filter((q) => typeof q === 'string' && /^[0-9A-F]{16}$/.test(q));
   const no = Array.isArray(x.n) ? x.n : null, ids = (Array.isArray(x.ids) ? x.ids : []).slice(0, 20000).map((i, k) => [String(i), no && Number(no[k])]).filter(([i]) => /^[\w.:-]{1,80}$/.test(i)), numbered = no && no.length === x.ids?.length && ids.every(([, n]) => Number.isInteger(n) && n >= 1 && n <= 99999);
   return { id, m, p: Number.isInteger(p) && p >= 1 && p <= 999 ? p : 1, s: x.s, ids: ids.map(([i]) => i), ...(KINDS.includes(x.f) ? { f: x.f } : {}), ...(numbered ? { n: ids.map(([, n]) => n) } : {}), ...(o.length ? { o } : {}) };

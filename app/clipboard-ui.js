@@ -37,6 +37,7 @@ export function mountClipboard(ctx) {
     if (c.pictures) out.push(tr('app.count.pictures', { n: c.pictures }));
     if (c.hand) out.push(tr('app.count.hand', { n: c.hand }));
     if (c.generic) out.push(tr('app.count.gwall', { n: c.generic }));
+  if (c.covers) out.push(tr('app.count.cover', { n: c.covers }));
     return out.length ? out.join(tr('app.count.sep')) : tr('app.count.nothing');
   }
   /** Copies the selection into a clip (not yet the clipboard). Says why when it can't. */
@@ -189,7 +190,7 @@ export function mountClipboard(ctx) {
     if (c.cut) pasted.set(c.source, [...(pasted.get(c.source) || []), ...r.refs.filter((x) => x.kind === 'rcbar').map((x) => x.id)]);
     if (ctx.tool !== 'select') setTool('select');
     setSelection(r.refs);
-    const n = { members: c.members.length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length, rcbars: (c.loose || []).length, generic: (c.genericWalls || []).length };
+    const n = { members: c.members.length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length, rcbars: (c.loose || []).length, generic: (c.genericWalls || []).length, covers: (c.covers || []).length };
     const over = overText({ ...copiesOver(ctx.model.state, r.refs), members });
     print(tr('app.paste.done.' + how, { ...fills, what: countText(n) }) + over
       + (r.profilesKept ? ' ' + tr('app.paste.profiles-kept') : '')
