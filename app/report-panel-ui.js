@@ -20,6 +20,8 @@ import { barLabel, scheduleTable, SCHEDULE_NUMERIC } from './rebar.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // MW.1795
 import { tieNotes } from './rc-ties.js';
 import { listFrame } from './rc-frame.js';
+import { coverTables, madeOf, NUMERIC, BY } from './cover/cover-list.js';
+import { coverMarks, isCoverMark } from './cover/marks.js';
 
 export function mountReportPanel(ctx) {
   const { ST, ui, setTool, select, refForPart, nestPanel, root } = ctx;
@@ -49,13 +51,15 @@ export function mountReportPanel(ctx) {
       const t = bomTables(ST.marks, ST.built.bolts, ST.inForce.dims, ST.built), w = withUnits(ST.inForce.dims, weightCols);
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.inForce.dims, () => headText(tr(w.gross ? 'app.rep.parts' : 'app.rep.parts.net', { kg: weightText(w.gross ? t.totalWeight : t.totalNet) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv')), excel(), ownReports()),
         el('p', { className: 'dc-note', dataset: { weightsShown: '' } }, tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net')));
-      const kept = ST.model.state.keptMarks?.length || 0, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
+      const kept = (ST.model.state.keptMarks || []).filter((k) => !isCoverMark(k)).length, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
       const now = kept ? new Set([...ST.marks.parts.map((x) => 'part:' + x.mark), ...ST.marks.assemblies.map((x) => 'asm:' + x.mark), ...[...ST.marks.footingMark.values()].map((x) => 'foot:' + x)]) : null, free = kept ? all - ST.model.state.keptMarks.filter((k) => now.has(k.id)).length : all;
       const link = (key, n, label, title, onclick) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [key]: '' }, title, onclick }, label);
       if (all) out.push(el('p', { className: 'dc-note' }, link('markRules', all, tr('mrule.menu'), tr('mrule.menu.title'), () => ST.markRules.open()), ' · ', tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
       out.push(table(t.parts, t.numeric.parts, (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, t.numeric.assemblies));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts')), ST.built.bolts.length ? el('button', { type: 'button', className: 'dc-linkbtn', dataset: { siteBoltsOpen: '' }, title: tr('sbolt.menu.title'), onclick: () => ST.siteBolts.open() }, tr('sbolt.link')) : ''), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts, studList(ST.built)).map((n) => el('p', { className: 'dc-note' }, n)));
+    } else if (ST.reportTab === 'sheets') {
+      out.push(...coverPanel());
     } else if (ST.reportTab === 'welds') {
       out.push(...(ST.welds ? ST.welds.panel() : []));   // MW.659
     } else if (ST.reportTab === 'clashes') {
@@ -122,15 +126,31 @@ export function mountReportPanel(ctx) {
     }
     ui.report.replaceChildren(...out);
   }
+  let by = 'all';   // how the sheets of roofs and walls are counted
+  /** The sheets of roofs and walls to order (cover/cover-list.js): one list, or one for each surface or phase. */
+  function coverPanel() {
+    const X = { state: ST.model.state, built: ST.built }, list = madeOf(X); if (!list.length) return [el('p', { className: 'dc-note', dataset: { sheetsNone: '' } }, tr('clist.none', { menu: tr('cover.menu') }))];
+    const many = [...new Set(list.map((m) => m.w.phase || 1))].length > 1, can = BY.filter((k) => (k === 'surface' ? list.length > 1 : k === 'phase' ? many : true)); if (!can.includes(by)) by = 'all';
+    const pick = el('select', { className: 'dc-select', 'aria-label': tr('clist.by'), dataset: { sheetsBy: '' }, onchange: () => { by = pick.value; renderReport(); ui.report.querySelector('[data-sheets-by]')?.focus(); } }, ...can.map((k) => el('option', { value: k }, tr('clist.by.' + k)))); pick.value = by;
+    const T = coverTables(X, { by, dims: ST.inForce.dims }), marks = coverMarks(X.state, X.built).rows, note = (s) => el('p', { className: 'dc-note' }, s), notes = [...new Set(T.flatMap((g) => g.notes))];
+    const ref = (row) => { const k = marks.find((x) => x.mark === row[0]), id = k?.ids[0]; return id ? { kind: 'cover', id: id.split('.')[0], key: id.slice(id.indexOf('.') + 1) } : null; };
+    const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clist.sheets')), ...(can.length > 1 ? [pick] : []), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { sheetsCsv: '' }, onclick: () => ctx.exportCovers(null, by) }, tr('app.rep.csv')), excel(), ownReports())];
+    for (const g of T) {
+      if (T.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, g.title)));
+      if (g.sheets.length > 1) out.push(table(g.sheets, NUMERIC.sheets, ref, (r) => ST.coverUi.showSheet(r)), el('p', { className: 'dc-note', dataset: { sheetsSum: g.key } }, g.sum));
+      if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clist.screws'))), table(g.screws, NUMERIC.screws));
+    }
+    return [...out, ...notes.map(note)];
+  }
   /** A table's total row, in whichever words the reports wrote it (marks.js, rebar.js, report.js). */
   const isTotal = (c) => [tr('marks.total'), tr('rebar.total'), tr('rep.total')].includes(c);
-  function table(rows, numeric = [], refOf = null) {
+  function table(rows, numeric = [], refOf = null, go = (ref) => { setTool('select'); select(ref); }) {
     const [head, ...body] = rows;
     const n = new Set(numeric);
     return el('table', { className: 'dc-table' },
       el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { className: n.has(i) ? 'n' : '', scope: 'col' }, h)))),
       el('tbody', {}, ...body.map((r) => el('tr', { className: r.isTotal || isTotal(r[0]) ? 'total' : '' }, ...r.map((c, i) => {
-        if (i === 0 && refOf && !r.isTotal && !isTotal(r[0])) { const ref = refOf(r); if (ref) return el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, c)); }
+        if (i === 0 && refOf && !r.isTotal && !isTotal(r[0])) { const ref = refOf(r); if (ref) return el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => go(ref) }, c)); }
         return el('td', { className: n.has(i) ? 'n' : '' }, c);
       })))));
   }

@@ -389,6 +389,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="dapped" data-of="check" tabindex="-1"><?= Lang::e('dapped.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" data-of="check" tabindex="-1"><?= Lang::e('cong.tab') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bom" data-of="lists" tabindex="-1"><?= Lang::e('page.rep.bom') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="sheets" data-of="lists" tabindex="-1"><?= Lang::e('clist.tab') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="phases" data-of="lists" tabindex="-1"><?= Lang::e('rep.tab') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bending" data-of="lists" tabindex="-1"><?= Lang::e('page.rep.bending') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="nest" data-of="make" tabindex="-1"><?= Lang::e('nest.tab') ?></button>

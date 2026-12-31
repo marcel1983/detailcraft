@@ -101,6 +101,14 @@ await part('one surface: opening, dividing, laps, start, letting go', () => {
   g.ctx.setSelection([{ kind: 'cover', id }]); const p0 = made().laid.pieces.map((p) => at(made().plane, [p.u0, p.s0])); g.press('[data-cv-points]'); ok(!rec().on && rec().plane, 'free from the building'); near(made().laid.pieces.map((p) => at(made().plane, [p.u0, p.s0])).slice(0, 5), p0.slice(0, 5), 'it stays where it was', 0.1);
 });
 
+await part('a surface whose drawing was issued', async () => {
+  const g = make(); g.ctx.setTool('cover'); g.click(g.over('S1')); g.ui.key(enter('Enter')); const id = g.covers()[0].id, rec = () => g.covers()[0], box = () => [...g.panel.walk()].find((q) => q.getAttribute('id') === 'dc-cv-w-start'), p = g.ST.built.covers.get(id).laid.pieces[0];
+  g.ui.picked({ kind: 'cover', id }, p.key); ok(g.panel.querySelector(`[data-cv-sheet="${p.key}"]`).textContent.includes('RS1'), 'a clicked sheet says its mark'); g.ui.showSheet({ id, key: '3.1' }); ok(g.shown.mark === id + '/3.1' && g.last().includes('RS1'), 'a mark of the lists goes to its sheet', g.last());
+  g.shown.ask = null; g.type('w-start', 'right'); await tick(); eq([rec().start, g.shown.ask], ['right', null], 'before that nobody is asked'); g.m.state.issues = [{ sheet: 'cover:' + id, number: 'SH-01', rev: 'A' }]; g.shown.answer = 'cancel'; g.type('w-start', 'left'); await tick(); ok(g.shown.ask?.text === t('cover.issued.text') && rec().start === 'right', 'then it asks, and a no leaves it', rec().start);
+  g.shown.answer = 'go'; g.type('w-start', 'left'); await tick(); eq(rec().start, 'left', 'a yes moves it'); g.shown.ask = null; g.type('w-t', 0.6); await tick(); eq([rec().t, g.shown.ask], [0.6, null], 'the rest is changed without a question');
+  const S = g.ui.grips.list().find((q) => q.part === 'start'), u0 = Math.min(...g.ST.built.covers.get(id).ring.map((q) => q[0])); g.shown.answer = 'cancel'; g.ui.grips.begin(S); g.ui.grips.move(S, at(g.ST.built.covers.get(id).plane, [u0 + 500, 0])); g.ui.grips.end(S); await tick(); ok(g.shown.ask && rec().start === 'left', 'dragging it asks too', rec().start);
+});
+
 await part('problems, and a building that goes', async () => {
   const g = make(); g.ctx.setTool('cover'); g.click(g.over('S1')); g.click(g.over('R')); g.ui.key(enter('Enter')); eq(g.ui.problems(), [], 'a good roof has none'); const id = g.covers()[0].id; g.ctx.setSelection([{ kind: 'cover', id }]); g.type('w-max', 1000); const P = g.ui.problems(); eq([P.length, P[0].code, P[0].severity, P[0].about[0].id], [1, 'cover.reach', 'error', id], 'one line for all sheets that are too long'); ok(P[0].text.includes('1,000'), 'in words', P[0].text);
   g.ctx.setSelection([]); ok(g.ui.showProblem(P[0]) && g.ST.sel.id === id && g.shown.mark && g.shown.focus, 'a click goes to the sheet', g.shown.mark); ok(!g.ui.showProblem({ id: 'cover:l999:reach:' }), 'one that is gone goes nowhere');

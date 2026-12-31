@@ -43,6 +43,7 @@ const DEF = {
   cuts: [text('profile'), text('material'), F('bar', 'n'), F('stock', 'size'), text('mark'), text('segment'), F('length', 'len'), sum('count'), sum('run', 'run')],
   rebar: [text('mark'), text('rsize'), text('shape'), F('a', 'len'), F('b', 'len'), F('c', 'len'), F('d', 'len'), sum('count'), F('length', 'len'), sum('run', 'run'), F('mass', 'num'), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), text('role'), text('element'), text('grade')],
   changes: [said('group'), one('state', CHANGE_STATES, (v) => t('cmp.s.' + v)), said('piece'), said('place'), said('change'), said('effect'), sum('diff', 'kg'), one('how', CHANGE_WAYS, (v) => t('cmp.how.' + v)), said('made'), sum('count')],
+  sheets: [text('mark'), one('use', ['roof', 'wall', 'deck'], (v) => t('cover.v.kind.' + v)), said('surface'), text('pos'), text('shape'), F('tmm', 'num'), text('gauge'), text('finish'), text('colour'), F('length', 'len'), F('across', 'len'), sum('count'), sum('run', 'run'), sum('acover', 'area'), sum('abuy', 'area'), F('waste', 'pct', { after: (r) => (r.abuy ? 1 - r.acover / r.abuy : null) }), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), said('cuts'), F('phase', 'enum', { opts: [], phase: true })],
 };
 for (const l of Object.values(DEF)) Object.freeze(l);
 export const LISTS = Object.freeze(Object.keys(DEF));

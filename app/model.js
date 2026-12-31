@@ -110,6 +110,7 @@ import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
+import { isCoverMark } from './cover/marks.js';
 import { cleanScheme, RULE_MARK_RE } from './numbering.js';
 import { cleanRules, badRules, usesRules as usesMarkRules, FINISH_LEN } from './mark-rules.js';
 import { copeRMax } from './cope.js';
@@ -183,7 +184,7 @@ import { cleanRules as cleanClashRules, isCloud } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { PROD_KEYS, readProduction, usesProduction } from './prod-rec.js';   // the production: stages, lots, truck loads
 import { readRefFiles, fileHash } from './ref-rec.js';
-import { readFormats, usesFormats, usesSiteFields } from './orep-rec.js';   // the project's own report formats
+import { readFormats, usesFormats, usesSiteFields, usesSheetFormats } from './orep-rec.js';   // the project's own report formats
 import { readNests, usesNests } from './pnest-rec.js';   // plates laid on sheets
 import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
@@ -268,7 +269,7 @@ export const VERSION_SLOPED = 61;   // written only when a concrete wall has a s
 export const VERSION_GROUPS = 62;   // written only when the project has named groups (groups.js): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_GENERIC = 63;   // written only when the project has generic walls, says that its sheets are without them or has a clash rule for them (gwall.js usesGeneric): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_HAT = 64;   // written only when a column has a cap plate with nothing over it (conn-kinds.js usesHat): an older build would leave the plate out with a warning, and the column would be longer. It says it cannot read the file
-export const VERSION_COVER = 66;   // written only when the project has surfaces of sheets or a shape typed for them (cover/cover-rec.js usesCovers): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_COVER = 66;   // written only when the project has surfaces of sheets or a shape typed for them (cover/cover-rec.js usesCovers), or a report format that lists them (orep-rec.js usesSheetFormats): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_LAST = VERSION_COVER, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 65];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -625,7 +626,7 @@ export class Model {
     if (usesGroups(this.state)) out.version = VERSION_GROUPS;
     if (usesGeneric(out)) out.version = VERSION_GENERIC;
     if (usesHat(this.state)) out.version = VERSION_HAT;
-    if (usesCovers(this.state)) out.version = VERSION_COVER;   // the highest last
+    if (usesCovers(this.state) || usesSheetFormats(out)) out.version = VERSION_COVER;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -912,8 +913,8 @@ class Tx {
     for (const x of list) { const c = cleanKept(x); if (c) by.set(c.id, c); }
     if (by.size) this._s.keptMarks = [...by.values()];
   }
-  /** The kept marks as mark-plan.js wrote them, in place of all there were. */
-  setKeptMarks(list) { const l = list.map(cleanKept).filter(Boolean); if (l.length) this._s.keptMarks = l; else delete this._s.keptMarks; }
+  /** The kept marks as mark-plan.js wrote them, in place of all there were; those of roof and wall sheets follow no rule and stay. */
+  setKeptMarks(list) { const l = [...list.map(cleanKept).filter((k) => k && !isCoverMark(k)), ...(this._s.keptMarks || []).filter(isCoverMark)]; if (l.length) this._s.keptMarks = l; else delete this._s.keptMarks; }
   /** Lets every kept mark go: the model is numbered afresh. */
   releaseMarks() { delete this._s.keptMarks; }
   /** Moves or hides one dimension of a drawing ({ sheet, own?, key, hide?, shift? }, dim-adjust.js); neither = back as made. was: the id of the record it

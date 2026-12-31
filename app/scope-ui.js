@@ -11,7 +11,8 @@ import { scopeOf, notesOf } from './scope.js';
 import { indexOf } from './find-box.js';
 import { zOf } from './show-refs.js';
 import { hasSolid } from './export-ui.js';
-import { hasLists } from './lists-xlsx.js';
+import { hasLists, hasWeights } from './lists-xlsx.js';
+import { madeOf } from './cover/cover-list.js';
 import { compare } from './prod-state.js';
 
 const SHOWN = 300, wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -30,7 +31,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
   // each: its words, whether there is anything of it in a part, and how it is made
   const some = (P) => P.built.parts.length > 0, bars = (P) => P.schedule?.rows?.length > 0;
   const OUT = [
-    ['lists', [['xlsx', 'xlsx.menu', 'bi-table', hasLists, X.exportXlsx], ['report', 'tout.o.report', 'bi-file-earmark-bar-graph', (P) => hasLists(P), X.exportReportPdf], ['bom', 'tout.o.bom', 'bi-list-ul', some, X.exportBom], ['cut', 'tout.o.cut', 'bi-scissors', some, X.exportNest], ['bending', 'tout.o.bending', 'bi-bezier2', bars, X.exportBending]]],
+    ['lists', [['xlsx', 'xlsx.menu', 'bi-table', hasLists, X.exportXlsx], ['report', 'tout.o.report', 'bi-file-earmark-bar-graph', hasWeights, X.exportReportPdf], ['bom', 'tout.o.bom', 'bi-list-ul', some, X.exportBom], ['cut', 'tout.o.cut', 'bi-scissors', some, X.exportNest], ['bending', 'tout.o.bending', 'bi-bezier2', bars, X.exportBending], ['covers', 'tout.o.covers', 'bi-table', (P) => madeOf(P).length > 0, X.exportCovers]]],
     ['drawings', [['sheets', 'tout.o.sheets', 'bi-file-earmark-pdf', some, (part) => X.exportSheets(part || { ...whole(world()), scope: { k: 'all' } })]]],
     ['shop', [['nc', 'page.tool.nc', 'bi-gear-wide-connected', some, X.exportNc], ['cutdxf', 'page.tool.cutdxf', 'bi-vector-pen', some, X.exportCutDxf], ['kiss', 'tool.kiss', 'bi-file-earmark-code', some, X.exportKiss]]],
     ['model', [['ifc', 'page.tool.ifc', 'bi-box', (P) => hasSolid({ built: P.built, model: { state: P.state }, rcb: P.rcb }), (part) => X.exportIfc({ part })]]],

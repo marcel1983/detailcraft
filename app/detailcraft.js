@@ -1746,13 +1746,14 @@ async function start(root) {
     get clashPanel() { return clashPanel; },
     get exportReport() { return exportReport; },
     get exportXlsx() { return exportXlsx; },
+    get exportCovers() { return exportCovers; },
     get exportReportPdf() { return exportReportPdf; },
     get exportBending() { return exportBending; },
     get kg() { return kg; },
     /** Keeps every mark as it is now (true), or lets all go and numbers afresh (false): one undo step. */
     keepMarks(on) { if (edit(tr(on ? 'marks.kept.undo.keep' : 'marks.kept.undo.release'), (tx) => (on ? tx.keepMarks(keptFrom(ST.marks, ST.model.state.footings)) : tx.releaseMarks()))) print(tr(on ? 'marks.kept.done.keep' : 'marks.kept.done.release')); },
   });
-  const { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf } = mountExports({
+  const { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportCovers, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf } = mountExports({
     print: (s) => { print(s); ST.takeOut?.heard(s); }, safeName, download, nestResult, ask, drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets, fileHost: { openFile: (o) => fileHost.openFile(o) },
     get built() { return ST.built; },
     get model() { return ST.model; },
@@ -2046,7 +2047,7 @@ async function start(root) {
     saveSheets: exportSheets, nc: (part) => ncOf(part), sendMake: { drawings: (s, m) => makeDrawings(undefined, null, s, m), shop: (s, m) => makeShop(s, m) },
   });
   ST.nestUi = mountNesting({ ST, root, print, edit, ask, renderReport, download, safeName, kit: ST.prodUi.kit, pickFile: ST.prodUi.kit.pickFile, sheetInfo: ST.prodUi.kit.sheetInfo });
-  ST.takeOut = mountTakeOut({ ST, root, kit: ST.prodUi.kit, selected, refForPart, setTool, setSelection, restoreFocus, exports: { exportXlsx, exportReportPdf, exportBom, exportNest, exportBending, exportSheets, exportNc, exportCutDxf, exportKiss, exportIfc } });
+  ST.takeOut = mountTakeOut({ ST, root, kit: ST.prodUi.kit, selected, refForPart, setTool, setSelection, restoreFocus, exports: { exportXlsx, exportReportPdf, exportBom, exportCovers, exportNest, exportBending, exportSheets, exportNc, exportCutDxf, exportKiss, exportIfc } });
   ST.reportTab = tabs.restore() || ST.reportTab;   // the tab open the last time, now that every tab has its panel
   if (order() === 'classic') reportOrder();
 

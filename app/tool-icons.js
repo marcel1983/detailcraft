@@ -96,6 +96,7 @@ const I = {
   ga: ['<path d="M2 3h20v18H2z"/><path d="M5.500 6v9.500M10.500 6v9.500M15.500 6v5M4 8.500h14M4 13h9"/>', '<path d="M14 14.500h8M14 14.500V21"/>'],
   shop: ['<path d="M2 3h20v18H2z"/><path d="M5 7h14v4.500H5z"/>', '<path d="M5 16h14M5 14.500v3M19 14.500v3"/>'],
   rcsheet: ['<path d="M2 3h20v18H2z"/><path class="g" d="M5 6.500h14v7H5z"/>', '<path d="M5 8.500h14M5 11.500h14M8.500 8.500v3M12 8.500v3M15.500 8.500v3M5 17h9"/>'],
+  sheetlist: ['<path d="M2 9 5.500 3H21l-3.500 6zM2 13.500h20M2 18h20M2 22h20"/>', '<path class="h" d="M6.500 9 10 3M11 9l3.500-6"/><path d="M7.500 13.500V22"/>'],
   bom: ['<path d="M2 3h20v18H2zM2 8h20M2 14.500h20M8.500 3v18"/>', '<path d="M3.800 10h3M3.800 12.500h3M5.300 10v2.500M3.800 16.500h3M3.800 19h3M5.300 16.500V19"/>'],
   takeout: ['<path d="M13 6V2H2v20h11v-4M5 7h5M5 11h4M5 15h5"/>', '<path d="M12 12h9.500M18 8.500 21.500 12 18 15.500"/>'],
   steelfill: ['<path class="h" d="M2 21.500h20"/>', '<path class="f" d="M5 3h14v3.500h-5v10h5V20H5v-3.500h5v-10H5z"/>'],

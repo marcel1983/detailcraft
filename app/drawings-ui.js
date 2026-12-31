@@ -20,6 +20,7 @@ import { mountCad } from './cad-ui.js';
 import { hasSolid } from './export-ui.js';
 import { shopSet, shopWeldText, shopRefusal } from './shop.js';
 import { keptFrom } from './kept-marks.js';
+import { keptCovers } from './cover/marks.js';
 import { issuedState } from './model.js';
 import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js';
 import { mountIssued } from './issued-ui.js';
@@ -151,7 +152,7 @@ export function mountDrawings(ctx) {
     issuing = true;
     try {
       if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks, built: ctx.built }))) return;   // notes left out, weld symbols that are not the model's
-      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return [...keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))), ...heldMarks(m.state, ctx.marks)]; };   // an issued mark stays
+      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return [...keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))), ...keptCovers(m.state, ctx.built, o.sheets.filter((s) => ids.has(s.id))), ...heldMarks(m.state, ctx.marks)]; };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
       if (m.version !== v) { o.show(); print(tr('issue.copy.moved')); return; }   // a colleague's edit came in: what was drawn is not the model any more

@@ -21,6 +21,7 @@ import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
 import { writeXlsx } from './xlsx.js';
 import { hasLists, listSheets } from './lists-xlsx.js';
+import { coverCsv, countCovers, madeOf } from './cover/cover-list.js';
 import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
 import { withUnits, weightCols } from './dim-style.js';
@@ -182,6 +183,13 @@ export function mountExports(ctx) {
     print(tr('app.export.bom', { n: P.marks.parts.length }));
   }
 
+  /** The sheets of roofs and walls to order and their screws. by: 'all' | 'surface' | 'phase', as the tab shows them. */
+  async function exportCovers(part, by = 'all') {
+    const P = of(part); if (!madeOf(P).length) { print(tr('app.export.nothing')); return; }
+    if (!(await download(stem(P) + ' ' + tr('clist.csv') + '.csv', '\ufeff' + coverCsv(P, { by, dims: ctx.settings.dims }), 'text/csv'))) return;
+    print(tr('clist.saved', { n: countCovers(P).rows.length }));
+  }
+
   /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
   async function exportXlsx(part) {
     const P = of(part); if (!hasLists(P)) { print(tr('app.export.nothing')); return; }
@@ -236,5 +244,5 @@ export function mountExports(ctx) {
     if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(tr('prod.lot.did.dwg', { name: name || safeName(), n: sheets.length }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
   }
 
-  return { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
+  return { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportCovers, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
 }

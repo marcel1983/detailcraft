@@ -70,7 +70,7 @@ export const TOOLBAR = {
 };
 
 /** The report tabs of classic: one row with all of them. */
-export const REPORTS = ['problems', 'bom', 'bending', 'rc', 'phases', 'welds', 'nest', 'pnest', 'clashes', 'analysis', 'erection', 'autopilot', 'congestion', 'foundation', 'corbel', 'dapped', 'framing', 'supply', 'backgrounds', 'refmodels', 'clouds', 'topics', 'prod', 'compare'];
+export const REPORTS = ['problems', 'bom', 'bending', 'rc', 'phases', 'welds', 'nest', 'pnest', 'clashes', 'analysis', 'erection', 'autopilot', 'congestion', 'foundation', 'corbel', 'dapped', 'framing', 'supply', 'backgrounds', 'refmodels', 'clouds', 'topics', 'prod', 'compare', 'sheets'];
 
 /** `list` in the order of `table`; what the table does not name (a button another module put in) stays right after the one it follows. */
 export function arranged(list, table) {

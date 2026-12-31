@@ -7,7 +7,7 @@
  *   key(e)                  Enter makes, Backspace takes the last point or face back → true when it was taken             back()   Escape → false when there is nothing to go back from
  *   how()                   what the tool waits for now, or ''             toolStarted(t)  started()  refreshed()          as in gwall-ui.js
  *   typed()                 is a point asked for (by points), so that one may be typed          free()       the plane of the first three points once they are there, for the points that follow
- *   picked(ref, key)        a click on a sheet: its data in the panel      show(p)        a problem: its surface, and the sheet it is about
+ *   picked(ref, key)        a click on a sheet: its data in the panel      show(p)        a problem: its surface, and the sheet it is about        showSheet({ id, key })   a mark of the lists: its first sheet
  *   props(w)  many(ids)     the panel of one surface, and of several together                     describe(id)   what the status line says of it
  *   grips                   of the one selected surface: its start line and its end laps
  *   problems()              for the Problems panel                         askGone(ids)   surfaces whose steel or building is about to be deleted → 'cancel' | 'keep' | 'delete'
@@ -20,6 +20,7 @@ import { pointAt, rulesOf, RANGE, LIMITS } from './cover-rec.js';
 import { makeCover, placeNow, LAP } from './cover-build.js';
 import { allFaces } from './faces.js';
 import { facesIn, edgeOf, isPlain } from './body.js';
+import { coverMarks, pieceId, movesIssued } from './marks.js';
 import { faceKey, faceAt, taken, recordOf, planeThrough, recordByPoints, sumUp, openingFrom, startAt, jointsOf, moveJoint, cutLine, divide, byPoints, flat } from './place.js';
 
 const OPENS = ['door', 'window', 'hole'], NEW = '+', EAVE = 50, r1 = (v) => Math.round(v * 10) / 10 + 0, ring = (P) => P.map((p, i) => [p, P[(i + 1) % P.length]]);
@@ -204,6 +205,12 @@ export function mountCover(ctx) {
   /** With where it stands now, so that it stays there when its host goes. */
   function now(w, patch) { const at = w.on ? placeNow(S(), ST.built, { ...w, ...Object.fromEntries(Object.entries(patch).filter(([k]) => k === 'outline')) }) : null; return at ? { ...patch, was: at } : patch; }
   function set(w, patch, label = 'cover.undo.edit') { const r = edit(tr(label), (tx) => tx.editCover(w.id, now(w, patch))); if (r !== null) print(tr('cover.changed')); return r; }
+  /** go(), after a question when a new start line would give other numbers to the sheets of a drawing that was issued. */
+  function moved(ids, patch, go) {
+    if (!('start' in patch) || !ids.some((x) => movesIssued(S(), x))) { go(); return; } const model = ST.model, v = model.version;
+    void ctx.ask({ title: tr('cover.issued.title'), text: tr('cover.issued.text'), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['go', tr('cover.issued.go'), 'btn-plot']] }).then((k) => { if (k === 'go' && ST.model === model && model.version === v) go(); else { ctx.renderProps(); ST.view?.drawOverlay(); } });
+  }
+  const markOf = (m, p) => coverMarks(S(), ST.built).of.get(pieceId(m, p)) || '', sheetText = (m, p) => tr('cover.sheet.mark', { m: markOf(m, p) }) + ' ' + tr('cover.sheet', { key: p.key, l: nf(p.order), w: nf(p.wide, 1) });
   const given = (v) => (Number.isNaN(v) || v === '' ? null : v);
   /** The settings that several may share. `list`: one or more; a value they do not share is empty. */
   function fields(list, put) {
@@ -220,7 +227,7 @@ export function mountCover(ctx) {
   }
   function props(w) {
     const m = madeOf(w.id); if (piece && piece.id !== w.id) piece = null; if (!m) return [el('p', { className: 'dc-note' }, tr('cover.err.place'))];
-    const put = (patch) => { if (Object.keys(patch).length) set(w, patch); }, p = piece && m.laid.pieces.find((q) => q.key === piece.key), out = [sums([m]), ...said([m], true)];
+    const put = (patch) => { if (Object.keys(patch).length) moved([w.id], patch, () => set(w, patch)); }, p = piece && m.laid.pieces.find((q) => q.key === piece.key), out = [sums([m]), ...said([m], true)];
     if (p) out.push(sheetNote(m, p));
     out.push(el('p', { className: 'dc-note', dataset: { cvOn: '' } }, tr(w.on?.gen ? 'cover.on.gen' : w.on?.steel ? 'cover.on.steel' : w.on?.slab ? 'cover.on.slab' : 'cover.on.none', { gen: w.on?.gen || '' })),
       el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put),
@@ -230,7 +237,7 @@ export function mountCover(ctx) {
     return out;
   }
   function sheetNote(m, p) {
-    const cut = p.wide < m.shape.cover - 0.5, L = [tr('cover.sheet', { key: p.key, l: nf(p.order), w: nf(p.wide, 1) })]; if (cut) L.push(tr('cover.sheet.ripped')); if (p.kind === 'lap') L.push(tr('cover.sheet.lapped', { d: nf(p.back) })); if (!isPlain(p)) L.push(tr('cover.sheet.site'));
+    const cut = p.wide < m.shape.cover - 0.5, L = [sheetText(m, p)]; if (cut) L.push(tr('cover.sheet.ripped')); if (p.kind === 'lap') L.push(tr('cover.sheet.lapped', { d: nf(p.back) })); if (!isPlain(p)) L.push(tr('cover.sheet.site'));
     const kg = m.metre === null ? null : p.order / 1000 * m.metre; L.push(kg === null ? tr('cover.sum.noweight') : tr('cover.sum.weight', { kg: nf(kg, 1) })); return el('p', { className: 'dc-note', dataset: { cvSheet: p.key } }, L.join(' '));
   }
   function opening(w, o, i, put) {
@@ -245,16 +252,17 @@ export function mountCover(ctx) {
   function loosen(tx, ids) { for (const id of ids) { const m = madeOf(id), x = m && byPoints(m.w, m); if (x) tx.editCover(id, { ...x, on: null, was: null }); } }
   function many(ids) {
     const list = ids.map(rec).filter(Boolean), made = ids.map(madeOf).filter(Boolean); if (list.length < 2) return [];
-    const put = (patch) => { if (!Object.keys(patch).length) return; if (edit(tr('cover.undo.edit'), (tx) => { for (const w of list) tx.editCover(w.id, now(w, patch)); }) !== null) print(tr('cover.changed.many', { n: list.length })); };
+    const put = (patch) => { if (Object.keys(patch).length) moved(ids, patch, () => { if (edit(tr('cover.undo.edit'), (tx) => { for (const w of list) tx.editCover(w.id, now(w, patch)); }) !== null) print(tr('cover.changed.many', { n: list.length })); }); };
     return [el('h4', { className: 'dc-sub' }, tr('cover.names')), sums(made), ...said(made), ...fields(list, put)];
   }
   function describe(id0) { const w = rec(id0), m = w && madeOf(id0); return !w ? '' : coverName(w, covers()) + ', ' + shapeName(w.shape, S().coverShapes) + (m ? '. ' + (m.lost ? tr('cover.prob.lost') : sumText(sumUp([m]))) : '.'); }
 
-  function picked(ref, k) { piece = ref?.kind === 'cover' && k && ST.sel?.kind === 'cover' && ST.sel.id === ref.id ? { id: ref.id, key: k } : null; layer()?.mark(piece?.id, piece?.key); if (piece) { ctx.renderProps(); const m = madeOf(piece.id), p = m?.laid.pieces.find((q) => q.key === piece.key); if (p) print(coverName(m.w, covers()) + '. ' + tr('cover.sheet', { key: p.key, l: nf(p.order), w: nf(p.wide, 1) })); } }
-  function show(p) {
-    const m = madeOf(p.id); if (!m) return; if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection([{ kind: 'cover', id: p.id }]); print(words(p)); if (!p.key) return; piece = { id: p.id, key: p.key }; layer()?.mark(p.id, p.key); ctx.renderProps();
+  function picked(ref, k) { piece = ref?.kind === 'cover' && k && ST.sel?.kind === 'cover' && ST.sel.id === ref.id ? { id: ref.id, key: k } : null; layer()?.mark(piece?.id, piece?.key); if (piece) { ctx.renderProps(); const m = madeOf(piece.id), p = m?.laid.pieces.find((q) => q.key === piece.key); if (p) print(coverName(m.w, covers()) + '. ' + sheetText(m, p)); } }
+  function show(p, text = words(p)) {
+    const m = madeOf(p.id); if (!m) return; if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection([{ kind: 'cover', id: p.id }]); print(text); if (!p.key) return; piece = { id: p.id, key: p.key }; layer()?.mark(p.id, p.key); ctx.renderProps();
     const q = m.laid.pieces.find((x) => x.key === p.key); if (q) ST.view?.focusPoint(pointAt(m.plane, [(q.u0 + q.u1) / 2, (q.s0 + q.s1) / 2]), Math.max(4000, q.len));
   }
+  function showSheet({ id: id0, key: k }) { const m = madeOf(id0), p = m?.laid.pieces.find((q) => q.key === k); if (p) show({ id: id0, key: k }, coverName(m.w, covers()) + '. ' + sheetText(m, p)); }
   /** One for each kind of problem of a surface: its first sheet, and how many. */
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
@@ -278,7 +286,7 @@ export function mountCover(ctx) {
     move(g, p) { const m = heldNow(); if (!m) { print(tr('drag.cancel')); return null; } held.p = p; const r = dragged(m, g, p); if (!r) return null; print(r.text); return r.loop; },
     end(g) {
       const m = heldNow(), p = held?.p; held = null; if (!m) { print(tr('drag.cancel')); return; } const r = p && dragged(m, g, p); if (!r) return; const trial1 = makeCover(S(), ST.built, { ...m.w, ...r.patch }, m.w.on ? { plane: m.plane, ring: m.ring, holes: [], edges: null } : undefined);
-      if (trial1?.problems.some((q) => q.why === 'joint-off')) { print(tr('cover.joint.no')); ST.view?.drawOverlay(); return; } set(m.w, g.part === 'start' ? { ...r.patch, joints: null } : r.patch, g.part === 'start' ? 'cover.undo.start' : 'cover.undo.joint'); print(r.text);
+      if (trial1?.problems.some((q) => q.why === 'joint-off')) { print(tr('cover.joint.no')); ST.view?.drawOverlay(); return; } const patch = g.part === 'start' ? { ...r.patch, joints: null } : r.patch; moved([m.id], patch, () => { set(m.w, patch, g.part === 'start' ? 'cover.undo.start' : 'cover.undo.joint'); print(r.text); });
     },
     cancel() { if (held?.p) print(tr('drag.cancel')); held = null; },
   };
@@ -292,5 +300,5 @@ export function mountCover(ctx) {
   const standOn = (refs) => { const gone = new Set(refs.filter((r) => r.kind === 'member').map((r) => r.id)), out = new Set(refs.filter((r) => r.kind === 'cover').map((r) => r.id)), left = new Set(S().members.filter((m) => !gone.has(m.id)).map((m) => String(m.gen || '').split(':')[0])); return !gone.size ? [] : covers().filter((w) => !out.has(w.id) && (w.on?.gen ? !left.has(w.on.gen) : w.on?.steel ? w.on.steel.every((x) => gone.has(x)) : false)).map((w) => w.id); };
   const onGen = (g) => covers().filter((w) => w.on?.gen === g).map((w) => w.id);
 
-  return { click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
+  return { click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
 }

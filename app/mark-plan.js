@@ -15,6 +15,7 @@
  */
 import { markParts, markFootings } from './marks.js';
 import { keptFrom } from './kept-marks.js';
+import { isCoverMark } from './cover/marks.js';
 import { saysOf } from './mark-notes.js';
 import { cleanRules, schemeOf, markOpts, newKept, usesRules, KINDS } from './mark-rules.js';
 import { cleanScheme, PART_PREFIX, ASM_PREFIX, PREFIX_RE, MARK_RE } from './numbering.js';
@@ -25,7 +26,7 @@ const bare = (k) => { const { f, n, o, ...x } = k; return x; };
 
 /** The kept marks as they hold under any rules: what kind each piece is, and its form said without the marks of its parts. Those of issued sheets come in too. */
 function stamped(state, marks) {
-  const kept = state.keptMarks || [], had = new Set(kept.map((k) => k.id)), all = new Map(keptFrom(marks, state.footings).map((k) => [k.id, k])), maps = Object.fromEntries(of3(marks));
+  const kept = (state.keptMarks || []).filter((k) => !isCoverMark(k)), had = new Set(kept.map((k) => k.id)), all = new Map(keptFrom(marks, state.footings).map((k) => [k.id, k])), maps = Object.fromEntries(of3(marks));
   const kindOf = (of, id) => marks.byRule?.kindOf(of, id) ?? marks.kindOf?.(of, id), out = [];
   for (const k of kept) {
     const of = k.id.split(':')[0]; if (of === 'foot') { out.push(k); continue; }
@@ -85,7 +86,7 @@ export function planNumbering(state, built, marks, next, { release = false } = {
     if (notes.filter((q) => q.key === 'mixed').length >= 8) { notes.push({ key: 'mixed-more' }); break; }
     const mark = key.slice(5), only = { byRule: { mixed: new Map([[key, Object.fromEntries(counts.map((k) => [k, m[k]]))]]) } }; notes.push({ key: 'mixed', mark, list: saysOf(only, {}, mark).join('. ') });
   }
-  return { numbering, kept: keep, marks: now, changes, stay: release ? (state.keptMarks || []).length : keep.length, issued, used, notes };
+  return { numbering, kept: keep, marks: now, changes, stay: release ? (state.keptMarks || []).filter((k) => !isCoverMark(k)).length : keep.length, issued, used, notes };
 }
 export function applyPlan(tx, plan) { const { perPhase } = plan.numbering; tx.setNumbering('rules' in plan.numbering ? { perPhase, rules: plan.numbering.rules } : { perPhase, scheme: plan.numbering.scheme || null }); tx.setKeptMarks(plan.kept); }
 
