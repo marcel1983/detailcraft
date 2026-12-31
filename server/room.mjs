@@ -314,7 +314,9 @@ export class Room {
     let why = null;
     const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after, { sheets: this.sheets.of(now) }) || held(now, after) || prodWhy(ops, now, after) || this._sentWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
     if (why || !bad) return why;
-    const wall = wallInTheWay(ops, st); return wall ? { code: 'changed', by: this.structs.get('e:genericWalls/#' + wall)?.by } : { code: 'invalid' };   // an undo that would put a wall back over a part made of it
+    const k = wallInTheWay(ops, st); if (!k) return { code: 'invalid' };
+    const el = st.rc?.elements?.find((x) => k === 'rc/elements/#' + x.id), ends = (el && !el.a ? ['x', 'y', 'z0', 'z1'] : ['a', 'b']).map((f) => this.writes.get('e:' + k + '\0' + f)).filter(Boolean).sort((p, q) => q.q - p.q);   // who divided a wall gave it an end
+    return { code: 'changed', by: (ends[0] || this.structs.get('e:' + k))?.by };   // a wall would stand in a part made of it
   }
   /** What was sent to production stays as it was sent (app/send-guard.js), also for edits that crossed on the way. */
   _sentWhy(ops, now, after) { if (!now.sendings?.length && !after.sendings?.length || !mayReach(ops)) return null; const w = sentWhy(now, after, this._built ||= {}); return w && { code: w.code, what: w.what, by: w.send }; }

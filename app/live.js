@@ -36,7 +36,7 @@ import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
-import { cleanGeneric, footprint, alongside } from './gwall.js';
+import { cleanGeneric, footprint, alongside, geoOf, sOf } from './gwall.js';
 import { INNER, withRc, tidyRc, inOrder, listAt } from './state-lists.js';
 import { intoList } from './live-steps.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
@@ -169,7 +169,7 @@ function readBack(s) {
 }
 
 /** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
-export const stepsBetween = (a, b) => mindTops(wholeWalls(shapeOps(fyOps(CORE.diff(whole(a), whole(b)), b, a), b), (id) => genericOf(a, id), (id) => genericOf(b, id)), (id) => wallOf(a, id), (id) => wallOf(b, id));
+export const stepsBetween = (a, b) => mindPlace(mindTops(wholeWalls(shapeOps(fyOps(CORE.diff(whole(a), whole(b)), b, a), b), (id) => genericOf(a, id), (id) => genericOf(b, id)), (id) => wallOf(a, id), (id) => wallOf(b, id)), a, b);
 /** The top of a wall was made for its length, and its length was changed under its top. So a step that writes its heights or its length says what the other was (`if`), and who opened the session refuses it
  *  where that has changed meanwhile (validate, cutApart): one who divides a wall while another slopes it would leave the slope of a long wall on a short one, and while another makes it higher, two
  *  parts of different heights. Who only reads steps passes it over. */
@@ -185,7 +185,7 @@ function mindTops(ops, was, now) {
 }
 /** Is the wall no longer what a step was made for? What the same set of steps writes itself counts as well: a request (reserve-ask.js) can be several edits in one. */
 const cutApart = (ops, now, then) => ops.some((o) => {
-  const id = o.if && typeof o.if === 'object' && o.path && wallStep(o); if (!id) return false;
+  const id = o.if && typeof o.if === 'object' && o.path && wallStep(o); if (!id || (isEnd(o) && o.if.was && !Object.hasOwn(o.if, 'tops'))) return false;
   const a = wallOf(now, id), b = wallOf(then, id); if (!a || !b) return false;
   return !isEnd(o) ? ![a, b].some((e) => Math.abs(spanOf(e) - o.if.len) <= 0.01) : ![a, b].some((e) => sameTops(e.tops, o.if.tops) && ['z0', 'z1'].every((k) => !(Math.abs(e[k] - o.if[k]) > 0.01)));
 });
@@ -224,22 +224,91 @@ function cutMeanwhile(ops, now) {
     if (o.x) delete w[k]; else w[k] = o.v; return false;
   });
 }
-/** An undo or a redo that puts a generic wall back, or gives it another line again, says which walls it stood in then (`beside`; mostly none). If it would stand in any other by now, a part that somebody
- *  made of it meanwhile, or of what was there in its place, the whole step is not done (wallInTheWay): by the window itself (apply), and by who opened the session for what was on the way (validate). */
+/** What can be divided in a state, by its list: the generic walls, and the walls and columns of concrete. A column has no a and b: its line goes up. */
+const WALLS = { genericWalls: (s) => s.genericWalls || [], 'rc/elements': (s) => (s.rc?.elements || []).filter((e) => (e.kind === 'wall' && e.a && e.b) || e.kind === 'column') };
+const endsOf = (w) => (w.a ? ['a', 'b'] : ['x', 'y', 'z0', 'z1']), atOnePlace = (w, v) => !w.a && !v.a && Math.hypot(w.x - v.x, w.y - v.y) < 1;
+const sameEnds = (w, v) => !!w && !!v && endsOf(w).every((k) => [w[k]].flat().every((n, i) => Math.abs(n - [v[k]].flat()[i]) <= 0.01));
+/** Does one stand in the other: walls along one line, or columns at one place. */
+const standsIn = (w, v) => (w.a && v.a ? alongside(w, v) : atOnePlace(w, v) && Math.min(w.z1, v.z1) - Math.max(w.z0, v.z0) > 1);
+/** The wall that a step puts in, or gives an end: { list, id }, with the setting it writes (`f`, endsOf), or null. */
+function lineStep(o) {
+  const n = o.path?.[0] === 'genericWalls' ? 1 : o.path?.[0] === 'rc' && o.path[1] === 'elements' ? 2 : 0, list = n ? o.path.slice(0, n).join('/') : '';
+  if (n && o.o === 'add' && o.path.length === n) return { list, id: o.id };
+  return n && o.o === 'put' && o.path.length === n + 2 && (n === 2 ? ['a', 'b', 'x', 'y', 'z0', 'z1'] : ['a', 'b']).includes(o.path[n + 1]) ? { list, id: o.path[n].slice(1), f: o.path[n + 1] } : null;
+}
+const isOf = (q, w) => !q.f || endsOf(w).includes(q.f);
+const wallsAfter = (s, ops) => CORE.apply(JSON.parse(JSON.stringify({ genericWalls: s.genericWalls || [], rc: { elements: s.rc?.elements || [], placed: s.rc?.placed || [] }, corbels: s.corbels || [] })), ops.filter((o) => ['genericWalls', 'corbels'].includes(o.path?.[0]) || (o.path?.[0] === 'rc' && ['elements', 'placed'].includes(o.path[1]))));
+/** An undo or a redo that puts a wall back, or gives it another line again, says which walls it stood in then (`beside`; mostly none). If it would stand in any other by now, a part that somebody
+ *  made of it meanwhile, or of what was there in its place, the whole step is not done (wallInTheWay): by the window itself (apply), and by who opened the session for what was on the way (validate).
+ *  Concrete is also drawn over other concrete on purpose. So where a wall that is there gets its line back, it says too what stood on that line (`line`): while all of that has the ends it had, nobody
+ *  divided it, and what is new there was drawn over it. Of a wall that is put back there is none: it was gone, so what was drawn there since is in its place and not over it. */
 function mindParts(ops, from, to) {
+  const done = new Set();
   return ops.map((o) => {
-    if (o.path?.[0] !== 'genericWalls') return o;
-    const id = o.o === 'add' && o.path.length === 1 ? o.id : genericStep(o) && o.path[2] === 'a' ? genericStep(o) : null, w = id && genericOf(to, id), v = w && genericOf(from, id);
-    if (!w || (v && sameTops([v.a, v.b], [w.a, w.b]))) return o;
-    return { ...o, if: { ...o.if, beside: to.genericWalls.filter((x) => x.id !== id && alongside(w, x)).map((x) => x.id) } };
+    const q = lineStep(o), k = q && q.list + '/' + q.id; if (!q || done.has(k)) return o;
+    const all = WALLS[q.list](to), w = all.find((x) => x.id === q.id), v = w && WALLS[q.list](from).find((x) => x.id === q.id);
+    if (!w || !isOf(q, w) || (v && endsOf(w).every((f) => sameTops(v[f], w[f])))) return o;
+    done.add(k); const beside = all.filter((x) => x.id !== q.id && standsIn(w, x)).map((x) => x.id), next = o.o === 'put' && q.list === 'rc/elements' && onLineOf(w);
+    return { ...o, if: { ...o.if, beside, ...(next ? { line: WALLS[q.list](from).filter((x) => x.id === q.id || (!beside.includes(x.id) && next(x))).map((x) => [x.id, placeOf(x)]) } : {}) } };
   });
 }
-const genericAfter = (s, ops) => CORE.apply({ genericWalls: JSON.parse(JSON.stringify(s.genericWalls || [])) }, ops.filter((o) => o.path?.[0] === 'genericWalls'));
-/** The wall that a step made to put another one back would leave it standing in: its id, or null. */
+/** → (x) => is x on the line of w, in it or up to its ends. */
+function onLineOf(w) {
+  if (!w.a) return (x) => atOnePlace(w, x) && Math.min(w.z1, x.z1) - Math.max(w.z0, x.z0) > -10;
+  const G = geoOf({ a: w.a, b: w.b }); return (x) => { if (!x.a || !(Math.min(w.z1, x.z1) - Math.max(w.z0, x.z0) > 1)) return false; const [p, q] = [G.of(x.a), G.of(x.b)]; return Math.abs(p.off) < 1 && Math.abs(q.off) < 1 && Math.max(p.s, q.s) > -10 && Math.min(p.s, q.s) < G.L + 10; };
+}
+/** What a step on a concrete wall was made on. Its settings go one by one, so that two people can each change another one. But a step that gives a wall other ends, as dividing it does, says where the wall
+ *  was (`was`) and which walls it stood in there (`known`): where the wall has other ends by now, and another wall stands in that place, somebody divided it meanwhile and the step is refused. A bar
+ *  placed by hand says where the wall it is of stood (`on`), so that it never stays with one part while it stands in another; `hand`: the bars that the step itself leaves so. So does a corbel, of its column. */
+const placeOf = (w) => (w.a ? { a: w.a, b: w.b, z0: w.z0, z1: w.z1, t: w.t } : { x: w.x, y: w.y, z0: w.z0, z1: w.z1 });
+const isPlace = (w) => !!w && [w.z0, w.z1].every(Number.isFinite) && (w.a || w.b ? [w.a, w.b].every((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) && Number.isFinite(w.t) : [w.x, w.y].every(Number.isFinite)), listOf = (l) => (Array.isArray(l) ? l : []);
+const corbelStep = (o) => (o.path?.[0] !== 'corbels' ? null : o.o === 'add' && o.path.length === 1 ? 'corbels/#' + o.id : o.o === 'put' && ['host', 'h'].includes(o.path[2]) ? 'corbels/' + o.path[1] : null);
+const barStep = (o) => corbelStep(o) || (o.path?.[0] !== 'rc' || o.path[1] !== 'placed' ? null : o.o === 'add' && o.path.length === 2 ? o.id : o.o === 'put' && o.path.length === 4 && ['frame', 'set', 'host'].includes(o.path[3]) ? o.path[2].slice(1) : null);
+const barAt = (x) => (x.set ? x.set.path?.[0] : x.frame?.o);
+/** What is of a wall or a column and stands somewhere in it: { id, host, p } the bars placed by hand, { id: 'corbels/#…', host, z } the corbels, by their middle. */
+const thingsOf = (s) => [...(s.rc?.placed || []).filter((x) => x.host && Array.isArray(barAt(x))).map((x) => ({ id: x.id, host: x.host, p: barAt(x) })), ...(s.corbels || []).filter((c) => c.host?.el).map((c) => ({ id: 'corbels/#' + c.id, host: c.host.el, z: c.host.z - c.h / 2 }))];
+const holds = (w, { p, z = p[2] }) => { if (!w.a) return z > w.z0 - 1 && z < w.z1 + 1; if (!p) return false; const { s } = sOf(w, p); return s > -1 && s < spanOf(w) + 1; };
+/** The wall that holds a bar placed by hand, of these; the same place that decides where it goes when a wall is divided (model.js splitRc). */
+export const holderOf = (x, walls) => { const p = barAt(x); return Array.isArray(p) ? walls.find((w) => holds(w, { p })) : undefined; };
+/** Those that are not in the wall or the column they are of, or whose own is gone. */
+function adrift(s) {
+  const by = new Map((s.rc?.elements || []).map((e) => [e.id, e]));
+  return thingsOf(s).filter((x) => { const e = by.get(x.host); return !e || ((e.kind === 'wall' || e.kind === 'column') && !holds(e, x)); });
+}
+/** Does such a one stand in a part of the wall or column that was at `was`. */
+const inPart = (x, was, walls) => walls.find((w) => w.id !== x.host && standsIn(was, w) && holds(w, x) && (!w.a || Math.abs(sOf(w, x.p).off) < w.t / 2 + 1));
+function mindPlace(ops, from, to) {
+  if (!ops.some((o) => (lineStep(o)?.list === 'rc/elements' && o.o === 'put') || barStep(o))) return ops;
+  const was = WALLS['rc/elements'](from), now = WALLS['rc/elements'](to), had = new Map(was.map((w) => [w.id, w])), has = new Map(now.map((w) => [w.id, w])), bars = new Map(thingsOf(to).map((x) => [x.id, x])), off = adrift(to), lost = new Set(off.map((x) => x.id));
+  return ops.map((o) => {
+    const q = o.o === 'put' && lineStep(o), v = q && q.list === 'rc/elements' && had.get(q.id);
+    if (v && isOf(q, v)) { const hand = off.filter((x) => inPart(x, v, now)).map((x) => x.id); return { ...o, if: { ...o.if, was: placeOf(v), known: was.filter((x) => x.id !== v.id && standsIn(v, x)).map((x) => x.id), ...(hand.length ? { hand } : {}) } }; }
+    const id = barStep(o), h = id && !lost.has(id) && has.get(bars.get(id)?.host); return h ? { ...o, if: { ...o.if, on: placeOf(h) } } : o;
+  });
+}
+/** What stands in the way of a step: the wall it would leave another one standing in, or the bar that would be left with the wrong part ('rc/elements/#r3'), or null. */
 export function wallInTheWay(ops, now) {
-  const minds = ops.filter((o) => o.path?.[0] === 'genericWalls' && Array.isArray(o.if?.beside)); if (!minds.length) return null;
-  const then = genericAfter(now, ops);
-  for (const o of minds) { const id = o.o === 'add' ? o.id : genericStep(o), w = id && genericOf(then, id), x = w && then.genericWalls.find((q) => q.id !== id && !o.if.beside.includes(q.id) && alongside(w, q)); if (x) return x.id; }
+  const minds = ops.filter((o) => o.path && (Array.isArray(o.if?.beside) || isPlace(o.if?.was) || isPlace(o.if?.on))); if (!minds.length) return null;
+  const then = wallsAfter(now, ops), key = (list, x) => list + '/#' + x.id, cast = WALLS['rc/elements'](then), before = WALLS['rc/elements'](now), ends = new Map(); let off = null;
+  for (const o of minds) {
+    const q = lineStep(o); if (!q) continue;
+    if (Array.isArray(o.if.beside)) {
+      const all = WALLS[q.list](then), w = all.find((x) => x.id === q.id), x = w && all.find((v) => v.id !== q.id && !o.if.beside.includes(v.id) && standsIn(w, v));
+      if (x && !(Array.isArray(o.if.line) && o.if.line.every((l) => Array.isArray(l) && isPlace(l[1]) && sameEnds(l[1], before.find((v) => v.id === l[0]))))) return key(q.list, x);
+    }
+    if (isPlace(o.if.was) && q.list === 'rc/elements') ends.set(q.id, [...(ends.get(q.id) || []), o.if]);
+  }
+  const drawn = (x, w) => { const v = before.find((q) => q.id === x.id); return !!v && standsIn(w, v); };   // what stands in the wall as it is now is no part of it: somebody drew it there
+  for (const [id, l] of ends) {   // several of one wall: a request can be several edits in one (reserve-ask.js), and the first of them was made on what is here
+    const w = before.find((x) => x.id === id); if (!w || l.some(({ was }) => sameEnds(was, w))) continue;
+    for (const { was, known } of l) if (cast.some((x) => x.id !== id && !listOf(known).includes(x.id) && standsIn(was, x) && !drawn(x, w))) return key('rc/elements', w);
+  }
+  if (!(then.rc.placed.length || then.corbels?.length) || !(ends.size || minds.some((o) => o.if.on))) return null;
+  const had = new Set(adrift(now).map((x) => x.id)); off = adrift(then).filter((x) => !had.has(x.id));
+  for (const x of off) {
+    for (const l of ends.values()) for (const { was, hand } of l) if (!listOf(hand).includes(x.id) && inPart(x, was, cast)) return x.p ? key('rc/placed', x) : x.id;
+    for (const o of minds) if (isPlace(o.if.on) && barStep(o) === x.id) { const w = inPart(x, o.if.on, cast); if (w) return key('rc/elements', w); }
+  }
   return null;
 }
 export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
@@ -324,7 +393,8 @@ export function createLive(getModel) {
       const ends = new Map(); for (const o of ops) { const id = o.path && genericStep(o); if (id && !o.x && (o.path[2] === 'a' || o.path[2] === 'b')) ends.set(id, { ...ends.get(id), [o.path[2]]: o.v }); }
       const left = (id) => { const w = { ...genericOf(s, id), ...ends.get(id) }; return w.a && w.b ? w : undefined; };   // its ends once the steps are in
       const back = mindTops(wholeWalls(fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s), left, (id) => genericOf(s, id)), after, (id) => wallOf(s, id));
-      return back.some((o) => o.path?.[0] === 'genericWalls') ? mindParts(back, genericAfter(s, ops), s) : back;
+      if (!back.some((o) => lineStep(o) || barStep(o))) return back;
+      const then = wallsAfter(s, ops); return mindParts(mindPlace(back, then, s), then, s);
     },
     touched: (ops) => CORE.touched(ops.filter((op) => !isFyDefault(op))),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
