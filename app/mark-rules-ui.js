@@ -14,6 +14,7 @@ import { planNumbering, applyPlan } from './mark-plan.js';
 import { frozenIds } from './send-rec.js';
 import { STYLES, styleOf, nextOf } from './mark-styles.js';
 import { keptFrom } from './kept-marks.js';
+import { isCoverMark } from './cover/marks.js';
 
 const SHOWN = 300, WAIT = 250, SAMPLES = 2500;   // a larger model: the samples are only said, not worked out
 const SAID = { usual: 'B1 · p1', simple: 'B-01 · P-01', phase: '2-B-01 · 2-P-01', place: 'B-01 · B-02', each: 'B-01/1 · B-01/2' };
@@ -113,7 +114,7 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus, refFo
   }
 
   function later(ms = WAIT) { clearTimeout(timer); F.go.disabled = true; timer = setTimeout(show, ms); }
-  const count = () => ST.model.state.keptMarks?.length || 0;
+  const count = () => (ST.model.state.keptMarks || []).filter((k) => !isCoverMark(k)).length;
   function show() {
     if (!F) return;
     if (F.bad.size) { F.say.textContent = [...F.bad.values()][0]; F.view.classList.add('is-old'); return; }

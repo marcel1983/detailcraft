@@ -75,6 +75,7 @@ import { finishSheet } from './sheet-finish.js';
 import { itemsBox } from './annotations.js';
 import { issuedElsewhere, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { extraSheets, fullViews, printOf as printItems } from './user-views.js';
+import { coverSheets } from './cover/cover-sheet.js';
 import { drawTitle } from './title-layout.js';
 import { t, locale } from './i18n.js';
 import { weldPending } from './connections.js';
@@ -2876,9 +2877,9 @@ export function anchorSheet(state, built, marks, i) {
 
 // ---------------------------------------------------------------------------------------------
 
-/** The same model without its generic walls (gwall.js), its groups without them, and without the phases that came with them: those with no name and nothing else in them. */
+/** The same model without its generic walls (gwall.js) and its surfaces of sheets (cover/cover-rec.js), its groups without them, and without the phases that came with them: those with no name and nothing else in them. */
 function withoutGeneric(s) {
-  const { genericWalls: walls = [], ...rest } = s, gone = new Set(walls.map((w) => w.id)), { genericWalls: _, ...setup } = s.sheetSetup || {};
+  const { genericWalls = [], covers = [], coverShapes, ...rest } = s, walls = [...genericWalls, ...covers], gone = new Set(walls.map((w) => w.id)), { genericWalls: _, ...setup } = s.sheetSetup || {};
   if (s.sheetSetup?.genericWalls !== undefined) { if (Object.keys(setup).some((k) => k !== 'v')) rest.sheetSetup = setup; else delete rest.sheetSetup; }
   if (s.groups && gone.size) { const l = s.groups.map((g) => (g.of.some((q) => gone.has(q.p)) ? { ...g, of: g.of.filter((q) => !gone.has(q.p)) } : g)).filter((g) => g.of.length); if (l.length) rest.groups = l; else delete rest.groups; }
   if (walls.some((w) => w.phase > 1)) { const mine = new Set(walls.map((w) => w.phase)); rest.phases = (s.phases || []).filter((p) => p.n === 1 || p.name || !mine.has(p.n) || phaseCount(rest, p.n)); }
@@ -2894,7 +2895,7 @@ export function modelRef(state) {
   if (s.sendings) return modelRef({ ...s, sendings: undefined });   // nor what was sent to production
   if (s.barLists || barListOn(s)) return modelRef({ ...s, barLists: undefined, ...(barListOn(s) ? { sheetSetup: { ...s.sheetSetup, sheetGen: 2 } } : {}) });   // nor the lists of bars, sent or not: they are no sheets of the steel
   if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
-  if (s.genericWalls || s.sheetSetup?.genericWalls !== undefined) return modelRef(withoutGeneric(s));   // nor the walls that only stand for what is not detailed: a faint line behind what the sheet is about
+  if (s.genericWalls || s.covers || s.coverShapes || s.sheetSetup?.genericWalls !== undefined) return modelRef(withoutGeneric(s));   // nor the walls that only stand for what is not detailed: a faint line behind what the sheet is about; nor the sheets of its roofs, walls and decks, which no sheet of the steel shows
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');
@@ -3190,6 +3191,9 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   for (const g of state.gens || []) if (openingSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(openingSheetId(g), { kind: 'gen' }, () => openingSheets(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its openings
   for (const g of state.gens || []) if (roofSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(roofSheetId(g), { kind: 'gen' }, () => roofSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its roof
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
+  // the sheets of roofs and walls, after everything and with numbers of their own: no other drawing changes. Their ref is that of the steel and of them
+  const coverRef = state.covers?.length ? crc32(new TextEncoder().encode(ref + JSON.stringify([state.covers, state.coverShapes || []]))).toString(16).toUpperCase().padStart(8, '0') : '';
+  for (const w of state.covers || []) raw.push(...make('cover:' + w.id, { kind: 'cover' }, () => coverSheets(KIT, state, built, w, raw.length)).map((s) => ({ ...s, ref: coverRef })));
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
   const blockK = new Map();
   if (OFFICE) for (const r of raw) withSheet(r.opts, () => {
@@ -3215,13 +3219,13 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     for (const q of S.saying) { const left = q.items.filter((it) => S.items.includes(it)), b = itemsBox(left.length ? left : q.items); says[q.key] = q.print; if (b) S.regions.push({ key: q.key, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }); }
     const base = cloudBase(log, hash);
     const clouds = base ? S.as('cloud', () => revisionClouds(S, new Map([...allPrints, ...Object.entries(says)]), base, weldPrints, same)) : [];
-    const tb = { title: r.title, subtitle: r.subtitle ? r.subtitle : r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
-    const fields = { id: r.id, title: r.title, subtitle: tb.subtitle || '', sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
+    const tb = { title: r.title, subtitle: r.subtitle ? r.subtitle : r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref: r.ref || ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
+    const fields = { id: r.id, title: r.title, subtitle: tb.subtitle || '', sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref: r.ref || ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));
     if (r.gw && (r.kind === 'plan' || r.kind === 'elevation')) genericLines(state, r, KIT);   // the generic walls, when all the rest is where it goes (gwall-plan.js)
     return { id: r.id, kind: r.kind, ...(r.earlier ? { earlier: true } : {}), ...(r.drawnHash ? { drawnHash: r.drawnHash } : {}), number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, ...(S.saying.length ? { says } : {}), clouds,
-      ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, cad: S.cad, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
+      ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, cad: S.cad, ...(r.covers ? { covers: r.covers } : {}), ...(r.coverMarks ? { coverMarks: r.coverMarks } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));
   // a view that its sheet has no room for has no mark on the sheet it was cut on either: known only now

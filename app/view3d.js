@@ -39,7 +39,7 @@
  *   An elevation of a numbered line, of a line of a further grid or of a named plane comes as modeOpts.plane (work-plane.js) in place of modeOpts.grid.
  *   v.workPlane = { …PLANE, name } | null is drawn, and a drag in 3D stays in it; v.snapper(x, y, touch) → { p, kind } | null says what the pointer
  *     catches while a point is asked for (snap-ui.js); without it, a grid crossing. v.dragSpots() → [point]: the ends a drag within a plane catches too.
- * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture'|'gwall', id }. v.genericOn = false: the generic walls (gwall.js) are not drawn.
+ * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture'|'gwall'|'cover', id }. v.genericOn = false: the generic walls (gwall.js) are not drawn.
  */
 import { pieceKey, boltOff } from './view-hidden.js';
 import { applyLook } from './view-look.js';
@@ -48,6 +48,7 @@ import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in 
 import { tessellate as tessellateOutline, arcStep } from './plate.js';
 import { bendPoint, turnAt, stations, onCut, axesAt } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
+import { CoverLayer } from './cover/cover-view.js';
 import * as THREE from 'three';
 import { sameWay } from './curve-line.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -138,6 +139,7 @@ export class View3D {
     this.cloudLayer = null;  // pc-view.js: laser scans, the same way
     this.modelLayer = null;  // rmod-view.js: other trades' 3D models, the same way
     this.cmpLayer = null;    // cmp-view.js: a version of the model from before, against this one
+    this.coverLayer = new CoverLayer(this, MM);   // the sheets of roofs and walls (cover/cover-view.js)
     this.reserveLayer = null;   // reserve-view.js: pieces somebody has reserved on the shop's server
     this.refLayer = null;    // ref-view.js: the drawings laid under the model, a group of their own beside the scene
     this.weldAt = null;      // (point of the view, what is under it) → the ref of a weld put in by hand there, or null
@@ -253,6 +255,7 @@ export class View3D {
     for (const k of ['column', 'beam', 'brace', 'plate', 'bolt', 'bar']) this.mats[k] = lam(this.colors[k]);
     this.mats.concrete = lam(this.colors.concrete, { transparent: true, opacity: 0.22, depthWrite: false });
     { const dark = new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? 1 : 0; for (const k of GWALL_TYPES) this.mats['gwall-' + k] = lam(GWALL_COLORS[k][dark], { transparent: true, opacity: 0.35, depthWrite: false }); this.mats.gwallEdge = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.55 }); }
+    this.mats.cover = lam(new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? '#7f97aa' : '#a3b5c3', { polygonOffset: false });
     this.mats.hole = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.ink) });
     this.mats.pick = lam(this.colors.pick, { emissive: new THREE.Color(this.colors.pick), emissiveIntensity: 0.35 });
     this.mats.pickGlass = lam(this.colors.pick, { transparent: true, opacity: 0.35, depthWrite: false });
@@ -311,10 +314,10 @@ export class View3D {
   renderNow() { this.small(Infinity); this.modelLayer?.detail(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); }
   /** Before a frame: what the cells of bolts and of hole plugs show (view-zones.js). True: heads and nuts are still to be made, `budget` ms were used. */
   small(budget) {
-    if (!this.inc && !this.zones) return false;
+    if (!this.inc && !this.zones && !this.coverLayer?.any) return false;
     this.camera.updateMatrixWorld();
     const sight = sightOf(this.camera, this.root.matrixWorld, this.renderer.domElement.clientHeight || 600);
-    this.inc?.plugs.look(sight);
+    this.inc?.plugs.look(sight); this.coverLayer?.look(sight);
     return !!this.zones?.look(sight, this.showBolts, budget);
   }
 
@@ -326,7 +329,7 @@ export class View3D {
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
     this.trueCuts.pause();
-    if (this.updateParts(state, built, marks)) { if (this.mode === 'elevation' && (this.lastUpdate.added || this.lastUpdate.removed)) drawElevationMarks(this); this.connBoxes.sync(); this.nodeMarks.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { if (this.mode === 'elevation' && (this.lastUpdate.added || this.lastUpdate.removed)) drawElevationMarks(this); this.connBoxes.sync(); this.nodeMarks.sync(); this.coverLayer?.sync(); this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -594,6 +597,7 @@ export class View3D {
       this.inc = { key: this.staticKey(state, built), mats: this.mats, parts, edgeLines, plugs, studIm,
         byMat: new Map(this.batches.map((bm) => [bm.userData.mat, bm])), restBox, changes: 0 };
     }
+    this.coverLayer?.sync();
     this.applySelection();
     this.connBoxes.sync(); this.nodeMarks.sync();
     this.applyClipping();
@@ -949,6 +953,7 @@ export class View3D {
       if (m.userData.mat === 'picture') { m.userData.outline.material = on ? this.mats.pickLine : this.mats.gridFaint; continue; }   // the picture stays itself; its outline shows it is picked
       m.material = on ? (m.userData.mat === 'concrete' || m.userData.ref.kind === 'gwall' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
     }
+    this.coverLayer?.lit();
     this.trueCuts.resume();
   }
 
@@ -995,7 +1000,7 @@ export class View3D {
 
   fit() {
     if (this.box.isEmpty()) this.box.set(new THREE.Vector3(-5000, -5000, 0), new THREE.Vector3(5000, 5000, 3000));
-    const b = this.box.clone(); this.refLayer?.grow(b); this.modelLayer?.grow(b); this.cloudLayer?.grow(b); this.cmpLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
+    const b = this.box.clone(); this.coverLayer?.grow(b); this.refLayer?.grow(b); this.modelLayer?.grow(b); this.cloudLayer?.grow(b); this.cmpLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
     const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     if (this.mode === '3d') {
       const radius = Math.max(size.length() / 2, 1);
@@ -1214,14 +1219,14 @@ export class View3D {
       if (list.length) {
         if (!this.mats.cornerGrip) this.mats.cornerGrip = new THREE.PointsMaterial({ color: 0xe67e22, size: 9, sizeAttenuation: false, depthTest: false, transparent: true });
         this.mats.markGrip ||= this.mats.cornerGrip.clone(); this.mats.markGrip.clippingPlanes = null;   // an opening's grips show in plan also when it is above the cut
-        for (const [own, mat] of [[(g) => !g.rc && !g.gw, this.mats.cornerGrip], [(g) => g.rc || g.gw, this.mats.markGrip]]) {
+        for (const [own, mat] of [[(g) => !g.rc && !g.gw && !g.cv, this.mats.cornerGrip], [(g) => g.rc || g.gw || g.cv, this.mats.markGrip]]) {
           const at = list.filter(own).map((g) => v3(g.p)); if (!at.length) continue;
           const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(at), mat);
           pts.renderOrder = 24; this.overlay.add(pts);
         }
       }
       if (this.cornerDrag?.loop) {
-        const { loop, g } = this.cornerDrag, mark = !!(g.rc || g.gw);   // an opening of a concrete wall or slab, the top of a wall, a generic wall (loop.quads: faces that fill an outline with corners pointing inward)
+        const { loop, g } = this.cornerDrag, mark = !!(g.rc || g.gw || g.cv);   // an opening of a concrete wall or slab, the top of a wall, a generic wall (loop.quads: faces that fill an outline with corners pointing inward)
         if (mark) this.drawFaces(loop.quads || [loop], true);
         const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), mark ? this.mats.markLine : this.mats.rubber);
         l.computeLineDistances(); l.renderOrder = 24; this.overlay.add(l);
@@ -1357,8 +1362,10 @@ export class View3D {
     hits.sort((a, b) => rank(a.object) - rank(b.object) || a.distance - b.distance);
     const refOf = (q) => (q.object.userData.bolts ? null : q.object.userData.refs ? q.object.userData.refs[q.batchId] || null : q.object.userData.ref);
     const h = only ? hits.find((q) => only(refOf(q), q.object.userData.mat)) : hits[0];
+    const c = !mat || (typeof mat === 'function' ? mat('cover') : mat === 'cover') ? this.coverLayer?.pick(ray.ray, planes, only) : null, sheet = c && (c.soft ? !h : !h || rank(h.object) > 0 || c.distance < h.distance) ? c : null;
     const m = only ? null : this.modelLayer?.pick(l);   // a piece of a reference model in front of it; one that is see-through only when there is nothing of ours
-    if (m && (!h || rank(h.object) === 3 || (!m.soft && m.t * MM < h.distance))) return { ref: null, point: m.p, model: m };
+    if (m && (!(sheet && !sheet.soft) ? !h || rank(h.object) === 3 || (!m.soft && m.t * MM < h.distance) : !m.soft && m.t * MM < sheet.distance)) return { ref: null, point: m.p, model: m };
+    if (sheet) return { ref: sheet.ref, point: sheet.p, key: sheet.key, normal: only ? sheet.n.map((v) => v * (sheet.n[0] * ray.ray.direction.x + sheet.n[1] * ray.ray.direction.y + sheet.n[2] * ray.ray.direction.z > 0 ? -1 : 1)) : null };
     if (!h) return { ref: null, point: null };
     // MW.1513: the face's normal, toward the viewer (from the hit triangle)
     let normal = null;
@@ -1377,6 +1384,12 @@ export class View3D {
   }
 
   multiKey(e) { return e.shiftKey || e.ctrlKey || e.metaKey; }
+
+  /** The pointer's ray itself, in millimeters: from o along d. */
+  ray(l) {
+    const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2(l.x / l.w * 2 - 1, -(l.y / l.h) * 2 + 1), this.camera);
+    const { origin: o, direction: d } = r.ray; return { o: [o.x / MM, o.y / MM, o.z / MM], d: [d.x, d.y, d.z] };
+  }
 
   /** Where the pointer's ray meets a plane (normal n through p, mm); null when parallel. */
   rayPlane(l, n, p) {
@@ -1612,7 +1625,7 @@ export class View3D {
         const { d, off } = endDrag(e);
         down = null;
         if (d.moved) { if (off.some((v) => v !== 0)) d.api.end(off); else d.api.cancel(); }
-        else if (d.ref) { const l = local(e); this.onPick((!this.multiKey(e) && this.weldAt?.(l, this.pickRef(l))) || d.ref, e); }    // a press without a drag is a click
+        else if (d.ref) { const l = local(e); this.onPick((!this.multiKey(e) && this.weldAt?.(l, this.pickRef(l))) || d.ref, e, d.ref.kind === 'cover' ? this.pickRef(l) : undefined); }    // a press without a drag is a click
         else d.api.cancel?.(true);                // a click on a grip: nothing
         return;
       }

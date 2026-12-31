@@ -19,7 +19,7 @@
  * profile placed the other way round — holes and copes follow (flange hole offsets change side, a channel's top and
  * bottom swap). Connections are not stored geometry: they follow their members. Concrete elements (rc-move.js) take their openings, corbels, dapped ends
  * and the bars placed on them by hand with them; bars read from a file go when they are in refs. Returns
- *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), generic? (generic walls), connections (moved only with some of their members), notes[] }.
+ *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), generic? (generic walls), covers? (surfaces of sheets), connections (moved only with some of their members), notes[] }.
  * A pipe rack or platform whose every member moves goes along whole: its record is moved too, and with it its deck, guard rails and ladders.
  * Members that move without the rest of theirs (or lean) are detached from it, and a note says how many; plantMoves tells which, to ask first.
  *
@@ -39,6 +39,7 @@ import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
 import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
 import { moveGeneric, edgesOf, footprint } from './gwall.js';
+import { moveCover, linesOf as coverLines, cornersOf as coverCorners, letGo } from './cover/cover-rec.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
 import { mirrorEdgeWeld } from './edge-weld.js';   // FX.1358
 import { boltsWith } from './bolt-holes.js';
@@ -302,6 +303,14 @@ export function transformRefs(tx, state, refs, xf) {
   // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
   const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b, endForEnd = (prof) => isUnequal(prof) || prof?.kind === 'Z';
   const { whole, loose, gens } = plantMoves(state, refs, xf), printed = new Map(gens.map((g) => [g.id, printsOf(state, g)]));
+  // a surface of sheets goes with what it stands on, picked or not, and one by points when it is picked. A form that does not go whole (a mirror image is none) leaves its surface on the purlins under it
+  const sheets = new Map(), formsKept = new Set(gens.map((g) => g.id)), picked = ofKind('cover'); let held = 0;
+  for (const x of state.covers || []) {
+    const { id, phase, ...w } = x, { on } = w, own = on?.gen ? state.members.filter((m) => m.gen?.split(':')[0] === on.gen) : [];
+    const goes = !on ? picked.has(id) : on.gen ? own.length > 0 && own.every((m) => memberIds.has(m.id)) : on.slab ? rcIds.has(on.slab) : on.steel.every((q) => memberIds.has(q));
+    if (goes) { const q = on?.gen && !formsKept.has(on.gen) ? letGo(w, own) : w; if (q) sheets.set(id, moveCover(q, (p) => applyPt(xf, p), xf.det < 0)); } else if (picked.has(id)) held++;
+  }
+  if (held) notes.push({ key: 'cover.note.held', n: held });
   const bolts = boltsWith(state, memberIds).filter((b) => !memberIds.has(b.on)).map((b) => b.id);   // the bolts put in one by one that go through this steel only; one tied to a plate of it goes with that (moveTied)
   let made = null;   // the steel before the edit
   if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && (m.holes.length || m.cuts.some(isPartCut)) && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
@@ -393,6 +402,7 @@ export function transformRefs(tx, state, refs, xf) {
   if (concrete.elements.size || concrete.loose.size) tx.putConcrete(concrete);
   const gIds = ofKind('gwall'), walls = new Map((state.genericWalls || []).filter((w) => gIds.has(w.id)).map((w) => [w.id, moveGeneric(w, (p) => applyPt(xf, p), xf.det < 0)]));   // generic walls: a mirror changes the side that their body and their arc are on
   if (walls.size) tx.putGeneric(walls);
+  if (sheets.size) tx.putCovers(sheets);
   let split = 0;
   for (const c of state.connections) {
     const parts = membersOf(c);
@@ -400,7 +410,7 @@ export function transformRefs(tx, state, refs, xf) {
     if (moved && moved < parts.length) split++;
   }
   if (split) notes.push({ key: 'xf.note.split', n: split });
-  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, ...(walls.size ? { generic: walls.size } : {}), connections: split, notes };
+  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, ...(walls.size ? { generic: walls.size } : {}), ...(sheets.size ? { covers: sheets.size } : {}), connections: split, notes };
 }
 /** Which of refs go through xf, and which stay because they would lean: { go, stay }. A bar placed by hand stays with its element. */
 export function whoGoes(state, refs, xf) {
@@ -430,6 +440,7 @@ export function ghostLines(state, refs, base) {
   for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) out.push(...rcLines(e).map(([a, b]) => [rel(a), rel(b)]));
   for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) for (let i = 1; i < g.pts.length; i++) out.push([rel(g.pts[i - 1]), rel(g.pts[i])]);
   for (const w of state.genericWalls || []) if (ids.has('gwall:' + w.id)) out.push(...edgesOf(w).map(([a, b]) => [rel(a), rel(b)]));
+  for (const w of state.covers || []) if (ids.has('cover:' + w.id)) out.push(...coverLines(w).map(([a, b]) => [rel(a), rel(b)]));
   return out;
 }
 /** MW.1513: the line a placed bar or set is drawn and moved by: a set's path, a single bar's first leg. */
@@ -458,6 +469,7 @@ export function selectionCenter(state, refs) {
   for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) rcPoints(e).forEach(take);
   for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) g.pts.forEach(take);
   for (const w of state.genericWalls || []) if (ids.has('gwall:' + w.id)) footprint(w).forEach((p) => take([p[0], p[1], w.z0]));
+  for (const w of state.covers || []) if (ids.has('cover:' + w.id)) coverCorners(w).forEach(take);
   if (!Number.isFinite(x0)) return null;
   return [clean((x0 + x1) / 2), clean((y0 + y1) / 2), clean(z0)];
 }

@@ -185,7 +185,7 @@ function handsOf(base, mine, theirs, groups, clashes, { of: { at: AT, of: list, 
   }
 }
 
-const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'genericWalls', 'dappedEnds', 'corbels'];
+const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'coverShapes', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'genericWalls', 'covers', 'dappedEnds', 'corbels'];
 /** What others stand on goes in first, and out last. */
 const rank = (g) => { const i = FIRST.indexOf(g.key.replace(/\/(#.*)?$/, '')), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
 

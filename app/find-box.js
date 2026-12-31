@@ -21,10 +21,12 @@ import { keyOf } from './view-hidden.js';
 import { groupsOf } from './groups.js';
 import { membersOf } from './conn-kinds.js';
 import { geoOf } from './gwall.js';
+import { cornersOf as coverCorners } from './cover/cover-rec.js';
+import { shapeOf as sheetShape } from './cover/shapes.js';
 
 const NEAR = 600, SMALL_WORDS = new Set(['de', 'del', 'en', 'el', 'la', 'los', 'las', 'con', 'y', 'of', 'the', 'and', 'in', 'on', 'at', 'with']);
 const EN = {
-  kinds: { 'member:beam': ['beam', 'girder'], 'member:column': ['column'], 'member:brace': ['brace'], 'member:plate': ['plate'], footing: ['footing', 'pad'], stair: ['stair'], 'rc:beam': ['concrete beam'], 'rc:column': ['concrete column'], 'rc:slab': ['slab'], 'rc:wall': ['wall'], conn: ['connection'], 'mark:free': ['provisional'], 'mark:kept': ['fixed'], 'mark:issued': ['issued'], 'mark:shop': ['shop'], steel: ['steel'], concrete: ['concrete'], gwall: ['generic wall'], 'gwall:existing': ['existing wall', 'existing'], 'gwall:drywall': ['drywall'], 'gwall:masonry': ['masonry'], 'gwall:facade': ['facade'], 'gwall:other': ['other wall', 'other'] },
+  kinds: { 'member:beam': ['beam', 'girder'], 'member:column': ['column'], 'member:brace': ['brace'], 'member:plate': ['plate'], footing: ['footing', 'pad'], stair: ['stair'], 'rc:beam': ['concrete beam'], 'rc:column': ['concrete column'], 'rc:slab': ['slab'], 'rc:wall': ['wall'], conn: ['connection'], 'mark:free': ['provisional'], 'mark:kept': ['fixed'], 'mark:issued': ['issued'], 'mark:shop': ['shop'], steel: ['steel'], concrete: ['concrete'], gwall: ['generic wall'], 'gwall:existing': ['existing wall', 'existing'], 'gwall:drywall': ['drywall'], 'gwall:masonry': ['masonry'], 'gwall:facade': ['facade'], 'gwall:other': ['other wall', 'other'], cover: ['sheeting'], 'cover:roof': ['roof sheeting', 'roof sheet'], 'cover:wall': ['wall sheeting', 'wall sheet'], 'cover:deck': ['steel deck', 'deck'] },
   keys: { level: ['level'], phase: ['phase'], length: ['length', 'long'], mark: ['mark'], profile: ['profile', 'section'], material: ['material', 'grade'], group: ['group'] },
 };
 export const plain = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -50,6 +52,7 @@ export function indexOf(state, { built = null, marks = null, words = {}, rcBox =
   for (const e of state.rc?.elements || []) { const b = rcBox(e); put({ kind: 'rc', id: e.id }, { kinds: ['rc:' + e.kind, 'concrete'], material: e.concrete || e.mat?.concrete, phase: e.phase, z: b ? (e.kind === 'column' || e.kind === 'wall' ? b[0] : b[1]) : undefined, marks: [marks?.rcLabel?.get(e.id), e.name] }); }
   for (const s of state.stairs || []) put({ kind: 'stair', id: s.id }, { kinds: ['stair', 'steel'], phase: s.phase, z: Number(s.z) || 0 });
   for (const w of state.genericWalls || []) put({ kind: 'gwall', id: w.id }, { kinds: ['gwall', 'gwall:' + w.type], phase: w.phase, z: w.z0, marks: [w.name], own: w.name, len: geoOf(w).L });   // gwall.js: they have no mark; a name of their own is found as one
+  for (const w of state.covers || []) { const zs = coverCorners(w).map((p) => p[2]); put({ kind: 'cover', id: w.id }, { kinds: ['cover', 'cover:' + w.kind], profile: sheetShape(w.shape, state.coverShapes)?.name || '', phase: w.phase, z: zs.length ? Math.min(...zs) : undefined, marks: [w.name], own: w.name }); }   // surfaces of sheets, by the shape too
   // bars placed by hand and bars read from a file are found by nothing else than the group they are in
   for (const [kind, l] of [['rchand', state.rc?.placed], ['rcbar', state.rc?.loose]]) for (const x of l || []) if (inGroup.has(kind + ':' + x.id)) put({ kind, id: x.id }, { kinds: [], phase: x.phase });
   const fit = new Map(); for (const p of built?.parts || []) if (p.conn && !p.member && marks?.partMark?.has(p.id)) { if (!fit.has(p.conn)) fit.set(p.conn, []); fit.get(p.conn).push(marks.partMark.get(p.id)); }   // the mark of a plate or an angle of a connection finds the connection

@@ -24,6 +24,7 @@ import { usedProfiles } from './model.js';
 import { buildOpts } from './gen-opts.js';
 import { makeGrid, startingGrid, roofLevel } from './gen-grid.js';
 import { lenText } from './dim-style.js';
+import { refreshPlaces } from './cover/cover-build.js';
 
 // ---- prints ----
 function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
@@ -173,6 +174,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const left = [...det]; if (!Array.isArray(st.gens)) st.gens = [];   // taking the last of its members out may have dropped it on the way
   const i = st.gens.findIndex((g) => g.id === entry.id);
   st.gens[i < 0 ? st.gens.length : i] = { id: entry.id, kind: rec.kind, rec: kept, phase: entry.phase, made: next, ...(ruled ? { boltStd: true } : {}), ...(left.length ? { detached: left } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(unusedOut(tx, sections)) };
+  if (st.covers && !fresh) refreshPlaces(tx, entry.id);   // its surfaces of sheets are where the new steel is
   return { id: entry.id, ...out, problems: res.problems, stats: res.stats, lines: res.lines || null, ...(res.at ? { at: res.at } : {}) };
 }
 /** The sections a form brought that nothing uses any more go with it. → { sections } of those that stay, or {} */
@@ -309,9 +311,9 @@ export function clipGens(state, ids) {
     return { ...structuredClone(g), ...(hand.length ? { hand } : {}) };
   });
 }
-/** The forms of a copy: `to` says what each member, connection, weld and bolt became. What it stood on stays behind: made again, it finds what it stands on now. keep(id): called before each is made (clipboard.js). */
+/** The forms of a copy: `to` says what each member, connection, weld and bolt became. What it stood on stays behind: made again, it finds what it stands on now. keep(id): called before each is made (clipboard.js). → Map: the form that was copied → its copy */
 export function pasteGens(tx, gens, off, to, keep = () => {}) {
-  const st = tx.s;
+  const st = tx.s, made2 = new Map();
   for (const g of gens) {
     keep(g.id); const id = tx.nextId('z'), hand = new Set(g.hand || []), made = { m: {}, c: {}, w: {}, b: {}, h: {} }, rec = cleanRec({ ...g.rec, origin: g.rec.origin.map((v, i) => v + off[i]), on: '', ...(g.rec.hosts ? { hosts: g.rec.hosts.map(to).filter(Boolean) } : {}) });
     for (const m of g.members) { const q = st.members.find((x) => x.id === to(m.id)); if (q) q.gen = id + ':' + tagOf(m.gen)[1]; }
@@ -319,8 +321,9 @@ export function pasteGens(tx, gens, off, to, keep = () => {}) {
     const e = { id, kind: g.kind, rec, phase: g.phase, made, ...(g.boltStd ? { boltStd: true } : {}), ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: Object.fromEntries(Object.entries(g.loose).map(([k, v]) => [k, to(v)]).filter(([, v]) => v)) } : {}) }, now = printsOf(st, e);
     for (const k of Object.keys(g.made.m)) made.m[k] = hand.has('m:' + k) ? 'x' : now.m[k] || 'x';
     for (const l of ['c', 'w', 'b']) for (const k of Object.keys(made[l])) if (!hand.has(l + ':' + k) && now[l][k]) made[l][k] = now[l][k];
-    if (!Array.isArray(st.gens)) st.gens = []; if (st.gens.length < MAX_GENS) st.gens.push(e); else for (const m of st.members) if (m.gen && tagOf(m.gen)[0] === id) delete m.gen;
+    if (!Array.isArray(st.gens)) st.gens = []; if (st.gens.length < MAX_GENS) { st.gens.push(e); made2.set(g.id, id); } else for (const m of st.members) if (m.gen && tagOf(m.gen)[0] === id) delete m.gen;
   }
+  return made2;
 }
 
 /** Which forms go along with a move of these members, and which members would leave theirs (as transform.js plantMoves). */

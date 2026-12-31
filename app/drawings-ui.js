@@ -20,6 +20,8 @@ import { mountCad } from './cad-ui.js';
 import { hasSolid } from './export-ui.js';
 import { shopSet, shopWeldText, shopRefusal } from './shop.js';
 import { keptFrom } from './kept-marks.js';
+import { keptCovers } from './cover/marks.js';
+import { madeOf } from './cover/cover-list.js';
 import { issuedState } from './model.js';
 import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js';
 import { mountIssued } from './issued-ui.js';
@@ -73,10 +75,11 @@ export function mountDrawings(ctx) {
    */
   const paperOf = (k) => { const x = k === 'tabloid' ? 'ANSI-B' : String(k || '').replace(/^iso-/i, '').toUpperCase(); return PAPER_KEYS.includes(x) ? x : opts().paper; };   // tabloid is this app's ANSI B
   const sheetRows = (set, block = false) => { const st = sheetStatus(set.sheets, ctx.model.state.issues); return set.sheets.map((sh) => ({ id: sh.id, number: sh.number, title: sh.title, scale: sh.scale, revision: st.get(sh.id)?.rev || '', paper: sh.paper, block })); };
+  const drawable = () => ctx.built.parts.length > 0 || madeOf({ state: ctx.model.state, built: ctx.built }).some((m) => m.laid.pieces.length);   // steel, or sheets by points on nothing
   const exportSet = {
     kinds: ['pdf', 'dstv', 'ifc'],
-    sheets: () => (ctx.built.parts.length ? sheetRows(makeDrawings()) : []),
-    can: (kind) => (!exportSet.kinds.includes(kind) ? 'unknown' : (kind === 'ifc' ? hasSolid(ctx) : ctx.built.parts.length) ? null : 'empty'),
+    sheets: () => (drawable() ? sheetRows(makeDrawings()) : []),
+    can: (kind) => (!exportSet.kinds.includes(kind) ? 'unknown' : (kind === 'ifc' ? hasSolid(ctx) : kind === 'pdf' ? drawable() : ctx.built.parts.length) ? null : 'empty'),
     async run(kind, o = {}) {
       if (kind === 'pdf') { const set = makeDrawings(paperOf(o.paper), o.titleBlock || null); if (!set.sheets.length) return []; if (!(await saveSetPdf(set))) return []; return [{ sheets: sheetRows(set, !!o.titleBlock) }]; }   // o.titleBlock: the project's fields go in the sheets' own title block
       if (kind === 'dstv') await exportNc(); else if (kind === 'ifc') await exportIfc({ ifcSchema: o.ifcSchema || 'IFC4' });   // 0.11 IFC43.2: the Export set's IFC version answer; none = IFC4, never a dialog
@@ -86,7 +89,7 @@ export function mountDrawings(ctx) {
   /** The papers of these sheets, for a sentence: a sheet can have its own (part-sheets-ui.js). */
   const papersOf = (sheets) => [...new Set(sheets.map((sh) => paperLabel(sh.paper)))].join(', ');
   function openDrawings() {
-    if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
+    if (!drawable()) { print(tr('app.dwg.nothing')); return; }
     if (!fillDrawings(0)) return;
     steps.clear();
     ctx.lastFocus = document.activeElement;
@@ -151,7 +154,7 @@ export function mountDrawings(ctx) {
     issuing = true;
     try {
       if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks, built: ctx.built }))) return;   // notes left out, weld symbols that are not the model's
-      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return [...keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))), ...heldMarks(m.state, ctx.marks)]; };   // an issued mark stays
+      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return [...keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))), ...keptCovers(m.state, ctx.built, o.sheets.filter((s) => ids.has(s.id))), ...heldMarks(m.state, ctx.marks)]; };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
       if (m.version !== v) { o.show(); print(tr('issue.copy.moved')); return; }   // a colleague's edit came in: what was drawn is not the model any more

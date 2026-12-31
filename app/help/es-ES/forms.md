@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 79584e31
+from: 3d409390
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -156,7 +156,7 @@ Cada formulario tiene una **hoja de replanteo** al final del conjunto de planos.
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
+- Aquí no se hacen: ménsulas de grúa, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado. Las chapas de cubierta y fachada tienen [su propia orden](topic:sheeting).
 - Las cartelas, las barras de sección variable, los nudos de celosía y las placas del arriostramiento no tienen comprobación de unión. Donde la unión es una de las uniones del programa, como una chapa de testa, sus comprobaciones funcionan como siempre.
 - Las chapas que unen una celosía con sus pilares y sus placas de apoyo tampoco tienen comprobación de resistencia.
 - Las tuercas de las tirantillas están en las listas, pero no se dibujan.

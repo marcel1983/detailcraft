@@ -121,7 +121,7 @@ export function mountSnaps(ctx) {
   function reset() { S.base = S.last = null; S.want = false; }
 
   function block() {
-    if (!TYPED.has(ST.tool) && !FREE.has(ST.tool)) return [];
+    if (!TYPED.has(ST.tool) && !FREE.has(ST.tool) && !ctx.typed?.()) return [];
     const free = FREE.has(ST.tool), box = el('details', { className: 'dc-block dc-snaps', open: S.open !== false, dataset: { snaps: '' } }, el('summary', { className: 'dc-sub' }, tr('point.title')));
     box.addEventListener('toggle', () => { S.open = box.open; });
     if (!free) {
