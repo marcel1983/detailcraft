@@ -3,7 +3,7 @@ title: Cover a roof or a wall with sheets
 summary: Click a roof slope or a wall of a building and the ribbed steel sheets are laid on its purlins or girts, cut at doors and edges, lapped over the supports and counted. They follow the building when it changes.
 section: tasks
 order: 40
-keywords: sheeting, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
+keywords: sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
 ---
 
 {{ui:Roof and wall sheets}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `SHEETING`.
@@ -48,9 +48,35 @@ When you change the form of the building, the sheets are laid again. If you dele
 
 ## Sheet shapes
 
-The list has R-101, R-72, PBR and the 7/8 in corrugated sheet. The makers do not agree on the cover width of that last one, so you type it. {{ui:Type another shape…}} takes the sizes of any other sheet from its supplier's drawing and keeps it in the project.
+The list has R-101, R-72, PBR and the 7/8 in corrugated sheet. The makers do not agree on the cover width of that last one, so you type it. {{ui:New sheet profile…}}, at the end of the list, makes any other one: see [Make a sheet profile of your own](#make-a-sheet-profile-of-your-own).
 
 The ribs of some shapes are drawn only to give an idea, because their paper does not give all the sizes. The panel says when it is so. The cover width and the lengths do not depend on it.
+
+## Make a sheet profile of your own
+
+{{ui:New sheet profile}} is an assistant with four steps. It is in the list of shapes, and also in {{ui:Assistants}} › {{ui:More}}; in the classic order it is at the end of {{ui:Place}} › {{ui:More}}, and in the drafting menus you can type `SHEETPROFILE`. The drawing beside the boxes is made again after each change, and it is never stretched. A size that you have not typed yet is drawn with broken lines, as an example.
+
+:::warning
+No strength and no span is given or checked. Take them from the supplier's load tables.
+:::
+
+1. {{ui:Shape}}: ribbed, wavy, deck or free. {{ui:Start from}} copies a shape of the program, of the project or of your list. {{ui:Read a DXF outline…}} takes the shape from a drawing: say its units if the file does not, and choose the line that is the sheet. A sheet drawn with its thickness gives its middle line.
+2. {{ui:Sizes}}: cover width, rib spacing, rib height and rib widths. A free shape is typed leg by leg, each with a length and an angle. A shape that crosses itself, or that runs back too far, is refused and the reason is said. Type what the supplier prints as well, and you are told when the drawn shape does not match it.
+3. {{ui:Laps}}: how many ribs or waves lie over the next sheet. The sheet stays the same, so the cover width is the total width less the lap. The end lap goes by slope, line by line. Here are also the least slope and the longest sheet.
+4. {{ui:Gauges and fixing}}: the name of each gauge with its real thickness and its weight, the screws, and where the data comes from. The source is required.
+
+In a project in feet and inches, a number without a unit is in inches.
+
+What the shape says is what a surface starts with. A value that you type on the surface wins. When the shape has gauges, the surface has a list to choose one from, and the thickness comes with it.
+
+Keep the profile in the project, in your list on this computer, or in both. {{ui:Save as a file…}} makes a file to send to somebody else, who opens it with {{ui:Open a file of profiles…}}.
+
+### Change, copy or delete one
+
+{{ui:My profiles…}} has the profiles of the project and those of this computer. A project with a gauge table, laps by slope or a free shape needs this version of the program.
+
+- Before a profile in use is changed, a table shows each surface that changes: how many sheets, the longest one and the weight, before and after. Drawings that were already issued are named. You can cancel, change it, or save it as a new profile. It is one undo step.
+- A profile in use is not deleted until you choose the shape its surfaces are to be made of.
 
 ## Marks and lists
 

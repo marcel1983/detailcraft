@@ -1,8 +1,8 @@
 ---
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: láminas, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape longitudinal, traslape transversal, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: 2125e84d
+keywords: láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape longitudinal, traslape transversal, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
+from: 847dc54d
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -47,9 +47,35 @@ Cuando cambia el formulario de la nave, las láminas se acomodan de nuevo. Si el
 
 ## Formas de lámina
 
-La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Los fabricantes no coinciden en el ancho efectivo de la última, así que usted lo escribe. {{ui:Escribir otra forma…}} toma las medidas de cualquier otra lámina del dibujo de su proveedor y la guarda en el proyecto.
+La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Los fabricantes no coinciden en el ancho efectivo de la última, así que usted lo escribe. {{ui:Nuevo perfil de lámina…}}, al final de la lista, hace cualquier otra: vea [Hacer un perfil de lámina propio](#make-a-sheet-profile-of-your-own).
 
 Las crestas de algunas formas se dibujan solo como idea, porque su documento no da todas las medidas. El panel lo dice cuando es así. El ancho efectivo y los largos no dependen de eso.
+
+## Hacer un perfil de lámina propio
+
+{{ui:Nuevo perfil de lámina}} es un asistente de cuatro pasos. Está en la lista de formas y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de dibujo puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas punteadas, como ejemplo.
+
+:::warning
+No se dan ni se revisan la resistencia ni el claro permitido. Tómelos de las tablas de carga del proveedor.
+:::
+
+1. {{ui:Forma}}: con crestas, ondulada, para losa o libre. {{ui:Empezar con}} copia una forma del programa, del proyecto o de su lista. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media.
+2. {{ui:Medidas}}: ancho efectivo, separación, altura y anchos de las crestas. Una forma libre se escribe tramo por tramo, cada uno con su largo y su ángulo. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide.
+3. {{ui:Traslapes}}: cuántas crestas u ondas quedan sobre la lámina siguiente. La lámina es la misma, así que el ancho efectivo es el ancho total menos el traslape. El traslape transversal va según la pendiente, renglón por renglón. Aquí están también la pendiente mínima y la lámina más larga.
+4. {{ui:Calibres y fijación}}: el nombre de cada calibre con su espesor real y su peso, los tornillos, y de dónde salen los datos. La fuente es obligatoria.
+
+En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
+
+Lo que dice la forma es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando la forma tiene calibres, la superficie tiene una lista para elegir uno, y el espesor viene con él.
+
+Guarde el perfil en el proyecto, en su lista de esta computadora, o en los dos. {{ui:Guardar como archivo…}} hace un archivo para enviarlo a otra persona, que lo abre con {{ui:Abrir un archivo de perfiles…}}.
+
+### Cambiar, copiar o eliminar uno
+
+{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de esta computadora. Un proyecto con tabla de calibres, traslapes según la pendiente o una forma libre necesita esta versión del programa.
+
+- Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas láminas, la más larga y el peso, antes y después. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
+- Un perfil en uso no se elimina hasta que usted elige con qué forma se harán sus superficies.
 
 ## Marcas y listas
 
