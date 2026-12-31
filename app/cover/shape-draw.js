@@ -4,20 +4,23 @@
  * cover/shape-draw.js — the drawing of a sheet profile in its window: lines and texts, with the same scale across and up, so the shape is never stretched. Pure: no DOM. y goes down, as on a screen.
  *
  *   scene = { w, h, items: [{ k: 'line', pts: [[x, y]], c } | { k: 'text', x, y, s, at: 'start' | 'middle' | 'end', c }] }      c: a class: sheet, other, mark, dim, ext, note, title
+ *   profileScene(shape, o) → scene          for the window of one screen: the whole sheet with its cover, from rib to rib, and its total width, and the side lap of two sheets, larger. All sheets lie the same side up, and it says so
  *   sectionScene(shape, o) → scene          the whole sheet with its total width and its cover, and under it a part of it, larger, with the sizes of a rib
  *   lapsScene(shape, o) → scene             two sheets side by side, their side lap larger, and the end lap of two sheets along the slope
  *   thumbScene(shape) → scene               a small one, without texts
  *     o: { len(mm) → text, say(k, vars) → text, guessed: [k], mark: which leg (free), laps: [{ from, lap }] }       a size in `guessed` is not written: nobody gave it
  *   zoomOf(shape, mark) → [x0, x1]          the part that is drawn larger
  */
-import { shapeProfile, measuresOf, ribsOf, turnsOver } from './shapes.js';
+import { shapeProfile, measuresOf, ribsOf, countOf } from './shapes.js';
 import { boxOf } from './legs.js';
 
 const W = 720, M = 34, r2 = (v) => Math.round(v * 100) / 100 + 0;
 const line = (c, ...pts) => ({ k: 'line', c, pts: pts.map((p) => p.map(r2)) }), text = (x, y, s, at = 'middle', c = 'dim') => ({ k: 'text', x: r2(x), y: r2(y), s: String(s), at, c });
 
 /** The section with its left edge at 0: a rib of a shape with equal ribs has its middle there, and a hem runs back. */
-const outline = (shape) => { const { pts } = shapeProfile(shape), x = Math.min(...pts.map((p) => p[0])); return { pts: pts.map((p) => [p[0] - x, p[1]]) }; };
+const outline = (shape) => { const { pts } = shapeProfile(shape), x = Math.min(...pts.map((p) => p[0])), free = shape.form === 'free'; return { pts: pts.map((p) => [p[0] - x, p[1]]), first: free ? (shape.lapped && ribsOf(pts).at[0]) || 0 : -x }; };   // first: the middle of the first rib or wave, where the cover begins
+/** The words of the cover: with how many ribs or waves it holds, when that is a whole number. */
+const coverSays = (shape, say, d) => { const n = countOf(shape); return n !== null && Number.isInteger(n) ? say(shape.form === 'wave' ? 'cover.wave' : 'cover.rib', { d, n }) : say('cover', { d }); };
 /** What of a line lies between x0 and x1: one or more lines. */
 export function cutTo(pts, x0, x1) {
   const out = []; let now = null;
@@ -39,14 +42,20 @@ export function zoomOf(shape, mark = null) {
 }
 const placed = (pts, k, x, y) => pts.map((p) => [x + p[0] * k, y - p[1] * k]);
 
-export function sectionScene(shape, { len, say, guessed = [], mark = null } = {}) {
-  const { pts } = outline(shape), { wide, high } = boxOf(pts), m = measuresOf(shape), { rough } = m, items = [], no = new Set(guessed), known = (...k) => !k.some((q) => no.has(q));
-  const k = Math.min((W - 2 * M) / wide, 90 / high), x = (W - wide * k) / 2, top = 26, y = top + high * k, put = (l, c, kk, xx, yy) => { for (const p of l) items.push(line(c, ...placed(p, kk, xx, yy))); };
-  items.push(text(M / 2, 14, say('whole'), 'start', 'title')); put([pts], 'sheet', k, x, y); let next = y + 22;
+/** The whole sheet with its widths. → { y, k, x, next } */
+function wholeSheet(items, shape, { len, say, guessed }) {
+  const { pts, first } = outline(shape), { wide, high } = boxOf(pts), m = measuresOf(shape), rough = m.rough && shape.form !== 'seam', known = (...k) => !k.some((q) => guessed.includes(q));
+  const k = Math.min((W - 2 * M) / wide, 90 / high), x = (W - wide * k) / 2, y = 26 + high * k, a = x + first * k; items.push(text(M / 2, 14, say('whole'), 'start', 'title'), line('sheet', ...placed(pts, k, x, y))); let next = y + 22;
   if (known('cover', 'pitch', 'legs')) {
-    if (m.cover && known('sideLap') && m.cover < wide - 0.5) { items.push(...across(x, x + m.cover * k, next, [y + 3], say('cover', { d: len(m.cover) }))); next += 22; }
-    items.push(...across(x, x + wide * k, next, [y + 3], say(rough ? 'total.about' : 'total', { d: len(wide) }))); next += 16;
+    if (m.cover && known('sideLap') && (m.cover < wide - 0.5 || shape.form !== 'free')) { items.push(...across(a, a + m.cover * k, next, [y + 3], coverSays(shape, say, len(m.cover)))); next += 22; }
+    if (shape.form !== 'seam') { items.push(...across(x, x + wide * k, next, [y + 3], say(rough && shape.sideLap === undefined ? 'total.about' : 'total', { d: len(wide) }))); next += 16; } else next -= 6;
   }
+  return { k, x, y, next };
+}
+
+export function sectionScene(shape, { len, say, guessed = [], mark = null } = {}) {
+  const { pts, first } = outline(shape), { high } = boxOf(pts), m = measuresOf(shape), items = [], no = new Set(guessed), known = (...k) => !k.some((q) => no.has(q));
+  const { k, x, y, next } = wholeSheet(items, shape, { len, say, guessed }), put = (l, c, kk, xx, yy) => { for (const p of l) items.push(line(c, ...placed(p, kk, xx, yy))); };
   // a part of it, larger
   const [z0, z1] = zoomOf(shape, mark), q = Math.min((W - 190) / (z1 - z0), 150 / high), X = 110 - z0 * q, capt = next + 24, Y0 = capt + 34, Y = Y0 + high * q, on = (v) => X + v * q;
   items.push(text(M / 2, capt, say('part'), 'start', 'title')); put(cutTo(pts, z0, z1), 'sheet', q, X, Y);
@@ -56,20 +65,30 @@ export function sectionScene(shape, { len, say, guessed = [], mark = null } = {}
   if (shape.form === 'free') { if (known('legs')) { const n = shape.legs.length, small = n > 80; shape.legs.forEach(([l], i) => { const a = pts[i], b = pts[i + 1], c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (c[0] < z0 || c[0] > z1 || small || l * q < 9) return; const t = Math.atan2(b[1] - a[1], b[0] - a[0]); items.push(text(on(c[0]) - Math.sin(t) * 10, Y - c[1] * q - Math.cos(t) * 10 + 4, String(i + 1), 'middle', i + 1 === mark ? 'mark' : 'note')); }); } }
   else {
     if (shape.top !== undefined && seen.length) { const c = seen[0]; items.push(...across(on(c - shape.top / 2), on(c + shape.top / 2), Y0 - 12, [Y0 - 2], len(shape.top)), ...across(on(c - shape.base / 2), on(c + shape.base / 2), low, [Y + 3], len(shape.base))); low += 22; }
-    if (known('pitch')) { const a = shape.form === 'wave' ? [0, m.pitch] : seen.length > 1 ? seen : at.length > 1 ? at : null; if (a && a[1] <= z1 + 0.01) items.push(...across(on(a[0]), on(a[1]), low, [Y + 3], len(m.pitch))); }
+    if (known('pitch')) { const a = shape.form === 'wave' ? [first, first + m.pitch] : seen.length > 1 ? seen : at.length > 1 ? at : null; if (a && a[1] <= z1 + 0.01) items.push(...across(on(a[0]), on(a[1]), low, [Y + 3], len(m.pitch))); }
   }
   return { w: W, h: Math.ceil(low + 14), items };
 }
 
+/** Two sheets where one lies over the other, larger; the sheet that was laid first is under it. → how low it goes */
+function sideLap(items, shape, { len, say, guessed }, capt) {
+  const { pts } = outline(shape), { wide, high } = boxOf(pts), C = measuresOf(shape).cover ?? wide, put = (p, c, k, x, y) => { if (p.length > 1) items.push(line(c, ...placed(p, k, x, y))); }, next1 = pts.map((p) => [p[0] + C, p[1]]), no = guessed.some((g) => ['cover', 'pitch', 'legs', 'sideLap'].includes(g));   // the sheet beside it, the same side up
+  const lap = wide - C, room = Math.max(lap, high * 2, 40) * 0.45, z0 = Math.max(0, C - room), z1 = Math.min(C + wide, wide + room), q = Math.min((W - 160) / (z1 - z0), 110 / high), X = (W - (z1 - z0) * q) / 2 - z0 * q, Y0 = capt + 18, Y = Y0 + high * q, on = (v) => X + v * q;
+  items.push(text(M / 2, capt, say(shape.form === 'seam' ? 'seam' : 'side'), 'start', 'title')); for (const p of cutTo(next1, z0, z1)) put(p, 'other', q, X, Y + 3); for (const p of cutTo(pts, z0, z1)) put(p, 'sheet', q, X, Y - 3);
+  const low = Y + 26; if (!no && lap > 0.5) items.push(...across(on(C), on(wide), low, [Y + 6], say('lap', { d: len(lap) }))); return low;
+}
+
+export function profileScene(shape, { len, say, guessed = [] } = {}) {
+  const items = [], o = { len, say, guessed }, { next } = wholeSheet(items, shape, o), low = sideLap(items, shape, o, next + 28); items.push(text(M / 2, low + 30, say('same-side'), 'start', 'note'));
+  return { w: W, h: Math.ceil(low + 42), items };
+}
+
 export function lapsScene(shape, { len, say, guessed = [], laps = [] } = {}) {
-  const { pts } = outline(shape), { wide, high } = boxOf(pts), m = measuresOf(shape), { rough } = m, C = m.cover ?? wide, items = [], no = guessed.some((g) => ['cover', 'pitch', 'legs', 'sideLap'].includes(g)), put = (p, c, k, x, y) => { if (p.length > 1) items.push(line(c, ...placed(p, k, x, y))); };
-  const next1 = (turnsOver(shape) ? pts.map((p) => [p[0], high - p[1]]) : pts).map((p) => [p[0] + C, p[1]]);   // the sheet beside it
+  const { pts, first } = outline(shape), { wide, high } = boxOf(pts), m = measuresOf(shape), { rough } = m, C = m.cover ?? wide, items = [], no = guessed.some((g) => ['cover', 'pitch', 'legs', 'sideLap'].includes(g)), put = (p, c, k, x, y) => { if (p.length > 1) items.push(line(c, ...placed(p, k, x, y))); };
+  const next1 = pts.map((p) => [p[0] + C, p[1]]);   // the sheet beside it
   const all = C + wide, k = Math.min((W - 2 * M) / all, 80 / high), x = (W - all * k) / 2, y = 30 + high * k; items.push(text(M / 2, 14, say('two'), 'start', 'title')); put(next1, 'other', k, x, y + 2); put(pts, 'sheet', k, x, y - 2); let next = y + 26;
-  if (!no) { items.push(...across(x, x + C * k, next, [y + 4], say('cover', { d: len(C) })), ...across(x + C * k, x + all * k, next, [y + 4], say(rough ? 'total.about' : 'total', { d: len(wide) }))); next += 8; }
-  // the side lap, larger: the sheet that was laid first is under it
-  const lap = wide - C, room = Math.max(lap, high * 2, 40) * 0.45, z0 = Math.max(0, C - room), z1 = Math.min(all, wide + room), q = Math.min((W - 160) / (z1 - z0), 110 / high), X = (W - (z1 - z0) * q) / 2 - z0 * q, capt = next + 28, Y0 = capt + 18, Y = Y0 + high * q, on = (v) => X + v * q;
-  items.push(text(M / 2, capt, say('side'), 'start', 'title')); for (const p of cutTo(next1, z0, z1)) put(p, 'other', q, X, Y + 3); for (const p of cutTo(pts, z0, z1)) put(p, 'sheet', q, X, Y - 3);
-  let low = Y + 26; if (!no && lap > 0.5) items.push(...across(on(C), on(wide), low, [Y + 6], say('lap', { d: len(lap) })));
+  if (!no) { items.push(...across(x + first * k, x + (first + C) * k, next, [y + 4], coverSays(shape, say, len(C))), ...across(x + C * k, x + all * k, next, [y + 4], say(rough ? 'total.about' : 'total', { d: len(wide) }))); next += 8; }
+  let low = sideLap(items, shape, { len, say, guessed }, next + 28);
   // along the slope: the upper sheet lies over the lower one
   const row = laps.find((r) => Number.isFinite(r?.lap) && r.lap > 0 && Number.isFinite(r.from)); low += 38; items.push(text(M / 2, low, say('end'), 'start', 'title'));
   if (row) {

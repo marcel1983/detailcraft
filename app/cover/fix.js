@@ -7,9 +7,10 @@
  *     laid      what lay.js gives          supports   the same that it was given      ends, lap: as there
  *     fix       { ends, field, edge, strip, stitch }     screws of a whole sheet on one support: at its ends and laps, on the supports between, in the edge strip (`strip` wide, along both sides of the surface;
  *               without a number of its own it counts as the rest); stitch: the farthest apart they may be along a side lap
+ *     shape     of a standing seam (form 'seam') only its clips are counted: `clips.n` for each sheet on each support, also for a ripped one, which has its seam as well, and `clips.screws` in each. No screw goes through the sheet and none is on its laps
  *     deck      { pattern: '36/7' | [places], sideEvery }     instead of ends, field and edge: the fastener on the rib that two sheets share is one, so n sheets of 36/7 have 6 n + 1 on a support
  *     spare     per cent, as for the bolts (site-bolts.js sparePercent)
- *   support = { ends, field, edge, n, more, rows } | null      side = { n, more, laps } | null      null: not given, which is not zero
+ *   support = { ends, field, edge, n, more, rows } | null      side = { n, more, laps } | null      null: not given, which is not zero      clips = { n, more, each, screws, kind } | null: of a standing seam alone, and then `support` has the screws of its clips
  *   spacesOf(pattern)      stitches(s0, s1, at, most)
  *
  * An end lap is one row of screws through both sheets. A butt joint is two: each end is fixed by itself. A sheet cut lengthwise takes its share, by the ribs it still has.
@@ -38,6 +39,10 @@ export function countFix({ laid, supports = [], shape, fix = {}, ends = 'lap', l
       const atLow = low && Math.abs(s - a) < 1; if (atLow && ends === 'lap') return;   // the sheet below has that row
       const w = left(p, s); if (w > 1) rows.push({ p, s, w, above: atLow, end: i === 0 || i === on.length - 1, edge: fix.strip > 0 && (p.u0 < lo + fix.strip - EPS || p.u1 > hi - fix.strip + EPS) });
     });
+  }
+  if (shape.form === 'seam') {
+    const c = shape.clips, all = c ? rows.length * c.n : 0, sum = c ? all * c.screws : 0, support = c ? { ends: null, field: null, edge: null, n: sum, more: more(sum), rows: rows.length } : null;
+    return { support, side: { n: 0, more: 0, laps: 0 }, total: support && sum, clips: c ? { n: all, more: more(all), each: c.n, screws: c.screws, kind: c.kind } : null };
   }
   let support = null; const n = deck ? spacesOf(deck.pattern) : null;
   if (n) {

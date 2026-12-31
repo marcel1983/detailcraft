@@ -138,7 +138,7 @@ export function mountReportPanel(ctx) {
     for (const g of T) {
       if (T.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, g.title)));
       if (g.sheets.length > 1) out.push(table(g.sheets, NUMERIC.sheets, ref, (r) => ST.coverUi.showSheet(r)), el('p', { className: 'dc-note', dataset: { sheetsSum: g.key } }, g.sum));
-      if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clist.screws'))), table(g.screws, NUMERIC.screws));
+      if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr(g.clips ? 'clist.fixing' : 'clist.screws'))), table(g.screws, NUMERIC.screws));
     }
     return [...out, ...notes.map(note)];
   }

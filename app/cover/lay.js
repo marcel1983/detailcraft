@@ -8,14 +8,15 @@
  *     ring      [[u, s], …] the edge of the surface, either way round            holes      [[[u, s], …], …] doors, windows and other openings in it
  *     supports  [{ s, u0, u1, width?, id? }] purlins, girts or beams that cross the ribs, by the line of their screws
  *     shape     { cover, pitch } (shapes.js)
- *     rules     { start: 'left' | 'right' | 'middle' | u, way: 1 | -1, last: 'cut' | 'lap', ends: 'lap' | 'butt', lap, bearing, max, min, step, over: { eave, ridge, left, right }, joints: { column: [s] }, siteHole, spans3 }
- *       siteHole  a hole no larger than this, both ways, is cut on site and leaves the sheet whole       spans3   a deck: over three spans or more where that costs no more sheets
- *   piece = { col, row, key: '4.2', u0, u1, s0, s1, len, order, wide, back, kind: 'whole' | 'cut' | 'lap', site, notches: [{ u0, u1, s0, s1, site }], ends: ['edge' | 'joint', …], spans, area, long? }
+ *     rules     { start: 'left' | 'right' | 'middle' | u, way: 1 | -1, last: 'cut' | 'lap', ends: 'lap' | 'butt', lap, bearing, max, min, step, over: { eave, ridge, left, right }, joints: { column: [s] }, siteHole, spans3, one }
+ *       siteHole  a hole no larger than this, both ways, is cut on site and leaves the sheet whole       spans3   a deck: over three spans or more where that costs no more sheets       one   a standing seam: one piece from end to end, whatever its length
+ *   piece = { col, row, key: '4.2', u0, u1, s0, s1, len, order, wide, back, kind: 'whole' | 'cut' | 'lap', site, notches: [{ u0, u1, s0, s1, site }], ends: ['edge' | 'joint', …], spans, gap, area, long? }       gap: the greatest distance between two supports next to each other under it, 0 with fewer than two
  *     col counts from the start line the way the sheets are laid, row from below. u0, u1: what it covers of its own. back: how far it goes under or over the sheet beside it, by whole ribs ('lap')
  *     s0, s1: exact, laps included; len = s1 - s0; order: rounded up to the step. site: an end is not square, so it is cut on site and ordered to its longest side. wide: of the sheet as it is ordered to be, after ripping
  *   joints   [{ col, s, id, kind }]      problems   [{ why, col?, row?, … }]
  *     why: 'what' the edge is no edge · 'reach' no support near enough, so this sheet is longer than the longest · 'joint-off' a joint moved by hand is on no support or makes a sheet too long: the calculated one is used
  *          'short' under the shortest · 'narrow' the flange is less than two bearings wide at a butt joint · 'bare' no support under it · 'check' the areas do not add up (a fault of this program)
+ *          'seam' one piece (`one`) is longer than the longest, and it cannot be lapped
  *   outlineWith(ring, over) → the ring with its edges moved out      areaOf(ring)
  *
  * Joints are only on supports. Of all the ways to divide a column the one is taken with the fewest sheets, then the fewest different lengths, then (a deck) the fewest sheets over less than three spans, then the
@@ -138,7 +139,7 @@ function divide(lo, hi, at, R, all) {
 export function layCover({ ring, holes = [], supports = [], shape, rules = {} }) {
   const none = (why) => ({ pieces: [], joints: [], problems: [{ why }], columns: 0, area: { covered: 0, bought: 0, waste: 0 } }), num = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
   if (!isRing(ring) || !(shape?.cover > 0)) return none('what');
-  const R = { ends: rules.ends === 'butt' ? 'butt' : 'lap', lap: num(rules.lap, 0), bearing: num(rules.bearing, 0), max: num(rules.max, 12000), min: num(rules.min, 0), step: num(rules.step, 1), spans3: !!rules.spans3, siteHole: num(rules.siteHole, 0) };
+  const R = { ends: rules.ends === 'butt' ? 'butt' : 'lap', lap: num(rules.lap, 0), bearing: num(rules.bearing, 0), max: num(rules.max, 12000), min: num(rules.min, 0), step: num(rules.step, 1), spans3: !!rules.spans3, siteHole: num(rules.siteHole, 0), one: !!rules.one };
   const edge = outlineWith(ring, rules.over), us = edge.map((p) => p[0]), free = { lo: Math.min(...us), hi: Math.max(...us), left: num(rules.over?.left, 0), right: num(rules.over?.right, 0) }, cols = columnsOf(Math.min(...us), Math.max(...us), shape, rules, [Math.min(...ring.map((p) => p[0])), Math.max(...ring.map((p) => p[0]))]); if (!cols) return none('what');
   const box = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
   const all = (holes || []).filter(isRing).map((P) => ({ P, box: box(P) })), small = all.filter(({ box: b }) => R.siteHole && b[1] - b[0] <= R.siteHole + EPS && b[3] - b[2] <= R.siteHole + EPS), large = all.filter((h) => !small.includes(h));
@@ -151,7 +152,7 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
     for (const run of runsOf(T).sort((p, q) => Math.min(...p.flatMap((t) => t.lo)) - Math.min(...q.flatMap((t) => t.lo)))) {
       const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = whole.filter((q) => q.some((t) => run.some((r) => t.a < r.b - EPS && t.b > r.a + EPS && Math.min(t.hi[0], r.hi[0]) > Math.max(t.lo[0], r.lo[0])))).flatMap((q) => supportsAcross(lines, q, free)).filter((l) => l.s > lo - EPS && l.s < hi + EPS).reduce((l, q) => (l.some((p) => p.s === q.s) ? l : [...l, q]), supportsAcross(lines, run, free)).sort((p, q) => p.s - q.s), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
       if (!here.length) problems.push({ why: 'bare', col, row: row + 1 });
-      let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = byHand.filter((s) => s > lo && s < hi);
+      let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = R.one ? [] : byHand.filter((s) => s > lo && s < hi); if (R.one) cuts = [];
       if (hand.length) {
         const on = hand.map((s) => between.reduce((q, l) => (Math.abs(l.s - s) <= ON_SUPPORT && (!q || Math.abs(l.s - s) < Math.abs(q.s - s)) ? l : q), null)), ends = [lo, ...on.map((l) => l?.s), hi];
         if (on.every(Boolean) && new Set(on).size === on.length && ends.slice(1).every((s, k) => s - ends[k] + (k ? half : 0) + (k < on.length ? half : 0) <= R.max + EPS)) cuts = on.map((l) => l.s); else problems.push({ why: 'joint-off', col, at: hand });
@@ -167,8 +168,8 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
         const cutIn = [...near, ...small.filter(({ box: b }) => b[1] > u0 + EPS && b[0] < u1 - EPS)].filter(({ box: b }) => b[3] > s0 + EPS && b[2] < s1 - EPS && !(b[0] <= a0 + EPS && b[1] >= a1 - EPS && !small.some((h) => h.box === b)));
         const slanted = (side, v) => run.some((t) => { const y = t[side]; return y.some((q) => (side === 'lo' ? q > v + 0.5 && q < s1 - 0.5 : q < v - 0.5 && q > s0 + 0.5)) && !onHole(near, t, side); });
         const p = { col, row, key: col + '.' + row, u0: r3(Math.max(u0, a0)), u1: r3(Math.min(u1, a1)), s0: r3(s0), s1: r3(s1), len: r3(len), order: r3(Math.ceil(len / R.step - 1e-9) * R.step), wide: c.wide, back: c.back * c.toward + 0, kind: c.kind, site: (k === 1 && slanted('lo', lo)) || (k === marks.length - 1 && slanted('hi', hi)) || a0 > u0 + 0.5 || a1 < u1 - 0.5,
-          notches: cutIn.map((h) => ({ u0: r3(Math.max(u0, h.box[0])), u1: r3(Math.min(u1, h.box[1])), s0: r3(Math.max(s0, h.box[2])), s1: r3(Math.min(s1, h.box[3])), site: small.includes(h) })), ends: [k > 1 ? 'joint' : 'edge', k < marks.length - 1 ? 'joint' : 'edge'], spans: Math.max(0, here.filter((l) => l.s > marks[k - 1] - EPS && l.s < marks[k] + EPS).length - 1), area: r3(area) };
-        if (len > R.max + EPS) { p.long = true; problems.push({ why: 'reach', col, row, len: p.len, max: R.max }); } else if (R.min && len < R.min - EPS) problems.push({ why: 'short', col, row, len: p.len, min: R.min });
+          notches: cutIn.map((h) => ({ u0: r3(Math.max(u0, h.box[0])), u1: r3(Math.min(u1, h.box[1])), s0: r3(Math.max(s0, h.box[2])), s1: r3(Math.min(s1, h.box[3])), site: small.includes(h) })), ends: [k > 1 ? 'joint' : 'edge', k < marks.length - 1 ? 'joint' : 'edge'], ...spansOf(here.filter((l) => l.s > marks[k - 1] - EPS && l.s < marks[k] + EPS)), area: r3(area) };
+        if (len > R.max + EPS) { p.long = true; problems.push({ why: R.one ? 'seam' : 'reach', col, row, len: p.len, max: R.max }); } else if (R.min && len < R.min - EPS) problems.push({ why: 'short', col, row, len: p.len, min: R.min });
         pieces.push(p);
       }
     }
@@ -179,6 +180,7 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
   const bought = pieces.reduce((s, p) => s + p.order * shape.cover, 0);
   return { pieces, joints, problems, columns: cols.length, area: { covered: r3(sum), bought: r3(bought), waste: bought > 0 ? r3((bought - sum) / bought) : 0 } };
 }
+const spansOf = (L) => ({ spans: Math.max(0, L.length - 1), gap: r3(L.reduce((m, l, i) => (i ? Math.max(m, l.s - L[i - 1].s) : 0), 0)) });
 /** Is this end of the trapezoid the edge of a hole and not of the surface: then the notch says it. */
 function onHole(near, t, side) { const m = (t.a + t.b) / 2, y = (t[side][0] + t[side][1]) / 2; return near.some(({ P }) => P.some((p, i) => { const q = P[(i + 1) % P.length]; if ((p[0] - m) * (q[0] - m) > 0 || Math.abs(p[0] - q[0]) < EPS) return false; return Math.abs(p[1] + (q[1] - p[1]) * (m - p[0]) / (q[0] - p[0]) - y) < 0.01; })); }
 const within = (P, [u, s]) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = Math.abs((b[0] - a[0]) * (s - a[1]) - (b[1] - a[1]) * (u - a[0])) / l, k = ((u - a[0]) * (b[0] - a[0]) + (s - a[1]) * (b[1] - a[1])) / (l * l); if (d < 0.01 && k > -1e-6 && k < 1 + 1e-6) return true; if ((a[1] > s) !== (b[1] > s) && u < (b[0] - a[0]) * (s - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };

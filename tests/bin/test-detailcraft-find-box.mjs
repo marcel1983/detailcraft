@@ -27,6 +27,8 @@ is('B2', 'b2'); is('B1', 'b1'); is('b1', 'b3'); is('V7', 'b1'); is('F1', 'f1'); 
 is('A992', 'c1 c2 c3 b1 b2 b3'); is('viga', 'b1 b2 b3'); is('vigas', 'b1 b2 b3'); is('TRABES', 'b1 b2 b3'); is('beams', 'b1 b2 b3'); is('zapata', 'f1'); is('muros', 'r2'); is('losa', 'r3');
 is('columna', 'c1 c2 c3 r1'); is('columna de concreto', 'r1'); is('columnas concreto', 'r1'); is('concrete column', 'r1'); is('columna acero', 'c1 c2 c3'); is('concreto', 'f1 r1 r2 r3');
 is('placa base', 'k1'); is('placas de extremo', 'k2'); is('placa', 'p1'); is('conexiones', 'k1 k2'); is('conexion', 'k1 k2');
+// surfaces of sheets: one that is made with the shape of a deck is found as a deck, by the words of the trade
+{ const cov = (id, shape) => ({ id, phase: 1, kind: 'roof', shape, plane: { o: [0, 0, 5000], u: [1, 0, 0], s: [0, 1, 0] }, outline: [[0, 0], [3000, 0], [3000, 3000], [0, 3000]] }), Y = indexOf({ ...state, covers: [cov('q1', 'l1'), cov('q2', 'R101')], coverShapes: [{ id: 'l1', name: 'Floor 60', source: 'Leaflet', form: 'deck', cover: 900, pitch: 300, depth: 60 }] }, { marks, words }), of = (s) => find(Y, s).refs.map((r) => r.id).sort().join(); ok(['steel deck', 'steeldeck', 'Steel Deck'].every((s) => of(s) === 'q1'), 'a deck is found as steel deck and as steeldeck', of('steel deck') + '/' + of('steeldeck')); ok(of('sheeting') === 'q1,q2', 'both are sheets'); }
 // a mark that is also a material: both, or the one asked for
 is('A36', 'c1 d1 p1'); is('marca A36', 'c1'); is('material A36', 'd1 p1');
 // level, phase, length

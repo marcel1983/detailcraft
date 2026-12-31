@@ -6,14 +6,14 @@
  *   edgeOf(made) → the ring the sheets go to, overhangs included          partsOf(ring, holes, u0, u1) → the trapezoids { a, b, lo, hi } between two lines along the ribs
  *   facesIn(ring, holes) → [[[u, s] × 4]]    a whole surface as faces of four corners
  *   foldsOf(shape, from, wide) → [[x0, h0, x1, h1]]     the folds of a sheet from `from` of its section on; a narrow one is cut, one that is wider than its folds goes on flat. Of a shape by legs a fold may stand upright (x1 = x0) or go back (x1 < x0)
- *   fromOf(made, piece) → where in the section of a whole sheet this piece begins: the ribs of a ripped sheet go on from the one beside it, and those of a wave that is turned over
+ *   fromOf(made, piece) → where in the section of a whole sheet this piece begins: the ribs of a ripped sheet go on from the one beside it
  *   isPlain(piece) → a square end and no notch: one body, made longer or shorter, does for all of them
  *   pieceBody(made, piece, ribs) → [[[u, s, h] × 4]]    faces of one that is cut askew or notched                 pieceLines(made, piece) → [[[u, s], [u, s]]]
  *   pieceAt(made, u, s) → the piece that is on top there, or null (a hole, or past the edge)
  *   blocksOf(made, wide, long) → [{ pieces, mid: [u, s], r }]       neighbours together, so that what is out of sight is not drawn
  */
 import { outlineWith, strip } from './lay.js';
-import { shapeProfile, turnsOver } from './shapes.js';
+import { shapeProfile } from './shapes.js';
 
 const E = 1e-6;
 export const edgeOf = (made) => outlineWith(made.ring, made.rules?.over);
@@ -23,8 +23,8 @@ export function facesIn(ring, holes = []) { const [a, b] = span(ring, 0); return
 
 const folds = new Map();
 export function foldsOf(shape, from, wide) {
-  const key = [shape.form, shape.cover, shape.pitch, shape.depth, shape.top, shape.base, shape.low, shape.lapped, shape.form === 'free' ? JSON.stringify(shape.legs) : '', from.toFixed(2), wide.toFixed(2)].join('|'), had = folds.get(key); if (had) return had;
-  const { pts } = shapeProfile(shape), end = from + wide, out = []; let x = from; if (shape.form === 'free') { x = cutLegs(pts, from, end, out); pts.length = 0; }
+  const key = [shape.form, shape.cover, shape.pitch, shape.depth, shape.top, shape.base, shape.low, shape.lapped, shape.sideLap, shape.form === 'free' ? JSON.stringify(shape.legs) : '', from.toFixed(2), wide.toFixed(2)].join('|'), had = folds.get(key); if (had) return had;
+  const { pts } = shapeProfile(shape), end = from + wide, out = []; let x = from; if (shape.form === 'free' || shape.form === 'seam') { x = cutLegs(pts, from, end, out); pts.length = 0; }
   for (let i = 1; i < pts.length; i++) {
     const [ax, ah] = pts[i - 1], [bx, bh] = pts[i], x0 = Math.max(ax, from), x1 = Math.min(bx, end); if (x1 - x0 < E) continue; const at = (v) => ah + (bh - ah) * (v - ax) / (bx - ax);
     out.push([x0 - from, at(x0), x1 - from, at(x1)]); x = x1;
@@ -43,7 +43,7 @@ function cutLegs(pts, from, end, out) {
 }
 export function fromOf(made, p) {
   const W = made.shape.cover, whole = made.laid.pieces.find((q) => Math.abs(q.u1 - q.u0 - W) < 0.01); if (!W || !whole) return 0;
-  const k = Math.floor(((p.u0 + p.u1) / 2 - whole.u0) / W + E), a = p.u0 - (whole.u0 + k * W), half = k % 2 && turnsOver(made.shape) ? made.shape.pitch / 2 : 0; return half + (a > 0.01 && a < W ? a : 0);   // a wave that is turned over is one that begins half a wave later
+  const k = Math.floor(((p.u0 + p.u1) / 2 - whole.u0) / W + E), a = p.u0 - (whole.u0 + k * W); return a > 0.01 && a < W ? a : 0;
 }
 export const isPlain = (p) => !p.site && !p.notches?.length;
 

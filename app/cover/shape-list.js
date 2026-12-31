@@ -9,15 +9,16 @@
  *   writeMine(storage, list) → was it kept        withShape(list, s) → the list with it, in the place of the one of that name       without(list, name)
  *   wouldReplace(list, s) → the one of that name when it says something else, or null      sameShape(a, b)
  */
-import { checkShape, lineText, OWN } from './shapes.js';
+import { checkShape, isSeamed, lineText, OWN } from './shapes.js';
 
-export const FILE_FORMAT = 'detailcraft-sheet-profiles', FILE_VERSION = 1, FILE_BYTES = 4e6, MINE_KEY = 'detailcraft.sheet-profiles';
+export const FILE_FORMAT = 'detailcraft-sheet-profiles', FILE_VERSION = 2, FILE_BYTES = 4e6, MINE_KEY = 'detailcraft.sheet-profiles';
 const bare = (s) => { const r = checkShape(s); return r.ok ? r.s : null; }, nameOf = (s) => lineText(s?.name, OWN.name), low = (s) => nameOf(s).toLowerCase();
 /** The same whatever the order in which it was written. */
 const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, plain(v[k])])) : v);
 export const sameShape = (a, b) => nameOf(a) === nameOf(b) && JSON.stringify(plain(bare(a))) === JSON.stringify(plain(bare(b)));   // the name first: a long list of long shapes from a file is not checked again for each pair
 
-export const toFile = (list) => JSON.stringify({ format: FILE_FORMAT, version: FILE_VERSION, shapes: list.map(bare).filter(Boolean) }, null, 1);
+/** Version 2 only for what a build before it would leave out (shapes.js isSeamed): any other list stays one that it can read. */
+export function toFile(list) { const shapes = list.map(bare).filter(Boolean); return JSON.stringify({ format: FILE_FORMAT, version: shapes.some(isSeamed) ? FILE_VERSION : 1, shapes }, null, 1); }
 export function fromFile(text) {
   if (typeof text !== 'string') return { error: 'bad' }; if (text.length > FILE_BYTES) return { error: 'big' };
   let j; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'bad' }; }

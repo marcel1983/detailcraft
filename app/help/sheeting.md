@@ -3,7 +3,7 @@ title: Cover a roof or a wall with sheets
 summary: Click a roof slope or a wall of a building and the ribbed steel sheets are laid on its purlins or girts, cut at doors and edges, lapped over the supports and counted. They follow the building when it changes.
 section: tasks
 order: 40
-keywords: sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
+keywords: sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
 ---
 
 {{ui:Roof and wall sheets}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `SHEETING`.
@@ -31,6 +31,7 @@ Choose {{ui:By points}} when there is no steel to click. The first three points 
 
 - The ribs go up the slope, and up the wall. The first sheet starts at the side you choose, and the last one is ripped to width. You can have it lapped more instead.
 - When the slope is longer than the longest sheet, end laps are put on the lines of screws of the purlins. A sheet that no purlin can shorten is told as a problem.
+- All sheets are laid with the same side up. The side lap is between sheets side by side, and the end lap is along the slope.
 - Doors of the building are left open. A sheet beside a door has a notch, and says that it is cut on site.
 - Lengths are rounded up to whole millimeters. {{ui:Lengths rounded to}} takes another step.
 
@@ -52,17 +53,27 @@ The list has R-101, R-72, PBR and the 7/8 in corrugated sheet. The makers do not
 
 The ribs of some shapes are drawn only to give an idea, because their paper does not give all the sizes. The panel says when it is so. The cover width and the lengths do not depend on it.
 
+### Standing seam
+
+Standing seam sheets are joined by an upright seam, closed at 90 or 180 degrees, and held by clips, fixed or sliding. No screw goes through the sheet. The lists and the drawing count the clips and the screws in them. When the clips of a shape were not given, they are not counted, and a note says so.
+
+Each sheet is one piece from eave to ridge. When it would be longer than the longest sheet, {{ui:Problems}} says so: divide the surface, or ask for longer sheets. The detail of the seam and its clip is a scheme.
+
+### Supports too far apart
+
+When a shape says the greatest support spacing that its supplier recommends, for the shape or for each gauge, {{ui:Problems}} warns about a surface whose purlins or girts are farther apart. Only that figure is compared. No strength is checked.
+
 ## Make a sheet profile of your own
 
 {{ui:New sheet profile}} is an assistant with four steps. It is in the list of shapes, and also in {{ui:Assistants}} › {{ui:More}}; in the classic order it is at the end of {{ui:Place}} › {{ui:More}}, and in the drafting menus you can type `SHEETPROFILE`. The drawing beside the boxes is made again after each change, and it is never stretched. A size that you have not typed yet is drawn with broken lines, as an example.
 
 :::warning
-No strength and no span is given or checked. Take them from the supplier's load tables.
+No strength is checked, and no span is given. Take them from the supplier's load tables.
 :::
 
 1. {{ui:Shape}}: ribbed, wavy, deck or free. {{ui:Start from}} copies a shape of the program, of the project or of your list. {{ui:Read a DXF outline…}} takes the shape from a drawing: say its units if the file does not, and choose the line that is the sheet. A sheet drawn with its thickness gives its middle line.
 2. {{ui:Sizes}}: cover width, rib spacing, rib height and rib widths. A free shape is typed leg by leg, each with a length and an angle. A shape that crosses itself, or that runs back too far, is refused and the reason is said. Type what the supplier prints as well, and you are told when the drawn shape does not match it.
-3. {{ui:Laps}}: how many ribs or waves lie over the next sheet. The sheet stays the same, so the cover width is the total width less the lap. When waves end at half a wave, every second sheet is laid upside down, and the drawing says so. The end lap goes by slope, line by line. Here are also the least slope and the longest sheet.
+3. {{ui:Laps}}: how many ribs or waves lie over the next sheet. The sheet stays the same, so the cover width is the total width less the lap. The cover width holds a whole number of ribs or waves. The end lap goes by slope, line by line. Here are also the least slope and the longest sheet.
 4. {{ui:Gauges and fixing}}: the name of each gauge with its real thickness and its weight, the screws, and where the data comes from. The source is required.
 
 In a project in feet and inches, a number without a unit is in inches.
@@ -71,9 +82,13 @@ What the shape says is what a surface starts with. A value that you type on the 
 
 Keep the profile in the project, in your list on this computer, or in both. {{ui:Save as a file…}} makes a file to send to somebody else, who opens it with {{ui:Open a file of profiles…}}.
 
+### An old profile that ends at half a wave
+
+Sheets are never turned over, so the cover width has to hold a whole number of waves. A profile saved before with 10.5 waves, for example, still opens and is not changed by itself. {{ui:Problems}} names the surfaces that use it, and the assistant does not save it until it is corrected to 10 or 11.
+
 ### Change, copy or delete one
 
-{{ui:My profiles…}} has the profiles of the project and those of this computer. A project with a gauge table, laps by slope or a free shape needs this version of the program.
+{{ui:My profiles…}} has the profiles of the project and those of this computer. A project with a gauge table, laps by slope, a free shape, a standing seam or a greatest support spacing needs this version of the program.
 
 - Before a profile in use is changed, a table shows each surface that changes: how many sheets, the longest one and the weight, before and after. New problems are listed too, also when no sheet changes. Drawings that were already issued are named. You can cancel, change it, or save it as a new profile. It is one undo step.
 - A profile in use is not deleted until you choose the shape its surfaces are to be made of.

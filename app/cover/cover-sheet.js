@@ -6,7 +6,7 @@
  *   coverSheets(kit, state, built, w, i) → [sheet] or null       kit: drawings.js KIT; kind 'cover', ids 'cover:<id>', 'cover:<id>:2' … for the details that have no room on the first
  *     a sheet has `coverMarks`, the marks it shows (marks.js keptCovers), and a number of its own, SH-02: the number in the name of its surface, so that no other drawing's number moves
  *   layoutOf(made, marks) → { groups: [{ mark, n, u0, u1, s0, s1, row }], columns: [{ n, wide, u0, u1 }], laps: [s] }      equal neighbours together
- *   detailsOf(made, state) → [{ key, … }]      which details there are: 'side', 'screws', 'endlap' or 'butt', the lower and the upper end, the side edge, and the head and the jamb of an opening
+ *   detailsOf(made, state) → [{ key, … }]      which details there are: 'side', 'screws', 'endlap' or 'butt', the lower and the upper end, the side edge, and the head and the jamb of an opening; of a standing seam 'seam' in the place of the first two, with its clip: a scheme
  *
  * The sizes of the ribs are drawn as they are on file; where no two papers print them the detail says "indicative". Nothing here says that the screws resist the wind, and the drawing says so.
  */
@@ -17,7 +17,7 @@ import { lenText, areaText, headText } from '../dim-style.js';
 import { sheetScale } from '../sheet-context.js';
 import { gridsOf, linesOf } from '../grids.js';
 import { edgeOf, pieceLines, foldsOf, fromOf, within } from './body.js';
-import { shapeOf, shapeProfile, topAt, turnsOver } from './shapes.js';
+import { shapeOf, shapeProfile, topAt } from './shapes.js';
 import { numberOf } from './cover-rec.js';
 import { coverName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
@@ -43,7 +43,8 @@ const calledOf = (made, H) => { const own = made.w.open || [], k = made.clear.in
 export function detailsOf(made) {
   const { w, laid, shape, rules, ring } = made, out = [], P = laid.pieces; if (!P.length) return out;
   const E = edgeOf(made), [r0, r1] = span(ring, 0), [b0, b1] = span(ring, 1), [e0, e1] = span(E, 0), S = made.supports, wall = made.kind === 'wall', names = made.edges || [], low = names.find((k) => ['eave', 'valley', 'base'].includes(k)) || (wall ? 'base' : 'low'), high = names.find((k) => ['ridge', 'high', 'top'].includes(k)) || (wall ? 'top' : 'high'), fix = made.kind === 'deck' ? {} : made.given || {};
-  if (laid.columns > 1) out.push({ key: 'side', stitch: made.kind === 'deck' ? w.deck?.sideEvery : fix.stitch });
+  const seam = shape.form === 'seam'; if (seam) out.push({ key: 'seam' });
+  if (laid.columns > 1 && !seam) out.push({ key: 'side', stitch: made.kind === 'deck' ? w.deck?.sideEvery : fix.stitch });
   if (fix.ends > 0 || fix.field > 0) out.push({ key: 'screws', ends: fix.ends || 0, field: fix.field || 0 });
   const j = laid.joints[0]; if (j) { const q = P.find((p) => p.col === j.col) || P[0]; out.push({ key: rules.ends === 'lap' && rules.lap > 0 ? 'endlap' : 'butt', at: j.s, u: (q.u0 + q.u1) / 2, lap: rules.ends === 'lap' ? rules.lap : 0 }); }
   // the lower and the upper end, where the most sheets end square
@@ -165,10 +166,10 @@ export function coverSheets(kit, state, built, w, i = 0) {
     S.toView(null);
   }
   function notesOf() {
-    const deck = made.kind === 'deck', fix = deck ? {} : made.given || {}, out1 = [[t('clist.screws'), true]], put = (k, v) => out1.push([t('cdwg.fix.' + k, v), false]);
-    if (deck) { if (w.deck?.pattern) put('pattern', { p: Array.isArray(w.deck.pattern) ? w.deck.pattern.map(lenText).join(', ') : w.deck.pattern }); } else { if (fix.ends > 0) put('ends', { n: fix.ends }); if (fix.field > 0) put('field', { n: fix.field }); if (fix.strip > 0 && fix.edge > 0) put('edge', { n: fix.edge, d: lenText(fix.strip) }); }
-    const every = deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = deck ? w.deck?.support : fix.screw, by = deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
-    if (!made.fix?.support || (!made.fix.side && made.laid.columns > 1)) put('none', {});
+    const deck = made.kind === 'deck', fix = deck ? {} : made.given || {}, seam = made.shape.form === 'seam', out1 = [[t(seam ? 'clist.fixing' : 'clist.screws'), true]], put = (k, v) => out1.push([t('cdwg.fix.' + k, v), false]);
+    if (seam) { out1.push([t('cdwg.fix.one'), false]); const c = made.shape.clips; if (c) out1.push([clipSays(c), false]); if (fix.screw) put('clipscrew', { s: fix.screw }); } else if (deck) { if (w.deck?.pattern) put('pattern', { p: Array.isArray(w.deck.pattern) ? w.deck.pattern.map(lenText).join(', ') : w.deck.pattern }); } else { if (fix.ends > 0) put('ends', { n: fix.ends }); if (fix.field > 0) put('field', { n: fix.field }); if (fix.strip > 0 && fix.edge > 0) put('edge', { n: fix.edge, d: lenText(fix.strip) }); }
+    const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
+    if (!made.fix?.support || (!made.fix.side && made.laid.columns > 1)) put(seam ? 'clip.none' : 'none', {});
     if (made.problems.length) out1.push([t('cdwg.problems'), true]);
     out1.push([t('cover.note'), false]); return out1;
   }
@@ -176,16 +177,24 @@ export function coverSheets(kit, state, built, w, i = 0) {
   /** One detail in a room w × h with its upper left corner at (x, y). */
   function detail(Q, d, x, y, w1, h) {
     const V = 'cover:' + d.key, rough = shapeProfile(made.shape).rough && ['side', 'screws', 'gable', 'corner', 'jamb'].includes(d.key), say = saysOf(d).concat(rough ? [t('cdwg.rough')] : []), lines = say.flatMap((s) => kit.wrapped(s, w1, 2.1)); let yy = y - 3;
-    const name1 = t('cdwg.d.' + d.key), room = h - 7 - lines.length * 3 - 2, cx = x + w1 / 2, cy = yy - 3 - room / 2, k = ({ side: profile, screws: whole, gable: across, corner: across, jamb: across }[d.key] || along)();
+    const name1 = t('cdwg.d.' + d.key), room = h - 7 - lines.length * 3 - 2, cx = x + w1 / 2, cy = yy - 3 - room / 2, k = ({ side: profile, seam: seamed, screws: whole, gable: across, corner: across, jamb: across }[d.key] || along)();
     Q.toView(null); Q.T(name1 + '   ' + kit.ratio(k), x, yy, 2.5, { bold: true }); yy = y - h + lines.length * 3 - 2; for (const s of lines) { Q.T(s, x, yy, 2.1); yy -= 3; }
 
     /** The lap between two sheets, across the ribs: the last rib of one over the first of the next. */
     function profile() {
       const { pts } = shapeProfile(made.shape), W = made.shape.cover, reach = Math.max((made.shape.form !== 'free' ? made.shape.pitch : Math.min(made.shape.pitch, 400, made.shape.lapped ? 400 : (made.shape.sideLap || 0) + 2 * made.shape.depth)) * (made.shape.form === 'wave' ? 1.6 : 0.85), 40), k1 = sheetScale('details', kit.pickScale(2 * reach, w1 - 4)), X = (v) => cx + (v - W) / k1, Y = (v, up) => cy - made.shape.depth / 2 / k1 + v / k1 + up; Q.toView(V, k1);
       if (made.shape.form === 'free') { const at = W + (made.shape.at || 0), Xa = (v) => cx + (v - at) / k1, lines = (off, up) => { let L = []; const end = () => { if (L.length > 1) Q.P(L, { w: 0.4 }); L = []; }; for (let m = 1; m < pts.length; m++) { const q = within1(pts[m - 1], pts[m], at - reach - off, at + reach - off); if (!q) { end(); continue; } if (!L.length) L.push([Xa(q[0][0] + off), Y(q[0][1], up)]); L.push([Xa(q[1][0] + off), Y(q[1][1], up)]); if (q[2]) end(); } end(); }; lines(0, 0.8); lines(W, 0); screw(Xa(at), Y(topAt(pts, at), 0.8)); return k1; }
-      const cut = (off, lo, hi, up, from = pts) => { const L = []; for (let m = 1; m < from.length; m++) { const [a, b] = [from[m - 1], from[m]].map(([u, v]) => [u + off, v]), p = Math.max(a[0], lo), q = Math.min(b[0], hi); if (q - p < 1e-6 && Math.abs(b[0] - a[0]) > 1e-6) continue; const g = (u) => a[1] + (b[1] - a[1]) * (b[0] === a[0] ? 0 : (u - a[0]) / (b[0] - a[0])); if (!L.length) L.push([X(p), Y(g(p), up)]); L.push([X(q), Y(g(q), up)]); } return L; };
-      Q.P(cut(0, W - reach, W + reach, 0.8), { w: 0.4 }); const over = turnsOver(made.shape); Q.P(cut(W, W - reach, W + reach, 0, over ? pts.map(([u, v]) => [u, made.shape.depth - v]) : pts), { w: 0.4 }); if (made.shape.form === 'wave' && made.shape.lapped !== undefined) { const at = W + (over ? made.shape.pitch / 2 : 0); screw(X(at), Y(topAt(pts, at), 0.8)); return k1; }   // on the crest
-      const top = Y(pts.at(-1)[1] === 0 && made.shape.form === 'rib' ? made.shape.depth : pts.at(-1)[1], 0.8); screw(X(W), top); return k1;
+      const cut = (off, lo, hi, up) => { const L = []; for (let m = 1; m < pts.length; m++) { const [a, b] = [pts[m - 1], pts[m]].map(([u, v]) => [u + off, v]), p = Math.max(a[0], lo), q = Math.min(b[0], hi); if (q - p < 1e-6 && Math.abs(b[0] - a[0]) > 1e-6) continue; const g = (u) => a[1] + (b[1] - a[1]) * (b[0] === a[0] ? 0 : (u - a[0]) / (b[0] - a[0])); if (!L.length) L.push([X(p), Y(g(p), up)]); L.push([X(q), Y(g(q), up)]); } return L; };
+      Q.P(cut(0, W - reach, W + reach, 0.8), { w: 0.4 }); Q.P(cut(W, W - reach, W + reach, 0), { w: 0.4 }); screw(X(W), Y(topAt(pts, W), 0.8)); return k1;   // on the rib or on the crest: all sheets lie the same side up
+    }
+    /** The seam of two standing seam sheets with a clip in it, on its support. A scheme: the seam and the clip are of their maker, and only the height, 90 or 180 degrees, and how many clips and screws are known. */
+    function seamed() {
+      const D = made.shape.depth, flat = D * 1.7, g = Math.max(1.5, D * 0.05), hook = D * 0.28, k1 = sheetScale('details', Math.max(kit.pickScale(2 * flat, w1 - 14), kit.pickScale(D * 1.9, room - 4))), X = (v) => cx + 3 + v / k1, Y = (v) => cy + (v - D * 0.35) / k1, line = (o, ...p) => Q.P(p.map(([u, v]) => [X(u), Y(v)]), o); Q.toView(V, k1);
+      const fold = (o, r) => (made.shape.seam === 180 ? [[hook, D + o], [hook + r, D + o], [hook + r, D - hook]] : [[hook, D + o]]);   // over to the side, and down again when it is closed at 180
+      line({ w: 0.4 }, [-flat, 0], [-g, 0], [-g, D + g], ...fold(g, g)); line({ w: 0.4 }, [flat, 0], [g, 0], [g, D - g], ...fold(-g, -g).slice(0, 1).map(([u, v]) => [u - g, v]));
+      line({ w: 0.35 }, [flat * 0.62, -g], [0, -g], [0, D], [hook * 0.7, D]);   // the clip: its foot on the support, under the sheet, and its head in the seam
+      const s = flat * 0.42, w = D * 0.05; line({ w: 0.18, closed: true, fill: true }, [s - w, g * 0.2], [s + w, g * 0.2], [s + w, -g], [s - w, -g]); line({ w: 0.3 }, [s, -g], [s, -D * 0.45]); line({ w: 0.2 }, [-flat, -2 * g], [flat, -2 * g]); line({ w: 0.2 }, [-flat, -D * 0.6], [flat, -D * 0.6]);
+      Q.dimV(Y(0), Y(D), X(-flat) - 4, X(-flat) - 1, D, V, -1, []); return k1;
     }
     /** The part of a fold between two lines across: [from, to, was its end cut off]. */
     function within1(a, b, lo, hi) { const d = b[0] - a[0]; if (Math.abs(d) < 1e-6) return a[0] >= lo && a[0] <= hi ? [a, b, false] : null; const put = (x) => Math.max(lo, Math.min(hi, x)), x0 = put(a[0]), x1 = put(b[0]), at = (x) => [x, a[1] + (b[1] - a[1]) * (x - a[0]) / d]; return Math.abs(x1 - x0) < 1e-6 ? null : [at(x0), at(x1), x1 !== b[0]]; }
@@ -203,22 +212,24 @@ export function coverSheets(kit, state, built, w, i = 0) {
       for (const sec of secs) for (const loop of sec) Q.P(loop.map((p) => pt(p)), { w: 0.3, closed: true });
       const sheet = (a, b, up) => { Q.P([pt([a, 0], up), pt([b, 0], up)], { w: 0.4 }); Q.P([pt([a, depth], up), pt([b, depth], up)], { w: 0.25 }); for (const s of [a, b]) if (s > lo + 1 && s < hi - 1) Q.P([pt([s, 0], up), pt([s, depth], up)], { w: 0.25 }); }, dims = lapped ? (d.lap ? [d.at - d.lap / 2, d.at, d.at + d.lap / 2] : []) : uniq([d.edge, d.line, d.hold.s]);
       if (lapped) { sheet(lo, d.at + d.lap / 2, 0); sheet(d.at - d.lap / 2, hi, d.lap ? 1 : 0); } else sheet(d.up ? d.edge : lo, d.up ? hi : d.edge, 0);
-      for (const q of sup) { const p = pt([q.s, depth], lapped && d.lap ? 1 : 0), e = pt([q.s, -18]); Q.P([p, e], { w: 0.35 }); const m = wall ? [[0, -0.8], [0, 0.8], [-0.8, 0.8], [-0.8, -0.8]] : [[-0.8, 0], [0.8, 0], [0.8, 0.8], [-0.8, 0.8]]; Q.P(m.map(([a, b]) => [p[0] + a, p[1] + b]), { w: 0.18, closed: true, fill: true }); }
+      if (made.shape.form !== 'seam') for (const q of sup) { const p = pt([q.s, depth], lapped && d.lap ? 1 : 0), e = pt([q.s, -18]); Q.P([p, e], { w: 0.35 }); const m = wall ? [[0, -0.8], [0, 0.8], [-0.8, 0.8], [-0.8, -0.8]] : [[-0.8, 0], [0.8, 0], [0.8, 0.8], [-0.8, 0.8]]; Q.P(m.map(([a, b]) => [p[0] + a, p[1] + b]), { w: 0.18, closed: true, fill: true }); }
       if (d.key === 'ridge') Q.P([pt([d.line, depth + 60]), pt([d.line, deep])], kit.STYLE.center); if (d.key === 'base' || d.key === 'head') Q.P([pt([d.line, depth + 30]), pt([d.line, deep])], THIN);
       if (dims.length > 1) { if (wall) Q.chainV(dims, (s) => Y(s, 0), X(0, depth) - 6, X(0, depth) - 1.5, -5, V); else Q.chainH(dims, (s) => X(s, 0), Y(0, depth) + 6, Y(0, depth) + 1.5, 5, V); }
       return k1;
     }
     /** A cut across the ribs at the edge of the surface or of an opening. */
     function across() {
-      const p = d.piece, free = made.shape.form === 'free', P1 = free ? Math.min(made.shape.pitch, 400) : made.shape.pitch, per = free ? made.shape.cover : P1, dir = d.right ? 1 : -1, reach = Math.max(P1 * 1.3, 120), a = d.right ? d.at - 60 : d.at - reach, b = d.right ? d.at + reach : Math.max(d.at, d.line) + 60, k1 = sheetScale('details', kit.pickScale(b - a, w1 - 4)), mid = (a + b) / 2, X = (u) => cx + (u - mid) / k1, Y = (v) => cy + v / k1; Q.toView(V, k1);
+      const p = d.piece, free = ['free', 'seam'].includes(made.shape.form), P1 = free ? Math.min(made.shape.pitch, 400) : made.shape.pitch, per = free ? made.shape.cover : P1, dir = d.right ? 1 : -1, reach = Math.max(P1 * 1.3, 120), a = d.right ? d.at - 60 : d.at - reach, b = d.right ? d.at + reach : Math.max(d.at, d.line) + 60, k1 = sheetScale('details', kit.pickScale(b - a, w1 - 4)), mid = (a + b) / 2, X = (u) => cx + (u - mid) / k1, Y = (v) => cy + v / k1; Q.toView(V, k1);
       // a narrow one goes back over its neighbour by whole ribs: what is drawn is the sheet, not what it covers of its own
       const lo = Math.max(a, d.right ? d.at : Math.min(p.u0, p.u1 - p.wide)), hi = Math.min(b, d.right ? p.u1 : d.at), at0 = fromOf(made, p) + lo - p.u0, L = []; for (const [x0, h0, x1, h1] of foldsOf(made.shape, ((at0 % per) + per) % per, hi - lo)) { if (!L.length) L.push([X(lo + x0), Y(h0)]); L.push([X(lo + x1), Y(h1)]); }
       Q.P(L, { w: 0.4 }); const sup = made.supports.find((q) => q.u0 < hi && q.u1 > lo && q.s > p.s0 && q.s < p.s1); if (sup) { const sec = sectionOf(sup), deep = Math.max(-80, Math.min(-20, ...sec.flat().map((q) => q[1]))), l = Math.max(a, sup.u0), r = Math.min(b, sup.u1); Q.P([[X(l), Y(0)], [X(r), Y(0)], [X(r), Y(deep)], [X(l), Y(deep)]], { w: 0.2, closed: true }); if (!d.right && sup.u1 < b && Math.abs(sup.u1 - d.at) > 1) Q.chainH(uniq([sup.u1, d.at]), X, Y(made.shape.depth) + 6, Y(made.shape.depth) + 1.5, 5, V); }
       if (d.right || Math.abs(d.over) > 1) Q.P([[X(d.right ? d.at : d.line), Y(made.shape.depth) + 3], [X(d.right ? d.at : d.line), Y(-60)]], THIN); return k1;
     }
   }
+  function clipSays(c) { return t('cdwg.fix.clip.' + c.kind, { n: c.n, s: c.screws }); }
   function saysOf(d) {
-    if (d.key === 'side') return [t(made.shape.form === 'rib' || (made.shape.form === 'free' && made.shape.lapped) ? 'cdwg.s.side' : 'cdwg.s.side.wave'), ...(turnsOver(made.shape) ? [t('cdwg.s.turned')] : []), t('cdwg.s.ribs', { p: lenText(made.shape.pitch), d: lenText(made.shape.depth) }), d.stitch > 0 ? t('cdwg.fix.side', { d: lenText(d.stitch) }) : t('cdwg.s.stitch.none')];
+    if (d.key === 'side') return [t(made.shape.form === 'rib' || (made.shape.form === 'free' && made.shape.lapped) ? 'cdwg.s.side' : 'cdwg.s.side.wave'), t('cdwg.s.ribs', { p: lenText(made.shape.pitch), d: lenText(made.shape.depth) }), d.stitch > 0 ? t('cdwg.fix.side', { d: lenText(d.stitch) }) : t('cdwg.s.stitch.none')];
+    if (d.key === 'seam') { const c = made.shape.clips; return [t('cdwg.s.seam', { d: lenText(made.shape.depth), a: made.shape.seam }), ...(c ? [clipSays(c)] : []), t('cdwg.s.scheme')]; }
     if (d.key === 'screws') return [...(d.ends > 0 && d.field > 0 && d.ends !== d.field ? [] : [t('cdwg.s.each', { n: d.ends || d.field })]), t('cdwg.s.where')];
     if (d.key === 'endlap') return [t(wall || made.kind === 'deck' ? 'cdwg.s.endlap' : 'cdwg.s.endlap.roof', { d: lenText(d.lap) })];
     if (d.key === 'butt') return [t('cdwg.s.butt')];
