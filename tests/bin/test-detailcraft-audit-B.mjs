@@ -221,13 +221,13 @@ await part('boxes', async () => {
   type(hidden, 'x'); const v = f.m.version; send(turn);
   ok(f.m.version > v, 'a box that is not shown is left out');
 
-  // copies of a selection with concrete in it: the concrete stays, and is not copied onto itself
+  // copies of a selection with concrete in it: the concrete goes with the steel (test-detailcraft-rc-move.mjs)
   const g = frame(), Q = page(g.m), told = []; let sel = null; g.m.change('wall', (tx) => { tx.addRc({ kind: 'wall', a: [0, 9000], b: [5000, 9000], z0: 0, z1: 3000 }); });
   const X = mountXf(Object.create(Q, { setSelection: { value: (r) => { sel = r; } }, print: { value: (s) => told.push(s) } })), refs = [{ kind: 'member', id: g.a }, { kind: 'rc', id: g.m.state.rc.elements[0].id }], n0 = g.m.state.members.length;
   const { moveXf } = await load('transform.js'); X.runXf(refs, moveXf(1000, 0, 0), true, { kind: 'move', d: [1000, 0, 0] });
-  eq([g.m.state.members.length - n0, g.m.state.rc.elements.length, sel.some((r) => r.kind === 'rc'), told.at(-1).includes(t('xf.note.concrete', { n: 1 }))], [1, 1, false, true], 'a copy by moving: the member only, and the wall is told');
+  eq([g.m.state.members.length - n0, g.m.state.rc.elements.length, sel.some((r) => r.kind === 'rc'), told.at(-1).includes(t('app.count.rc', { n: 1 }))], [1, 2, true, true], 'a copy by moving: the member and the wall, both told');
   send(X.xfBlock(refs)[0].querySelector('[data-xf-array]'));
-  eq([g.m.state.members.length - n0, g.m.state.rc.elements.length, sel.some((r) => r.kind === 'rc'), told.at(-1).includes(t('xf.note.concrete', { n: 1 }))], [4, 1, false, true], 'an array of three: the same');
+  eq([g.m.state.members.length - n0, g.m.state.rc.elements.length, sel.some((r) => r.kind === 'rc'), told.at(-1).includes(t('app.count.rc', { n: 1 }))], [4, 5, true, true], 'an array of three: the same');
 });
 
 // ---- take apart, whatever was drawn first ----

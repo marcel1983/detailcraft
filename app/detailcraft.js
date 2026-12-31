@@ -99,6 +99,7 @@ import { mergeRows, gridForm } from './form-merge.js';   // a form filled before
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
 import { readNum, localDay } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
 import { mountBarUi } from './bar-ui.js';   // MW.1513
+import { rcPoints } from './rc-move.js';
 import { handPoints, moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
 import { selectionItems, windowSelect } from './winsel.js';
 import { similarRefs, sameRefs } from './select-like.js';
@@ -150,6 +151,7 @@ import { cleanLook } from './view-look.js';
 import { mountTakeOut } from './scope-ui.js';
 import { mountFollow } from './follow-lines-ui.js';
 import { levelShifts, gridShifts } from './follow-lines.js';
+import { mountGroups } from './groups-ui.js';   // named groups: a click takes all of one
 import { mountFindBox } from './find-box-ui.js';   // the selection box over the drawing
 import { mountClipboard } from './clipboard-ui.js';
 import { mountDrawings } from './drawings-ui.js';
@@ -203,7 +205,7 @@ async function start(root) {
     gridForm: $('[data-grid-form]'), gx: $('[data-gx]'), gxs: $('[data-gxs]'), gy: $('[data-gy]'), gys: $('[data-gys]'),
     levelForm: $('[data-level-form]'), levels: $('[data-levels]'), levelAdd: $('[data-level-add]'),
     profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), padd: $('[data-padd]'), pcancel: $('[data-pcancel]'), customList: $('[data-custom-list]'),
-    marks: $('[data-marks]'), phases: $('[data-phases]'), stage: $('[data-stage]'), canvas: $('[data-canvas]'), hint: $('[data-hint]'), drop: $('[data-drop]'), nogl: $('[data-nogl]'),
+    marks: $('[data-marks]'), phases: $('[data-phases]'), groups: $('[data-groups]'), stage: $('[data-stage]'), canvas: $('[data-canvas]'), hint: $('[data-hint]'), drop: $('[data-drop]'), nogl: $('[data-nogl]'),
     wplane: $('[data-wplane]'), wplaneBox: $('[data-wplane-box]'), wplaneLook: $('[data-wplane-look]'), planes: $('[data-planes]'), moreGrids: $('[data-more-grids]'),
     vlevel: $('[data-vlevel]'), vgrid: $('[data-vgrid]'), vdepth: $('[data-vdepth]'), vdepthBox: $('[data-vdepth-box]'),   // DC.132
     edepthForm: $('[data-edepth-form]'), edepth: $('[data-edepth]'), edepthList: $('[data-edepth-list]'),
@@ -226,10 +228,10 @@ async function start(root) {
     stair: (body) => { const x = ST.model.stair(ST.sel.id); ui.propsH.textContent = tr(x.gen === 3 ? 'stair.rl.own.title.edit' : 'app.props.stair', { id: stairName(ST.model.state, x), mark: x.gen > 1 ? stairName(ST.model.state, x) : ST.marks.asmMark.get(x.id + '.' + mainKey(x)) || '' }); body.push(...stairProps(x), ...(ST.welds?.assemblyBlocks(ST.built.parts.filter((p) => p.stair === x.id).map((p) => p.id)) || [])); },
     picture: (body) => { const p = ST.model.picture(ST.sel.id); ui.propsH.textContent = tr('pic.props'); body.push(...pictureProps(p)); },
     footing: (body) => { const f = ST.model.footing(ST.sel.id); ui.propsH.textContent = tr('app.props.footing', { mark: ST.marks.footingMark.get(f.id) || '' }); body.push(...footingProps(f)); },
-    rc: (body) => { const x = ST.model.state.rc.elements.find((q) => q.id === ST.sel.id); ui.propsH.textContent = ST.rcb.labels.get(x.id) || tr('rc.kind.' + x.kind); body.push(...ST.rcUi.props(x), ...editUi.concreteBlock([ST.sel])); },
+    rc: (body) => { const x = ST.model.state.rc.elements.find((q) => q.id === ST.sel.id); ui.propsH.textContent = ST.rcb.labels.get(x.id) || tr('rc.kind.' + x.kind); body.push(...ST.rcUi.props(x), ...xfBlock([ST.sel]), ...editUi.concreteBlock([ST.sel])); },
     weld: (body) => { ui.propsH.textContent = tr('hweld.props', { id: handUi.name(ST.sel.id) }); body.push(...handUi.props(ST.sel.id)); },
     rchand: (body) => { const x = ST.model.state.rc.placed.find((q) => q.id === ST.sel.id); ui.propsH.textContent = tr(x.set ? 'rc.hand.props.set' : 'rc.hand.props.bar'); body.push(...barUi.props(x)); },   // MW.1513
-    rcbar: (body) => { ui.propsH.textContent = tr('rc.props.loose'); body.push(el('p', { className: 'dc-note' }, describeRef(ST.sel)), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => barUi.fromLoose([ST.sel.id]) }, tr('rc.hand.lap.loose.make')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')))); },
+    rcbar: (body) => { ui.propsH.textContent = tr('rc.props.loose'); body.push(el('p', { className: 'dc-note' }, describeRef(ST.sel)), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => barUi.fromLoose([ST.sel.id]) }, tr('rc.hand.lap.loose.make')), el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete'))), ...xfBlock([ST.sel])); },
   };
   // My profiles: custom profiles kept in this browser (localStorage), copied into every new model
   const MY_KEY = 'detailcraft.myprofiles';
@@ -377,7 +379,8 @@ async function start(root) {
     console.warn('DetailCraft: no 3D view —', err?.message || err);
   }
 
-  function print(msg) { ui.status.textContent = msg; ui.status.parentElement?.classList.remove('is-told'); }
+  /** all: a result with something to check: none of it is cut off, and a phone shows it. shown: a phone shows it, over an open panel too. What does not fit of a line is in its tooltip. */
+  function print(msg, all = false, shown = all) { ui.status.textContent = msg; ui.status.title = msg || ''; ui.status.classList.toggle('is-all', all); ui.status.parentElement?.classList.toggle('is-told', shown && !!msg); }
   const told = () => ui.status.parentElement?.classList.toggle('is-told', !!ui.status.textContent);   // the line shows on a phone too, where it is put away (detailcraft.css)
   if (ST.view) ST.view.weldAt = handUi.weldAt;
   if (ST.view) ST.view.dragSpots = () => { const own = new Set(selected().map((r) => r.id)); return ST.model.state.members.length > 4000 ? [] : ST.model.state.members.filter((m) => !own.has(m.id) && !hiddenPhases.has(m.phase || 1) && !ST.hidden.off?.('member:' + m.id)).flatMap((m) => [m.start, m.end]); };
@@ -411,7 +414,8 @@ async function start(root) {
         const m = ref.kind === 'member' ? ST.model.member(ref.id) : null, f = ref.kind === 'footing' ? ST.model.footing(ref.id) : null, st = ref.kind === 'stair' ? ST.model.stair(ref.id) : null;
         const pic = ref.kind === 'picture' ? ST.model.picture(ref.id) : null;   // D8.15: its middle and corners snap onto grid intersections
         const hb = ref.kind === 'rchand' ? ST.model.state.rc?.placed?.find((q) => q.id === ref.id) : null;   // MW.1513
-        const points = hb ? handPoints(hb) : m ? [m.start, m.end] : f ? [[f.x, f.y, f.top]] : st ? [[st.x, st.y, st.z]] : pic ? [[pic.x, pic.y, pic.z], ...pictureCorners(pic)] : [];
+        const rc = ST.model.state.rc, ce = ref.kind === 'rc' ? rc?.elements.find((q) => q.id === ref.id) : null, lb = ref.kind === 'rcbar' ? rc?.loose.find((q) => q.id === ref.id) : null;
+        const points = hb ? handPoints(hb) : ce ? rcPoints(ce) : lb ? [lb.pts[0], lb.pts[lb.pts.length - 1]] : m ? [m.start, m.end] : f ? [[f.x, f.y, f.top]] : st ? [[st.x, st.y, st.z]] : pic ? [[pic.x, pic.y, pic.z], ...pictureCorners(pic)] : [];
         return { points, ghost: [...ghostLines(ST.model.state, dragRefs, [0, 0, 0]), ...pictureGhost(dragRefs)] };
       },
       move: (off, node) => print(tr(node ? 'drag.snap' : 'drag.free', { x: mm(off[0]), y: mm(off[1]), z: mm(off[2]), node: node ? nodeName(ST.model.state, node) : '' })),
@@ -420,11 +424,12 @@ async function start(root) {
         const pics = refs.filter((r) => r.kind === 'picture').map((r) => r.id), parts = refs.filter((r) => r.kind !== 'picture');
         if (!pics.length) { runXf(refs, moveXf(...off), false, { kind: 'move', d: off }); return; }
         if (!askDetach(plantMoves(ST.model.state, parts, moveXf(...off)).loose.length)) return;
+        const left = staysText(parts);
         // pictures (and any parts with them) move in one undo step
         const r = edit(tr('xf.undo.move'), (tx) => { const x = parts.length ? transformRefs(tx, tx.s, parts, moveXf(...off)) : { members: 0, footings: 0, hand: 0, notes: [] }; tx.movePictures(pics, off); return x; });
         if (!r) return;
         setSelection(refs);
-        print(tr('pic.moved', { n: pics.length, x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) + (whatText(r) ? ' ' + tr('xf.done.move', { what: whatText(r), x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) : '') + staysText(parts) + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + ' ' + tr('xf.undo.hint'));
+        print(tr('pic.moved', { n: pics.length, x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) + (whatText(r) ? ' ' + tr('xf.done.move', { what: whatText(r), x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) : '') + notesText(r.notes) + left + ' ' + tr('xf.undo.hint'));
       },
       cancel: () => { dragRefs = null; print(tr('drag.cancel')); },
     };
@@ -953,6 +958,7 @@ async function start(root) {
       case 'lock': return lockSelection(true);   // lock.js
       case 'unlock': return lockSelection(false);
       case 'select-filter': return editUi.openFilter();   // edit-ui.js: trim, split, join, an array of holes, Select by properties
+      case 'group': case 'ungroup': case 'group-add': case 'group-take': return groupsUi.act(a);
       case 'split': if (oneWall()) return rcPlace.startCut(oneWall()); if (rcPicked('beam') && !rcPicked('column') && !selected().some((r) => r.kind === 'member')) return print(tr('edit.err.split-rc-beam')); return editUi.focusForm(a);
       case 'trim': if (oneWall()) return rcPlace.startTrim(oneWall()); return editUi.focusForm(a);
       case 'profile': case 'rotate': case 'mirror': case 'array': return editUi.focusForm(a);
@@ -1008,8 +1014,8 @@ async function start(root) {
     setEdit('copy', copyable, tr('app.bar.copy'), needCopy);
     setEdit('cut', copyable, tr('app.bar.cut'), needCopy);
     setEdit('duplicate', copyable, tr('app.bar.duplicate'), needCopy);
-    const movable = canMove(picked), needMove = copyable && picked.some((r) => r.kind === 'rc' || r.kind === 'rcbar') ? tr('app.bar.move.why.concrete') : needCopy;
-    setEdit('move', movable, tr('app.bar.move'), needMove);
+    const movable = canMove(picked);
+    setEdit('move', movable, tr('app.bar.move'), needCopy);
     setEdit('delete', picked.length > 0, tr('app.bar.delete'), tr('app.bar.delete.why'));
     const canPaste = !!ST.clip || clipStored();
     setEdit('paste', canPaste || !!storedArea(), tr('app.bar.paste'), tr('app.bar.paste.why'));
@@ -1029,12 +1035,13 @@ async function start(root) {
     const lk = picked.filter((r) => r.kind === 'member').map((r) => ST.model.member(r.id)).filter(Boolean);
     for (const a of ['trim', 'split', 'holes-array']) setEdit(a, lk.length > 0 || (a !== 'holes-array' && !!oneWall()) || (a === 'split' && (rcPicked('column') || rcPicked('beam'))), a === 'trim' && oneWall() ? tr('rc.draw.trim.go') : tr('app.bar.' + a), tr('app.bar.members.why'));
     setEdit('profile', picked.length > 1 ? lk.some(takesProfile) : lk.some((m) => m.type !== 'plate'), tr('page.edit.profile.title'), tr('app.bar.members.why'));
-    for (const a of ['rotate', 'mirror', 'array']) setEdit(a, movable, tr('page.edit.' + a + '.title'), needMove);
+    for (const a of ['rotate', 'mirror', 'array']) setEdit(a, movable, tr('page.edit.' + a + '.title'), needCopy);
     setEdit('join', lk.length > 1, tr('app.bar.join'), tr('app.bar.join.why'));
     setEdit('lock', lk.some((m) => !m.locked), tr('app.bar.lock'), tr('app.bar.lock.why'));
     setEdit('unlock', lk.some((m) => m.locked || ST.model.member(m.attach)?.locked), tr('app.bar.unlock'), tr('app.bar.unlock.why'));
     setEdit('show-selection', picked.length > 0 && !!ST.view, tr('app.bar.show-selection'), tr('app.bar.delete.why'));
     setEdit('select-none', picked.length > 0, tr('app.bar.select-none'), tr('app.bar.select-none.why'));
+    groupsUi.bar(setEdit); groupsUi.list();
     btn('endplates').disabled = !(ST.sel?.kind === 'member' && ST.model.member(ST.sel.id)?.type === 'beam');
     btn('baseplate').disabled = !(ST.sel?.kind === 'member' && ST.model.member(ST.sel.id)?.type === 'column');
     btn('sheartabs').disabled = btn('endplates').disabled;
@@ -1178,12 +1185,11 @@ async function start(root) {
   /** A click in the view: plain = select that; Shift/Ctrl/Cmd = add it or take it away. */
   function pick(ref, e) {
     if (ST.tool !== 'select' || editUi.picked(ref)) return;
-    if (!(e && (e.shiftKey || e.ctrlKey || e.metaKey))) { select(ref); if (ref?.tab) openPlaced(ref.tab, ref.rec); return; }   // MW.1506: a click on a notch or a bracket opens its record
+    if (!(e && (e.shiftKey || e.ctrlKey || e.metaKey))) { const take = groupsUi.click(ref, !!e?.altKey); if (take.length > 1) { setSelection(take); print(groupsUi.say(take) || tr('app.sel.many', { n: take.length })); } else select(ref); if (ref?.tab) openPlaced(ref.tab, ref.rec); return; }   // MW.1506: a click on a notch or a bracket opens its record
     if (!ref) return;
-    const cur = selected();
-    const next = cur.some((r) => refKey(r) === refKey(ref)) ? cur.filter((r) => refKey(r) !== refKey(ref)) : [...cur, ref];
+    const next = groupsUi.toggle(ref, !!e.altKey);   // a piece of a group brings all of it (groups-ui.js)
     setSelection(next);
-    print(next.length === 1 ? describeRef(next[0]) : tr('app.sel.many', { n: next.length }));
+    print(next.length === 1 ? describeRef(next[0]) : groupsUi.say(next) || tr('app.sel.many', { n: next.length }));
   }
   const refKey = (r) => r.kind + ':' + r.id;
   /** The boxes a window is tried on, kept until the next build or until other phases are shown. */
@@ -1201,7 +1207,7 @@ async function start(root) {
   /** A selection window let go in the view: what it takes (winsel.js), added with Shift. */
   function windowPicked(w) {
     if (ST.tool !== 'select' || !ST.view || !ST.built) return;
-    const got = windowSelect(itemsNow(), (p) => ST.view.project(p), w.path, w.mode, ST.view.cutPlanes());
+    const got = groupsUi.whole(windowSelect(itemsNow(), (p) => ST.view.project(p), w.path, w.mode, ST.view.cutPlanes()));
     const kind = w.mode === 'fence' ? 'fence' : w.mode === 'crossing' ? 'crossing' : 'window';
     if (!got.length) { if (!w.add) setSelection([]); print(tr('sel.' + kind + '.none')); return; }
     const next = w.add ? [...selected(), ...got] : got;
@@ -1406,6 +1412,14 @@ async function start(root) {
     syncSpots();
     print(tr(on ? 'phase.shown' : 'phase.hidden', { phase: phaseName(n) }));
   }
+  /** These pieces are shown or put out of sight, with what goes with them (groups-ui.js); shown, the phases they are in are shown too. */
+  function showPieces(refs, on) {
+    if (!ST.view) return; const H = ST.hidden, s = ST.model.state;
+    if (on) { const phaseOf = refPhases(s); for (const r of refs) hiddenPhases.delete(phaseOf(r)); if (H.size) H.show(s, refs); } else H.hide(s, refs);
+    ST.view.off = H.off; ST.view.setModel(s, ST.built, ST.marks);
+    const cur = selected(), left = cur.filter((r) => !H.has(refKey(r))); if (left.length < cur.length) setSelection(left); else renderBar();
+    renderPhases(); ST.findBox?.refresh(); syncSpots();
+  }
   /** Isolate, hide, show all, invert (view-hidden.js). Only how the model is looked at changes: no undo step. */
   function hidePieces(a) {
     if (!ST.view) return; const H = ST.hidden, s = ST.model.state, picked = selected(), phases = hiddenPhases.size ? ' ' + tr('app.hide.phases') : '';
@@ -1549,6 +1563,7 @@ async function start(root) {
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
     if (ST.tool === 'select') ST.central?.reserveProps?.(selected(), body);   // reserve-ui.js
+    if (ST.tool === 'select') body.unshift(...groupsUi.block(selected()));
     const pdoc = ui.props.ownerDocument;   // the panel may be in the panels window
     const focusedId = pdoc.activeElement && ui.props.contains(pdoc.activeElement) ? pdoc.activeElement.id : null;
     const focusedRow = pdoc.activeElement && ui.props.contains(pdoc.activeElement) ? pdoc.activeElement.getAttribute('data-pg-row') : null;   // a property grid row (0.8)
@@ -1594,13 +1609,14 @@ async function start(root) {
     ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, renderProps: () => renderProps(),
   });
 
-  const { xfBlock, runXf, whatText, staysText } = mountXf({
-    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), awaitMember: (ids, fn) => editUi.awaitMember(ids, fn), marks: () => ST.marks, startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
+  const { xfBlock, runXf, whatText, staysText, notesText } = mountXf({
+    print: (msg, all) => print(msg, all, true), edit: (...x) => { const r = edit(...x); if (r === null) told(); return r; }, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), awaitMember: (ids, fn) => editUi.awaitMember(ids, fn), marks: () => ST.marks, startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
     get model() { return ST.model; },
     get settings() { return ST.settings; },
   });
 
   const editUi = mountEdit({ ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions });
+  const groupsUi = mountGroups({ ST, root, box: ui.groups, print, edit, act, selected, setSelection, setTool, hiddenPhases, showPieces, field, describe: describeRef });
   const findBox = ST.findBox = mountFindBox({ ST, stage: root.querySelector('[data-stage]'), selected, setSelection, setTool, print, hiddenPhases });
   selListeners.add(() => findBox.picked());
 
@@ -1618,12 +1634,12 @@ async function start(root) {
   const ownUi = mountOwnUi({ ST, print, edit, ask: (o) => ask(o), root, restoreFocus: () => restoreFocus(), selected, setSelection, field, selectIn, materialOptions, profileOptions, download: (...a) => download(...a), fileHost: () => fileHost });
   if (ST.view) mountViewMenu({
     canvas: ui.canvas, root,
-    pickAt: (e) => { if (ST.tool !== 'select') return; const r = ui.canvas.getBoundingClientRect(), hit = ST.view.pickRef({ x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height })?.ref; if (hit && !selected().some((x) => refKey(x) === refKey(hit))) select(hit); },
+    pickAt: (e) => { if (ST.tool !== 'select') return; const r = ui.canvas.getBoundingClientRect(), hit = ST.view.pickRef({ x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height })?.ref; if (hit && !selected().some((x) => refKey(x) === refKey(hit))) pick(hit, null); },
     items: () => {
       if (ST.tool !== 'select') return [];
       const own = ownUi.can(), some = selected().length > 0, on = (a) => !ui.tools.querySelector('[data-act="' + a + '"]')?.disabled, item = (id, key, run, off) => ({ id, label: tr(key), run, off });
       return [item('ownlist', 'page.tool.ownlist', () => ownUi.list()), ...(own.from ? [item('ownfrom', own.apart ? 'own.menu.change' : 'own.from', () => ownUi.from())] : [item('ownsave', 'page.tool.ownsave', () => ownUi.save(), !own.save)]), ...(own.apart ? [item('ownapart', 'page.tool.ownapart', () => void ownUi.apart())] : []), ...(own.from ? [item('similar', 'page.tool.similar', () => act('similar'))] : []), null,
-        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('show-selection', 'page.edit.show-selection', () => act('show-selection'), !some), item('isolate', 'page.view.isolate', () => act('isolate'), !some), item('hide-selection', 'page.view.hide', () => act('hide-selection'), !some), ...(ST.hidden.size ? [item('invert-shown', 'page.view.invert', () => act('invert-shown')), item('show-all', 'page.view.showall', () => act('show-all'))] : []), item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(ST.central?.reserveMenu?.(selected()) || [])];
+        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('show-selection', 'page.edit.show-selection', () => act('show-selection'), !some), item('isolate', 'page.view.isolate', () => act('isolate'), !some), item('hide-selection', 'page.view.hide', () => act('hide-selection'), !some), ...(ST.hidden.size ? [item('invert-shown', 'page.view.invert', () => act('invert-shown')), item('show-all', 'page.view.showall', () => act('show-all'))] : []), item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(on('group') || on('ungroup') || on('group-add') || on('group-take') ? [null, ...[['group', 'grp.create'], ['ungroup', 'grp.dissolve'], ['group-add', 'grp.add'], ['group-take', 'grp.take']].filter(([a]) => on(a)).map(([a, k]) => item(a, k, () => act(a)))] : []), ...(ST.central?.reserveMenu?.(selected()) || [])];
     },
   });
 
@@ -1828,7 +1844,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.frame ? ' ' + tr('frame.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.filler ? ' ' + tr('wfill.older') : '') + (old.rods ? ' ' + tr('gen.tank.older.rods', { n: old.rods }) : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (ST.model.state.groups?.length ? ' ' + tr('grp.older') : '') + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.frame ? ' ' + tr('frame.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.filler ? ' ' + tr('wfill.older') : '') + (old.rods ? ' ' + tr('gen.tank.older.rods', { n: old.rods }) : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -2127,6 +2143,7 @@ async function start(root) {
         if (typing) return;
         if (k === 'z') { e.preventDefault(); act('redo'); }
         else if (k === 'v') { e.preventDefault(); act('paste-in-place'); }
+        else if (k === 'g') { e.preventDefault(); act('ungroup'); }
         return;
       }
       if (k === 's') { e.preventDefault(); void saveModel(); return; }
@@ -2146,6 +2163,7 @@ async function start(root) {
       }
       else if (k === 'd') { e.preventDefault(); act('duplicate'); }
       else if (k === 'a') { e.preventDefault(); act('select-all'); }
+      else if (k === 'g') { e.preventDefault(); act('group'); }
       return;
     }
     if (typing || e.altKey) return;
@@ -2181,7 +2199,7 @@ async function start(root) {
   window.detailcraft = {
     get myObjects() { return ST.myObjects; },
     get exportSet() { return exportSet; },   // Finalize and export in SuperCad Studio (SC.7): the outputs with options, no dialogs
-    planesUi, snapUi, gridsUi, get hidden() { return ST.hidden; },
+    planesUi, snapUi, gridsUi, groupsUi, get hidden() { return ST.hidden; },
     get model() { return ST.model; }, get built() { return ST.built; }, get marks() { return ST.marks; }, get schedule() { return ST.schedule; },
     get view() { return ST.view; }, get viewMode() { return ST.viewMode; }, get selection() { return ST.sel; }, get selected() { return selected(); }, get tool() { return ST.tool; },
     get settings() { return ST.settings; }, get toolOptions() { return opts; }, get rcLabels() { return ST.rcb?.labels || new Map(); }, get clicking() { return { title: ST.rmUi?.title() || '', text: (ST.tool === 'refmodel' ? ST.rmUi?.say() : rcPlace.how()) || '' }; }, clipboard: () => currentClip(),

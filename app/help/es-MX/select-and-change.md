@@ -1,8 +1,8 @@
 ---
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
-keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, cortar cada 6 m, cada cierta longitud, tramos, largo comercial, sobrante, unir, filtro de selección, seleccionar por propiedades
-from: 046906f7
+keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, cortar cada 6 m, cada cierta longitud, tramos, largo comercial, sobrante, unir, filtro de selección, seleccionar por propiedades, grupo, grupos, agrupar, desagrupar
+from: 68126b4d
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -48,6 +48,7 @@ La casilla de la esquina superior izquierda de la vista siempre está ahí. Haga
 | `viga`, `zapata`, `placa base` | Ese tipo de pieza o de conexión |
 | `nivel 2`, `fase 2` | Lo que está en ese nivel o en esa fase |
 | `largo > 6000`, `3000-6000` | Las piezas de esa longitud, en mm. También sirve `largo 6m` o `> 6 m` |
+| `Marco 1`, `grupo Marco 1` | Las piezas de ese [grupo](#groups) |
 
 - Escriba las palabras juntas para pedir todas a la vez: `columna W12 fase 1`. Sepárelas con una coma para pedir cualquiera de ellas: `B1, B2`.
 - Debajo de la casilla aparece lo que hay en el modelo que coincide, con el número de piezas. Elija con {{key:Down}} y {{key:Enter}}, o con un clic. Si una palabra es a la vez una marca y un material, se ofrecen las dos; `marca A36` o `material A36` dice cuál.
@@ -65,6 +66,29 @@ Elija {{ui:Seleccionar por propiedades…}} en el menú {{ui:Edición}} › {{ui
 - La longitud es la de corte; en un miembro rolado, a lo largo de su curva. Los dos límites cuentan.
 - {{ui:Los miembros encontrados}} pueden pasar a ser la selección, agregarse a ella, quitarse de ella, o ser lo único que se conserva de ella.
 - Los miembros en fases ocultas quedan fuera, salvo que pida su fase.
+
+### Grupos {#groups}
+
+Un grupo es una selección guardada con un nombre, de acero, de concreto o de los dos. Se guarda en el proyecto. No une ni suelda nada, y no cambia ninguna marca, lista ni plano.
+
+1. Seleccione dos o más piezas y elija {{ui:Crear grupo}} en {{ui:Propiedades}}, en {{ui:Edición}} › {{ui:Más}} o en el menú del botón derecho, o presione {{key:Mod+G}}.
+2. Escriba el nombre en {{ui:Nombre del grupo}}. Mientras no lo haga, se llama "Grupo 1", "Grupo 2", etc.
+
+| Para | Haga esto |
+|---|---|
+| Seleccionar todo el grupo | Clic en cualquiera de sus piezas |
+| Seleccionar una sola pieza | Otro clic en esa pieza, o {{key:Alt}}+clic desde el principio |
+| Agregar todo el grupo a lo seleccionado, o quitarlo | {{key:Shift}}+clic en una de sus piezas. En una pantalla táctil, déjela presionada |
+| Meter más piezas | Seleccione el grupo y esas piezas, y elija {{ui:Agregar al grupo}} |
+| Sacar piezas | Selecciónelas y elija {{ui:Sacar del grupo}} |
+| Quitar el grupo sin borrar sus piezas | {{ui:Disolver grupo}} ({{key:Mod+Shift+G}}) |
+
+- Con el grupo seleccionado, desplazar, copiar, girar, simetría, matriz, ocultar y eliminar actúan sobre todo el grupo. La copia de un grupo completo es otro grupo con el siguiente nombre libre: la copia de "Marco 1" es "Marco 2". Si copia solo una parte de un grupo, la copia no queda en ninguno.
+- Una pieza está como máximo en un grupo: si la pone en otro, sale del anterior, y la barra de estado lo dice.
+- Si una ventana de selección toma una pieza de un grupo, se selecciona el grupo completo. Las piezas ocultas no se seleccionan; el panel dice cuántas son, y {{ui:Mostrarlas y seleccionar todo}} las vuelve a mostrar.
+- Si divide un miembro, un muro o una columna de concreto de un grupo, todos los tramos siguen en el grupo. Si junta dos piezas, la que resulta queda en el grupo de la primera, o en el de la otra si la primera no tiene. Una conexión no está en ningún grupo: va con las piezas que une.
+- {{ui:Grupos}}, en el panel {{ui:Modelo}}, y el Explorador de los diseños con cinta enumeran los grupos. En la casilla de búsqueda, escriba el nombre del grupo.
+- Un proyecto con grupos necesita esta versión; uno sin grupos se guarda como antes.
 
 ## Arrastrar piezas para desplazarlas
 
@@ -100,14 +124,16 @@ Una longitud se puede escribir con su unidad, y se convierte a milímetros: pies
 
 `24'-6"` es una sola longitud. Ponga espacios alrededor del guion para restar: `24' - 6"` es 23'-6". Escriba una unidad solo en un campo de longitud: un campo de ángulo o de cantidad no la rechaza. Los campos que no aceptan cálculos tampoco aceptan una unidad y siguen en milímetros sin más, como las separaciones de {{ui:Ejes}}, {{ui:Niveles}} y {{ui:Perfil personalizado}} en el panel {{ui:Modelo}} y {{ui:Longitudes comerciales (mm)}} en la lista de corte.
 
-## Desplazar, girar o aplicar simetría
+## Desplazar, girar o aplicar simetría {#move-rotate-or-mirror}
 
-Seleccione miembros y zapatas (también sirve uno solo) y luego use **Desplazar, girar, simetría** en el panel {{ui:Propiedades}}. Las conexiones no se mueven por sí solas: siguen a sus miembros. Si mueve una viga pero no su columna, la barra de estado indica cuántas conexiones unen ahora un miembro movido con uno que se quedó, y [Problemas](topic:troubleshooting) dice si ya no encajan.
+Seleccione miembros, zapatas y elementos de concreto, juntos o uno solo, y luego use **Desplazar, girar, simetría** en el panel {{ui:Propiedades}}. Las conexiones no se mueven por sí solas: siguen a sus miembros. Si mueve una viga pero no su columna, la barra de estado indica cuántas conexiones unen ahora un miembro movido con uno que se quedó, y [Problemas](topic:troubleshooting) dice si ya no encajan.
+
+El acero y el concreto se mueven juntos, en un solo paso. Una viga, columna, losa o muro de concreto lleva consigo sus aberturas, varillas, ménsulas, extremos rebajados y las varillas colocadas a mano en él. Las varillas leídas de un archivo solo llevan el nombre de su elemento: selecciónelas también si deben ir con él; si no, la barra de estado dice cuántas se quedaron. Si un elemento de concreto no se puede poner donde iría, no se mueve nada y la barra de estado dice cuál y por qué.
 
 - **Desplazar:** escriba x, y y z en milímetros y elija {{ui:Desplazar}}. O elija {{ui:Precisar dos puntos}} (o presione {{key:M}}): haga clic en el punto de origen y luego en el de destino, o [escríbalo](topic:work-planes). Un contorno discontinuo sigue al puntero.
 - **Girar en planta:** escriba el ángulo (en sentido antihorario, visto desde arriba) y elija alrededor de qué girar: el centro de la selección o una intersección de rejilla. Las columnas giran con el marco.
-- **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un marco dibujado de pie se puede acostar con 90 o -90, y una armadura dibujada acostada se puede levantar. Las secciones giran con sus miembros. Las zapatas y escaleras no pueden inclinarse: se quedan donde están y la barra de estado dice cuántas. Las conexiones siguen a sus miembros, pero la mayoría necesita una columna vertical o una viga a nivel: [Problemas](topic:troubleshooting) dice cuáles ya no ajustan.
-- **Simetría:** elija una línea de rejilla, un [plano de trabajo](topic:work-planes) con nombre, un nivel, o {{ui:Un plano por tres puntos}} que usted escribe. En un plano que no es vertical solo el acero se refleja; las zapatas y escaleras se quedan donde están, y la barra de estado dice cuántas. La imagen reflejada es el mismo perfil volteado al otro lado: un perfil I conserva sus patines, un canal se orienta hacia el otro lado (su parte superior e inferior se intercambian), y los agujeros y recortes van con la pieza.
+- **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un marco dibujado de pie se puede acostar con 90 o -90, y una armadura dibujada acostada se puede levantar. Las secciones giran con sus miembros. El concreto, las zapatas y las escaleras no pueden inclinarse: se quedan donde están y la barra de estado dice cuántas piezas. Las conexiones siguen a sus miembros, pero la mayoría necesita una columna vertical o una viga a nivel: [Problemas](topic:troubleshooting) dice cuáles ya no ajustan.
+- **Simetría:** elija una línea de rejilla, un [plano de trabajo](topic:work-planes) con nombre, un nivel, o {{ui:Un plano por tres puntos}} que usted escribe. En un plano que no es vertical solo el acero se refleja; el concreto, las zapatas y las escaleras se quedan donde están, y la barra de estado dice cuántas piezas. La imagen reflejada es el mismo perfil volteado al otro lado: un perfil I conserva sus patines, un canal se orienta hacia el otro lado (su parte superior e inferior se intercambian), y los agujeros y recortes van con la pieza. Un muro o una viga en simetría conserva su inicio, y sus varillas, traslapes y malla cambian de lado con él. Si los traslapes o las varillas de una losa se miden desde un lado en las dos direcciones, en la simetría esas distancias empiezan en el lado opuesto: la barra de estado dice qué losa es, para que la revise.
 - Marque **Conservar el original (crear una copia)** para dejar la selección donde está y desplazar, girar o aplicar simetría a una copia. Sus conexiones la acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} esté activado en [configuración de DetailCraft](topic:settings).
 
 Girar en planta gira alrededor de una línea vertical, y la simetría respecto a una línea de rejilla se aplica en un plano vertical; así, los niveles siguen nivelados y las zapatas siguen verticales.
@@ -123,6 +149,8 @@ Girar en planta gira alrededor de una línea vertical, y la simetría respecto a
    - **En dos direcciones:** escriba el paso de la primera fila, {{ui:Filas más}} y el paso de fila a fila. 2 copias y 1 fila más hacen un campo de 3 por 2 con el original.
    - **A lo largo de un miembro:** escriba la separación, o 0 para repartirlas parejo hasta su extremo, y marque {{ui:Girar en planta con él}} para girar cada copia como gira el miembro. Elija {{ui:Hacer copias}} y haga clic en el miembro que se va a seguir, recto o rolado. Las copias quedan a plomo.
 3. Elija {{ui:Hacer copias}}.
+
+Los elementos de concreto se repiten con todo lo que llevan, y las copias conservan el nombre que usted escribió. Un proyecto admite como máximo 50 ménsulas y 50 extremos rebajados; si las copias pasaran de ahí, no se hace ninguna.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus conexiones las acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} está activado en [configuración de DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
 

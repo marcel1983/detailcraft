@@ -43,7 +43,7 @@ export function mountFindBox({ ST, stage, selected, setSelection, setTool, print
   function index() {
     if (X && X.built === ST.built && X.version === ST.model.version) return X.index;
     const s = ST.model.state, m = ST.marks, phase = connPhases(s);
-    X = { built: ST.built, version: ST.model.version, index: indexOf(s, { built: ST.built, marks: m && { partMark: m.partMark, asmMark: m.asmMark, asmOf: m.asmOf, footingMark: m.footingMark, rcLabel: ST.rcb?.labels }, words: { kinds: kindWords(), keys: Object.fromEntries(['level', 'phase', 'length', 'mark', 'profile', 'material'].map((k) => [k, words('find.k.' + k)])) }, rcBox: zOf, connPhase: phase, firm: ST.markState && m ? ST.markState.states().of : null }) };
+    X = { built: ST.built, version: ST.model.version, index: indexOf(s, { built: ST.built, marks: m && { partMark: m.partMark, asmMark: m.asmMark, asmOf: m.asmOf, footingMark: m.footingMark, rcLabel: ST.rcb?.labels }, words: { kinds: kindWords(), keys: Object.fromEntries(['level', 'phase', 'length', 'mark', 'profile', 'material', 'group'].map((k) => [k, words('find.k.' + k)])) }, rcBox: zOf, connPhase: phase, firm: ST.markState && m ? ST.markState.states().of : null }) };
     return X.index;
   }
 

@@ -5,7 +5,7 @@
  *   boltOff(off, bolt)            is it hidden: a bolt two joints share stays while one of them is seen
  *   allKeys(state) → Set          everything that can be hidden
  *   family(state, refs) → Set     what was picked and what goes with it
- *   new Hidden()                  the hidden set of one page: .off, .size, .count, .version, isolate, hide, invert, clear, prune
+ *   new Hidden()                  the hidden set of one page: .off, .size, .count, .version, isolate, hide, show, invert, clear, prune
  * It is a way of looking, like the phases shown: not saved, no undo step, not sent to colleagues. Lists, drawings and files hold hidden pieces too.
  * What is hidden is what is kept, not what is shown: a piece made later is always seen.
  */
@@ -47,6 +47,8 @@ export class Hidden {
   /** Only these stay. → how many are hidden, or null when nothing of them can be shown alone */
   isolate(state, refs) { const keep = family(state, refs); if (!keep.size) return null; return this.#set(new Set([...allKeys(state)].filter((k) => !keep.has(k)))); }
   hide(state, refs) { const f = family(state, refs); if (!f.size) return null; return this.#set(new Set([...this.keys, ...f])); }
+  /** These are seen again, with what goes with them. → how many are still hidden */
+  show(state, refs) { const f = family(state, refs); return this.#set(new Set([...this.keys].filter((k) => !f.has(k)))); }
   invert(state) { return this.#set(new Set([...allKeys(state)].filter((k) => !this.keys.has(k)))); }
   clear() { if (this.keys.size) this.#set(new Set()); }
   /** What is no longer in the model is forgotten: brought back by an undo, it is seen. */

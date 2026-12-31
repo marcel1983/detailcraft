@@ -667,7 +667,7 @@ export function mountBarUi(ctx) {
     if (!made.length && refused) { print(why(refused)); return []; }
     if (!made.length) { print(tr('rc.hand.lap.loose.none', { n: list.length })); return []; }
     let newIds = [];
-    if (!edit(tr('rc.hand.undo.loose'), (tx) => { newIds = made.map((r) => tx.addPlaced({ ...r, phase: ST.curPhase })); tx.removeLoose(done); return true; })) return [];
+    if (!edit(tr('rc.hand.undo.loose'), (tx) => { newIds = tx.placeLoose(made.map((r, i) => [done[i], { ...r, phase: ST.curPhase }])); return true; })) return [];
     ctx.setSelection(newIds.map((id) => ({ kind: 'rchand', id })));
     print(tr('rc.hand.lap.loose.done', { n: newIds.length, left: list.length - newIds.length }));
     return newIds;

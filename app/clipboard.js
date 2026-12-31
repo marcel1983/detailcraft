@@ -2,10 +2,10 @@
 /**
  * clipboard.js — copy and paste for DetailCraft. No DOM.
  *
- *   copyClip(state, refs, { connections }) → { clip, counts } | null
+ *   copyClip(state, refs, { connections, onThem }) → { clip, counts } | null     onThem: the bars placed by hand on the concrete of refs come too, selected or not (every command of the app)
  *       refs = [{ kind: 'member'|'conn'|'footing'|'stair'|'rc'|'rchand', id }]. Members are copied whole (profile, material, ends,
  *       rotation, position, name, holes, copes), with any custom profile they use; footings whole (mat and
- *       starter bars), concrete members with the dapped ends and corbels placed on them, and bars placed by hand. A connection comes along (when `connections` is on) only if every member it joins is
+ *       starter bars), concrete members with the dapped ends, corbels and bars placed on them by hand, bars placed by hand, and bars read from a file. A connection comes along (when `connections` is on) only if every member it joins is
  *       copied — `counts.leftOut` says how many did not. `clip.base` = the lowest corner of everything copied
  *       (min x, min y, min z): Paste puts that point on the grid intersection that is clicked.
  *   readClip(obj) → clip — the clipboard as read back from localStorage is untrusted (another tab, an old
@@ -16,6 +16,7 @@
  *       (members, holes, copes, connections, footings), connections re-pointed at the new members, every point
  *       moved by `offset`. Part and assembly marks are not stored: marks.js numbers them again from the model,
  *       so a copy identical to its original shares its mark (same piece) and a changed one gets the next number.
+ *       A named group all of whose pieces are copied comes too, as another group with a name of its own (groups.js).
  *   clipSegments(clip) → [[a, b]] relative to the base (the ghost that follows the pointer while pasting).
  * Stored as JSON in localStorage "detailcraft.clipboard" by the page, so another tab can paste it.
  */
@@ -35,24 +36,29 @@ import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
 import { carryHeld, bringHeld } from './analysis-held.js';   // the supports of the analysis on its members, and which are left out of it
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { shaped } from './rc/outline.js';
+import { rcSpot } from './rc-move.js';
+import { MAX_GROUPS, usesGroups, wholeGroups, copyGroups } from './groups.js';
+import { MAX_LOOSE } from './rc-detail.js';
 
 export const CLIP_FORMAT = 'detailcraft-clip';
 export const CLIP_VERSION = 1, CLIP_SHAPED = 2;   // 2: with a wall with a sloped top or a slab by points, which a build before them would paste level and square: it says it cannot
 const versionOf = (rc) => (rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
-const MAX = { rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: 5000, supports: 5000, leave: 20000, gens: 500, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
+const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
+const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: 5000, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
 
 const copy = (o) => JSON.parse(JSON.stringify(o));
 
-export function copyClip(state, refs, { connections = true } = {}) {
+export function copyClip(state, refs, { connections = true, onThem: whole = false } = {}) {
   const want = (kind) => new Set(refs.filter((r) => r && r.kind === kind).map((r) => r.id));
   const mIds = want('member'), fIds = want('footing'), cIds = want('conn'), sIds = want('stair');
   const members = state.members.filter((m) => mIds.has(m.id));
   const footings = state.footings.filter((f) => fIds.has(f.id));
   const stairs = (state.stairs || []).filter((x) => sIds.has(x.id));
   const rIds = want('rc'), rc = (state.rc?.elements || []).filter((x) => rIds.has(x.id));   // MW.1506: concrete members, with the details placed on them
-  const bIds = want('rchand'), hand = (state.rc?.placed || []).filter((x) => bIds.has(x.id));   // MW.1513
-  if (!members.length && !footings.length && !stairs.length && !rc.length && !hand.length) return null;
+  const bIds = want('rchand'), hand = (state.rc?.placed || []).filter((x) => bIds.has(x.id) || (whole && rIds.has(x.host)));   // MW.1513
+  const xIds = want('rcbar'), loose = xIds.size ? (state.rc?.loose || []).filter((x) => xIds.has(x.id)) : [];
+  if (!members.length && !footings.length && !stairs.length && !rc.length && !hand.length && !loose.length) return null;
   const edgeWelds = (state.edgeWelds || []).filter((w) => mIds.has(w.on));   // FX.1358
   const onThem = (list) => (list || []).filter((r) => r.host && rIds.has(r.host.el));
   const dappedEnds = onThem(state.dappedEnds), corbels = onThem(state.corbels);
@@ -65,8 +71,9 @@ export function copyClip(state, refs, { connections = true } = {}) {
   const owns = carryOwns(state, conns); for (const d of owns) for (const p of d.pieces) if (p.profile) used.add(p.profile.toUpperCase());
   const profiles = state.profiles.filter((p) => used.has(p.name.toUpperCase()));
   const gens = connections ? clipGens(state, mIds) : [], through = connections ? new Set(boltsWith(state, mIds)) : null, bolts = through ? (state.bolts || []).filter((b) => through.has(b) || mIds.has(b.on)) : [];   // the bolts put in one by one count as connections
-  const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z]), ...rc.flatMap(rcPoints), ...hand.flatMap((b) => (b.set ? b.set.path : [b.frame.o]))];
-  const base = [0, 1, 2].map((k) => Math.min(...pts.map((p) => p[k])));
+  const groups = usesGroups(state) ? wholeGroups(state, new Set([members, footings, stairs, rc, hand, loose].flatMap((l) => l.map((x) => x.id)))) : [];
+  const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z]), ...rc.flatMap(rcPoints), ...hand.flatMap((b) => (b.set ? b.set.path : [b.frame.o])), ...loose.flatMap((b) => b.pts)];
+  const base = [0, 1, 2].map((k) => pts.reduce((v, p) => Math.min(v, p[k]), Infinity));
   const clip = {
     format: CLIP_FORMAT, version: versionOf(rc),
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
@@ -75,8 +82,10 @@ export function copyClip(state, refs, { connections = true } = {}) {
     ...(edgeWelds.length ? { edgeWelds: copy(edgeWelds) } : {}),
     ...(rc.length ? { rc: copy(rc), dappedEnds: copy(dappedEnds), corbels: copy(corbels) } : {}),
     ...(hand.length ? { hand: copy(hand) } : {}),
+    ...(loose.length ? { loose: copy(loose) } : {}),
+    ...(groups.length ? { groups } : {}),
   };
-  return { clip, counts: { members: members.length, connections: conns.length, footings: footings.length, stairs: stairs.length, rc: rc.length, hand: hand.length, leftOut, plant: new Set(members.filter((m) => m.gen && !isGenTag(m.gen)).map((m) => m.gen.split(':')[0])).size } };   // plant: racks and platforms its members are of: they are copied as members, without the deck and the rails
+  return { clip, counts: { members: members.length, connections: conns.length, footings: footings.length, stairs: stairs.length, rc: rc.length, hand: hand.length, rcbars: loose.length, leftOut, plant: new Set(members.filter((m) => m.gen && !isGenTag(m.gen)).map((m) => m.gen.split(':')[0])).size } };   // plant: racks and platforms its members are of: they are copied as members, without the deck and the rails
 }
 
 /** The corner points of a concrete member (for the clip's base and ghost). */
@@ -111,12 +120,12 @@ export function readClip(obj) {
   // the same field-by-field checks as opening a model file
   const { state, warnings } = readModel({
     format: 'detailcraft', version: 1, name: 'Clipboard', grids: { x: [], y: [] }, levels: [{ name: 'Clipboard', z: 0 }],
-    members: list('members'), connections: list('connections'), footings: list('footings'), stairs: list('stairs'), profiles: list('profiles'), welds: list('welds'), ownConns: list('ownConns'), gens: list('gens'), bolts: list('bolts'), edgeWelds: list('edgeWelds'), seq: 1,
-    ...(list('rc').length || list('hand').length ? { rc: { elements: list('rc'), placed: list('hand') }, dappedEnds: list('dappedEnds'), corbels: list('corbels') } : {}),
+    members: list('members'), connections: list('connections'), footings: list('footings'), stairs: list('stairs'), profiles: list('profiles'), welds: list('welds'), ownConns: list('ownConns'), gens: list('gens'), bolts: list('bolts'), edgeWelds: list('edgeWelds'), ...(j.groups === undefined ? {} : { groups: list('groups') }), seq: 1,
+    ...(list('rc').length || list('hand').length || list('loose').length ? { rc: { elements: list('rc'), placed: list('hand'), loose: list('loose') }, dappedEnds: list('dappedEnds'), corbels: list('corbels') } : {}),
   });
   const held = j.supports || j.leave ? carryHeld(cleanAnalysis({ supports: list('supports'), leave: list('leave') }), new Set(state.members.map((m) => m.id))) : {};
-  const rc = state.rc?.elements || [], hand = state.rc?.placed || [];
-  if (!state.members.length && !state.footings.length && !state.stairs.length && !rc.length && !hand.length) throw new Error(t('clip.err.empty'));
+  const rc = state.rc?.elements || [], hand = state.rc?.placed || [], loose = state.rc?.loose || [];
+  if (!state.members.length && !state.footings.length && !state.stairs.length && !rc.length && !hand.length && !loose.length) throw new Error(t('clip.err.empty'));
   return {
     format: CLIP_FORMAT, version: versionOf(rc),
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
@@ -125,6 +134,8 @@ export function readClip(obj) {
     ...(state.edgeWelds ? { edgeWelds: state.edgeWelds } : {}),
     ...(rc.length ? { rc, dappedEnds: state.dappedEnds || [], corbels: state.corbels || [] } : {}),
     ...(hand.length ? { hand } : {}),
+    ...(loose.length ? { loose } : {}),
+    ...(state.groups ? { groups: state.groups } : {}),
   };
 }
 
@@ -187,20 +198,27 @@ export function pasteInto(tx, clip, offset = [0, 0, 0]) {
     for (const r of clip[key] || []) {
       if (!rcIds.has(r.host?.el)) continue;
       const have = tx.s[key] || [];
-      if (have.length >= 50) continue;
+      if (have.length >= PLACED_MOST) throw new Error(t('xf.err.fifty', { n: PLACED_MOST }));   // never left out in silence
       let n = 1; while (have.some((x) => x.id === prefix + n)) n++;
       const host = { ...r.host, el: rcIds.get(r.host.el) };
       if (key === 'corbels') host.z += off[2];
       tx.s[key] = [...have, { ...r, id: prefix + n, host }];
     }
   }
+  const bars = new Map();   // the copies of the bars placed by hand and of those read from a file
   // MW.1513: placed bars and sets
   for (const b of clip.hand || []) {
     const { id: _old, host, ...rest } = b;
     const at = (p) => add(p, off);
     const id = tx.addPlaced({ ...rest, ...(host && rcIds.has(host) ? { host: rcIds.get(host) } : {}), frame: { ...b.frame, o: at(b.frame.o) }, ...(b.set ? { set: { ...b.set, path: b.set.path.map(at) } } : {}) });
-    refs.push({ kind: 'rchand', id });
+    bars.set(b.id, id); refs.push({ kind: 'rchand', id });
   }
+  // bars read from a file: a copy is not a bar of the element the file named
+  if (clip.loose?.length) {
+    if ((tx.s.rc?.loose.length || 0) + clip.loose.length > MAX_LOOSE) throw new Error(t('clip.err.too-many', { what: t('app.count.rcbars', { n: clip.loose.length }) }));
+    tx.addLoose(clip.loose.map(({ id: _old, host, ...b }) => ({ ...b, pts: b.pts.map((p) => add(p, off)) }))).forEach((id, i) => { bars.set(clip.loose[i].id, id); refs.push({ kind: 'rcbar', id }); });
+  }
+  if (clip.groups) copyGroups(tx, clip.groups, (id) => ids.get(id) || feet.get(id) || rcIds.get(id) || bars.get(id));
   return { refs, profilesKept };
 }
 
@@ -225,4 +243,9 @@ export function overlaps(state, clip, offset) {
   const key = (m, o) => m.profile + '|' + [...add(m.start, o), ...add(m.end, o)].map((v) => Math.round(v)).join(',');
   const have = new Set(state.members.map((m) => key(m, [0, 0, 0])));
   return clip.members.filter((m) => have.has(key(m, offset))).length;
+}
+/** Of what was just copied (refs), how many stand exactly where another one does: { members, footings, rc }. */
+export function copiesOver(state, refs) {
+  const ids = (kind) => new Set(refs.filter((r) => r.kind === kind).map((r) => r.id)), count = (list, own, key) => { if (!own.size) return 0; const there = new Set(list.filter((x) => !own.has(x.id)).map(key)); return list.filter((x) => own.has(x.id) && there.has(key(x))).length; };
+  return { members: count(state.members, ids('member'), (m) => m.profile + '|' + [...m.start, ...m.end].map((v) => Math.round(v) + 0).join(',')), footings: count(state.footings, ids('footing'), (f) => [f.x, f.y, f.top].map((v) => Math.round(v) + 0).join(',')), rc: count(state.rc?.elements || [], ids('rc'), rcSpot) };
 }

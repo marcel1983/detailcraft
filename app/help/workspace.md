@@ -37,6 +37,7 @@ Buttons and menu items that cannot act right now are grayed out, and hovering ov
 - {{ui:Model}}: the model {{ui:Name}}. It names every file you save or export.
 - {{ui:Grids}}: the grid lines and their spacings, and {{ui:Apply grids}}. See [Set up grids and levels](topic:grids-and-levels).
 - {{ui:Levels}}: one row per level (name and elevation in mm), {{ui:Add level}} and {{ui:Apply levels}}.
+- {{ui:Groups}}: the groups saved in the project. Click a name to select its pieces; the box beside it shows or hides them. See [Groups](topic:select-and-change#groups).
 - {{ui:Custom profile}}: make your own parametric section. Closed until you open it.
 - {{ui:Part marks}}: every part mark in the model with its profile, length and count. Click a mark to select the first part with it.
 

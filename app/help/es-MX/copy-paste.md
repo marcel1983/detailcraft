@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y conexiones, y péguelas en una intersección de ejes, con desfase, en el mismo lugar o en otra pestaña. Cortar, duplicar, eliminar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, clic con Shift, varios, repetir un tramo, copiar un marco, desfase, eliminar varios, menú edición, menú más
-from: 7c06ca5f
+from: 46fd8870
 ---
 
 El grupo {{ui:Edición}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Eliminar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no puede actuar en ese momento aparece atenuado; pase el puntero sobre él para leer el motivo (por ejemplo, "todavía no se ha copiado nada").
@@ -21,14 +21,16 @@ Con varios elementos seleccionados, el panel {{ui:Propiedades}} muestra el encab
 
 ## Copiar
 
-1. Seleccione los miembros y las cimentaciones que desea.
+1. Seleccione los miembros, las cimentaciones, las escaleras y los elementos de concreto que desea.
 2. Elija {{ui:Copiar}} o presione {{key:Mod+C}}.
 
 Lo que se copia:
 
 - Cada miembro completo: perfil, material, extremos, posición, rotación, nombre, agujeros y recortes. También se copia el perfil personalizado que use.
 - Cada cimentación completa: tamaño, concreto, malla inferior y barras de arranque.
+- Cada elemento de concreto completo: varillas, aberturas, ménsulas, extremos rebajados y las varillas colocadas a mano en él.
 - Placas de extremo y placas base, pero solo cuando se copian todos los miembros que une una conexión: la placa de extremo de una viga necesita la viga y su columna. La barra de estado indica cuántas conexiones se dejaron fuera. Para dejar conexiones fuera a propósito, desactive **Copiar placas de extremo y placas base con sus miembros** en la [configuración de DetailCraft](topic:settings).
+- El grupo, cuando se copian todas sus piezas: la copia es otro grupo con su propio nombre ([Grupos](topic:select-and-change#groups)).
 
 Una conexión por sí sola no se puede copiar; seleccione sus miembros en su lugar. Para dar a otras uniones la misma conexión, use {{ui:Similares}} (vea [Placas de extremo](topic:end-plates#copy-it-to-every-similar-joint)).
 
@@ -63,7 +65,7 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Cortar y eliminar
 
-- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego elimina lo copiado. Lo que no se puede copiar (concreto, varillas sueltas, imágenes) se queda, seleccionado. Péguela donde corresponda.
+- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego elimina lo copiado. El concreto, las varillas sueltas y las imágenes no se eliminan: se quedan en su lugar, seleccionados. Pegue la copia donde corresponda.
 - {{ui:Eliminar}} ({{key:Delete}} o {{key:Backspace}}) elimina la selección. Al eliminar un miembro, también se eliminan sus conexiones.
 
 ## Marcas después de pegar

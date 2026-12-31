@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 16cd17c3
+from: 36026ba1
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -36,6 +36,7 @@ Los botones y elementos de menú que no pueden actuar en este momento aparecen e
 - {{ui:Modelo}}: el {{ui:Nombre}} del modelo. Da nombre a cada archivo que guarda o exporta.
 - {{ui:Ejes}}: las líneas de ejes y sus separaciones, y {{ui:Aplicar ejes}}. Vea [Configurar ejes y niveles](topic:grids-and-levels).
 - {{ui:Niveles}}: una fila por nivel (nombre y elevación en mm), {{ui:Agregar nivel}} y {{ui:Aplicar niveles}}.
+- {{ui:Grupos}}: los grupos guardados en el proyecto. Haga clic en un nombre para seleccionar sus piezas; la casilla de al lado las muestra o las oculta. Vea [Grupos](topic:select-and-change#groups).
 - {{ui:Perfil personalizado}}: cree su propia sección paramétrica. Cerrado hasta que lo abra.
 - {{ui:Marcas de pieza}}: cada marca de pieza del modelo con su perfil, longitud y cantidad. Haga clic en una marca para seleccionar la primera pieza con ella.
 

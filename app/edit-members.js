@@ -57,6 +57,7 @@ import { builtupOf } from './builtup.js';
 import { joinBuiltup, splitBuiltup, trimBuiltup } from './edit-builtup.js';   // the three plates of a tapered beam as one
 import { fillsClash } from './weld-filler.js';
 import { everyCuts, cutRing } from './split-lengths.js';
+import { joinGroupOf, groupIdOf, putInGroup } from './groups.js';
 import { t } from './i18n.js';
 
 export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
@@ -482,9 +483,9 @@ export function splitMembers(tx, ids, how, { gap = 0 } = {}) {
   if (how.kind === 'every') { const n = piecesIn(tx.s, built, locked, new Set(ids), how, g); if (n > MAX_SPLIT) throw no('split-total', { n, max: MAX_SPLIT }); }
   const r = each(ids.filter((id) => !(how.kind === 'member' && id === how.id && ids.length > 1)), (id) => {
     const { S, plan, own } = splitOne(tx.s, built, locked, id, how, g);
-    if (own) return () => pieces.push(...own.run(tx));
+    if (own) return () => { pieces.push(...own.run(tx)); };
     return () => {
-      const was = S.m.camber, made = applySplit(tx, S, plan);
+      const was = S.m.camber, made = applySplit(tx, S, plan); joinGroupOf(tx.s, id, made);
       pieces.push(...made);
       studs += plan.lost;
       if (plan.camber) camber.push({ id, was, now: plan.camber });
@@ -627,7 +628,11 @@ function repoint(tx, c, was, id) {
 // ---- join ----
 
 export function joinMembers(tx, ids) {
-  const list = asOne(tx.s, ids);
+  const list = asOne(tx.s, ids), grouped = new Map(list.flatMap((id) => { const g = groupIdOf(tx.s, id); return g ? [[id, g]] : []; })), r = joinAll(tx, list);
+  if (grouped.size && !grouped.has(r.id)) { const g = [...grouped.values()][0], B = builtupOf(tx.s, r.id); putInGroup(tx.s, g, (B ? [B.web.id, B.bottom.id, B.top.id] : [r.id]).filter((id) => !groupIdOf(tx.s, id))); }   // the piece that stays was in no group: it takes the one of the first of the others that is in one
+  return r;
+}
+function joinAll(tx, list) {
   if (list.length < 2) throw no('join-two');
   // along the first one's line, so that each meets the one before
   const first = tx.s.members.find((m) => m.id === list[0]), x = first && frame(first.start, first.end).x, key = (m) => dot(add(m.start, m.end), x);

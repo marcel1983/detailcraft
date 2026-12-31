@@ -8,7 +8,7 @@
  *   mirrorXf([x1, y1], [x2, y2]) in the vertical plane through two plan points (a grid line, two nodes)
  *   mirrorPlaneXf(p, n)         in any plane, by a point and its normal; an upright one is mirrorXf's. For steel only, as the next
  *   rotateAxisXf(p1, p2, deg)   about the line from p1 to p2 (any direction), by the right-hand rule: seen looking back from p2 to p1,
- *                               counter-clockwise. For steel only: a footing or a stair cannot lean, so transformRefs leaves them and says so.
+ *                               counter-clockwise. For steel only: concrete, a footing or a stair cannot lean, so transformRefs leaves them and says so.
  * Rotation about z and mirroring in a vertical plane keep levels level and footings upright.
  *
  * transformRefs(tx, state, refs, xf) — inside model.change: every selected member and footing goes through xf.
@@ -17,8 +17,9 @@
  * channel faces the other way. A mirror makes the mirror image, which every section DetailCraft knows is itself
  * turned over (I, tube, plate: about v; channel: about u; equal angle: about its diagonal), so the image is the same
  * profile placed the other way round — holes and copes follow (flange hole offsets change side, a channel's top and
- * bottom swap). Connections are not stored geometry: they follow their members. Returns
- *   { members, footings, stairs, hand (bars placed by hand), connections (moved only with some of their members), notes[] }.
+ * bottom swap). Connections are not stored geometry: they follow their members. Concrete elements (rc-move.js) take their openings, corbels, dapped ends
+ * and the bars placed on them by hand with them; bars read from a file go when they are in refs. Returns
+ *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), connections (moved only with some of their members), notes[] }.
  * A pipe rack or platform whose every member moves goes along whole: its record is moved too, and with it its deck, guard rails and ladders.
  * Members that move without the rest of theirs (or lean) are detached from it, and a note says how many; plantMoves tells which, to ask first.
  *
@@ -51,6 +52,9 @@ import { turnedAngles } from './conn-slots.js';   // slots typed by angle
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
 import { turnHeld } from './analysis-held.js';   // the supports of the analysis
 import { mirrored, pedSeat } from './foot-rec.js';   // the places of a footing's pedestals and starters
+import { BARS } from './rebar.js';
+import { setThrough } from './rc/handbars.js';
+import { tilts, planTurn, moveConcrete, rcLines, rcPoints, listed } from './rc-move.js';   // concrete elements, and bars read from a file
 
 const R = Math.PI / 180;
 const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -101,8 +105,8 @@ export const applyPt = (xf, p) => [0, 1, 2].map((i) => xf.A[i][0] * p[0] + xf.A[
 export const applyDir = (xf, d) => [0, 1, 2].map((i) => xf.A[i][0] * d[0] + xf.A[i][1] * d[1] + xf.A[i][2] * d[2]);
 const neg = (a) => [-a[0], -a[1], -a[2]];
 const clean = (n) => (Math.abs(n - Math.round(n)) < 1e-6 ? Math.round(n) : Math.round(n * 1e6) / 1e6);
-const cleanPt = (p) => p.map(clean);
-const norm360 = (d) => clean(((d % 360) + 360) % 360) % 360;
+export const cleanPt = (p) => p.map(clean);
+export const norm360 = (d) => clean(((d % 360) + 360) % 360) % 360;
 
 /** The rotation (deg) whose frame on start → end has its v along `want`. */
 function rotationFor(start, end, want) {
@@ -269,10 +273,10 @@ function movePlant(tx, p, xf, turn) {
 export function movedHand(b, xf) {
   const p = (q) => cleanPt(applyPt(xf, q)), d = (v) => applyDir(xf, v);
   // MW.1645: a bar's third coordinate is along x × y, which a mirror turns round
-  const mirrored = xf.det < 0 && !b.set && b.shape === 'K' && b.pts.some((q) => q.length === 3);
+  const mirrored = xf.det < 0 && b.shape === 'K' && b.pts.some((q) => q.length === 3);
   // MW.1656: a crank square to the bar's plane is along that third direction too
-  const cranks = xf.det < 0 && !b.set && b.cranks?.some((c) => Math.abs(c.side) === 2) ? { cranks: b.cranks.map((c) => (Math.abs(c.side) === 2 ? { ...c, side: -c.side } : c)) } : {};
-  return { ...cranks, ...(mirrored ? { pts: b.pts.map((q) => [q[0], q[1], -q[2] + 0]) } : {}), frame: { o: p(b.frame.o), x: d(b.frame.x), y: d(b.frame.y) }, ...(b.set ? { set: { ...b.set, path: b.set.path.map(p), side: xf.det < 0 ? -b.set.side : b.set.side } } : {}) };
+  const cranks = xf.det < 0 && b.cranks?.some((c) => Math.abs(c.side) === 2) ? { cranks: b.cranks.map((c) => (Math.abs(c.side) === 2 ? { ...c, side: -c.side } : c)) } : {};
+  return { ...cranks, ...(mirrored ? { pts: b.pts.map((q) => [q[0], q[1], -q[2] + 0]) } : {}), ...(b.set ? setThrough(b, BARS.get(b.bar), p, d, xf.det < 0) : { frame: { o: p(b.frame.o), x: d(b.frame.x), y: d(b.frame.y) } }) };
 }
 
 /**
@@ -285,12 +289,13 @@ export function transformRefs(tx, state, refs, xf) {
   const stairIds = new Set(refs.filter((r) => r.kind === 'stair').map((r) => r.id));
   const notes = [], turned = new Set();
   let n = 0, nf = 0;
-  // about a line that is not plumb, only steel turns: a footing or a stair would lean, so they stay and the note says how many
-  if (xf.kind === 'mirror3' || (xf.kind === 'rotate3' && Math.abs(Math.abs(xf.axis[2]) - 1) > 1e-9)) {
-    if (footingIds.size + stairIds.size) notes.push({ key: 'xf.note.upright', n: footingIds.size + stairIds.size });
-    footingIds.clear(); stairIds.clear();
-  }
-  const turn = xf.kind === 'rotate' || xf.kind === 'rotate3' ? xf.deg * (xf.kind === 'rotate3' ? Math.sign(xf.axis[2]) : 1) : null;   // in plan, for what stays upright
+  // about a line that is not plumb, only steel turns: concrete, a footing or a stair would lean, so they stay and the note says how many
+  const { go, stay } = whoGoes(state, refs, xf), ofKind = (kind) => new Set(go.filter((r) => r.kind === kind).map((r) => r.id));
+  if (stay.length) { notes.push({ key: 'xf.note.upright', n: stay.length }); footingIds.clear(); stairIds.clear(); }
+  const rcIds = ofKind('rc'), concrete = moveConcrete(state, rcIds, ofKind('rcbar'), xf);   // what cannot stand where it would go stops all of it, before anything is written
+  if (concrete.sided.length) notes.push({ key: 'xf.note.slab-sides', n: concrete.sided.length, name: listed(concrete.sided) });
+  if (concrete.swung) notes.push({ key: 'xf.note.fit', n: concrete.swung });
+  const turn = planTurn(xf);   // in plan, for what stays upright
   // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
   const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b, endForEnd = (prof) => isUnequal(prof) || prof?.kind === 'Z';
   const { whole, loose, gens } = plantMoves(state, refs, xf), printed = new Map(gens.map((g) => [g.id, printsOf(state, g)]));
@@ -376,13 +381,10 @@ export function transformRefs(tx, state, refs, xf) {
     }));
   }
   // MW.1513: a placed bar or set: its frame and its path go through the same transform
-  const handIds = new Set(refs.filter((r) => r.kind === 'rchand').map((r) => r.id));
-  let nb = 0;
-  for (const b of state.rc?.placed || []) {
-    if (!handIds.has(b.id)) continue;
-    tx.updatePlaced(b.id, movedHand(b, xf));
-    nb++;
-  }
+  const handIds = ofKind('rchand'), hands = new Map();
+  for (const b of state.rc?.placed || []) if (handIds.has(b.id) || rcIds.has(b.host)) hands.set(b.id, movedHand(b, xf));   // those on an element that goes, too, once each
+  if (hands.size) tx.updatePlacedMany(hands);
+  if (concrete.elements.size || concrete.loose.size) tx.putConcrete(concrete);
   let split = 0;
   for (const c of state.connections) {
     const parts = membersOf(c);
@@ -390,7 +392,14 @@ export function transformRefs(tx, state, refs, xf) {
     if (moved && moved < parts.length) split++;
   }
   if (split) notes.push({ key: 'xf.note.split', n: split });
-  return { members: n, footings: nf, stairs: ns, hand: nb, connections: split, notes };
+  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, connections: split, notes };
+}
+/** Which of refs go through xf, and which stay because they would lean: { go, stay }. A bar placed by hand stays with its element. */
+export function whoGoes(state, refs, xf) {
+  if (!tilts(xf)) return { go: refs, stay: [] };
+  const rc = new Set(refs.filter((r) => r.kind === 'rc').map((r) => r.id)), held = new Set((state.rc?.placed || []).filter((b) => rc.has(b.host)).map((b) => b.id));
+  const stays = (r) => ['footing', 'stair', 'rc'].includes(r.kind) || (r.kind === 'rchand' && held.has(r.id));
+  return { go: refs.filter((r) => !stays(r)), stay: refs.filter(stays) };
 }
 
 const middleOf = (p) => toWorld(p.frame, p.length / 2, 0, 0, p.voff || 0);
@@ -410,6 +419,8 @@ export function ghostLines(state, refs, base) {
   }
   for (const x of state.stairs || []) if (ids.has('stair:' + x.id)) out.push(...stairOutline(x).map(([a, b]) => [rel(a), rel(b)]));
   for (const g of state.rc?.placed || []) if (ids.has('rchand:' + g.id)) { const q = handPoints(g); for (let i = 1; i < q.length; i++) out.push([rel(q[i - 1]), rel(q[i])]); }   // MW.1513
+  for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) out.push(...rcLines(e).map(([a, b]) => [rel(a), rel(b)]));
+  for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) for (let i = 1; i < g.pts.length; i++) out.push([rel(g.pts[i - 1]), rel(g.pts[i])]);
   return out;
 }
 /** MW.1513: the line a placed bar or set is drawn and moved by: a set's path, a single bar's first leg. */
@@ -426,7 +437,7 @@ export function stairOutline(x) {
   return [...q.map((p, i) => [p, q[(i + 1) % 4]]), [P(0, 0, 0), P(run, 0, x.rise)]];
 }
 
-/** The plan center of the selection's members and footings (for "rotate about the selection's middle"). */
+/** The plan center of the selection (for "rotate about the selection's middle"). */
 export function selectionCenter(state, refs) {
   const ids = new Set(refs.map((r) => r.kind + ':' + r.id));
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -435,6 +446,8 @@ export function selectionCenter(state, refs) {
   for (const f of state.footings) if (ids.has('footing:' + f.id)) take([f.x, f.y, f.top]);
   for (const x of state.stairs || []) if (ids.has('stair:' + x.id)) for (const [a, b] of stairOutline(x)) { take(a); take(b); }
   for (const g of state.rc?.placed || []) if (ids.has('rchand:' + g.id)) handPoints(g).forEach(take);   // MW.1513
+  for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) rcPoints(e).forEach(take);
+  for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) g.pts.forEach(take);
   if (!Number.isFinite(x0)) return null;
   return [clean((x0 + x1) / 2), clean((y0 + y1) / 2), clean(z0)];
 }

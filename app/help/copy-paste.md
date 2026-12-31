@@ -22,14 +22,16 @@ With several things selected, the {{ui:Properties}} panel is headed "4 selected"
 
 ## Copy
 
-1. Select the members and footings you want.
+1. Select the members, footings, stairs and concrete elements you want.
 2. Choose {{ui:Copy}} or press {{key:Mod+C}}.
 
 What comes along:
 
 - Each member whole: profile, material, ends, position, rotation, name, holes and copes. A custom profile it uses is copied too.
 - Each footing whole: size, concrete, bottom mat and starter bars.
+- Each concrete element whole: bars, openings, corbels, dapped ends and the bars placed on it by hand.
 - End plates and base plates, but only when every member a connection joins is copied: a beam's end plate needs the beam and its column. The status bar says how many connections were left out. To leave connections out on purpose, clear **Copy end plates and base plates with their members** in [DetailCraft settings](topic:settings).
+- The group, when all of its pieces are copied: the copy is another group with a name of its own ([Groups](topic:select-and-change#groups)).
 
 A connection on its own cannot be copied; select its members instead. To give other joints the same connection, use {{ui:Similar}} (see [End plates](topic:end-plates#copy-it-to-every-similar-joint)).
 
@@ -64,7 +66,7 @@ While pasting, the {{ui:Properties}} panel shows what is on the clipboard and tw
 
 ## Cut and delete
 
-- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied. What cannot be copied (concrete, loose bars, pictures) stays, selected. Paste it where it belongs.
+- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied. Concrete, loose bars and pictures are not taken away: they stay, selected. Paste the copy where it belongs.
 - {{ui:Delete}} ({{key:Delete}} or {{key:Backspace}}) deletes the selection. Deleting a member deletes its connections too.
 
 ## Marks after a paste

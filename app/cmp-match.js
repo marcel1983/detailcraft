@@ -106,7 +106,7 @@ export function matchModels(A, B, { way = 'auto' } = {}) {
   lists.rc = pairUp(A.rc?.elements || [], B.rc?.elements || [], ids, [both(bare, 'place'), both((x) => (x.kind || '') + '|' + (x.name || x.mark || ''), 'name')]);
   const axis = (s) => ['x', 'y'].flatMap((w) => (s.grids?.[w] || []).map((g) => ({ ...g, axis: w }))), at = (d) => (g) => g.axis + '|' + Math.round(g.at + (d ? (shift?.[g.axis === 'x' ? 0 : 1] || 0) : 0)), high = (d) => (l) => String(Math.round(l.z + (d ? shift?.[2] || 0 : 0)));
   lists.grids = pairUp(axis(A), axis(B), false, [both((g) => g.axis + '|' + g.label, 'name'), [at(true), at(false), 'place']]); lists.levels = pairUp(A.levels, B.levels, false, [both((l) => l.name, 'name'), [high(true), high(false), 'place']]);
-  for (const [k, name] of [['moreGrids', (x) => x.name || x.label || null], ['workPlanes', (x) => x.name || null], ['ownConns', (x) => x.name || null]]) lists[k] = pairUp(A[k] || [], B[k] || [], ids, [both(name, 'name'), both(bare, 'place')]);
+  for (const [k, name] of [['moreGrids', (x) => x.name || x.label || null], ['workPlanes', (x) => x.name || null], ['ownConns', (x) => x.name || null], ['groups', (x) => x.name || null]]) lists[k] = pairUp(A[k] || [], B[k] || [], ids, [both(name, 'name'), both(bare, 'place')]);
   lists.profiles = pairUp(A.profiles || [], B.profiles || [], false, [both((x) => x.name.toUpperCase(), 'name')]); lists.phases = pairUp(A.phases || [], B.phases || [], false, [both((x) => x.n, 'name')]);
   return { way: ids ? 'ids' : 'place', shift, lists, memberOf, connOf, turned };
 }

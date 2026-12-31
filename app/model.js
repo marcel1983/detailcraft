@@ -92,6 +92,7 @@
  *   copyOf: { project, q, w }   w: its own clock (copy-clock.js); only in a copy taken from the shop's server (server/): which project and which moment, so it can be brought back. An older build drops it
  *   edgeWelds: [{ id, on, edge, from, length, size, side }]   (FX.1358, edge-weld.js) fillet welds along plate edges; optional; written as version 55
  *   A loose bolt may carry `on` (a plate member's id), as a spot weld does: it then moves with that plate.
+ *   groups: [{ id 'o<n>', name, of: [{ p: the id of a piece }] }]   (groups.js) named groups of pieces, for selecting them; optional, file version 62
  *   seq: next id number
  * }
  * Members and footings carry `phase` (a number in phases; 1 when a version 1 file is opened). A connection is in the
@@ -101,6 +102,7 @@
  * `load(json)` checks an untrusted file field by field.
  */
 import { usesNewerAnalysis, usesSaid, usesHeld } from './analysis-newer.js';
+import { usesGroups, readGroups, tidyGroups, joinGroupOf } from './groups.js';
 import { MATERIALS } from './materials.js';
 import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
@@ -255,7 +257,8 @@ export const VERSION_TRUSSES = 58;   // written only when a building of a form h
 export const VERSION_LONG = 59;   // written only when a building of a form has roof struts, bars through its webs, moment frames along its walls or canopies (gen-kinds.js usesLongFrames). An older build says it cannot read the file
 export const VERSION_JOISTS = 60;   // written only when a building of a form has joists on beams that run over its columns, or a member is a bought joist (gen-kinds.js usesJoists). An older build says it cannot read the file
 export const VERSION_SLOPED = 61;   // written only when a concrete wall has a sloped top or a slab was drawn by points (rc/outline.js usesShapes): an older build would make a level wall and a rectangle of them without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_SLOPED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_GROUPS = 62;   // written only when the project has named groups (groups.js): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_GROUPS, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -283,7 +286,7 @@ export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -448,6 +451,7 @@ export class Model {
     try {
       result = fn(hintedTx(tx));
       this.follow?.(hintedTx(tx), this.state);   // what is put on the sheets goes with its piece when this edit deletes or changes it (sheet-anchor.js rehome), in the same step
+      if (this.state.groups && tidyGroups(this.state)) tx.full = true;   // a piece that went leaves its group (groups.js), in the same step
       const n = guard ? guard.broken(this.state) : 0;
       if (n) throw new Error(t('model.err.locked', { n }));
       sent?.check(tx);
@@ -605,7 +609,8 @@ export class Model {
     if (usesTrussFrames(this.state)) out.version = VERSION_TRUSSES;
     if (usesLongFrames(this.state)) out.version = VERSION_LONG;
     if (usesJoists(this.state)) out.version = VERSION_JOISTS;
-    if (usesShapes(this.state)) out.version = VERSION_SLOPED;   // the highest last
+    if (usesShapes(this.state)) out.version = VERSION_SLOPED;
+    if (usesGroups(this.state)) out.version = VERSION_GROUPS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1337,16 +1342,22 @@ class Tx {
     return id;
   }
   /** patch: any of the record's fields; dims and frame merge, set: null takes the set away. */
-  updatePlaced(id, patch) {
-    const cur = this._s.rc?.placed?.find((x) => x.id === id);
-    if (!cur) throw new Error(t('rc.err.gone'));
-    const next = { ...cur, ...patch, dims: { ...cur.dims, ...(patch.dims || {}) } };
-    const r = cleanPlaced(next, BARS);
-    if (!r.ok) throw new Error(t('rc.hand.err.' + r.code, r.vars));
-    const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
-    if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
-    this.ensurePhase(phase);
-    this._s.rc.placed = this._s.rc.placed.map((x) => (x.id === id ? { id, phase, ...r.rec } : x));
+  updatePlaced(id, patch) { this.updatePlacedMany(new Map([[id, patch]])); }
+  /** patches: Map(id → patch), in one pass over the list. */
+  updatePlacedMany(patches) {
+    const made = new Map();
+    for (const cur of this._s.rc?.placed || []) {
+      const patch = patches.get(cur.id); if (!patch) continue;
+      const next = { ...cur, ...patch, dims: { ...cur.dims, ...(patch.dims || {}) } };
+      const r = cleanPlaced(next, BARS);
+      if (!r.ok) throw new Error(t('rc.hand.err.' + r.code, r.vars));
+      const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
+      if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
+      this.ensurePhase(phase);
+      made.set(cur.id, { id: cur.id, phase, ...r.rec });
+    }
+    if (made.size < patches.size) throw new Error(t('rc.err.gone'));
+    this._s.rc.placed = this._s.rc.placed.map((x) => made.get(x.id) || x);
   }
   /** MW.1656: bars 0 … k-1 of a set stay as record `id`, the rest become a set of their own. → the new record's id */
   splitPlaced(id, k) {
@@ -1356,7 +1367,7 @@ class Tx {
     if (!res.ok) throw new Error(t('rc.hand.err.' + res.code, res.vars));
     const [a, b] = res.recs;
     this.updatePlaced(id, { ...a, lapPlan: a.lapPlan, set: a.set, frame: a.frame });
-    return this.addPlaced({ ...b, phase: cur.phase || 1 });
+    const made = this.addPlaced({ ...b, phase: cur.phase || 1 }); joinGroupOf(this._s, id, [made]); return made;
   }
   removePlaced(ids) {
     if (!this._s.rc?.placed || !ids.length) return;
@@ -1392,6 +1403,13 @@ class Tx {
     this.ensurePhase(phase);
     rc.elements[i] = { id, phase, ...el };
   }
+  /** What a move, a turn or a mirror made of concrete (rc-move.js moveConcrete, each record checked there): put whole in its place. A merge as in updateRc would keep the mesh of the face it was on. */
+  putConcrete({ elements, corbels, loose }) {
+    const rc = this._s.rc;
+    if (elements.size) rc.elements = rc.elements.map((x) => elements.get(x.id) || x);
+    if (loose.size) rc.loose = rc.loose.map((x) => loose.get(x.id) || x);
+    if (corbels) this._s.corbels = corbels;
+  }
   /** A wall divided at s mm from its start: the first part keeps the id and the name, the second goes last, so that walls with no name keep their numbers.
    *  → { ids: [first, second], lost: { mesh, laps, hand, over, sets, filled } }   lost: sheets moved or taken out by hand are back; the lap places are as they were; how many hand-placed bars cross the cut (left whole);
    *  over: how many of the two walls' own bars go through the cut (the legs of end U-bars longer than a short piece); sets: how many hand-placed sets of this wall have bars on both sides of it (each stays whole with
@@ -1421,6 +1439,7 @@ class Tx {
       sets = [...sides.values()].filter((q) => q.size > 1).length;
       rc.placed = rc.placed.map((x) => (x.host === id && placeOn(el, x.set ? x.set.path[0] : x.frame.o).u > s ? { ...x, host: next } : x));
     }
+    joinGroupOf(this._s, id, [next]);
     return { ids: [id, next], lost: { ...r.lost, hand, over, sets } };
   }
   /** A column divided at the heights zs, going up: the first piece keeps the id and the name, the others go last. A corbel goes to the piece it stands on; its height is one of the model, so nothing else of it changes.
@@ -1433,6 +1452,7 @@ class Tx {
     rc.elements[i] = { id, phase, ...made[0] };
     for (let k = 1; k < made.length; k++) rc.elements.push({ id: ids[k], phase, ...made[k] });
     if (this._s.corbels?.some((c) => c.host?.el === id)) this._s.corbels = this._s.corbels.map((c) => { if (c.host?.el !== id) return c; const mid = c.host.z - c.h / 2, k = zs.filter((z) => z < mid).length; return k ? { ...c, host: { ...c.host, el: ids[k] } } : c; });
+    joinGroupOf(this._s, id, ids);
     return { ids };
   }
   removeRc(ids) {
@@ -1466,6 +1486,8 @@ class Tx {
   }
   /** Bars read from a file (already checked by cleanRc / the importer). */
   addLoose(list) { const rc = this.rcState(); const ids = []; for (const b of list) { const id = this.nextId('x'); rc.loose.push({ id, ...b }); ids.push(id); } return ids; }
+  /** Bars read from a file made bars placed by hand: made is [[its id, the record]]. Each takes the place of its own, in its group too. → the new ids */
+  placeLoose(made) { const ids = made.map(([old, r]) => { const id = this.addPlaced(r); joinGroupOf(this._s, old, [id]); return id; }); this.removeLoose(made.map(([old]) => old)); return ids; }
   removeLoose(ids = null) { if (!this._s.rc) return; const set = ids && new Set(ids); this._s.rc.loose = set ? this._s.rc.loose.filter((b) => !set.has(b.id)) : []; this.dropRcIfEmpty(); }
 
   addStair(x) {
@@ -2092,6 +2114,7 @@ export function readModel(text) {
     if (w.list.length) s.workPlanes = w.list;
     if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
     if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
+  if (j.groups) { const g = readGroups(j, uid); if (g.list.length) { s.groups = g.list; tidyGroups(s); } if (g.dropped) warnings.push(t('grp.warn', { n: g.dropped })); }   // a piece that is not there leaves without a word: nothing was drawn of it
   { const c = cleanCopyOf(j.copyOf); if (c) s.copyOf = c; }
   const refs = readBackgrounds(j), refTexts = refs.list.length ? refs.files : j.refModels || j.topics || j.versions || j.sendings ? readRefFiles(j.refFiles) : [], haveFiles = new Set(refTexts.map(fileHash)), others = readRefModels(j, haveFiles);   // drawings laid under the model; their files are kept by the Model, outside the state
   if (refs.list.length) s.backgrounds = refs.list;

@@ -12,6 +12,7 @@ import { add, sub, mul, dot, len, frame, toWorld } from './geom.js';
 import { addBuiltup, builtupOf, updateBuiltup } from './builtup.js';
 import { membersOf } from './conn-kinds.js';
 import { onPlates, putOnPlates } from './edge-carry.js';
+import { joinGroupOf } from './groups.js';
 
 const ROLES = ['web', 'bottom', 'top'], tidy = (n) => Math.round(n * 1e4) / 1e4 + 0, r3 = (n) => Math.round(n * 1000) / 1000 + 0;
 
@@ -76,6 +77,7 @@ export function splitBuiltup(kit, state, built, id, how, gap, locked) {
     const piece = (p) => { const s = dot(sub(p, B.P), B.x); let k = 0, d = Infinity; runs.forEach(([a, b], i) => { const e = Math.max(a - s, s - b, 0); if (e < d) { d = e; k = i; } }); return k; };
     putOnPlates(tx, tied, { to: (on, p) => { const r = ROLES.find((q) => B[q].id === on); return p ? made[piece(p)][r] : made.map((k) => k[r]); } });
     const q = tx.s.weldQc?.asm?.[B.web.id]; if (q) tx.setWeldOverrides(made.slice(1).map((k) => ({ scope: 'asm', id: k.web })), q);
+    for (const r of ROLES) joinGroupOf(tx.s, B[r].id, made.map((k) => k[r]));   // each new plate is in the group of the one it was cut off
     return made.map((k) => k.web);
   } };
 }

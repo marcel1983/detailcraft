@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y uniones, y péguelas en una intersección de rejilla, con desplazamiento, en el mismo lugar o en otra pestaña. Cortar, duplicar, borrar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, Mayús clic, varios, repetir una crujía, copiar un pórtico, desplazamiento, borrar varios, menú editar, menú más
-from: 7c06ca5f
+from: 46fd8870
 ---
 
 El grupo {{ui:Editar}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no pueda actuar en ese momento aparece atenuado; sitúe el puntero encima para leer el motivo (por ejemplo, "todavía no hay nada copiado").
@@ -21,14 +21,16 @@ Con varios elementos seleccionados, el panel {{ui:Propiedades}} se titula "4 sel
 
 ## Copiar
 
-1. Seleccione los miembros y las zapatas que desee.
+1. Seleccione los miembros, las zapatas, las escaleras y los elementos de hormigón que desee.
 2. Elija {{ui:Copiar}} o pulse {{key:Mod+C}}.
 
 Lo que se copia:
 
 - Cada miembro completo: perfil, material, extremos, posición, rotación, nombre, agujeros y recortes. También se copia cualquier perfil personalizado que use.
 - Cada zapata completa: dimensiones, hormigón, armadura inferior y barras de arranque.
+- Cada elemento de hormigón completo: barras, huecos, ménsulas, extremos rebajados y las barras colocadas a mano en él.
 - Chapas de testa y placas base, pero solo cuando se copian todos los miembros que une una unión: la chapa de testa de una viga necesita la viga y su pilar. La barra de estado indica cuántas uniones se han dejado fuera. Para dejar uniones fuera a propósito, desmarque **Copiar chapas de testa y placas base con sus miembros** en los [ajustes de DetailCraft](topic:settings).
+- El grupo, cuando se copian todas sus piezas: la copia es otro grupo con su propio nombre ([Grupos](topic:select-and-change#groups)).
 
 Una unión por sí sola no se puede copiar; seleccione en su lugar sus miembros. Para dar a otras juntas la misma unión, use {{ui:Similares}} (véase [Chapas de testa](topic:end-plates#copy-it-to-every-similar-joint)).
 
@@ -63,7 +65,7 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Cortar y borrar
 
-- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego borra lo copiado. Lo que no se puede copiar (hormigón, barras sueltas, imágenes) se queda, seleccionado. Péguela donde corresponda.
+- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego borra lo copiado. El hormigón, las barras sueltas y las imágenes no se borran: se quedan en su sitio, seleccionados. Pegue la copia donde corresponda.
 - {{ui:Borrar}} ({{key:Delete}} o {{key:Backspace}}) borra la selección. Borrar un miembro borra también sus uniones.
 
 ## Marcas después de pegar

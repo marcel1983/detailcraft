@@ -144,7 +144,8 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     connections: el('details', { className: 'dc-ws-br', open: true, 'data-br': 'connections' }, el('summary', {}), el('div', { className: 'dc-ws-br-body' })),
     drawings: el('details', { className: 'dc-ws-br', 'data-br': 'drawings' }, el('summary', {}), el('div', { className: 'dc-ws-br-body' })),
   };
-  browser.append(groups.views, groups.members, groups.connections, groups.drawings);
+  const named = el('details', { className: 'dc-ws-br', open: true, hidden: true, 'data-br': 'groups' }, el('summary', {}), el('div', { className: 'dc-ws-br-body' }));   // the named groups of the model (groups.js)
+  browser.append(groups.views, groups.members, named, groups.connections, groups.drawings);
   groups.drawings.addEventListener('toggle', () => { if (groups.drawings.open) renderDrawings(true); });
   let browserSig = '', drawingSig = '', viewSig = '', sheets = null;
   const item = (attrs, text, current) => el('li', {}, el('button', { type: 'button', className: 'dc-ws-br-item', 'aria-current': current ? 'true' : 'false', ...attrs }, text));
@@ -173,6 +174,8 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     const nMem = s.members.length + s.footings.length + (s.stairs || []).length + rc.length;
     groups.members.querySelector('summary').textContent = tr('ws.br.members', { n: nMem });
     groups.members.lastChild.replaceChildren(...(nMem ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));
+    { const L = dc.groupsUi.rows(); named.hidden = !L.length; named.querySelector('summary').textContent = tr('ws.br.groups', { n: L.length });
+      named.lastChild.replaceChildren(el('ul', {}, L.map((g) => item({ 'data-br-group': g.id, title: tr('grp.row.select', { name: g.name }) }, g.name + '  ' + tr('grp.count', { n: g.n }), g.on)))); }
     const con = CONN_KINDS.map((k) => sub(tr('ws.br.conn.' + k), s.connections.filter((c) => c.type === k).map((c) =>
       item({ 'data-br-ref': 'conn:' + c.id }, noStop(tr('app.ref.' + connKind(c), { id: c.id })), picked.has('conn:' + c.id)))));
     groups.connections.querySelector('summary').textContent = tr('ws.br.connections', { n: s.connections.length });
@@ -201,7 +204,9 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
         const ref = { kind, id: rest.join(':') }, cur = dc.selected, k = (r) => r.kind + ':' + r.id;
         dc.setSelection(cur.some((r) => k(r) === k(ref)) ? cur.filter((r) => k(r) !== k(ref)) : [...cur, ref]);
       } else if (!window.ccState?.select([{ kind, id: rest.join(':') }])) dc.select({ kind, id: rest.join(':') });   // 0.11 UI.25: the row goes through the one state
+      dc.print(dc.groupsUi.told(dc.selected));
       soon();
+    } else if (b.dataset.brGroup) { dc.groupsUi.pick(b.dataset.brGroup); soon();
     } else if (b.dataset.brSheet !== undefined) {
       dc.act('drawings');
       const pick = $('[data-dwg-sheet]'), i = (dc.openDrawingSet?.sheets || []).findIndex((sh) => sh.id === b.dataset.brId);   // the set is made again: the same sheet, wherever it is now

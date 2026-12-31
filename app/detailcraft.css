@@ -221,6 +221,8 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-status { grid-area: status; display: flex; align-items: center; gap: 1rem; padding: .2rem 1rem; font-size: .8125rem; background: var(--sheet-2); border-top: var(--pen-1) solid var(--line); min-width: 0; }
 .dc-node { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 11rem; }
 .dc-status-msg { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+.dc-status-msg.is-all { white-space: normal; }   /* what has to be checked after a move or a copy: all of it is read */
+.ws-statusbar .dc-status-msg.is-all { position: fixed; z-index: 5; bottom: 1.75rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(56rem, 70vw); max-height: 9rem; overflow: auto; padding: .4rem .75rem; background: var(--sheet-2); color: var(--ink); border: var(--pen-1) solid var(--line); }   /* a ribbon's bar is one line high: over it */
 .dc-counts { color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 1100px) {
@@ -263,6 +265,12 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
 .dc-phases { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .3rem; }
 .dc-phases li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: .4rem; align-items: center; }
 .dc-phases li.is-hidden .dc-input { color: var(--ink-2); }
+.dc-groups { list-style: none; margin: 0 0 .4rem; padding: 0; display: grid; gap: .3rem; }
+.dc-groups li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: .4rem; align-items: center; }
+.dc-groups li > .dc-linkbtn { justify-content: flex-start; text-align: left; min-width: 0; white-space: normal; overflow-wrap: anywhere; }   /* copies differ by the number at the end of the name: it is never cut off */
+.dc-groups li > .dc-linkbtn[aria-current="true"] { font-weight: 700; }
+.dc-groups li.is-hidden > .dc-linkbtn { color: var(--ink-2); }
+.dc-grp { margin: 0 0 .75rem; padding: 0 0 .75rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 /* drawing issue log (D17) */
 .dc-issue { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem .9rem; border-bottom: var(--pen-1) solid var(--line); font-size: .875rem; }
 .dc-issue[hidden] { display: none; }
@@ -284,7 +292,7 @@ body.app-shell .sp-tab { bottom: 16.5rem; }
   .dc-menu-list [role="menuitem"] { min-height: 2.75rem; }
   .dc-input, .dc-select { min-height: 2.5rem; }
   .dc-vbtn, .dc-tab, .dc-tabgroup { min-height: 2.5rem; }
-  .dc-phases input[type="checkbox"], .dc-props input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+  .dc-phases input[type="checkbox"], .dc-groups input[type="checkbox"], .dc-props input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
   .dc-linkbtn { min-height: 2.25rem; }
 }
 /* ---- workspace layouts (0.7 WS.13, workspace-detailcraft.js; the blocks' own look is the shell's app-workspace.css) ---- */
@@ -906,7 +914,7 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 .dc .dc-status.shell-phone-status:has(> .dc-ask-bar:not([hidden])) { display: flex !important; }
 .dc .dc-status.shell-phone-status > .dc-ask-bar > span:first-child { flex-basis: 100%; }
 /* What the tools for concrete walls, slabs and openings say (rc-place-ui.js) shows there too: over the foot of the view, which keeps its size. */
-html.cc-phone.cc-st-closed .dc .dc-status.shell-phone-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) { display: block !important; position: relative; z-index: 5; height: 0; min-height: 0; padding: 0; border: 0; overflow: visible !important; pointer-events: none; }
+html.cc-phone.cc-st-closed .dc .dc-status.shell-phone-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) { display: block !important; position: relative; z-index: 42; height: 0; min-height: 0; padding: 0; border: 0; overflow: visible !important; pointer-events: none; }
 html.cc-phone.cc-st-closed .dc .dc-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) > :not(.dc-status-msg) { display: none !important; }
 html.cc-phone.cc-st-closed .dc .dc-status.is-told:not(:has(> .dc-ask-bar:not([hidden]))) > .dc-status-msg { position: absolute; left: 0; right: 0; bottom: 0; padding: .35rem .75rem; white-space: normal; background: var(--sheet-2); color: var(--ink); border-top: var(--pen-1) solid var(--line); }
 .dc-ask-list { max-height: 18rem; overflow: auto; list-style: none; padding: 0; display: grid; gap: .6rem; }

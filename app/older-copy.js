@@ -72,6 +72,7 @@ export function olderModel(model, { built, marks }) {
   const bars = withoutBars2(model.state); if (bars?.why) return { why: bars.why };
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
+  if (out.state.groups) { const { groups, ...rest } = out.state; out = new Model(rest); }   // the named groups: said by detailcraft.js saveOlder
   if (out.state.sendings?.length) { const q = withoutSendings(out.state, built, marks); if (q.moved) return { why: t('send.older.no', { list: q.moved.slice(0, 12).join(', ') + (q.moved.length > 12 ? ' …' : '') }) }; out = new Model(q.state); }   // what was sent to production (send-rec.js)
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   if (out.state.dappedEnds?.length || out.state.bolts?.some((b) => b.on)) { const { dappedEnds, ...rest } = out.state; out = new Model({ ...rest, ...(rest.bolts ? { bolts: rest.bolts.map(({ on, ...b }) => b) } : {}) }); }   // calculations on no beam, and what a bolt is tied to: nothing made of steel or concrete is another without them

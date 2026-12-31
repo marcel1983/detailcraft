@@ -183,6 +183,11 @@ $__tools = [
                 <button type="button" role="menuitem" data-act="show-selection"><?= Lang::e('page.edit.show-selection') ?></button>
                 <button type="button" role="menuitem" data-act="select-none"><?= Lang::e('page.edit.select-none') ?> <kbd>Esc</kbd></button>
                 <hr>
+                <button type="button" role="menuitem" data-act="group" title="<?= Lang::e('grp.create.title') ?>"><?= Lang::e('grp.create') ?> <kbd>Ctrl+G</kbd></button>
+                <button type="button" role="menuitem" data-act="ungroup" title="<?= Lang::e('grp.dissolve.title') ?>"><?= Lang::e('grp.dissolve') ?> <kbd>Ctrl+Shift+G</kbd></button>
+                <button type="button" role="menuitem" data-act="group-add" title="<?= Lang::e('grp.add.title') ?>"><?= Lang::e('grp.add') ?></button>
+                <button type="button" role="menuitem" data-act="group-take" title="<?= Lang::e('grp.take.title') ?>"><?= Lang::e('grp.take') ?></button>
+                <hr>
                 <button type="button" role="menuitem" data-act="lock" title="<?= Lang::e('app.bar.lock') ?>"><?= Lang::e('page.edit.lock') ?></button>
                 <button type="button" role="menuitem" data-act="unlock" title="<?= Lang::e('app.bar.unlock') ?>"><?= Lang::e('page.edit.unlock') ?></button>
               </div>
@@ -248,6 +253,10 @@ $__tools = [
     <details class="dc-sec dc-fold" data-af-id="phases" open data-phase-sec>
       <summary class="dc-h"><?= Lang::e('phase.title') ?></summary>
       <div data-phases></div>
+    </details>
+    <details class="dc-sec dc-fold" data-af-id="groups">
+      <summary class="dc-h"><?= Lang::e('grp.title') ?></summary>
+      <div data-groups></div>
     </details>
     <?php /* 0.10 BK.48 issues and revisions (session bk-r3-stages-10): issues-detail.js fills it with the shared issue panel. */ ?>
     <details class="dc-sec dc-fold" data-af-id="issuelog" data-issues-details>
