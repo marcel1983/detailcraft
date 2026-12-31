@@ -55,6 +55,7 @@
  *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, qty?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
+ *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -163,6 +164,9 @@ import { usesShapes, topsMost } from './rc/outline.js';   // walls with a sloped
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, numberedGeneric, LIMITS as GWALL } from './gwall.js';   // generic walls
 import { sayWhy } from './gwall-edit.js';
+import { usesCovers, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
+import { shapeOf as sheetShape, checkShape, cleanShape, OWN as OWN_SHAPES } from './cover/shapes.js';
+import { coverWhy, shapeWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
 import { cleanJoist } from './joist-shape.js';
@@ -264,7 +268,8 @@ export const VERSION_SLOPED = 61;   // written only when a concrete wall has a s
 export const VERSION_GROUPS = 62;   // written only when the project has named groups (groups.js): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_GENERIC = 63;   // written only when the project has generic walls, says that its sheets are without them or has a clash rule for them (gwall.js usesGeneric): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_HAT = 64;   // written only when a column has a cap plate with nothing over it (conn-kinds.js usesHat): an older build would leave the plate out with a warning, and the column would be longer. It says it cannot read the file
-export const VERSION_LAST = VERSION_HAT, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_COVER = 66;   // written only when the project has surfaces of sheets or a shape typed for them (cover/cover-rec.js usesCovers): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_COVER, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 65];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -292,7 +297,7 @@ export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', genericWalls: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', genericWalls: 'id', covers: 'id', coverShapes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -312,7 +317,7 @@ export function cleanPhase(v) {
 /** The phase list with every phase a member or footing names (sorted). */
 function withUsedPhases(phases, state) {
   const out = phases.map((p) => ({ ...p }));
-  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.rc?.placed || []), ...(state.bolts || []), ...(state.genericWalls || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
+  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.rc?.placed || []), ...(state.bolts || []), ...(state.genericWalls || []), ...(state.covers || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
   return out.sort((a, b) => a.n - b.n);
 }
 /** Which phase a connection is in: its main member's. */
@@ -328,13 +333,13 @@ export function connPhases(state) {
 /** The phase a selected thing is shown with ({ kind, id }). A loose bar and a picture are in no phase (0): they are always shown. */
 export function refPhase(state, r) {
   if (r.kind === 'conn') return connPhase(state, state.connections.find((c) => c.id === r.id));
-  const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements, gwall: state.genericWalls }[r.kind];
+  const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements, gwall: state.genericWalls, cover: state.covers }[r.kind];
   return list ? list.find((x) => x.id === r.id)?.phase || 1 : 0;
 }
 /** The same for many of them: (ref) => its phase, with each list gone through once. */
 export function refPhases(state) {
   const ofConn = connPhases(state), conns = new Map(state.connections.map((c) => [c.id, c])), of = (l) => new Map((l || []).map((x) => [x.id, x.phase || 1]));
-  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements), rchand: of(state.rc?.placed), gwall: of(state.genericWalls) };
+  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements), rchand: of(state.rc?.placed), gwall: of(state.genericWalls), cover: of(state.covers) };
   return (r) => (r.kind === 'conn' ? ofConn(conns.get(r.id)) : by[r.kind] ? by[r.kind].get(r.id) || 1 : 0);
 }
 
@@ -457,6 +462,7 @@ export class Model {
     try {
       result = fn(hintedTx(tx));
       this.follow?.(hintedTx(tx), this.state);   // what is put on the sheets goes with its piece when this edit deletes or changes it (sheet-anchor.js rehome), in the same step
+      if (this.state.covers && settleCovers(this.state)) tx.full = true;   // a surface whose host went stays where it was (cover/cover-rec.js), in the same step
       if (this.state.groups && tidyGroups(this.state)) tx.full = true;   // a piece that went leaves its group (groups.js), in the same step
       const n = guard ? guard.broken(this.state) : 0;
       if (n) throw new Error(t('model.err.locked', { n }));
@@ -618,7 +624,8 @@ export class Model {
     if (usesShapes(this.state)) out.version = VERSION_SLOPED;
     if (usesGroups(this.state)) out.version = VERSION_GROUPS;
     if (usesGeneric(out)) out.version = VERSION_GENERIC;
-    if (usesHat(this.state)) out.version = VERSION_HAT;   // the highest last
+    if (usesHat(this.state)) out.version = VERSION_HAT;
+    if (usesCovers(this.state)) out.version = VERSION_COVER;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -973,6 +980,7 @@ class Tx {
     for (const x of this._s.stairs || []) if (ids.has('stair:' + x.id)) x.phase = ph;
     for (const x of this._s.rc?.placed || []) if (ids.has('rchand:' + x.id)) x.phase = ph;   // MW.1513
     for (const x of this._s.genericWalls || []) if (ids.has('gwall:' + x.id)) x.phase = ph;
+    for (const x of this._s.covers || []) if (ids.has('cover:' + x.id)) x.phase = ph;
     // a rack or platform goes with the last of its members, so its deck and what it makes later do too; the guard rails and ladders that were in its phase follow
     for (const p of this._s.plant || []) {
       const mine = this._s.members.filter((m) => m.gen && m.gen.startsWith(p.id + ':'));
@@ -1527,6 +1535,62 @@ class Tx {
       if (r && !r.ok) throw new Error(t(...sayWhy(r)));
       return r ? { id: w.id, phase: w.phase || 1, ...r.w } : w;
     });
+  }
+  // ---- surfaces of sheets (cover/cover-rec.js): roofs, walls and decks. No steel: no list or weight of it counts them ----
+  /** Checked as one that is typed: its shape has to be there, and what stands on something says where that is. → id */
+  addCover(x) {
+    const w = this.coverMade(checkCover(x)), list = this._s.covers || [];
+    if (list.length >= COVER.covers) throw new Error(t('cover.err.many', { n: COVER.covers }));
+    const id = this.nextId('l'), phase = cleanPhase(x.phase) || 1;
+    this.ensurePhase(phase);
+    this._s.covers = [...list, { id, phase, ...numberedCover(w, list) }];
+    return id;
+  }
+  coverMade(r) {
+    if (!r.ok) throw new Error(coverWhy(r));
+    if (!sheetShape(r.w.shape, this._s.coverShapes)) throw new Error(t('cover.err.shape'));
+    if (!placeOfCover(r.w)) throw new Error(t('cover.err.place'));
+    return r.w;
+  }
+  /** Other values for one; null takes a field away, and those of `over`, `fix` and `deck` are changed one by one. */
+  editCover(id, { phase, ...patch }) {
+    const list = this._s.covers || [], i = list.findIndex((w) => w.id === id);
+    if (i < 0) throw new Error(t('cover.err.gone'));
+    const { id: _, phase: was, ...w } = list[i], next = this.coverMade(patchCover(w, patch)), ph = phase === undefined ? was || 1 : cleanPhase(phase);
+    if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
+    this.ensurePhase(ph);
+    this._s.covers = list.map((x, k) => (k === i ? { id, phase: ph, ...next } : x));
+  }
+  removeCovers(ids) {
+    const gone = new Set(ids), left = (this._s.covers || []).filter((w) => !gone.has(w.id));
+    if (left.length) this._s.covers = left; else delete this._s.covers;
+  }
+  /** Moved ones (cover-rec.js moveCover): Map id → the surface. */
+  putCovers(map) {
+    if (map.size) this._s.covers = (this._s.covers || []).map((w) => {
+      const n = map.get(w.id), r = n && checkCover(n);
+      if (r && !r.ok) throw new Error(coverWhy(r));
+      return r ? { id: w.id, phase: w.phase || 1, ...r.w } : w;
+    });
+  }
+  /** A shape typed from a supplier's paper (cover/shapes.js). → id */
+  addCoverShape(x) {
+    const r = checkShape(x), list = this._s.coverShapes || [];
+    if (!r.ok) throw new Error(shapeWhy(r));
+    if (list.length >= OWN_SHAPES.most) throw new Error(t('cover.shape.err.many', { n: OWN_SHAPES.most }));
+    const id = this.nextId('l'); this._s.coverShapes = [...list, { id, ...r.s }];
+    return id;
+  }
+  editCoverShape(id, patch) {
+    const list = this._s.coverShapes || [], i = list.findIndex((q) => q.id === id);
+    if (i < 0) throw new Error(t('cover.shape.gone'));
+    const r = checkShape({ ...list[i], ...patch }); if (!r.ok) throw new Error(shapeWhy(r));
+    this._s.coverShapes = list.map((q, k) => (k === i ? { id, ...r.s } : q));
+  }
+  /** One that a surface is made of stays. */
+  removeCoverShape(id) {
+    const n = (this._s.covers || []).filter((w) => w.shape === id).length; if (n) throw new Error(t('cover.shape.err.used', { n }));
+    const left = (this._s.coverShapes || []).filter((q) => q.id !== id); if (left.length) this._s.coverShapes = left; else delete this._s.coverShapes;
   }
   /** MW.1506: a dapped end on a beam end, a corbel on a column face (or, with host null, taken off the model; the tab keeps its record). */
   placeDetail(kind, id, host) {
@@ -2114,6 +2178,14 @@ export function readModel(text) {
     for (const w of got) if (!w.no) Object.assign(w, numberedGeneric(w, got));
     if (got.length) s.genericWalls = got;
     if (got.length < from.length) warnings.push(t('model.warn.gwall', { n: from.length - got.length }));
+  }
+  if (j.covers !== undefined || j.coverShapes !== undefined) {   // surfaces of sheets (cover/cover-rec.js) and the shapes typed for them. One whose host or shape is not there stays as it is: it says where it was
+    const typed = first(j.coverShapes, OWN_SHAPES.most), shapes = [], now = new Map();
+    for (const x of typed) { const q = cleanShape(x); if (!q) continue; const id = uid(x.id, 'l'); if (typeof x.id === 'string' && !now.has(x.id)) now.set(x.id, id); shapes.push({ id, ...q }); }
+    const from = first(j.covers, COVER.covers), got = from.map((x) => [x, cleanCover(x)]).filter(([, w]) => w && (placeOfCover(w) || w.on)).map(([x, w]) => ({ id: uid(x.id, 'l'), phase: cleanPhase(x.phase) || 1, ...w, shape: now.get(w.shape) || w.shape }));
+    for (const w of got) if (!w.no) Object.assign(w, numberedCover(w, got));
+    if (shapes.length) s.coverShapes = shapes; if (got.length) s.covers = got;
+    const bad = from.length - got.length + typed.length - shapes.length; if (bad) warnings.push(t('model.warn.cover', { n: bad }));
   }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names
   const ph = [];

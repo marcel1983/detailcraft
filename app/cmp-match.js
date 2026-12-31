@@ -12,6 +12,7 @@
  * `memberCost` says how well two members go together (Infinity: they are not the same piece). The pairs are taken from the best on; equal ones in the order of the model.
  */
 import { membersOf, endsOf } from './conn-kinds.js';
+import { middleOf as middleOfCover } from './cover/cover-rec.js';
 
 export const TOL = 2, NEAR = 3000;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (v) => Math.hypot(v[0], v[1], v[2]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], far = (a, b) => len(sub(a, b)), mid = (m) => [0, 1, 2].map((i) => (m.start[i] + m.end[i]) / 2);
@@ -106,9 +107,11 @@ export function matchModels(A, B, { way = 'auto' } = {}) {
   lists.rc = pairUp(A.rc?.elements || [], B.rc?.elements || [], ids, [both(bare, 'place'), both((x) => (x.kind || '') + '|' + (x.name || x.mark || ''), 'name')]);
   { const line = (d) => (w) => [...w.a, ...w.b, w.z0].map((v, i) => Math.round((v + (d ? shift?.[i === 4 ? 2 : i % 2] || 0 : 0)) / 20)).join();   // generic walls: by the line they stand on
     lists.genericWalls = pairUp(A.genericWalls || [], B.genericWalls || [], ids, [both(({ no, ...w }) => bare(w), 'place'), [line(true), line(false), 'place'], both(line(false), 'place')]); }
+  { const bareW = ({ id, no, was, ...w }) => JSON.stringify(w), at = (d) => (w) => { const p = middleOfCover(w); return p && w.kind + '|' + p.map((v, i) => Math.round((v + (d ? shift?.[i] || 0 : 0)) / 20)).join(); };   // surfaces of sheets: by the place of their middle
+    lists.covers = pairUp(A.covers || [], B.covers || [], ids, [both(bareW, 'place'), [at(true), at(false), 'place'], both(at(false), 'place'), both((w) => w.name || null, 'name')]); }
   const axis = (s) => ['x', 'y'].flatMap((w) => (s.grids?.[w] || []).map((g) => ({ ...g, axis: w }))), at = (d) => (g) => g.axis + '|' + Math.round(g.at + (d ? (shift?.[g.axis === 'x' ? 0 : 1] || 0) : 0)), high = (d) => (l) => String(Math.round(l.z + (d ? shift?.[2] || 0 : 0)));
   lists.grids = pairUp(axis(A), axis(B), false, [both((g) => g.axis + '|' + g.label, 'name'), [at(true), at(false), 'place']]); lists.levels = pairUp(A.levels, B.levels, false, [both((l) => l.name, 'name'), [high(true), high(false), 'place']]);
-  for (const [k, name] of [['moreGrids', (x) => x.name || x.label || null], ['workPlanes', (x) => x.name || null], ['ownConns', (x) => x.name || null], ['groups', (x) => x.name || null]]) lists[k] = pairUp(A[k] || [], B[k] || [], ids, [both(name, 'name'), both(bare, 'place')]);
+  for (const [k, name] of [['moreGrids', (x) => x.name || x.label || null], ['workPlanes', (x) => x.name || null], ['ownConns', (x) => x.name || null], ['groups', (x) => x.name || null], ['coverShapes', (x) => x.name || null]]) lists[k] = pairUp(A[k] || [], B[k] || [], ids, [both(name, 'name'), both(bare, 'place')]);
   lists.profiles = pairUp(A.profiles || [], B.profiles || [], false, [both((x) => x.name.toUpperCase(), 'name')]); lists.phases = pairUp(A.phases || [], B.phases || [], false, [both((x) => x.n, 'name')]);
   return { way: ids ? 'ids' : 'place', shift, lists, memberOf, connOf, turned };
 }

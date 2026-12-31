@@ -30,6 +30,7 @@ import { mainKey } from './stair-model.js';
 import { TAB_IDS, groupId } from './input-detailcraft.js';
 import { order } from './command-order.js';
 import { nameOf } from './gwall.js';
+import { coverName } from './cover/cover-words.js';
 import { faceOf as faceFor, settled } from './material-first.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
@@ -181,9 +182,10 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     const rc = s.rc?.elements || [], made = sub(tr('input.m.concrete'), rc.map((e) => item({ 'data-br-ref': 'rc:' + e.id }, dc.rcLabels.get(e.id) || tr('rc.kind.' + e.kind), picked.has('rc:' + e.id))));
     if (prefer() === 'concrete') mem.unshift(made, mem.splice(MEMBER_KINDS.length, 1)[0]); else mem.push(made);   // with the footings, which are concrete too
     if (s.genericWalls) mem.push(sub(tr('gwall.names'), s.genericWalls.map((w) => item({ 'data-br-ref': 'gwall:' + w.id }, nameOf(w, tr, s.genericWalls), picked.has('gwall:' + w.id)))));   // gwall.js: listed to be picked, not counted
+    if (s.covers) mem.push(sub(tr('cover.names'), s.covers.map((w) => item({ 'data-br-ref': 'cover:' + w.id }, coverName(w, s.covers), picked.has('cover:' + w.id)))));
     const nMem = s.members.length + s.footings.length + (s.stairs || []).length + rc.length;
     groups.members.querySelector('summary').textContent = tr('ws.br.members', { n: nMem });
-    groups.members.lastChild.replaceChildren(...(nMem || s.genericWalls ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));
+    groups.members.lastChild.replaceChildren(...(nMem || s.genericWalls || s.covers ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));
     { const L = dc.groupsUi.rows(); named.hidden = !L.length; named.querySelector('summary').textContent = tr('ws.br.groups', { n: L.length });
       named.lastChild.replaceChildren(el('ul', {}, L.map((g) => item({ 'data-br-group': g.id, title: tr('grp.row.select', { name: g.name }) }, g.name + '  ' + tr('grp.count', { n: g.n }), g.on)))); }
     const con = CONN_KINDS.map((k) => sub(tr('ws.br.conn.' + k), s.connections.filter((c) => c.type === k).map((c) =>

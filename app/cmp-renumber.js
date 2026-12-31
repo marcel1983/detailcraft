@@ -26,8 +26,8 @@ const SHORT = new Set(['m', 'n', 's', 'd']), MARKED = new Set(['prodLog', 'lots'
 const SHEET = new Set(['sheet', 'on']), BY_SHEET = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits', 'issues', 'sendings']);
 /** What has no numbers of the model's in it. Own connections and templates have numbers of their own inside; what a list of bars says is on paper. */
 const PLAIN = new Set(['grids', 'levels', 'gridLevels', 'phases', 'profiles', 'numbering', 'sheetSetup', 'prodStages', 'topics', 'clashBook']), OUTER = new Set(['ownConns', 'reportFormats', 'barLists', 'connTemplates', 'versions', 'pictures', 'backgrounds', 'refModels', 'pointClouds']);
-/** Of grids, generic walls, planes, views, notes, hand welds and welds along an edge: nothing in a piece or a joint names them, and there the same word may be a part of a connection. */
-const LOOSE = /^[acepvnyq]\d/, STEEL = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc']);
+/** Of grids, generic walls, surfaces of sheets, planes, views, notes, hand welds and welds along an edge: nothing in a piece or a joint names them, and there the same word may be a part of a connection. */
+const LOOSE = /^[acelpvnyq]\d/, STEEL = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc']);
 
 /** Every thing with a number: id → { list, x }; a list inside a thing is said with it ('members/#m1/holes'). */
 function things(state) {

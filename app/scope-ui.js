@@ -97,7 +97,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
   }
   /** Closes the window and selects what goes in. */
   function find(P, pieces) {
-    const seen = new Set(), refs = [...pieces.map((p) => { const q = ST.built.byId.get(p.id); return q?.stair ? { kind: 'stair', id: q.stair } : refForPart(p.id); }), ...P.state.footings.map((f) => ({ kind: 'footing', id: f.id })), ...(P.state.rc?.elements || []).map((e) => ({ kind: 'rc', id: e.id })), ...(P.state.rc?.placed || []).map((b) => ({ kind: 'rchand', id: b.id })), ...(P.state.rc?.loose || []).map((b) => ({ kind: 'rcbar', id: b.id })), ...(P.state.genericWalls || []).map((w) => ({ kind: 'gwall', id: w.id }))].filter((r) => { const k = r && r.kind + r.id; return k && !seen.has(k) && seen.add(k); });
+    const seen = new Set(), refs = [...pieces.map((p) => { const q = ST.built.byId.get(p.id); return q?.stair ? { kind: 'stair', id: q.stair } : refForPart(p.id); }), ...P.state.footings.map((f) => ({ kind: 'footing', id: f.id })), ...(P.state.rc?.elements || []).map((e) => ({ kind: 'rc', id: e.id })), ...(P.state.rc?.placed || []).map((b) => ({ kind: 'rchand', id: b.id })), ...(P.state.rc?.loose || []).map((b) => ({ kind: 'rcbar', id: b.id })), ...(P.state.genericWalls || []).map((w) => ({ kind: 'gwall', id: w.id })), ...(P.state.covers || []).map((w) => ({ kind: 'cover', id: w.id }))].filter((r) => { const k = r && r.kind + r.id; return k && !seen.has(k) && seen.add(k); });
     dlg.close(); if (ST.tool !== 'select') setTool('select'); setSelection(refs);
   }
 

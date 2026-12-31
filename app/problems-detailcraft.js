@@ -15,6 +15,7 @@
  */
 import { lineOfMember } from './curve-shape.js';   // a rolled member: a point on its steel
 import { geoOf, pointAt } from './gwall.js';
+import { middleOf as middleOfCover } from './cover/cover-rec.js';
 import { listedMembers, endsOf, endAt } from './conn-kinds.js';
 
 // which numbers of a message are "found" and which the limit, by key: [found var | null, op, required var(s)]
@@ -136,6 +137,7 @@ export function anchorOf(state, ref, look = null) {
   if (ref.kind === 'member') { const m = mem(ref.id); if (m?.curve) { const W = lineOfMember(m); return W && W.at(W.dev / 2).p; } return m ? mid(m.start, m.end) : null; }
   if (ref.kind === 'footing') { const f = (state.footings || []).find((q) => q.id === ref.id); return f ? [f.x, f.y, Number(f.top) || 0] : null; }
   if (ref.kind === 'stair') { const s = (state.stairs || []).find((q) => q.id === ref.id); return s ? [s.x, s.y, Number(s.z) || 0] : null; }
+  if (ref.kind === 'cover') return middleOfCover((state.covers || []).find((q) => q.id === ref.id));
   if (ref.kind === 'gwall') { const w = (state.genericWalls || []).find((q) => q.id === ref.id); return w ? pointAt(w, geoOf(w).L / 2, 0, (w.z0 + w.z1) / 2) : null; }
   if (ref.kind === 'conn') {
     const c = look ? look.connection(ref.id) : (state.connections || []).find((q) => q.id === ref.id);
