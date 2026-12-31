@@ -67,6 +67,13 @@ for (const [units, u, k, km] of [['mm', 'kN', 1, 1], ['ftin', 'kip', KIP, KIP * 
   await pg.foot('rules.f.save'); const r = m.state.connRules.rules[0]; near(r.when.V[0], 10 * KIP, 'kept in kN'); same([r.strong, r.when.force], [true, 'given'], 'saved'); pg.press('ruleEdit', r.id); same([pg.need('ruleField', 'V0').value, pg.need('ruleField', 'V1').value, pg.need('ruleField', 'strong').checked], ['10', '40', true], 'and open as they were typed'); pg.set('force', 'none'); ok(!pg.find('ruleField', 'V0'), 'no forces: nothing from and to'); await pg.foot('rules.f.save'); same(m.state.connRules.rules[0].when, { profile: 'W16*', force: 'none' }, 'nor kept'); m.undo(); pg.go('rules'); const txt = withUnits(U, () => pg.text('rulesTable')); ok(txt.includes('10 to 40 kip') && txt.includes(t('rules.put.strong')), 'in the list: ' + txt);
 }
 
+{   // the program's usual tab, with a small force: it passes its own check
+  const { m, ids } = frame(), pg = page(m); m.change('f', (tx) => { for (const id of ids.slice(0, 3)) tx.updateMember(id, { material: 'A992' }); tx.updateMember(ids[2], { react: { start: { V: 20 }, end: { V: 20 } } }); }); pg.go('rules'); pg.press('ruleNew'); pg.set('profile', 'W16*', 'input'); pg.set('tpl', 'new'); const s = pg.need('ruleField', 'strong'); s.checked = true; s.fire('change'); await wait(500); ok(pg.text('ruleLive').includes(t('rules.f.count.strong', { n: 2, m: 0 })), 'the usual numbers pass with 20 kN: ' + pg.text('ruleLive'));
+}
+{   // the page itself: what gives the forces is there before the panels ask for it (else the program does not start)
+  const src = fs.readFileSync(path.join(APP, 'detailcraft.js'), 'utf8'), made = src.search(/\b(const|let) solved\b/); ok(/\bfunction solved\(/.test(src) || (made >= 0 && made < src.indexOf('mountConnNodes({ solved')), 'solved is there when the panels are made');
+}
+
 // ---- the card and the window ----
 {
   const { m, ids } = frame(), pg = page(m), A = 'end:' + ids[2] + ':start', B = 'end:' + ids[2] + ':end'; m.change('r', (tx) => { const l = [2, 4].map((rows) => tx.addTemplate({ name: 'ST' + rows, type: 'sheartab', params: { ...TAB, rows, weld: 8, tp: 10 } })); tx.setConnRules({ rules: [{ name: 'Tabs', on: 'column', when: { profile: 'W16*' }, put: { do: 'make', cmd: 'sheartabs', tpl: l }, strong: true }] }); for (const id of [0, 1, 2]) tx.updateMember(ids[id], { material: 'A992' }); tx.updateMember(ids[2], { react: { start: { V: 60 } } }); });

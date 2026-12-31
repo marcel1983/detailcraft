@@ -13,7 +13,7 @@ import { openDialog } from './notes-dialogs.js';
 import { numBox, commitBoxes } from './num-box.js';
 import { getProfile } from './profiles.js';
 import { NODE_TYPES, TYPE_KINDS } from './conn-types.js';
-import { DEFAULTS_OF } from './conn-kinds.js';
+import { DEFAULTS_OF, newOne } from './conn-kinds.js';
 import { madeBy, commandOf } from './conn-nodes.js';
 import { readLocal, cleanTemplate, sameTemplate, freeTemplate } from './conn-templates.js';
 import { cleanRule, FACES, FORCES, TPL_MAX, RULE_NAME, NOTE_MAX, WORDS_MAX } from './conn-rules.js';
@@ -51,7 +51,7 @@ export function openRuleForm(app, { rule, templates: given = [], at = 0, fresh =
   /** The templates for the kind that is chosen: those of the project (and those written here), then those on this computer that the project does not have. */
   function offered() { const here = [...(S().connTemplates || []), ...templates].filter((x) => commandOf(x) === put.cmd), store = app.storage?.(), mine = (store ? readLocal(store) : []).filter((x) => commandOf(x) === put.cmd && !sameTemplate(here, x)); return { here, mine }; }
   function bring(x) { const all = [...(S().connTemplates || []), ...templates], same = sameTemplate(all, x); if (same) return same.id; const c = { ...structuredClone(x), name: freeTemplate(all, x), id: newTemplate(++serial + 100) }; templates.push(c); return c.id; }
-  const starting = () => { const m = madeBy(put.cmd); return cleanTemplate({ type: m.type, name: t('rules.f.tpl.name'), params: { ...DEFAULTS_OF[m.type], ...m.params } }); };
+  const starting = () => { const m = madeBy(put.cmd); return cleanTemplate({ type: m.type, name: t('rules.f.tpl.name'), params: { ...DEFAULTS_OF[m.type], ...m.params, ...(m.type === 'sheartab' ? newOne({ members: [] }, { type: m.type, params: { ...m.params } }).params : {}) } }); };   // a tab with the weld its plate asks for, as a new one has it
 
   function forWhich() {
     const has = (k) => ASKS[on].includes(k) || w[k] !== undefined, out = [el('h3', { className: 'dc-sub' }, t('rules.f.which')), row('on', t('rules.f.on'), pick('on', [...NODE_TYPES.map((k) => [k, typeText(k)]), ['any', typeText('any')]], on, (v) => { on = v; if (put.do === 'make' && !kinds().includes(put.cmd)) put = kinds().length ? { do: 'make', cmd: kinds()[0], tpl: [] } : { do: 'size' }; if (put.do === 'own' && !ownHere().some((d) => d.id === put.own)) put = kinds().length ? { do: 'make', cmd: kinds()[0], tpl: [] } : { do: 'size' }; for (const k of ['at', 'plan', 'slope', 'support']) if (!ASKS[on].includes(k) && !(ASKS[on].includes('angle') && k in DEG)) delete w[k]; if (!w.plan && !w.slope) angle = 'any'; draw('on'); }))];

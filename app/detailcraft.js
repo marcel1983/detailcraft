@@ -1647,7 +1647,7 @@ async function start(root) {
     get settings() { return ST.settings; },
   });
 
-  const solved = () => solvedNow(ST.analysis?.result, ST.model);   // the forces of the analysis, while they are those of the model
+  function solved() { return solvedNow(ST.analysis?.result, ST.model); }   // the forces of the analysis, while they are those of the model
   const connRules = mountConnRules({ solved, ST, print, edit, root, renderProps: () => renderProps(), setSelection: (refs) => setSelection(refs), makeRule: (id) => ST.autopilot.views.fromConn(id), editRule: (id) => ST.autopilot.views.editRule(id) });   // another profile, and the rules for the connections
   const editUi = mountEdit({ connRules, ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName, profileOptions });
   const groupsUi = mountGroups({ ST, root, box: ui.groups, print, edit, act, selected, setSelection, setTool, hiddenPhases, showPieces, field, describe: describeRef });
