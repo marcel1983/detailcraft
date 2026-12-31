@@ -17,6 +17,8 @@
  *   beside(o)                 → { pieces: [{ q, s, e }], laps: [{ at, len }] }     every other piece lies against the one before it: on the side where it stays inside, else shortened to what fits there.
  *                                                             len: how far two pieces really lie side by side. o: { q, db, way (1 | -1, the side to try first), run (one of lapsOf), lapL, line (of lineOf) }
  *   pastOpening(runs, a0, a1, past, foot)  → [from, to] | null     a trimmer beside an opening from a0 to a1: `past` further at both ends, as far as its run goes; null where no run passes the opening. foot: an opening that begins at or under it stands on the foot
+ *   pastOthers(run, o)        → { run | null, by: [index] }     that trimmer (of a level wall too) kept out of the other openings: it stops at the cover before the first one in its way at each end, and does not go on past it. null where one leaves
+ *                                                             it no way past its own opening. by: the ones that shorten it or leave it out. o: { q, db, a0, a1, own (its opening's index), opens ([[along0, across0, along1, across1]]), clear, mm (whole millimetres, cut down) }
  *   slopeBars(o)              → [{ slope, pieces: [{ a, b, odd }], laps: [{ a, b, at }] }]     the bars along a sloped top, one along each slope, from the start. At a higher point the first goes on to the cover and the other stops short of it;
  *                                                             they do not come nearer to an opening than the other bars. a, b: [u, v]; odd: it lies beside the one before it; at: along the wall. o: { ring, db, cover, side (free at the two ends), opens, clear, stock, lapL, pieces }
  */
@@ -103,6 +105,17 @@ export function pastOpening(runs, a0, a1, past, foot) {
   let s = Math.max(r[0], a0 - past), e = Math.min(r[1], a1 + past);
   if (e === r[1]) [s, e] = whole(s, e); else if (s === r[0]) s = e - Math.floor(e - s + HAIR);
   return [s, e];
+}
+
+export function pastOthers(run, { q, db, a0, a1, own, opens, clear, mm }) {
+  let [s, e] = run, low = -1, high = -1;
+  for (let i = 0; i < opens.length; i++) {
+    const [c0, d0, c1, d1] = opens[i], from = c0 - clear, to = c1 + clear;
+    if (i === own || q + db / 2 <= d0 - clear + HAIR || q - db / 2 >= d1 + clear - HAIR || from >= e - HAIR || to <= s + HAIR) continue;   // as the bars of the layer: one that just keeps the cover is not in its way
+    if (from > a1 + HAIR) { e = from; high = i; } else if (to < a0 - HAIR) { s = to; low = i; } else return { run: null, by: [i] };
+  }
+  if (mm && high >= 0) [s, e] = whole(s, e); else if (mm && low >= 0) s = e - Math.floor(e - s + HAIR);
+  return { run: [s, e], by: [low, high].filter((i) => i >= 0) };
 }
 
 export function slopeBars({ ring, db, cover, side, opens, clear, stock, lapL, pieces }) {

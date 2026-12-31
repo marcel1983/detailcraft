@@ -6,6 +6,8 @@
  * Changed on purpose since, only where a wall has no room for the legs of its end U-bars (they came out of the concrete or ran into an opening):
  *   walls, walls ec2, plans — the bars, what is said of them, checks, marks, list, ifc, clash bodies and both kinds of sheets: of one wall alone, the last (300 long, 100 thick; its U-bars had legs of 625 and more). No tie can be bent in it, so it has no U-bars now and says so
  *   divided, in every model with walls — each is cut 700 from its start, and that piece is shorter than the legs: the count of bars that go through the cut (over) is 0 now. Nothing else of it changed
+ * And only where a trimmer of one opening ran into another one:
+ *   walls, plans, bars by hand, sent — the same outputs, of the walls with a door and a window (the 2nd and the 3rd; in sent the 2nd): the four trimmers under the window ran into the door and stop at its cover now. In sent also the file, for the list it keeps
  *   node bin/test-detailcraft-rc-shape.mjs [--build dev]
  *   node bin/test-detailcraft-rc-shape.mjs --dump <folder>    also writes every output of the level models as text, every digit: dump two checkouts and compare the folders to see what changed
  *   node bin/test-detailcraft-rc-shape.mjs --write <file>     records the digests: only when a change of level walls is meant (then copy it over rc-level.json)

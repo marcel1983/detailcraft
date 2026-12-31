@@ -40,6 +40,8 @@
  *   U-bars round a slab's edges are not made: the checks say so where the record asks for them.
  * Openings: bars crossing one (within cover) stop at cover from its edge; trimmers each side carry half the area cut, in the same
  * layer, an anchorage length past each corner — DetailCraft's starting rule, not a code clause (said in the check list as a note).
+ *   A trimmer stops at the cover before another opening in its way; where that leaves it less than the anchorage length, or no way past its own opening (then there is none), trim-short says so,
+ *   with words for the cause (say): trim-short-open (stopped short), -left (left out), -left-open (both), -left-edge (left out, and the edge of the panel cuts the rest) and -none (no trimmer at all).
  * U-bars at an edge have legs of one lap length, to lap with the bars they close. Where an opening or the other edge leaves less than that, a closed tie (role edge-tie) goes round
  *   the concrete there instead: it closes the edge without a lap. Where a tie cannot be bent either, there is none. Both are said (edge-open, edge-long and their -none), for an engineer to decide.
  */
@@ -62,7 +64,7 @@ import { sideways, shares } from './aside.js';
 import { placedBody, placedBars, dapLimits } from './placed.js';   // MW.1506: dapped ends and corbels placed on members
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 import { cleanTops, cleanOutline, roofAt, rectInside, slabBox, ringOf, ringRuns, innerCorner, MISS } from './outline.js';   // a sloped top, a slab by points
-import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, slopeBars, APART } from './panel-shape.js';   // and their bars
+import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, pastOthers, slopeBars, APART } from './panel-shape.js';   // and their bars
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
 export const SETTINGS_DEFAULTS = Object.freeze({ code: 'aci', fc: 28, fy: 420, lambda: 1, coating: 'none', exposure: 'interior', stock: 12000, lapClear: 5, lapArc: 20, lapClass: 'B', colLap: 'compression', gammaC: 1.5, gammaS: 1.15, alphaCt: 1.0 });
@@ -351,14 +353,17 @@ export function pieces(x0, x1, stock, lapL, h0 = 0, h1 = 0) {
 }
 
 function collector(bars, settings) {
-  const groups = new Map(), list = [];
+  const groups = new Map(), list = [], were = [];
+  const formed = (role, barName, shape, pts, rc) => {
+    const b = bars.get(barName), dims = outDims(shape, pts, b, rc), length = cutLength(shape, pts, b, rc);
+    return { dims, length, key: [role, barName, shape, ...Object.values(dims).map((v) => Math.round(v)), Math.round(length)].join('|') };
+  };
   return {
-    list,
+    list, were,
+    /** A bar that is not made as it would have been: its form keeps its place among the groups, so that the marks of all other bars stay (schedule.js). */
+    was(role, barName, shape, pts, rc) { const { dims, length } = formed(role, barName, shape, pts, rc); were.push({ at: list.length, role, bar: barName, shape, dims, length }); },
     add(role, barName, shape, pts, rc, meta = {}) {
-      const b = bars.get(barName);
-      const dims = outDims(shape, pts, b, rc);
-      const length = cutLength(shape, pts, b, rc);
-      const key = [role, barName, shape, ...Object.values(dims).map((v) => Math.round(v)), Math.round(length)].join('|');
+      const { dims, length, key } = formed(role, barName, shape, pts, rc);
       let g = groups.get(key);
       if (!g) { g = { role, bar: barName, shape, dims, length, rc, polys: [], count: 0, ...meta }; groups.set(key, g); list.push(g); }
       g.polys.push(pts); g.count++;
@@ -725,7 +730,7 @@ function panelBars(el, ctx, C, laps, info, W) {
   }
   const opens = F.openings, tb = bars.get(el.trim.bar), endBar = wall && el.ends.on ? bars.get(el.ends.bar) : null, over = wall && ring ? ce + tb.db + APART : ce;   // over: what the upright bars keep from a slope, for the bar along it
   const gapOf = (dir) => (wall && ring && dir === 'v' ? (i) => (i > 1 && i < ring.length - 1 ? over : ce) : ce);
-  info.layers = [];
+  info.layers = []; const late = [];   // late: the trimmers another opening shortens, made after all the other bars
   // a layer with mesh has no bar mat: the mesh replaces it (the bars are kept in the data, so choosing Bars again brings them back)
   const meshKey = (ly) => (wall ? (ly.face === 1 ? 'far' : 'near') : ly.face === 1 ? 'top' : 'bottom');
   if (el.mesh && !ring) {
@@ -809,23 +814,24 @@ function panelBars(el, ctx, C, laps, info, W) {
       if (extTop) laps.push({ role: roleOf(ly, dir, wall), bar: spec.bar, at: r1(V + lapUse / 2), above: true, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: 'tension', noLap: lapReq.noLap });
       // trimmers: half the cut area each side of the opening, an anchorage length past it
       const ldT = develop(tb, codeOpts(S, { top, cover: ly.cover, clear: Math.max(25, tb.db), confined: false }));
-      const trims = [];
+      const trims = [], holes = dir === 'u' ? opens : opens.map(([u0, v0, u1, v1]) => [v0, u0, v1, u1]);
       cutN.forEach((k, i) => {
         const op = opens[i];
         const [a0, b0, a1, b1] = dir === 'u' ? op : [op[1], op[0], op[3], op[2]];
         const nt = Math.max(1, Math.ceil(k * b.area / 2 / tb.area - 1e-9));
         const step = tb.db + Math.max(25.4, tb.db);
         const s = Math.max(ce, a0 - roundUp(ldT.value)), e = Math.min(along - ce, a1 + roundUp(ldT.value));
-        const placed = [0, 0], ends = [];   // where the opening goes down to a wall's foot (a door) there is no concrete, and nothing is asked for
+        const placed = [0, 0], ends = [], by = new Set(), near = new Set(), stops = new Set(); let gone = 0;   // where the opening goes down to a wall's foot (a door) there is no concrete, and nothing is asked for
         for (const side of [-1, 1]) for (let j = 0; j < nt; j++) {
           const q = side < 0 ? b0 - ly.cover - tb.db / 2 - j * step : b1 + ly.cover + tb.db / 2 + j * step;
-          const run = ring ? pastOpening(ringRuns(ring, dir, q, tb.db / 2, gapOf(dir)), a0, a1, roundUp(ldT.value), ce) : q - tb.db / 2 < ce - 1e-6 || q + tb.db / 2 > across - ce + 1e-6 ? null : [s, e];
-          if (!run) continue;   // no room before the edge's cover: counted below
+          let run = ring ? pastOpening(ringRuns(ring, dir, q, tb.db / 2, gapOf(dir)), a0, a1, roundUp(ldT.value), ce) : q - tb.db / 2 < ce - 1e-6 || q + tb.db / 2 > across - ce + 1e-6 ? null : [s, e];
+          const line = ([a, z]) => (dir === 'u' ? [P(a, q, n), P(z, q, n)] : [P(q, a, n), P(q, z, n)]), rcM = bend(tb, 'main').rc; let whole = true;   // in the same layer as the bars it replaces
+          if (run) { const k = pastOthers(run, { q, db: tb.db, a0, a1, own: i, opens: holes, clear: ly.cover, mm: !!ring }); if (k.by.length) { whole = false; k.by.forEach((m) => by.add(m)); C.was('trim-' + dir, el.trim.bar, 'S', line(run), rcM); } run = k.run; if (!run) { gone++; k.by.forEach((m) => near.add(m)); } else k.by.forEach((m) => { if ((holes[m][0] > a1 ? run[1] - a1 : a0 - run[0]) < ldT.value - 1e-6) stops.add(m); }); }   // stops: those that leave it less than the length needed
+          if (!run) continue;   // no room before the edge's cover, or beside another opening: counted below
           placed[side < 0 ? 0 : 1]++; ends.push(run);
-          const pts = dir === 'u' ? [P(run[0], q, n), P(run[1], q, n)] : [P(q, run[0], n), P(q, run[1], n)];   // in the same layer as the bars it replaces
-          C.add('trim-' + dir, el.trim.bar, 'S', pts, bend(tb, 'main').rc);
+          if (whole) C.add('trim-' + dir, el.trim.bar, 'S', line(run), rcM); else late.push(['trim-' + dir, line(run), rcM]);
         }
-        trims.push({ opening: i, cut: k, each: nt, placed, sides: [b0 > 1e-6, b1 < across - 1e-6], reach: !ring ? Math.min(a0 > 1e-6 ? a0 - s : Infinity, e - a1) : ends.length ? Math.min(...ends.map(([p, r]) => Math.min(a0 > 1e-6 ? a0 - p : Infinity, r - a1))) : 0, bar: el.trim.bar, ld: ldT.value, clause: ldT.clause, areaCut: k * b.area, areaEach: nt * tb.area });
+        trims.push({ opening: i, cut: k, each: nt, placed, sides: [b0 > 1e-6, b1 < across - 1e-6], reach: !ring && !by.size ? Math.min(a0 > 1e-6 ? a0 - s : Infinity, e - a1) : ends.length ? Math.min(...ends.map(([p, r]) => Math.min(a0 > 1e-6 ? a0 - p : Infinity, r - a1))) : 0, bar: el.trim.bar, ld: ldT.value, clause: ldT.clause, areaCut: k * b.area, areaEach: nt * tb.area, ...(by.size ? { by: [...by].sort((p, r) => p - r), gone, near: [...near].sort((p, r) => p - r), stops: [...stops].sort((p, r) => p - r) } : {}) });
       });
       L.dirs[dir] = { bar: spec.bar, s: spec.s, rule: spec.rule || null, n: lay.n, spacing: lay.spacing, clear, nPos: n, ld: ld.value, lap: { req: lapReq, use: lapUse }, lapped: lapped && sideBySide, trims };
     }
@@ -890,6 +896,8 @@ function panelBars(el, ctx, C, laps, info, W) {
     }
     info.edge = { bar: wall ? el.ends.bar : el.edges.bar, leg, mid, lap: lapE, ...(wall ? { inOpen, room: U - 2 * ce } : {}), ...(ring ? { made, out } : {}), ...(short.size ? { short: [...short.values()].sort((p, q) => p.opening - q.opening) } : {}) };
   }
+  for (const [role, pts, rc] of late) C.add(role, el.trim.bar, 'S', pts, rc, { late: true });
+  if (C.were.length) info.were = C.were;
   info.frame = F;
 }
 const roleOf = (ly, dir, wall) => (wall ? (ly.face === 1 ? 'f2-' : 'f1-') + (dir === 'u' ? 'h' : 'v') : (ly.face === 1 ? 'top-' : 'bot-') + dir);
@@ -984,6 +992,10 @@ function jointNotes(el, info, ctx, aci) {
   for (const role of f.room) warn('fit-room:' + role, 'fit-room', { role });
   return out;
 }
+
+/** What the other openings have to do with the trimmers an opening lacks, or with their length: the words trim-short is said in; '' where they have nothing. */
+const causeOf = (tr) => (!tr.gone ? (tr.stops?.length ? 'trim-short-open' : '') : !(tr.placed[0] + tr.placed[1]) ? (tr.gone === tr.each * tr.sides.filter(Boolean).length ? 'trim-short-none' : 'trim-short-left') : tr.stops.length ? 'trim-short-left-open' : tr.reach < tr.ld - 1e-6 ? 'trim-short-left-edge' : 'trim-short-left');
+const numbersOf = (list) => list.slice(0, 6).map((i) => i + 1).join(', ') + (list.length > 6 ? ', +' + (list.length - 6) : '');
 
 export function checkElement(el, res, ctx) {
   const S = ctx.settings, bars = ctx.bars, aci = S.code !== 'ec2', out = [];
@@ -1107,7 +1119,7 @@ export function checkElement(el, res, ctx) {
         out.push(mk('s:' + tag, 'spacing', clause, D.spacing, smax, '<=', 'mm', { role: tag }));
         // side by side: a lapped piece takes one diameter of the gap to the next bar, two before the last bar, which laps the other way (ACI 318-19 25.5.1.2)
         if (D.lapped) out.push(mk('clear-lap:' + tag, 'clear-lap', cl('25.5.1.2, 25.2.1', '8.2 (2)'), D.clear - 2 * b.db, aci ? Math.max(25, b.db) : Math.max(20, b.db), '>=', 'mm', { role: tag, bar: D.bar }));
-        for (const tr of D.trims) if (tr.placed.some((n, i) => tr.sides[i] && n < tr.each) || tr.reach < tr.ld - 1e-6) out.push({ id: 'trim:' + tag + ':' + tr.opening, code: 'trim-short', clause: tr.clause, status: 'fail', severity: 'warning', vars: { role: tag, cut: tr.cut, each: tr.each, bar: tr.bar, ld: r1(tr.ld), n: tr.opening + 1, one: tr.placed[0], two: tr.placed[1], reach: r1(Math.max(0, tr.reach)) } });
+        for (const tr of D.trims) if (tr.placed.some((n, i) => tr.sides[i] && n < tr.each) || tr.reach < tr.ld - 1e-6) out.push({ id: 'trim:' + tag + ':' + tr.opening, code: 'trim-short', ...(causeOf(tr) ? { say: causeOf(tr) } : {}), clause: tr.clause, status: 'fail', severity: 'warning', vars: { ...(tr.gone ? { others: numbersOf(tr.near), gone: tr.gone, ...(tr.stops.length ? { stops: numbersOf(tr.stops) } : {}) } : tr.stops?.length ? { others: numbersOf(tr.stops) } : {}), role: tag, cut: tr.cut, each: tr.each, bar: tr.bar, ld: r1(tr.ld), n: tr.opening + 1, one: tr.placed[0], two: tr.placed[1], reach: r1(Math.max(0, tr.reach)) } });
         else out.push(note('trim:' + tag + ':' + tr.opening, 'trim', tr.clause, { role: tag, cut: tr.cut, each: tr.each, bar: tr.bar, ld: r1(tr.ld), n: tr.opening + 1 }));
       }
     }

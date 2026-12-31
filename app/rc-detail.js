@@ -9,7 +9,7 @@
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
  *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns; and of a column whose bars bend into the lap above
- *   checkText(c)              → the check in words (rc.chk.<code>)
+ *   checkText(c)              → the check in words (rc.chk.<code>, or rc.chk.<say> where a code has words for more than one cause)
  *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
  *   rcAnchor(state, ref)      → [x, y, z] where a ⚠ marker sits
@@ -208,7 +208,7 @@ export function rcBuild(state) {
   const meshLaids = items.flatMap((i) => i.res.info?.mesh || []);
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
-  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
+  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups, were: i.res.info?.were })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
   return { items, loose, hand, schedule, byId, settings, mesh, placed, seats, labels };
 }
 
@@ -247,7 +247,7 @@ function checkVars(c) {
 }
 /** A check in words. */
 export function checkText(c) {
-  return t('rc.chk.' + c.code, checkVars(c)) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
+  return t('rc.chk.' + (c.say || c.code), checkVars(c)) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
 }
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
@@ -265,7 +265,7 @@ export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
       if (c.status === 'ok' || (c.status === 'note' && c.code !== 'anchor-unknown' && !c.ask)) continue;
       out.push({
         id: 'rc:' + el.id + ':' + c.id, code: 'rc.' + c.code, severity: c.status === 'note' ? 'note' : c.severity,
-        msg: { key: 'rc.chk.' + c.code, vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))), words: wordsOf(checkVars(c), c.vars) },
+        msg: { key: 'rc.chk.' + (c.say || c.code), vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))), words: wordsOf(checkVars(c), c.vars) },
         text: label + ': ' + checkText(c) + (c.clause ? ' (' + c.clause + ')' : ''),
         about: [{ kind: 'rc', id: el.id, label }], source: { kind: 'check', name: 'detailcraft.rebar' }, clause: c.clause,
         ...(c.req ? { req: c.req } : {}), ...(c.found ? { found: c.found } : {}),
