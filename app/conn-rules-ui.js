@@ -17,23 +17,28 @@ import { withProfile, follow, backToRule, giveBack } from './conn-rules-plan.js'
 import { needForces } from './conn-rules-force.js';
 import { isRuled } from './conn-by.js';
 import { ruleName, whyText } from './conn-rules-say.js';
+import { changesOf } from './conn-rules-tell.js';
+import { membersOf } from './conn-kinds.js';
 
-const SHOWN = 12;
+const SHOWN = 12, FEW = 4;
 
 export function mountConnRules({ ST, print, edit, root, renderProps, setSelection, makeRule = null, editRule = null, solved = () => null }) {
   const label = (id) => ST.marks?.partMark?.get(id) || ST.model.member(id)?.name || id, title = (id) => { const c = ST.model.connection(id); return c ? connTitle(ST.model.state, ST.marks, c) : id; };
   const what = (i) => (ST.model.state.connTemplates || []).find((x) => x.id === i.tpl)?.name || (i.row.extra?.own && (ST.model.state.ownConns || []).find((d) => d.id === i.row.extra.own)?.name) || tr('input.cmd.connect.' + commandOf(i.row));
+  /** What is not the same where the kind stays: 'Bolts in a column: 4 \u2192 3; …'. */
+  const diffs = (i) => { const l = changesOf(ST.model.connection(i.conn), i.row); return l.length ? ' (' + l.slice(0, FEW).map((d) => tr('rules.card.diff', d)).join('; ') + (l.length > FEW ? '; ' + tr('rules.change.more', { n: l.length - FEW }) : '') + ')' : ''; };
   function newProfile({ label: name, ids, to, change, done = () => {} }) {
-    const { again, stay } = withProfile(ST.model.state, ids, to), after = ST.model.state.connRules?.after, model = ST.model;
+    const { again, stay } = withProfile(ST.model.state, ids, to), after = ST.model.state.connRules?.after, model = ST.model, on = new Set(ids);
     const go = (apply, always = false) => {
       const conns = new Set(again.map((i) => i.conn)); let made = 0;
       const r = edit(name, (tx) => { const out = change(tx); made = apply ? follow(tx, ids, conns) : 0; if (always) tx.setConnRules({ ...tx.s.connRules, after: 'always' }); return out; }); if (r === null) { done(null); return; }
       done(r); const left = again.length - made + stay.length; if (made || left) print([made ? tr('rules.change.made', { n: made }) : '', left ? tr('rules.change.told', { n: left }) : ''].filter(Boolean).join(' '));
     };
     if (!again.length || after) { go(after === 'always'); return; }
-    const box = el('input', { type: 'checkbox', dataset: { rulesAlways: '' } }), lines = again.slice(0, SHOWN).map((i) => el('li', {}, tr('rules.change.line', { joint: title(i.conn), to: what(i) })));
+    const hand = model.state.connections.filter((c) => !isRuled(c) && membersOf(c).some((id) => on.has(id))).length;
+    const box = el('input', { type: 'checkbox', dataset: { rulesAlways: '' } }), lines = again.slice(0, SHOWN).map((i) => el('li', {}, tr('rules.change.line', { joint: title(i.conn), to: what(i) }), diffs(i)));
     const D = openDialog(root, { title: tr('rules.change.title', { profile: to }), body: [el('p', { className: 'dc-ask-text' }, tr('rules.change.text', { n: again.length })), el('ul', { className: 'dc-msgs', dataset: { rulesChange: '' } }, ...lines, ...(again.length > SHOWN ? [el('li', {}, tr('rules.change.more', { n: again.length - SHOWN }))] : [])),
-      ...(stay.length ? [el('p', { className: 'dc-note' }, tr('rules.change.stay', { n: stay.length }))] : []), el('label', { className: 'dc-note-check' }, box, ' ' + tr('rules.change.always'))], buttons: [['cancel', tr('app.ask.cancel')], ['leave', tr('rules.change.leave')], ['apply', tr('rules.change.apply'), true]] });
+      ...(stay.length ? [el('p', { className: 'dc-note' }, tr('rules.change.stay', { n: stay.length }))] : []), ...(hand ? [el('p', { className: 'dc-note', dataset: { rulesHand: '' } }, tr('rules.change.hand', { n: hand }))] : []), el('label', { className: 'dc-note-check' }, box, ' ' + tr('rules.change.always'))], buttons: [['cancel', tr('app.ask.cancel')], ['leave', tr('rules.change.leave')], ['apply', tr('rules.change.apply'), true]] });
     D.done.then((a) => { if (ST.model !== model || (a !== 'apply' && a !== 'leave')) { renderProps(); done(null); return; } go(a === 'apply', a === 'apply' && box.checked); });
   }
 

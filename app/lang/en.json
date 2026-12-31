@@ -25107,6 +25107,7 @@
   "rules.change.line": "{joint}: now {to}",
   "rules.change.more": "and {n} more",
   "rules.change.stay": "Connections whose rule can make nothing with this profile: {n}. They stay as they are and are told in Problems.",
+  "rules.change.hand": "Connections made or changed by hand on these members: {n}. They stay as they are.",
   "rules.change.always": "Do not ask again in this project: always apply the rules",
   "rules.change.apply": "Apply the rules",
   "rules.change.leave": "Leave them as they are",
