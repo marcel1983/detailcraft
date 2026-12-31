@@ -44,6 +44,11 @@ export function mountMemberProps(ctx) {
       }
       return edit(label, (tx) => tx.updateMember(m.id, patch));
     };
+    /** Another profile: what the rules for the connections then ask for is asked with it (conn-rules-ui.js). */
+    const resize = (v) => {
+      const asks = m.gen && !isGenTag(m.gen); if (asks && !window.confirm(tr('plant.detach.ask'))) { ctx.renderProps(); return; }
+      ctx.connRules.newProfile({ label: tr('app.undo.profile'), ids: [m.id], to: v, change: (tx) => { if (asks) tx.detachMember(m.id); return tx.updateMember(m.id, { profile: v }); } });
+    };
     const out = [];
     if (m.gen) {
       const pid = m.gen.slice(0, m.gen.indexOf(':')), pl = ST.model.plant(pid);
@@ -63,7 +68,7 @@ export function mountMemberProps(ctx) {
       const pr = getProfile(m.profile, ST.model.state.profiles);
       p.append(...field(tr('app.f.thickness'), numIn(pr?.t ?? 20, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(v, pr?.b ?? 200) }), { min: 0.1 })));
       if (!m.outline && !m.shell) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
-    } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }), { id: 'dc-member-profile' })), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, (v) => upd(tr('app.undo.profile'), { profile: v })));
+    } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, resize, { id: 'dc-member-profile' })), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, resize));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
     { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); q.append(...field(tr('mrule.f.finish'), f)); }
     if (m.type !== 'plate' && !m.curve?.kind) p.append(...field(tr('app.f.position'), selectIn(positionOptions, m.position, (v) => upd(tr('app.undo.position'), { position: v }))));

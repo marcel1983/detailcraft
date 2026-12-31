@@ -38,6 +38,7 @@ export function mountConnProps(ctx) {
     for (const [k, v] of joined) dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (own) for (const [k, v] of O?.line(c) || []) dl.prepend(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     out.push(dl);
+    out.push(...ctx.connRules.block(c));
     const p = el('div', { className: 'dc-props dc-block' }, el('p', { className: 'dc-sub' }, tr('app.conn.params')));
     const all = { ...laterParams(c.type), ...c.params };
     for (const [k, v] of Object.entries(all)) {

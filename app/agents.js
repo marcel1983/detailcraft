@@ -59,6 +59,7 @@ import { about, planeAt } from './work-plane.js';
 import { build } from './build.js';
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
+import { withProfile, follow } from './conn-rules-plan.js';
 import { listedMembers, kindOfType, offeredKinds, laterParams, newOne, DEFAULTS_OF } from './conn-kinds.js';
 import { renamedParams } from './connections.js';
 import { clashCheck } from './clash.js';
@@ -534,14 +535,16 @@ export function detailTools(app) {
         rotation: { type: 'number' }, position: { type: 'string', enum: ['top', 'middle', 'bottom'] },
         name: { type: 'string', maxLength: 40 }, phase: { type: 'integer', minimum: 1 },
         camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' },
+        applyRules: { description: 'With another profile, in a project that has rules for its connections: true makes the connections the rules made again, as they ask for the new profile (in the same undo step); false leaves them. Left out: as the project is set, and where it is set to ask they are left and told under outOfDate.', type: 'boolean' },
       }, ['id']),
       run: (a) => {
-        const { id, ...patch } = a, m = M().state.members.find((x) => x.id === id);
+        const { id, applyRules, ...patch } = a, m = M().state.members.find((x) => x.id === id);
         if (!m) throw new Error('No member "' + id + '".');
         if ((patch.camber || patch.studs) && m.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
         if (patch.studs) patch.studs = studsOn(m.studs, patch.studs);
-        step('change member ' + id, (tx) => tx.updateMember(id, patch));
-        return describeRef({ kind: 'member', id });
+        const s = M().state, rules = patch.profile !== undefined && patch.profile !== m.profile && s.connRules ? withProfile(s, [id], patch.profile) : null, apply = applyRules ?? s.connRules?.after === 'always', again = new Set((rules?.again || []).map((i) => i.conn)); let made = 0;
+        step('change member ' + id, (tx) => { tx.updateMember(id, patch); if (apply && again.size) made = follow(tx, [id], again); });
+        return { ...describeRef({ kind: 'member', id }), ...(rules && (again.size || rules.stay.length) ? { connectionsMadeAgain: made, outOfDate: [...(made ? [] : again), ...rules.stay.map((i) => i.conn)] } : {}) };
       },
     },
     {

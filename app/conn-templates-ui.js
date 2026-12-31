@@ -7,8 +7,11 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { isBeamEnd } from './conn-kinds.js';
+import { usedBy } from './conn-rules.js';
 import { templateFromConn, withTemplate, wouldReplace, planUse, templateFileText, readTemplateFile, readLocal, writeLocal } from './conn-templates.js';
 
+/** Its number stays when its settings are replaced, so the rules that name it go on with the new ones: how many they are is said. */
+const ruled = (state, id) => { const n = usedBy(state.connRules, id).length; return n ? ' ' + tr('rules.tpl', { n }) : ''; };
 const storage = () => { try { return window.localStorage; } catch { return null; } };
 
 export function mountConnTemplates(ctx) {
@@ -52,10 +55,10 @@ export function mountConnTemplates(ctx) {
     box.append(...field(tr('tpl.use'), sel));
     const useBtn = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tplApply: '' }, disabled: !all.length, onclick: () => { const x = pick(); if (x) use(x, ids); } }, tr('tpl.apply', { n: ids.length }));
     const delBtn = el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', disabled: !all.length, onclick: () => {
-      const x = pick(); if (!x) return;
+      const x = pick(); if (!x) return; const more = x.src === 'project' ? ruled(ST.model.state, x.id) : '';
       if (x.src === 'project') { if (edit(tr('tpl.undo.delete', { name: x.name }), (tx) => tx.removeTemplate(x.id)) === null) return; }
       else { const s = storage(); if (s) writeLocal(s, localList().filter((y) => !(y.type === x.type && y.name === x.name))); renderProps(); }
-      print(tr('tpl.deleted', { name: x.name }));
+      print(tr('tpl.deleted', { name: x.name }) + more);
     } }, tr('tpl.delete'));
     // Save as template (one connection)
     const acts = el('div', { className: 'dc-actions' }, useBtn, delBtn);
@@ -72,12 +75,13 @@ export function mountConnTemplates(ctx) {
         if (!tpl) { print(tr('tpl.need-name')); return; }
         const to = where.value, model = ST.model, had = wouldReplace(to === 'project' ? projectList() : localList(), tpl);
         const save = () => {
-          if (to === 'project') { if (edit(tr('tpl.undo.save', { name: tpl.name }), (tx) => tx.addTemplate(tpl)) === null) return; }   // edit says why
+          let more = '';
+          if (to === 'project') { const id = edit(tr('tpl.undo.save', { name: tpl.name }), (tx) => tx.addTemplate(tpl)); if (id === null) return; more = ruled(ST.model.state, id); }   // edit says why
           else { const s = storage(); if (!s || !writeLocal(s, withTemplate(localList(), tpl))) { print(tr('tpl.local-failed')); return; } renderProps(); }
-          print(tr('tpl.saved', { name: tpl.name, where: tr('tpl.src.' + to) }));
+          print(tr('tpl.saved', { name: tpl.name, where: tr('tpl.src.' + to) }) + more);
         };
         if (!had) { save(); return; }
-        ctx.ask({ title: tr('tpl.replace.title'), text: tr('tpl.replace.text', { name: had.name, where: tr('tpl.src.' + to) }), buttons: [cancel(), ['yes', tr('tpl.replace.yes'), 'btn-plot']] })
+        ctx.ask({ title: tr('tpl.replace.title'), text: tr('tpl.replace.text', { name: had.name, where: tr('tpl.src.' + to) }) + (to === 'project' ? ruled(ST.model.state, had.id) : ''), buttons: [cancel(), ['yes', tr('tpl.replace.yes'), 'btn-plot']] })
           .then((a) => { if (a === 'yes' && ST.model === model) save(); else print(tr('tpl.replace.no', { name: had.name })); });
       } }, tr('tpl.save')));
     }

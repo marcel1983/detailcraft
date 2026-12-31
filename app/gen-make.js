@@ -32,7 +32,7 @@ const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'objec
 const print = (v) => hash(JSON.stringify(plain(v)));
 /** What the generator says of a member; its name, phase, finish and lifting are the person's. */
 const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '', ...(m.shell ? [m.shell] : []), ...(m.joist ? [m.joist] : [])]);
-const connPrint = (c) => { const { id, design, ...rest } = c; if (rest.extra?.footing) { const { footing, footingAt, ...x } = rest.extra; if (Object.keys(x).length) rest.extra = x; else delete rest.extra; } if (rest.params?.boltStd) { const { boltStd, ...p } = rest.params; rest.params = p; } return print(rest); };   // the loads typed for its check, and how long its bolts are made (bolt-rule.js), and the footing its plate is tied to are not how the form made it
+const connPrint = (c) => { const { id, design, by, ...rest } = c; if (rest.extra?.footing) { const { footing, footingAt, ...x } = rest.extra; if (Object.keys(x).length) rest.extra = x; else delete rest.extra; } if (rest.params?.boltStd) { const { boltStd, ...p } = rest.params; rest.params = p; } return print(rest); };   // the loads typed for its check, and how long its bolts are made (bolt-rule.js), the footing its plate is tied to and the rule it goes by (conn-by.js) are not how the form made it
 const weldPrint = (w) => { const { id, no, at, ...rest } = w; return print({ ...rest, at }); };
 
 const mine = (state, id) => new Map(state.members.filter((m) => m.gen && tagOf(m.gen)[0] === id).map((m) => [tagOf(m.gen)[1], m]));
