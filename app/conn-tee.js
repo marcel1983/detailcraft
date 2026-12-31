@@ -8,7 +8,7 @@ import { getProfile } from './profiles.js';
 import { edgeMin, enMin } from './bolt-code.js';
 import { defineParams, supportFace, copesAt, offWeb, webLap, beamEnd, numText as num, ceil5 } from './connections.js';
 import { extendKind } from './conn-kinds.js';
-import { tubeColumn } from './conn-shear.js';
+import { tubeColumn, tubeFlat } from './conn-shear.js';
 import { whereAt } from './sheet-lang.js';
 import { t } from './i18n.js';
 
@@ -99,7 +99,7 @@ function teeFor(state, c) {
   const of = (id) => { const m = state.members.find((q) => q.id === id); return m && getProfile(m.profile, state.profiles); }, C = of(c.column), B = of(c.beam);
   if (!C || !B) return {};
   const m = state.members.find((q) => q.id === c.column), b = state.members.find((q) => q.id === c.beam), f = frame(m.start, m.end, m.rotation || 0), d = norm(sub(b[c.end === 'start' ? 'end' : 'start'], b[c.end])), side = Math.abs(dot(d, f.u)) > Math.abs(dot(d, f.v)) ? C.h : C.b;
-  const flat = side - 2 * (C.ro || 2 * C.t), fits = ['WT5x22.5', 'WT5x15', 'WT4x9'].find((k) => { const q = tee(k); return q && q.bf + q.tw + (B.tw || 0) + 2 * TEE_DEFAULTS.weld <= flat; });
+  const flat = tubeFlat(C, side), fits = ['WT5x22.5', 'WT5x15', 'WT4x9'].find((k) => { const q = tee(k); return q && q.bf + q.tw + (B.tw || 0) + 2 * TEE_DEFAULTS.weld <= flat; });
   return fits && fits !== TEE_DEFAULTS.tee ? { tee: fits } : {};
 }
 

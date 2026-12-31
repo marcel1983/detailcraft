@@ -1673,7 +1673,7 @@ async function start(root) {
 
   const { connProps, pictureProps, templateBlock } = mountConnProps({
     ownUi,
-    ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn, awaitMember: (ids, fn) => editUi.awaitMember(ids, fn),
+    ST, print, edit, ask: (o) => ask(o), deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn, awaitMember: (ids, fn) => editUi.awaitMember(ids, fn),
     get fileHost() { return fileHost; }, download: (...a) => download(...a), safeName: () => safeName(),
     get openShop() { return openShop; },
     get r1() { return r1; },

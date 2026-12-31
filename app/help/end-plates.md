@@ -165,7 +165,7 @@ Stiffeners at one flange only, shorter ones, and doubler plates on the column's 
 
 Select a connection and use the **Templates** block in the Details panel. The full steps are in [Connection templates](topic:connection-templates).
 
-1. Type a name, choose where to keep it, and select {{ui:Save as template}}. **This project** saves it with the file and it can be undone. **My list on this computer** stays in this browser, for every project. A template of the same kind and name is replaced.
+1. Type a name, choose where to keep it, and select {{ui:Save as template}}. **This project** saves it with the file and it can be undone. **My list on this computer** stays in this browser, for every project. The program asks before it replaces a template of the same kind and name that has other settings.
 2. To use one, pick it under **Use a template** and select {{ui:Use on this joint}}. To put it on several joints, select them all (they must be the same kind of connection) and use the Templates block that shows for the selection.
 3. {{ui:Save templates to file}} writes the project's list and your own list to one file; {{ui:Load templates from file}} adds the file's templates to the project.
 

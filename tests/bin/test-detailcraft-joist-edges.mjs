@@ -32,7 +32,7 @@ for (const [name, rec] of Object.entries(EDGES)) {
   // a plate that is attached to a column is not compared with it: apart from it, it must not run into it either
   const s = structuredClone(m.state), ids = new Set(plates.map((q) => q.id)); for (const q of s.members) if (ids.has(q.id)) delete q.attach; s.welds = s.welds.filter((w) => !w.on.some((id) => ids.has(id))); const hid = clashCheck(s, build(s)).clashes; ok(!hid.length, name + ': nor hidden ones: ' + JSON.stringify(hid[0] || '').slice(0, 200));
 }
-refused({ ...X, jp: 2000, bays: '6000', ...ONE, jrun: 'across' }, 'joist-bridges'); refused({ ...X, slope: 30 }, 'joist-seat-steep'); refused({ ...X, bays: '6000 900 6000' }, 'joist-bay'); tells({ ...ONE, ...W10, slope: 25 }, 'joist-shift'); tells({ ...ONE, slope: 5 }, 'joist-shift', false);
+refused({ ...X, jp: 2000, bays: '6000', ...ONE, jrun: 'across' }, 'joist-bridges'); tells({ ...X, slope: 30 }, 'joist-seat-steep', false); ok(!said({ ...X, slope: 35 }).problems.some((q) => q.hard), 'a K joist across beams at 35 in 100 has the deeper seat it takes there'); refused({ ...X, bays: '6000 900 6000' }, 'joist-bay'); tells({ ...ONE, ...W10, slope: 25 }, 'joist-shift'); tells({ ...ONE, slope: 5 }, 'joist-shift', false);
 tells({ bays: '19500', ...A3, jname: '32LH08', raf: 'W18x97' }, 'joist-bridge-all'); tells({ ...X, bays: '4x6000', jsp: 0 }, 'joist-beam-long-across');
 { // the places on the sheet, and the seats at a ridge over a column
   const rows = said({}).stats.layout.rows, [a, b] = [0, 1].map((q) => rows.filter((r) => r.q === q).map((r) => r.s)); ok(a.length > 3 && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.1), 'both slopes are measured from their lower end: ' + a + ' | ' + b);

@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 8dec131d
+from: ce191d00
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -164,7 +164,7 @@ Los rigidizadores en una sola ala, los más cortos y las placas de refuerzo en e
 
 Seleccione una unión y use el bloque **Plantillas** del panel Detalles. Los pasos completos están en [Plantillas de unión](topic:connection-templates).
 
-1. Escriba un nombre, elija dónde guardarla y seleccione {{ui:Guardar como plantilla}}. **Este proyecto** la guarda con el archivo y se puede deshacer. **Mi lista en este equipo** se queda en este navegador, para todos los proyectos. Una plantilla del mismo tipo y nombre se sustituye.
+1. Escriba un nombre, elija dónde guardarla y seleccione {{ui:Guardar como plantilla}}. **Este proyecto** la guarda con el archivo y se puede deshacer. **Mi lista en este equipo** se queda en este navegador, para todos los proyectos. El programa pregunta antes de sustituir una plantilla del mismo tipo y nombre que tenga otros ajustes.
 2. Para usar una, elígala en **Usar una plantilla** y seleccione {{ui:Usar en esta unión}}. Para ponerla en varias uniones, selecciónelas todas (deben ser del mismo tipo de conexión) y use el bloque Plantillas que aparece para la selección.
 3. {{ui:Guardar plantillas en un archivo}} escribe la lista del proyecto y su propia lista en un archivo; {{ui:Cargar plantillas desde un archivo}} añade las plantillas del archivo al proyecto.
 

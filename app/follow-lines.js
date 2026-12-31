@@ -164,10 +164,12 @@ export function applyFollow(tx, plan, { onFail = null } = {}) {
   if (tx.s.analysis?.supports && tx.s.analysis.cases) tx.s.analysis = bindPoints(tx.s, tx.s.analysis);   // its supports and loads are of the member ends they stand at, so they go too
   for (const id of plan.detach) tx.detachMember(id);
   for (const g of plan.whole) if (g.refs.length) transformRefs(tx, tx.s, g.refs, moveXf(...g.v));
+  const now = new Map(plan.stretch.length ? tx.s.members.map((m) => [m.id, m]) : []), done = [];
   for (const q of plan.stretch) {
-    const m = tx.s.members.find((x) => x.id === q.id);
-    try { tx.updateMember(q.id, { start: q.start, end: q.end, ...(q.by ? heldFromEnd(m, q.by) : {}) }); restretch(tx, q.id, q.by); } catch (e) { if (!onFail) throw e; onFail(q.id, e); }
+    const m = now.get(q.id);
+    try { tx.updateMember(q.id, { start: q.start, end: q.end, ...(q.by ? heldFromEnd(m, q.by) : {}) }); done.push(q); } catch (e) { if (!onFail) throw e; onFail(q.id, e); }
   }
+  restretch(tx, done);   // the loads on all of them at once
   return { moved: plan.n };
 }
 

@@ -96,8 +96,16 @@ function bridgeHole(m, outer) {
     }
     p = p.next;
   } while (p !== outer);
+  // two holes may be joined to one vertex: it is then in the ring more than once, and only one of them looks at m
+  if (!looksAt(sel, m)) { p = sel.next; while (p !== sel && !(p.x === sel.x && p.y === sel.y && looksAt(p, m))) p = p.next; sel = p; }
   split(sel, m);
   return outer;
+}
+
+/** Whether point m lies in the corner the ring makes at node e, on its inner side. */
+function looksAt(e, m) {
+  const into = cross(e.prev, e, m) > 0, away = cross(e, e.next, m) > 0;
+  return cross(e.prev, e, e.next) > 0 ? into && away : into || away;
 }
 
 /** Link a and b with a bridge (two new nodes duplicate them): the rings become one. */
@@ -169,6 +177,28 @@ export function planeTriangulate(rings) {
   else if (ax >= ay) proj = n[0] >= 0 ? (p) => [p[1], p[2]] : (p) => [p[2], p[1]];
   else proj = n[1] >= 0 ? (p) => [p[2], p[0]] : (p) => [p[0], p[2]];
   if (rings.length === 1 && rings[0].length === 3) return [0, 1, 2];
-  const r2 = rings.map((r) => r.map(proj));
-  return triangulate(r2[0], r2.slice(1));
+  const r2 = rings.map((r) => r.map(proj)), got = triangulate(r2[0], r2.slice(1));
+  if (rings.length < 2) return got;
+  // Holes in line with each other are so only to the last digits once the plane is turned, and a bridge between them may then cross one; and holes that touch leave no way
+  // between them. What does not cover the plane is made again with the points put on a fine grid, where they are in line, and then with each hole a hair smaller. The best is kept.
+  const off = (list) => missing(r2, list); let best = got, was = off(got);
+  if (!(was > 1e-6)) return got;
+  let size = 0;
+  for (const p of r2[0]) size = Math.max(size, Math.abs(p[0] - r2[0][0][0]), Math.abs(p[1] - r2[0][0][1]));
+  const step = size * 1e-9, o = r2[0][0], on = r2.map((r) => r.map((p) => [Math.round((p[0] - o[0]) / step), Math.round((p[1] - o[1]) / step)]));
+  const smaller = (r) => { const c = [0, 1].map((k) => r.reduce((v, p) => v + p[k], 0) / r.length); return r.map((p) => p.map((v, k) => Math.round(v + (c[k] - v) * 1e-5))); };
+  for (const way of [(r) => r, smaller]) {
+    const again = triangulate(on[0], on.slice(1).map(way)), now = off(again); if (now < was) { best = again; was = now; }
+    if (!(was > 1e-6)) break;
+  }
+  return best;
+}
+
+/** How far the area of a list of triangles is from that of the rings, as a part of it. */
+function missing(rings, list) {
+  const pts = rings.flat(), twice = (r) => { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += (a[0] - r[0][0]) * (b[1] - r[0][1]) - (b[0] - r[0][0]) * (a[1] - r[0][1]); } return Math.abs(s); };
+  let want = twice(rings[0]), have = 0;
+  for (let i = 1; i < rings.length; i++) want -= twice(rings[i]);
+  for (let i = 0; i < list.length; i += 3) have += twice([pts[list[i]], pts[list[i + 1]], pts[list[i + 2]]]);
+  return want > 0 ? Math.abs(have - want) / want : 0;
 }

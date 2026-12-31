@@ -95,5 +95,13 @@ const S = sampleModel(), M = full(S), slab = refer('rm-5', 'slab.obj', ['Slab', 
   const seen = (m) => { const b = Bd.build(m.state); return [Cl.clashCheck(m.state, b).clashes.length, Fx.boltClashes(m.state, b).length]; };
   eq(seen(make(100, true)), [0, 0], 'a bar inside the bend, clear of both legs, and a bolt in its hole'); eq(seen(make(20, true))[0], 1, 'a bar through the flat leg is found'); eq(seen(make(100, false))[1], 1, 'a bolt where there is no hole is found');
 }
+{ // a wall with openings, turned in plan: its body has the volume it has, whatever way it stands, and the openings are open
+  const { ourPieces } = await load('clash-mesh.js'), sets = { 'two windows': [[900, 900, 1200, 1200], [3300, 900, 1200, 1200]], 'a door and a window': [[900, 0, 1000, 2100], [3300, 900, 1200, 1200]], 'two rows of three': [0, 1].flatMap((j) => [0, 1, 2].map((i) => [500 + 1900 * i, 600 + 1500 * j, 1000, 900])), 'two windows that share an edge': [[900, 900, 1200, 1200], [2100, 900, 1200, 1200]], 'windows that touch at a corner': [[900, 900, 1200, 1200], [2100, 2100, 1200, 1200], [3300, 900, 1200, 1200]] }, t = 200, W = 6000, H = 3600;
+  for (const [what, holes] of Object.entries(sets)) for (const deg of [0, 17, 45, 90, 137.5, 180, 222, 270, 311.3]) {
+    const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180), m = new Md.Model(Md.starterState('x')); m.change('w', (tx) => tx.addRc({ kind: 'wall', a: [1234.5, 987.6], b: [1234.5 + W * c, 987.6 + W * s], z0: 0, z1: H, t, open: holes.map(([at, sill, w, h]) => ({ at, sill, w, h })) }));
+    const P = ourPieces(m.state, build(m.state)).list.find((p) => p.group === 'concrete'), want = (W * H - holes.reduce((v, [, , w, h]) => v + w * h, 0)) * t; near(P.size[3] / want, 1, what + ' at ' + deg + ': its volume', 1e-6);
+    const at = (x, z) => [1234.5 + x * c, 987.6 + x * s, z], S = P.solid(); ok(holes.every(([x, z, w, h]) => !insideOf(S, at(x + w / 2 + 3, z + h / 2 + 7))) && insideOf(S, at(203, 307)) && insideOf(S, at(W - 203, H - 207)), what + ' at ' + deg + ': open where it is open, and concrete beside it');
+  }
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

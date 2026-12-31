@@ -2,7 +2,7 @@
 title: Guardar los ajustes de una conexión como plantilla
 summary: Guarde los números y las opciones de una conexión con un nombre, póngalos en una junta o en muchas a la vez y lleve las plantillas en un archivo.
 keywords: plantilla, plantilla de conexión, preajuste, guardar ajustes, reutilizar, chapa de testa, rigidizadores, varias juntas, archivo
-from: 0789b0ee
+from: e1d765e0
 ---
 
 Una plantilla es los ajustes de una conexión guardados con un nombre. Úsela para dar a muchas juntas del mismo tipo la misma placa, tornillos, soldaduras y rigidizadores de pilar.
@@ -13,7 +13,7 @@ Una plantilla es los ajustes de una conexión guardados con un nombre. Úsela pa
 2. Escriba un nombre, elija dónde guardarla y seleccione {{ui:Guardar como plantilla}}.
    - **Este proyecto** la guarda en el archivo del proyecto; guardarla y quitarla se puede deshacer.
    - **Mi lista en este equipo** la guarda en este navegador para todos los proyectos.
-3. Una plantilla del mismo tipo y nombre se sustituye.
+3. Si ya hay una plantilla del mismo tipo y nombre con otros ajustes, el programa pregunta antes de sustituirla. Para conservar las dos, cancele y escriba otro nombre.
 
 ## Usar una
 
@@ -23,7 +23,7 @@ Una plantilla nunca cambia el tipo de una conexión: una plantilla de chapas de 
 
 ## Llevarlas en un archivo
 
-{{ui:Guardar plantillas en un archivo}} escribe la lista del proyecto y su propia lista en un archivo `.json` con un número de versión. {{ui:Cargar plantillas desde un archivo}} añade sus plantillas al proyecto, para que un proyecto nuevo pueda empezar con ellas.
+{{ui:Guardar plantillas en un archivo}} escribe la lista del proyecto y su propia lista en un archivo `.json` con un número de versión. {{ui:Cargar plantillas desde un archivo}} añade sus plantillas al proyecto, para que un proyecto nuevo pueda empezar con ellas. Si algunas se llaman igual que una plantilla del proyecto y tienen otros ajustes, el programa pregunta una sola vez si las sustituye o conserva las que están aquí.
 
 ## Límites
 

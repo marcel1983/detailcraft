@@ -37,7 +37,7 @@ export const END_FITS = {
   weldflanges: (state, j) => { const k = kindIn(state, j.column), m = state.members.find((q) => q.id === j.beam); return kindIn(state, j.beam) === 'I' && !j.girder && (k === 'I' || (k === TUBE && Math.abs(m.start[2] - m.end[2]) < 1)) && j.face !== 'skew' && gentle(state, j); },
 };
 function gentle(state, j) { const m = state.members.find((q) => q.id === j.beam); return Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]); }
-const SPLICED = ['I', 'C', TUBE, ROUND];   // the sections a splice is made for
+export const SPLICED = ['I', 'C', TUBE, ROUND];   // the sections a splice is made for
 const END_TYPE = { endplates: 'endplate', sheartabs: 'sheartab', clipangles: 'clipangle', moments: 'moment', weldflanges: 'moment' };
 const BUILT_IN = { endplate: 'endplates', sheartab: 'sheartabs', clipangle: 'clipangles', purlin: 'purlins' };
 /** The command that makes a connection like this one. */
@@ -69,10 +69,10 @@ function rowsAt(state, ids) {
   return out;
 }
 const lowEnd = (m) => (m.start[2] <= m.end[2] ? 'start' : 'end'), highEnd = (m) => (lowEnd(m) === 'start' ? 'end' : 'start');
-/** Of the splices found, those with no end that lands on a column or a girder. */
-export function spliceable(state, list) {
+/** Of the splices found, those with no end that lands on a column or a girder (`ends`: findBeamEnds of the whole model, when it is there already). */
+export function spliceable(state, list, ends = null) {
   if (!list.length) return list;
-  const held = new Set(findBeamEnds(state, list.flatMap((j) => [j.a, j.b])).map((j) => j.beam + ':' + j.end)), pairs = new Map(findSplices(state, [...new Set(list.flatMap((j) => [j.a, j.b]))]).map((j) => [j.a + '|' + j.b, j]));
+  const held = new Set((ends || findBeamEnds(state, list.flatMap((j) => [j.a, j.b]))).map((j) => j.beam + ':' + j.end)), pairs = new Map(list.every((j) => j.bEnd) ? [] : findSplices(state, [...new Set(list.flatMap((j) => [j.a, j.b]))]).map((j) => [j.a + '|' + j.b, j]));
   return list.filter((j) => !held.has(j.a + ':' + j.aEnd) && !held.has(j.b + ':' + (j.bEnd || pairs.get(j.a + '|' + j.b)?.bEnd)));
 }
 /** A mitre needs two pieces of about one depth with their webs in the plane they make. */
