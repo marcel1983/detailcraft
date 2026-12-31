@@ -11,6 +11,7 @@
  *   conns    copy end plates and base plates along with their members (default on)
  *   bolts    show bolts and anchor rods in the 3D view (default on)
  *   corner   corner indicator in the 3D view: view cube (default) / axis icon / none (viewcube.js)
+ *   order    classic / by workflow: the order of the commands. Kept apart (localStorage detailcraft.order, command-order.js): "Reset" leaves it as it is
  *   kiss     KISS file sizes: auto (imperial when every shape is AISC) / imperial / metric
  *   [data-assistants-settings]   Settings › Assistants (0.4 X.12): host.js mounts it (AGENTS-SPEC §7)
  *   barNames ASTM bars as #5 (imperial) or #16 (soft metric) · shapeCodes bending schedule codes dc / aci / bs8666 (D9)
@@ -84,6 +85,14 @@
     <label><input type="radio" name="dcCorner" value="none"> <i class="bi bi-slash-circle" aria-hidden="true"></i> <?= Lang::e('settings.corner.none') ?></label>
   </div>
   <p class="shell-hint-text"><?= Lang::e('settings.corner.hint') ?></p>
+</fieldset>
+<fieldset data-sec-group="screen" class="shell-set">
+  <legend><?= Lang::e('set.order.legend') ?></legend>
+  <div class="shell-seg" role="radiogroup" aria-label="<?= Lang::e('set.order.legend') ?>">
+    <label><input type="radio" name="dcOrder" value="classic"> <i class="bi bi-clock-history" aria-hidden="true"></i> <?= Lang::e('set.order.classic') ?></label>
+    <label><input type="radio" name="dcOrder" value="work"> <i class="bi bi-diagram-2" aria-hidden="true"></i> <?= Lang::e('set.order.work') ?></label>
+  </div>
+  <p class="shell-hint-text"><?= Lang::e('set.order.hint') ?></p>
 </fieldset>
 <fieldset data-sec-group="output" data-sec-group-label="<?= Lang::e('set.group.output') ?>" class="shell-set">
   <legend><?= Lang::e('set.paper.legend') ?></legend>

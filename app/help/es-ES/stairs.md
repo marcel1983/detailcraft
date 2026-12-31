@@ -2,14 +2,14 @@
 title: Escaleras
 summary: Coloque una escalera recta de acero a partir de su desnivel, huella y ancho: dos zancas y placas de peldaño, en un único conjunto soldado.
 keywords: escalera, escaleras, zanca, peldaño, contrahuella, huella, narizal, tramo, escalera de acero, ibc 1011, blondel
-from: d4394b34
+from: 765de9c6
 ---
 
 Una escalera recta de acero: dos zancas (perfiles en U con las alas hacia dentro, o pletinas de canto) y una placa de peldaño en cada escalón, soldadas entre ellas. DetailCraft calcula el número de contrahuellas a partir del desnivel, las comprueba con los límites del código de edificación y hace de la escalera un único conjunto de taller.
 
 ## Colocar una escalera
 
-1. Elija {{ui:Escalera}} en el grupo {{ui:Asistentes}}, o pulse {{key:S}}.
+1. Elija {{ui:Escalera}} en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), o pulse {{key:S}}.
 2. Configure la escalera a la derecha: el **sentido de subida** (0° sube a lo largo de +x, 90° a lo largo de +y), el **desnivel** (0 = hasta el siguiente nivel), la **huella**, el **ancho libre** entre zancas, la **contrahuella máxima permitida**, la **zanca**, el **espesor de la placa de peldaño**, el **narizal** y el material.
 3. Haga clic en una intersección de ejes: ese es el pie de la primera contrahuella, sobre el eje de la escalera.
 

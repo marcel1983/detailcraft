@@ -21,7 +21,7 @@ The footing is drawn see-through so you can see its bars, which are drawn as sol
 
 ## Footings under many columns
 
-Choose {{ui:From a form}} in the {{ui:Assistants}} group, then {{ui:Footings under columns…}}. With nothing selected it takes every vertical column with a base plate; select columns first to do only those.
+Choose {{ui:From a form}} in the {{ui:Assistants}} group ({{ui:Place}} in the classic order), then {{ui:Footings under columns…}}. With nothing selected it takes every vertical column with a base plate; select columns first to do only those.
 
 - Columns of one section on plates of one size are a group, with its own footing and pedestal. Leave a group out by its box. The plan shows them with the group's letter.
 - Each footing lies along the column's web, its middle under the column. The top of its pedestal is at the underside of the grout, and the base plate is tied to it.

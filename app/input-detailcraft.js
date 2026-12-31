@@ -14,6 +14,9 @@
  *
  * Icons are the app's own drawings (tool-icons.js, bi-dc-…): one for each command, no two alike.
  *
+ * Two orders of the same commands (command-order.js): "work", in the tables below, and "classic", the tabs these ribbons had before (CLASSIC). setOrder() puts one in STYLES and
+ * COMMANDS, which the shell reads live. Keys, typed words, the mouse and the quick buttons are the same in both.
+ *
  * STYLES: DetailCraft (today's toolbar), Drafting classic (a small ribbon and a command line of typed words: DetailCraft has
  * no command line of its own), Steel ribbon (tabs the way steel detailing programs arrange them: Home, Modeling, Assistants, Detailing, Modify,
  * Drawings, Review, Fabrication, View). Named for a way of working, never for a product.
@@ -23,10 +26,12 @@ import { setMouse } from './input-mouse.js';
 import { offeredKinds, connectOrder } from './conn-kinds.js';
 import './conn-all.js';
 import { installIcons } from './tool-icons.js';
+import { order } from './command-order.js';
 
 const C = (id, group, icon, sel, more = {}) => ({ id, group, icon, sel, label: 'input.cmd.' + id, defKeys: [], ...more });
 const T = (act) => `.dc-tool-row > [data-act="${act}"]`;   // a toolbar button (not its menu's copy)
 const M = (menu, act) => `[${menu}] [data-act="${act}"]`;    // an item of a toolbar "More" menu
+const A = (act) => `.dc-tools [data-act="${act}"]`;   // one that is a button in one order and in a menu, or in another menu, in the other
 
 const OFFER_ICON = { beamplate: 'bi-dc-beamplate', bracing: 'bi-dc-bracing', capplate: 'bi-dc-capplate', embed: 'bi-dc-embed', joistseat: 'bi-dc-joistseat', tee: 'bi-dc-tee', turnbuckle: 'bi-dc-turnbuckle' };
 
@@ -47,7 +52,7 @@ export const COMMANDS = [
   C('place.plate', 'place', 'bi-dc-plate', T('tool:plate'), { defKeys: ['P'] }),
   C('place.shape', 'place', 'bi-dc-shape', M('data-place-menu', 'tool:shape')),   // FX.852: a plate by its outline
   C('place.taper', 'place', 'bi-dc-taper', M('data-place-menu', 'tool:taper')),   // FX.852: tapered welded I-beam
-  C('place.bolt', 'place', 'bi-dc-bolt', T('tool:bolt')),   // FX.852: one bolt placed freely
+  C('place.bolt', 'place', 'bi-dc-bolt', A('tool:bolt')),   // FX.852: one bolt placed freely
   C('place.weld', 'place', 'bi-dc-weld', M('data-place-menu', 'tool:weld')),   // FX.852: one spot weld placed freely
   C('place.handweld', 'place', 'bi-dc-handweld', M('data-place-menu', 'tool:handweld')),   // a weld along an edge of two parts (hand-weld-ui.js)
   C('place.background', 'place', 'bi-layers', M('data-place-menu', 'background')),   // a drawing under the model (ref-ui.js)
@@ -65,23 +70,23 @@ export const COMMANDS = [
   C('place.plant', 'assist', 'bi-diagram-3', T('plant')),   // 0.13 FX.745: Plant steel (pipe racks, platforms, guard rails, ladders)
   C('place.gen', 'assist', 'bi-grid-3x3-gap', T('gen')),   // trusses, portal frames and spiral stairs from a form (gen-ui.js)
   // the assistants one by one: each opens the form of what it makes (gen-ui.js, plant-ui.js)
-  C('assist.portal', 'assist', 'bi-dc-portal', T('gen:portal'), { label: 'gen.kind.portal' }),
-  C('assist.truss', 'assist', 'bi-dc-truss', M('data-assist-menu', 'gen:truss'), { label: 'gen.kind.truss' }),
-  C('assist.purlins', 'assist', 'bi-dc-purlins', M('data-assist-menu', 'gen:purlins'), { label: 'gen.kind.purlins' }),
-  C('assist.platform', 'assist', 'bi-dc-platform', M('data-assist-menu', 'plant:platform'), { label: 'plant.kind.platform' }),
-  C('assist.rack', 'assist', 'bi-dc-rack', M('data-assist-menu', 'plant:rack'), { label: 'plant.kind.rack' }),
-  C('assist.spiral', 'assist', 'bi-dc-spiral', M('data-assist-menu', 'gen:spiral'), { label: 'gen.kind.spiral' }),
-  C('assist.tank', 'assist', 'bi-dc-tank', M('data-assist-menu', 'gen:tank'), { label: 'gen.kind.tank' }),
-  C('assist.shell', 'assist', 'bi-dc-shell', M('data-assist-menu', 'gen:shell'), { label: 'gen.kind.shell' }),
+  C('assist.portal', 'assist', 'bi-dc-portal', A('gen:portal'), { label: 'gen.kind.portal' }),
+  C('assist.truss', 'assist', 'bi-dc-truss', A('gen:truss'), { label: 'gen.kind.truss' }),
+  C('assist.purlins', 'assist', 'bi-dc-purlins', A('gen:purlins'), { label: 'gen.kind.purlins' }),
+  C('assist.platform', 'assist', 'bi-dc-platform', A('plant:platform'), { label: 'plant.kind.platform' }),
+  C('assist.rack', 'assist', 'bi-dc-rack', A('plant:rack'), { label: 'plant.kind.rack' }),
+  C('assist.spiral', 'assist', 'bi-dc-spiral', A('gen:spiral'), { label: 'gen.kind.spiral' }),
+  C('assist.tank', 'assist', 'bi-dc-tank', A('gen:tank'), { label: 'gen.kind.tank' }),
+  C('assist.shell', 'assist', 'bi-dc-shell', A('gen:shell'), { label: 'gen.kind.shell' }),
 
   // reinforcement of concrete: a bar by hand and the tabs of the bottom panel
-  C('rebar.bar', 'rebar', 'bi-dc-bar', T('tool:bar'), { label: 'rc.hand.tool' }),
+  C('rebar.bar', 'rebar', 'bi-dc-bar', A('tool:bar'), { label: 'rc.hand.tool' }),
   C('rebar.dapped', 'rebar', 'bi-dc-dapped', '[data-tab="dapped"]', { label: 'dapped.tab' }),
   C('rebar.corbel', 'rebar', 'bi-dc-corbel', '[data-tab="corbel"]', { label: 'corbel.tab' }),
   C('rebar.congestion', 'rebar', 'bi-dc-congestion', '[data-tab="congestion"]', { label: 'cong.tab' }),
   C('place.concrete', 'rebar', 'bi-dc-concrete', '[data-tab="rc"]'),   // 0.9 RC.1: the Concrete tab (beams, columns, slabs, walls and their bars)
 
-  C('connect.node', 'connect', 'bi-dc-node', T('connect-node'), { label: 'page.tool.connnode' }),   // the nodes of what is selected, one by one (conn-nodes-ui.js)
+  C('connect.node', 'connect', 'bi-dc-node', A('connect-node'), { label: 'page.tool.connnode' }),   // the nodes of what is selected, one by one (conn-nodes-ui.js)
   C('connect.endplates', 'connect', 'bi-dc-endplate', T('endplates')),
   C('connect.baseplate', 'connect', 'bi-dc-baseplate', T('baseplate')),
   C('connect.sheartabs', 'connect', 'bi-dc-sheartab', M('data-connect-menu', 'sheartabs')),
@@ -292,8 +297,54 @@ export const STYLES = {
     mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle'], orbit3d: { left: 'orbit', middle: 'pan', right: 'none' } },
   },
 };
-/** What a tab of a built-in ribbon is called in a layout a person has made their own. The tabs the first ribbons had keep their numbers, so a new tab between them changes none of those layouts. */
-export const TAB_IDS = { steel: { modeling: '0', detailing: '1', modify: '2', drawings: '3', fabrication: '4', view: '5' }, drafting: { home: '0', view: '1', output: '2' } };
+
+/** The tabs of classic, as these ribbons had them. What came later stands under the arrow of its old group (`more`), or in a group after the old ones: no button of before moves. */
+const LATER_VIEW = [['visible', ['view.isolate', 'view.hide', 'view.showall', 'view.invert', 'view.generic']], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]];
+const LATER_ASSIST = ASSIST.flatMap(([, list]) => list).filter((id) => id.startsWith('assist.')), LATER_REBAR = REBAR.filter((id) => id !== 'place.concrete');
+const LATER_CONCRETE = ['place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.rccolumn', 'place.rcbeam'], LATER_EDIT = ['edit.profile', 'edit.rotate', 'edit.mirror', 'edit.array'], LATER_GROUPS = ['edit.group', 'edit.ungroup', 'edit.group-add', 'edit.group-take'];
+const LATER_LISTS = ['output.takeout', 'output.ownreports', 'review.problems', 'review.clashes', 'review.bom'], LATER_MAKE = ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts'], LATER_SEE = ['view.selection', 'view.connboxes', 'review.measure'];
+const CLASSIC = {
+  drafting: [
+    tab('home', [
+      ['draw', ['place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.concrete', 'place.plant', 'place.gen', 'place.background', 'place.refmodel', 'place.cloud'], [...LATER_CONCRETE, ...LATER_REBAR, 'place.grids', ...LATER_ASSIST]],
+      ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array', 'edit.delete'], LATER_EDIT],
+      ['connections', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart'], ['connect.node', 'connect.autopilot', 'connect.boltlengths']],
+      ['clipboard', ['edit.cut', 'edit.paste-in-place', 'edit.my-objects', 'edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.lock', 'edit.unlock'], LATER_GROUPS],
+    ]),
+    tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit'], LATER_SEE], ...LATER_VIEW]),
+    tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets'], ['output.markrules']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx'], LATER_LISTS], ['production', LATER_MAKE]]),
+  ],
+  steel: [
+    tab('modeling', [['select', ['place.select']], ['members', ['place.beam', sm('place.column'), sm('place.brace'), sm('place.plate')], ['place.grids']], ['plates', ['place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld']], ['background', ['place.background', 'place.refmodel', 'place.cloud']], ['concrete', ['place.footing', 'place.concrete'], [...LATER_CONCRETE, ...LATER_REBAR]], ['stairs', ['place.stair', 'place.plant', 'place.gen'], LATER_ASSIST]]),
+    tab('detailing', [['connections', ['connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }], ['connect.node']], ['apply', ['connect.similar'], ['connect.autopilot', 'connect.boltlengths']], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]]]),
+    tab('edit', [['clipboard', ['edit.paste', sm('edit.cut'), sm('edit.copy'), sm('edit.delete')], ['edit.paste-in-place', 'edit.duplicate']], ['transform', ['edit.move', 'edit.trim', 'edit.split', 'edit.join', 'edit.holes-array'], LATER_EDIT], ['selection', ['edit.select-all', 'edit.select-similar', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects', 'edit.lock', 'edit.unlock'], LATER_GROUPS]]),
+    tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets'], ['output.markrules']], ['reports', ['output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx'], LATER_LISTS]]),
+    tab('fabrication', [['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']], ['production', LATER_MAKE]]),
+    tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit'], LATER_SEE], ...LATER_VIEW]),
+  ],
+};
+const TABS = { work: { drafting: STYLES.drafting.tabs, steel: STYLES.steel.tabs }, classic: CLASSIC };
+// the short names of the large buttons of "work"; classic says what it said
+const LABELS = { work: STYLES.steel.labels, classic: { 'place.select': 'input.lbl.steel.select' } };
+const GROUP_OF = new Map(COMMANDS.map((c) => [c.id, c.group])), CLASSIC_GROUP = { assist: 'place', rebar: 'place' };   // the groups classic does not have
+/** Puts an order in force: in this file's tables, or in the ones the page holds (window.ccInput). A style of a person's own is a copy and stays as it is. */
+export function setOrder(which, styles = STYLES, commands = COMMANDS) {
+  for (const s of ['drafting', 'steel']) styles[s].tabs = TABS[which][s];
+  styles.steel.labels = LABELS[which];
+  for (const c of commands) { const g = GROUP_OF.get(c.id); if (g) c.group = (which === 'classic' && CLASSIC_GROUP[g]) || g; }
+}
+setOrder(order());
+
+/** What a tab of a built-in ribbon is called in a layout a person has made their own. The tabs the first ribbons had keep their numbers, so a new tab between them changes none of those layouts.
+ *  Edit of classic is Modify of the other order: no order has both. */
+export const TAB_IDS = { steel: { modeling: '0', detailing: '1', edit: '2', modify: '2', drawings: '3', fabrication: '4', view: '5' }, drafting: { home: '0', view: '1', output: '2' } };
+/** What a group of a built-in ribbon is called there: the place it has in classic, in both orders, and its own name when classic has no such group in that tab. So what a person
+ *  hid or moved in a group stays with that group and never lands on another one. `tab` and `panel` are of STYLES; `i` is the place, for the tabs classic does not have. */
+export function groupId(style, tab, panel, i) {
+  const id = (t) => TAB_IDS[style]?.[t.label.slice(8)], was = id(tab) && CLASSIC[style]?.find((t) => id(t) === id(tab)); if (!was) return String(i);
+  const at = was.panels.findIndex((p) => p.label === panel.label);
+  return at < 0 ? panel.label.slice(8) : String(at);
+}
 export const STYLE_ORDER = ['detailcraft', 'drafting', 'steel'];
 
 /** IP.4: each style's family ("use this style in every app"). No menu-bar style: that family keeps DetailCraft's own. */

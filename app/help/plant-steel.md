@@ -6,7 +6,7 @@ order: 38
 keywords: plant steel, pipe rack, platform, guard rail, guardrail, handrail, ladder, fixed ladder, cage, toe plate, grating, chequer plate, osha, 1910.29, 1910.23, iso 14122, tier, bay, bracing, connect it, autopilot
 ---
 
-Plant steel makes the frames of a process plant from a few numbers. Open it with {{ui:Plant steel}} in the {{ui:Assistants}} group. The window lists what you have placed (with {{ui:Edit}} and {{ui:Delete}}) and has four {{ui:New}} buttons.
+Plant steel makes the frames of a process plant from a few numbers. Open it with {{ui:Plant steel}} in the {{ui:Assistants}} group ({{ui:Place}} in the classic order). The window lists what you have placed (with {{ui:Edit}} and {{ui:Delete}}) and has four {{ui:New}} buttons.
 
 ## What each one makes
 

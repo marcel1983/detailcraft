@@ -247,7 +247,7 @@
   <h1 class="visually-hidden">DetailCraft — steel and rebar detailing</h1>
 
   <div class="dc-tools" role="toolbar" aria-label="Tools">
-              <div class="dc-tool-group" role="group" aria-label="File">
+              <div class="dc-tool-group" role="group" aria-label="File" data-tool-group="file">
         <span class="dc-tool-label" aria-hidden="true">File</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="new" title="New model">
@@ -276,7 +276,7 @@
             </button>
                                       </div>
       </div>
-          <div class="dc-tool-group" role="group" aria-label="Edit">
+          <div class="dc-tool-group" role="group" aria-label="Edit" data-tool-group="edit">
         <span class="dc-tool-label" aria-hidden="true">Edit</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="undo" title="Undo (Ctrl+Z)">
@@ -331,7 +331,7 @@
             </details>
                             </div>
       </div>
-          <div class="dc-tool-group" role="group" aria-label="Place">
+          <div class="dc-tool-group" role="group" aria-label="Place" data-tool-group="place">
         <span class="dc-tool-label" aria-hidden="true">Place</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="tool:select" title="Select (V)" aria-pressed="false">
@@ -378,7 +378,7 @@
             </details>
                   </div>
       </div>
-          <div class="dc-tool-group" role="group" aria-label="Assistants">
+          <div class="dc-tool-group" role="group" aria-label="Assistants" data-tool-group="assist">
         <span class="dc-tool-label" aria-hidden="true">Assistants</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="gen:portal" title="Opens its form: fill it in, see the steel and make it in one step">
@@ -407,7 +407,7 @@
             </details>
                   </div>
       </div>
-          <div class="dc-tool-group" role="group" aria-label="Connect">
+          <div class="dc-tool-group" role="group" aria-label="Connect" data-tool-group="connect">
         <span class="dc-tool-label" aria-hidden="true">Connect</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="connect-node" title="Shows the nodes of the selected pieces, and at each one only the connections that fit there">
@@ -430,6 +430,7 @@
                                   <button type="button" role="menuitem" data-act="splice" title="Splice where the selected beam or column meets another piece end to end: bolted plates, welded on site, or end plates. Select both pieces to join two sizes">Splice</button>
                                   <button type="button" role="menuitem" data-act="mitre" title="Miter joint where two selected I-shaped members meet end to end at an angle: both ends cut on the plane that halves the angle, with end plates, bolts and stiffeners if you want them">Miter</button>
                                   <button type="button" role="menuitem" data-act="gusset" title="Gusset plates where the selected braces land on a column or beam: angles and flat bars bolted, tubes slotted and welded">Gusset</button>
+                                  <button type="button" role="menuitem" data-act="tierod" title="Make the selected braces round bars, with a clevis and its gusset at each end and a turnbuckle.">Tie rod with clevises…</button>
                                   <button type="button" role="menuitem" data-act="slots" title="Cut the slots for the gussets in the selected tube braces, or in all of them when nothing is selected. Until then an older gusset only has a note.">Cut tube slots</button>
                                   <button type="button" role="menuitem" data-act="tiefootings" title="Tie the selected base plates, or all of them when nothing is selected, to the one footing under each. A tied base plate is checked against its footing and bars. No footing is made or moved.">Tie base plates to footings</button>
                                   <button type="button" role="menuitem" data-act="purlins" title="A plate on the beam&#039;s top, bolted to the side of the purlin, wherever a selected tube or channel rests on a beam or a selected beam carries one">Purlin cleats</button>
@@ -442,7 +443,7 @@
             </details>
                   </div>
       </div>
-          <div class="dc-tool-group" role="group" aria-label="Reinforcement">
+          <div class="dc-tool-group" role="group" aria-label="Reinforcement" data-tool-group="rebar">
         <span class="dc-tool-label" aria-hidden="true">Reinforcement</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="tool:bar" title="Place one reinforcing bar in the 3D view; a set along a path is made from a placed bar" aria-pressed="false">
@@ -450,7 +451,7 @@
             </button>
                   </div>
       </div>
-          <div class="dc-tool-group" role="group" aria-label="Output">
+          <div class="dc-tool-group" role="group" aria-label="Output" data-tool-group="output">
         <span class="dc-tool-label" aria-hidden="true">Output</span>
         <div class="dc-tool-row">
                       <button type="button" class="dc-tool" data-act="ifc" title="Export IFC4">
@@ -938,6 +939,14 @@
     <label><input type="radio" name="dcCorner" value="none"> <i class="bi bi-slash-circle" aria-hidden="true"></i> None</label>
   </div>
   <p class="shell-hint-text">In the 3D view. The view cube sits at the top right: click a face, edge or corner to look from there, drag it to orbit, drag the compass ring to turn the model. The axis icon is a small X, Y, Z marker at the bottom left.</p>
+</fieldset>
+<fieldset data-sec-group="screen" class="shell-set">
+  <legend>Order of the commands</legend>
+  <div class="shell-seg" role="radiogroup" aria-label="Order of the commands">
+    <label><input type="radio" name="dcOrder" value="classic"> <i class="bi bi-clock-history" aria-hidden="true"></i> Classic</label>
+    <label><input type="radio" name="dcOrder" value="work"> <i class="bi bi-diagram-2" aria-hidden="true"></i> By workflow</label>
+  </div>
+  <p class="shell-hint-text">Where each command is in the toolbar, the ribbons and the report tabs. The commands and their keys are the same in both.</p>
 </fieldset>
 <fieldset data-sec-group="output" data-sec-group-label="Drawings and exports" class="shell-set">
   <legend>Drawings</legend>
