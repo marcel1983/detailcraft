@@ -144,7 +144,7 @@ defineKind('capplate', {
   hides: (p, k) => (['cpStT', 'cpStClip', 'cpStWeld'].includes(k) && !p.cpStiff) || (k === 'pitch' && p.cpRows <= 1),
   rows: (c) => [['app.k.column', { member: c.column }], ['app.k.beam', { member: c.beam }]], note: () => t('capplate.note'), weldLines: () => 2,
   texts: { undo: 'capplate.undo', none: 'capplate.none', added: 'capplate.added' },
-  offer: { icon: 'bi-align-top', words: ['CAPPLATE', 'CP'], help: 'a cap plate on top of a column, bolted to the bottom flange of a beam that runs over it, with stiffeners in the beam.' },
+  offer: { icon: 'bi-align-top', words: ['CAPPLATE'], help: 'a cap plate on top of a column, bolted to the bottom flange of a beam that runs over it, with stiffeners in the beam.' },
 });
 defineParams({
   cpT: { label: 'capplate.param.t' }, cpL: { label: 'capplate.param.l' }, cpW: { label: 'capplate.param.w' }, cpRows: { label: 'capplate.param.rows' }, cpS: { label: 'capplate.param.s', help: 'capplate.help.s' },

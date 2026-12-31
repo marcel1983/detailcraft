@@ -106,7 +106,7 @@ beamEnd('embed', {
   mirrored: (c, { moved }) => { const design = moved.has(c.beam) && mirrorDesign(c.design, [[-1, 0], [0, 1]]); return design ? { design } : null; },   // left and right as one looks at the concrete
   rows: (c) => [['app.k.beam', { member: c.beam }], ['app.k.end', { end: c.end }]],
   texts: { undo: 'embed.undo', none: 'embed.none', added: 'embed.added' },
-  offer: { icon: 'bi-layout-sidebar-inset', words: ['EMBED', 'EP'], help: 'a steel plate cast into a concrete wall, beam or footing at a free end of a level beam, with headed studs, and a shear tab on it (or the member welded to it).' },
+  offer: { icon: 'bi-layout-sidebar-inset', words: ['EMBED'], help: 'a steel plate cast into a concrete wall, beam or footing at a free end of a level beam, with headed studs, and a shear tab on it (or the member welded to it).' },
 });
 const yes = () => true;
 defineParams({

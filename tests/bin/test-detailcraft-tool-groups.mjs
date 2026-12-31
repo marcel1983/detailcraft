@@ -77,8 +77,10 @@ for (const l of ['en', 'es-MX', 'es-ES']) {
   same(l === 'en' ? no : no.filter((k) => /^(input\.(m|grp|lbl)\.|page\.group|page\.tool\.(form|rcadd|grids))/.test(k)), [], l + ': every word is there');
 }
 
-// a word typed in the command line belongs to one command (EP and TB are shared by two connections of the first versions)
+// a word typed in the command line belongs to one command, and so does a key
 { const by = new Map(); for (const [id, l] of Object.entries(STYLES.drafting.typed)) { ok(byId.has(id), id + ' is a command'); for (const w of l) by.set(w, [...(by.get(w) || []), id]); }
+  same([...by].filter(([, ids]) => new Set(ids).size > 1), [], 'no word belongs to two commands'); same(['CP', 'EP', 'TB'].map((w) => by.get(w)), [['edit.copy'], ['connect.endplates'], ['place.taper']], 'the short words keep the command they had first');
+  for (const [name, s] of Object.entries(STYLES)) { const keys = new Map(); for (const [id, l] of Object.entries(s.keys || {})) { ok(byId.has(id), id + ' is a command'); for (const k of l) keys.set(k.toUpperCase(), [...(keys.get(k.toUpperCase()) || []), id]); } same([...keys].filter(([, ids]) => ids.length > 1), [], name + ': no key belongs to two commands'); }
   same(['OPENING', 'DOOR', 'WINDOW'].map((w) => by.get(w)), [['place.opening'], ['place.opening'], ['place.opening']], 'the words of an opening are its own'); }
 
 // ---- the page of the development server ----
