@@ -9,12 +9,13 @@ import { connKind, newOne } from './conn-kinds.js';
 import { nodeName } from './model.js';
 import { t as tr } from './i18n.js';
 import { planRules, applyPlan } from './conn-rules-plan.js';
+import { needForces } from './conn-rules-force.js';
 import { numberOf, rowText } from './conn-rules-tell.js';
 
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k === 'dataset') Object.assign(e.dataset, v); else if (k === 'for') e.htmlFor = v; else e[k] = v; e.append(...kids); return e; };
 
 export function mountConnNodes(ctx) {
-  const { ST, print, edit, selected, typeName, finish, openConn } = ctx;
+  const { ST, print, edit, selected, typeName, finish, openConn, solved } = ctx;
   const pickedIds = () => selected().filter((r) => r.kind === 'member').map((r) => r.id);
   let kept = { key: '' };
   /** What a build and a selection give is asked by the panel and by every button: worked out once. */
@@ -24,7 +25,7 @@ export function mountConnNodes(ctx) {
     return (kept = { key, model: ST.model, nodes: small ? nodesOf(ST.model.state, ids) : [], commands: small ? commandsFor(ST.model.state, ids) : null, tells: tellsFor(ST.model.state, ids), rules: null });
   }
   /** What the rules ask at these pieces and is not there; asked only by the panel. */
-  const asked = (ids) => { const k = now(ids); if (!k.rules) { const plan = ST.model.state.connRules && planRules(ST.model.state, { only: ids }); k.rules = { plan, at: new Map((plan?.items || []).filter((i) => i.row && (i.state === 'new' || i.state === 'stale')).map((i) => [i.key, i])) }; } return k.rules; };
+  const asked = (ids) => { const k = now(ids), f = (needForces(ST.model.state.connRules?.rules) && solved?.()) || null; if (!k.rules || k.rules.f !== f) { const plan = ST.model.state.connRules && planRules(ST.model.state, { only: ids, solved: f }); k.rules = { f, plan, at: new Map((plan?.items || []).filter((i) => i.row && (i.state === 'new' || i.state === 'stale')).map((i) => [i.key, i])) }; } return k.rules; };
   const nameOf = (id) => { const m = ST.model.member(id); return m ? typeName(m.type) + ' ' + (ST.marks?.partMark.get(id) || id) : id; };
   const kindName = (c) => ST.model.state.ownConns?.find((d) => d.id === c.extra?.own)?.name || tr('app.props.' + connKind(c));
   function title(n, one) {

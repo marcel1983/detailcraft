@@ -7,6 +7,7 @@
  *   checkOne(state, conn, built, forces) → engine result + { skip? }                              forces = { VEd, NEd, MEd, MzEd? } in kN, kN (tension +), kNm; MzEd = the part of MEd about the column's weak axis
  *   typedForces(conn) → { VEd, NEd, MEd }   the person's typed forces (params forceV, forceN, forceNc, forceM)
  *   checkAll(state, built, frame, sol, na) → [{ conn, status, util, combo, forces, result }]       every connection, forces from the solved frame, worst combination
+ *   enForces(type, F) → the part of a member end's forces that kind of connection is checked with      worstEn(state, conn, built, sets, na) → { r, F, cb, u } the worst of [{ F, cb }], or the first that could not be checked whole
  *   enValues(state) → params that make a connection an EN one: boltClass '8.8', plateGrade 'S355', grade '8.8'
  *
  * What is read from the model: the beam, column or brace section (profiles.js), the connection's own params, and the member's grade (the member's material
@@ -186,6 +187,18 @@ export function endForces(sol, comboId, at) {
   return { VEd: Math.hypot(e[1], e[2]) / 1000, NEd: Nt / 1000, MEd: Math.hypot(e[4], e[5]) / 1e6, MzEd: Math.abs(e[5]) / 1e6 };
 }
 
+export const enForces = (type, F) => (type === 'sheartab' ? { VEd: F.VEd, NEd: F.NEd, MEd: 0 } : type === 'endplate' ? { VEd: F.VEd, NEd: F.NEd, MEd: F.MEd * 1e6 > 1e5 ? F.MEd : 0 } : type === 'baseplate' ? F : { VEd: 0, NEd: F.NEd, MEd: 0 });
+export function worstEn(state, conn, built, sets, na = null) {
+  let worst = null, open = null;       // open = the first set that could not be checked whole: no pass, but a fail in another one is still told
+  for (const { F, cb = null } of sets) {
+    const f = enForces(conn.type, F), r = checkOne(state, conn, built, f, na);
+    if (!r.checked) { open ||= { r, F: f, cb }; continue; }
+    const u = r.governing.ratio;
+    if (!worst || u > worst.u) worst = { r, F: f, cb, u };
+  }
+  return open && !(worst?.u > 1 + 1e-9) ? open : worst;
+}
+
 /**
  * Every connection against a solved frame: forces from each strength combination, the worst kept. `status` ok | fail | not-checked | needs-en.
  * A moment end plate, a splice and a mitre are "not checked" (the engine says so); a shear tab's own moment is V·e, not the frame's.
@@ -211,17 +224,7 @@ export function checkAll(state, built, frame, sol, na = null) {
       out.push(row);
       continue;
     }
-    let worst = null, open = null;       // open = the first combination that could not be checked whole: no pass, but a fail in another one is still told
-    for (const cb of strength) {
-      const F = endForces(sol, cb.id, at);
-      if (!F) continue;
-      const f = conn.type === 'sheartab' ? { VEd: F.VEd, NEd: F.NEd, MEd: 0 } : conn.type === 'endplate' ? { VEd: F.VEd, NEd: F.NEd, MEd: F.MEd * 1e6 > 1e5 ? F.MEd : 0 } : conn.type === 'baseplate' ? F : { VEd: 0, NEd: F.NEd, MEd: 0 };
-      const r = checkOne(state, conn, built, f, na);
-      if (!r.checked) { open ||= { r, F: f, cb }; continue; }
-      const u = r.governing.ratio;
-      if (!worst || u > worst.u) worst = { r, F: f, cb, u };
-    }
-    if (open && !(worst?.u > 1 + 1e-9)) worst = open;
+    const worst = worstEn(state, conn, built, strength.map((cb) => ({ F: endForces(sol, cb.id, at), cb })).filter((x) => x.F), na);
     if (!worst) { out.push(row); continue; }
     const r = worst.r;
     row.result = r; row.notes = r.notes; row.forces = worst.F; row.combo = worst.cb.id; row.comboName = worst.cb.name;

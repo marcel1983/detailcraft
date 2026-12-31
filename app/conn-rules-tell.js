@@ -24,7 +24,9 @@ import { DEFAULTS_OF, CHECK_KEYS, paramLabel, PARAM_CHOICES } from './connection
 import { templateFromConn, sameTemplate, freeTemplate } from './conn-templates.js';
 import { indexOf } from './conn-index.js';
 import { CONDITIONS, factsOf, whyNotFit } from './conn-rules.js';
-import { whyText } from './conn-rules-say.js';
+import { asksForce } from './conn-rules-force.js';
+import { whyText, strengthText } from './conn-rules-say.js';
+import { unitSet, typedName, toShown } from './aisc/report.js';
 
 const LOOKS = { new: ['green', 'round'], ok: ['green', 'ring'], stale: ['ochre', 'square', '!'], hand: ['blue', 'round', 'hand'], gen: ['blue', 'round', 'gen'], shut: ['line', 'square', 'shut'], wait: ['red', 'square', '\u00d7'], left: ['line', 'square', 'left'], none: ['ochre', 'square', '?'], free: ['line', 'round', '\u2013'], 'no-kind': ['line', 'square', '\u00d7'], sizes: ['line', 'square', '\u2260'], add: ['green', 'round', '+'], check: ['ochre', 'square', '!'] };
 export const STATE_ORDER = Object.freeze(['stale', 'wait', 'check', 'none', 'no-kind', 'sizes', 'shut', 'left', 'free', 'new', 'add', 'hand', 'gen', 'ok']);
@@ -59,7 +61,7 @@ export function askText(k, w) {
   const v = w[k];
   if (k === 'depth') return t('rules.ask.depth', { span: span(v, sizeText, unit()) });
   if (k === 'plan' || k === 'slope') return t('rules.ask.' + k, { span: span(v, plainNum, DEG) });
-  if (k === 'V' || k === 'N' || k === 'M') return t('rules.ask.' + k.toLowerCase(), { span: span(v, plainNum, k === 'M' ? ' kN\u00b7m' : ' kN') });
+  if (k === 'V' || k === 'N' || k === 'M') { const kind = k === 'M' ? 'moment' : 'force', set = unitSet(dimStyle()); return t('rules.ask.' + k.toLowerCase(), { span: span(v, (x) => plainNum(toShown(x, kind, set)), ' ' + typedName(kind, set)) }); }
   if (k === 'fam' || k === 'sfam') return t('rules.ask.' + k, { what: v.map(famText).join(', ') });
   if (k === 'at') return v.length > 1 ? t('rules.ask.at', { what: v.map((f) => t('rules.face.' + f)).join(', ') }) : t('rules.ask.at-' + v[0]);
   if (k === 'force') return t('rules.force.' + v);
@@ -73,7 +75,7 @@ const kindText = (cmd) => t('input.cmd.connect.' + cmd);
 export function putText(state, rule) {
   const p = rule.put; if (p.do === 'size') return t('rules.put.size'); if (p.do === 'leave') return p.note ? t('rules.put.leave-note', { note: p.note }) : t('rules.put.leave');
   if (p.do === 'own') return (state.ownConns || []).find((d) => d.id === p.own)?.name || t('rules.put.gone');
-  const names = p.tpl.map((id) => (state.connTemplates || []).find((x) => x.id === id)?.name || t('rules.put.gone')); return names.length ? t('rules.put.tpls', { kind: kindText(p.cmd), list: names.join(', ') }) : t('rules.put.no-tpl', { kind: kindText(p.cmd) });
+  const names = p.tpl.map((id) => (state.connTemplates || []).find((x) => x.id === id)?.name || t('rules.put.gone')); return names.length ? t('rules.put.tpls', { kind: kindText(p.cmd), list: names.join(', ') }) + (rule.strong ? '. ' + t('rules.put.strong') : '') : t('rules.put.no-tpl', { kind: kindText(p.cmd) });
 }
 const ownName = (state, c) => (c.extra?.own && (state.ownConns || []).find((d) => d.id === c.extra.own)?.name) || '';
 export function rowText(state, item) {
@@ -90,9 +92,10 @@ export function triedLines(state, plan, item, labelOf = (id) => id) {
   for (const [i, r] of (rec?.rules || []).entries()) {
     if (!sides?.length) break; const whys = sides.map((f) => whyNotFit(r, f)), v = { n: i + 1, name: ruleTitle(r) }; if (whys.every((w) => w === 'on')) continue;   // a rule for another type of place says nothing of this one
     if (r.off) { say('', t('rules.told.off', v)); continue; }
-    if (!whys.includes(null)) { const w = r.when || {}, k = whys.find((x) => x !== 'on'); say('no', t('rules.told.asks', { ...v, what: askText(k, w) })); continue; }
+    const kept = item.held && item.rule === r.id;   // it was put with forces that are not known now
+    if (!whys.includes(null) && !kept) { const w = r.when || {}, k = whys.find((x) => x !== 'on'); if (['force', 'V', 'N', 'M'].includes(k) && w.force !== 'none' && !sides.some((f) => f.force)) { say('no', t(plan.waits ? 'rules.told.no-force-yet' : 'rules.told.no-force', { ...v, what: askText(k, w) })); continue; } say('no', t('rules.told.asks', { ...v, what: askText(k, w) })); continue; }
     const why = tries.get(r.id); if (why) { say('no', t('rules.told.cannot', { ...v, why: whyText(why, labelOf) })); if (r.next) continue; break; }
-    if (item.rule !== r.id && item.state !== 'hand') continue; say(item.state === 'hand' ? '' : 'yes', t(r.put.do === 'leave' ? 'rules.told.leaves' : item.state === 'hand' ? 'rules.told.would' : 'rules.told.takes', { ...v, note: r.put.note || '' })); break;
+    if (item.rule !== r.id && item.state !== 'hand') continue; say(item.state === 'hand' ? '' : 'yes', t(r.put.do === 'leave' ? 'rules.told.leaves' : item.state === 'hand' ? 'rules.told.would' : 'rules.told.takes', { ...v, note: r.put.note || '' })); if (kept && (asksForce(r) || r.strong)) say('', t('rules.told.held')); if (item.strength) say(item.strength.status === 'ok' ? 'yes' : '', strengthText(item.strength)); break;
   }
   if (item.state === 'shut') say('no', whyText(item.why, labelOf));
   if (item.state === 'none' || item.why?.code === 'no-rule') say('no', t('rules.told.none'));

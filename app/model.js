@@ -24,6 +24,7 @@
  *               straight and curved runs, or a helix, from start to end (curve-line.js; version 14)
  *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
  *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
+ *               react { start?, end?, asd? }, optional, on a beam, column or brace: the forces the engineer gives at its ends (end-force.js); file version 65
  *               finish text, optional: how the surface is finished (galvanized, primed …); two pieces with other finishes have other marks (version 10)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 8 too)
  *               shell { kind, … }, optional, on a plate: rolled, conical or twisted (shell.js); its section follows from its pattern, it has no holes, cuts or outline of its own; written as version 13
@@ -104,6 +105,7 @@
  * `load(json)` checks an untrusted file field by field.
  */
 import { usesNewerAnalysis, usesSaid, usesHeld } from './analysis-newer.js';
+import { cleanReact, usesReact } from './end-force.js';   // the forces given at the ends of a member
 import { usesConnRules, cleanRules as cleanConnRules, RULES_MAX as CONN_RULES_MAX } from './conn-rules.js';   // which connection goes where
 import { cleanBy, ruleIdOk, stamp } from './conn-by.js';   // what a connection remembers of its rule
 import { usesGroups, readGroups, tidyGroups, joinGroupOf } from './groups.js';
@@ -267,7 +269,7 @@ export const VERSION_SLOPED = 61;   // written only when a concrete wall has a s
 export const VERSION_GROUPS = 62;   // written only when the project has named groups (groups.js): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_GENERIC = 63;   // written only when the project has generic walls, says that its sheets are without them or has a clash rule for them (gwall.js usesGeneric): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_HAT = 64;   // written only when a column has a cap plate with nothing over it (conn-kinds.js usesHat): an older build would leave the plate out with a warning, and the column would be longer. It says it cannot read the file
-export const VERSION_RULED = 65;   // written only when the project has rules for its connections, or a connection remembers the one that made it (conn-rules.js usesConnRules): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_RULED = 65;   // written only when the project has rules for its connections, or a connection remembers the one that made it (conn-rules.js usesConnRules), or forces are given at the ends of a member (end-force.js usesReact): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_LAST = VERSION_RULED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -623,7 +625,7 @@ export class Model {
     if (usesGroups(this.state)) out.version = VERSION_GROUPS;
     if (usesGeneric(out)) out.version = VERSION_GENERIC;
     if (usesHat(this.state)) out.version = VERSION_HAT;
-    if (usesConnRules(this.state)) out.version = VERSION_RULED;   // the highest last
+    if (usesConnRules(this.state) || usesReact(this.state)) out.version = VERSION_RULED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1022,6 +1024,7 @@ class Tx {
     if (patch.name !== undefined) next.name = cleanText(patch.name, 40);
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
     if (patch.finish !== undefined) next.finish = cleanText(patch.finish ?? '', FINISH_LEN) || undefined;
+    if (patch.react !== undefined) next.react = cleanReact(patch.react) || undefined;   // end-force.js
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
     if (patch.curve !== undefined) { next.curve = cleanCurve(patch.curve) || undefined; if (!next.curve && patch.curve?.kind) throw new Error(t('curve.err.figures')); }   // curve.js
     if (patch.camber !== undefined) {   // studs.js; 0 or nothing: none
@@ -1052,7 +1055,7 @@ class Tx {
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish', 'shell', 'joist']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish', 'shell', 'joist', 'react']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (was) this.carryTied(id, was, tiedFrame(m, this._s.profiles));
@@ -1774,6 +1777,7 @@ function checkMember(m, custom) {
   if (m.joist && !cleanJoist(m.joist, Math.hypot(dx, dy, dz) + 1)) throw new Error(t('model.err.joist'));   // its webs or its bottom chord would go on past its end
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve) { const why = curveFault(m, Math.hypot(dx, dy, dz), custom); if (why) throw new Error(why); }
+  if (m.react && m.type === 'plate') delete m.react;
   if ((m.camber || m.studs) && m.type !== 'beam') { delete m.camber; delete m.studs; }
   if (m.curve && m.camber) throw new Error(t('camber.err.rolled'));   // a rolled beam has its shape already
   if (m.curve && m.studs) throw new Error(t('studs.err.rolled'));
@@ -1800,6 +1804,7 @@ function shapeFields(mem, src, custom) {
   if (w > 0 && w <= 100) mem.weld = w;
   if (src.asmAs === 'beam' || src.asmAs === 'column') mem.asmAs = src.asmAs;
   if (['web', 'top', 'bottom'].includes(src.role)) mem.role = src.role;
+  const re = mem.type !== 'plate' && src.react && cleanReact(src.react); if (re) mem.react = re;   // end-force.js
   if (src.noLift === true) mem.noLift = true;   // FX.1099: left out of the erection plan
   const fin = typeof src.finish === 'string' && cleanText(src.finish, FINISH_LEN); if (fin) mem.finish = fin;
   const b = src.builtup && cleanBuiltup(src.builtup);

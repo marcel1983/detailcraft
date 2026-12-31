@@ -3,7 +3,7 @@
  * conn-rules-ui.js: what a person sees of the rules for the connections outside their own list: the question when another profile changes what they ask for, and the line of a connection's panel that says
  * which rule made it. The rules themselves: conn-rules.js, conn-rules-plan.js.
  *
- *   mountConnRules({ ST, print, edit, root, renderProps, setSelection, makeRule?, editRule? }) → { newProfile, block }
+ *   mountConnRules({ ST, print, edit, root, renderProps, setSelection, makeRule?, editRule?, solved? }) → { newProfile, block }
  *     newProfile({ label, ids, to, change, done })   gives the members another profile, as change(tx) does it. When a rule made some of their connections and would now make them otherwise, it is asked first
  *                                                    (state.connRules.after: always, or only told), and all of it is one undo step. done(result): after it, null when it was refused
  *     block(c) → [nodes]                             'Made by rule 4', and the button that gives one changed by hand back to it; and those that make a rule from it (makeRule(id)), or open the one that made it (editRule(rule id))
@@ -14,12 +14,13 @@ import { openDialog } from './notes-dialogs.js';
 import { connTitle } from './conn-names.js';
 import { commandOf } from './conn-nodes.js';
 import { withProfile, follow, backToRule, giveBack } from './conn-rules-plan.js';
+import { needForces } from './conn-rules-force.js';
 import { isRuled } from './conn-by.js';
 import { ruleName, whyText } from './conn-rules-say.js';
 
 const SHOWN = 12;
 
-export function mountConnRules({ ST, print, edit, root, renderProps, setSelection, makeRule = null, editRule = null }) {
+export function mountConnRules({ ST, print, edit, root, renderProps, setSelection, makeRule = null, editRule = null, solved = () => null }) {
   const label = (id) => ST.marks?.partMark?.get(id) || ST.model.member(id)?.name || id, title = (id) => { const c = ST.model.connection(id); return c ? connTitle(ST.model.state, ST.marks, c) : id; };
   const what = (i) => (ST.model.state.connTemplates || []).find((x) => x.id === i.tpl)?.name || (i.row.extra?.own && (ST.model.state.ownConns || []).find((d) => d.id === i.row.extra.own)?.name) || tr('input.cmd.connect.' + commandOf(i.row));
   function newProfile({ label: name, ids, to, change, done = () => {} }) {
@@ -39,11 +40,11 @@ export function mountConnRules({ ST, print, edit, root, renderProps, setSelectio
   const button = (key, data, onclick) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { [data]: '' }, title: tr(key + '.title'), onclick }, tr(key));
   function block(c) {
     const rec = ST.model.state.connRules; if (!rec) return makeRule ? [el('div', { className: 'dc-block', dataset: { connRule: '' } }, el('div', { className: 'dc-actions' }, button('rules.make', 'rulesMake', () => makeRule(c.id))))] : [];
-    const back = backToRule(ST.model.state, c.id), ruled = isRuled(c); if (back.why?.code === 'form') return [];
+    const forces = () => ({ solved: needForces(ST.model.state.connRules?.rules) ? solved() : null }), back = backToRule(ST.model.state, c.id, forces()), ruled = isRuled(c); if (back.why?.code === 'form') return [];
     const said = !ruled ? tr('rules.by.hand') : back.same ? tr('rules.by.rule', { rule: ruleName(rec, back.rule) }) : back.row ? tr('rules.by.stale', { rule: ruleName(rec, back.rule) }) : tr('rules.by.stale-why', { why: whyText(back.why, label) });
     const box = el('div', { className: 'dc-block', dataset: { connRule: ruled ? (back.same ? 'ok' : 'stale') : 'hand' } }, el('p', { className: 'dc-note' }, said));
     const acts = []; if (back.row && !(ruled && back.same)) acts.push(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rulesBack: '' }, title: tr('rules.back.title', { rule: ruleName(rec, back.rule) }), onclick: () => {
-      const now = backToRule(ST.model.state, c.id); if (!now.row) { print(tr('rules.back.no', { why: whyText(now.why, label) })); return; }
+      const now = backToRule(ST.model.state, c.id, forces()); if (!now.row) { print(tr('rules.back.no', { why: whyText(now.why, label) })); return; }
       const id = edit(tr('rules.back.undo'), (tx) => giveBack(tx, c.id, now)); if (id === null) return; if (id !== c.id) setSelection([{ kind: 'conn', id }]); print(tr('rules.back.done', { rule: ruleName(ST.model.state.connRules, now.rule) }));
     } }, tr('rules.back')));
     else if (!ruled && back.why) box.append(el('p', { className: 'dc-note' }, whyText(back.why, label)));

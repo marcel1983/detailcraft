@@ -3,10 +3,11 @@
 /**
  * conn-rules-plan.js: what the rules of a project (conn-rules.js) say of each place of its model, and doing it. No DOM. Nothing is changed before applyPlan.
  *
- *   planRules(state, { only, forces }) → { items, rules, counts }        (planSteps: the same, stopping between its searches)
+ *   planRules(state, { only, solved, forces }) → { items, rules, counts }        (planSteps: the same, stopping between its searches)
  *     only     member ids: just the places of these, in a short time in a large model (after a change of profile)
- *     forces   (member id, 'start' | 'end') → { V, N, M, fixed } kN, kN·m, or null
- *     items    [{ key, type, member, end, members, state, conn, rule, row?, tpl?, why? }]     conn: the connection there, or null; rule: the id of the rule that takes the place, or null
+ *     solved   { frame, sol } of the analysis of the model as it is now (conn-rules-force.js solvedNow); the forces the engineer gave at the ends are read without it, and come first
+ *     forces   (member id, 'start' | 'end') → { V, N, M, fixed } kN, kN·m, or null: in place of both
+ *     items    [{ key, type, member, end, members, state, conn, rule, row?, tpl?, why?, strength?, held? }]     conn: the connection there, or null; rule: the id of the rule that takes the place, or null
  *       'new'     nothing is there, and row goes there                      'ok'     as its rule asks
  *       'stale'   made by a rule, and it now asks for row (or, with no row, for nothing that can be made: why). The connection stays until somebody says so
  *       'hand'    put by a person, or changed since (edited: true)          'gen'    a form's
@@ -14,6 +15,9 @@
  *       'left'    a rule leaves it without one: why.vars.note               'none'   no rule takes it
  *       'free', 'no-kind', 'sizes'    no rule could: see conn-index.js bareOf
  *              tries [{ rule, why }]     the rules that took the place and could make nothing there, in order, when there are any
+ *              strength { status: 'ok' | 'none', … }     where its rule asks for the strength check: as conn-rules-force.js says it, and 'none' where no force is known (waits: the analysis has not been run)
+ *              held     the forces it was made with are of an analysis that is not run now: what does not hang on them is looked at, and the rest is left as it was
+ *     waits    a rule asks for forces, and the analysis of the project has not been run for the model as it is
  *     sides    (item) → [facts, facts from the other side | null]      what the rules asked of the place (conn-rules.js factsOf); null for one they are not asked about
  *     rules    [{ id, takes, fits, warn }]     how many places it takes, how many it would alone; warn: 'covered' the rules before it take all of them, 'unused' there is none in this model
  *     counts   { new, ok, … }: how many of each state
@@ -22,9 +26,9 @@
  *   applyPlan(tx, plan, keys?) → { added, changed, replaced, failed: [{ key, why }] }     inside model.change(). keys: a Set of the items' keys; without it every new and stale one
  *   withProfile(state, ids, to) → { again, stay }       the connections at these members that would no longer be as their rule asks, had they that profile: what can be made again, and what no longer can
  *   follow(tx, ids, conns) → n    in the open edit that gave them the profile: makes those connections (a Set of ids) as their rules ask now
- *   backToRule(state, id) → { row, rule, same } | { why }        what the rule for a connection's place asks for, whoever changed it (same: it is that already); giveBack(tx, id, back) does it
+ *   backToRule(state, id, { solved }) → { row, rule, same } | { why }        what the rule for a connection's place asks for, whoever changed it (same: it is that already); giveBack(tx, id, back) does it
  *
- * A template goes in when it can be made there with no fault and no new warning, also with what is on the other side of the same web. The strength of nothing is checked here.
+ * A template goes in when it can be made there with no fault and no new warning, also with what is on the other side of the same web. Its strength is checked only where its rule asks for it and forces are known; else nothing is said of it but that.
  */
 import { t } from './i18n.js';
 import { build } from './build.js';
@@ -36,7 +40,8 @@ import { nearBy, commandOf, placeOf } from './conn-nodes.js';
 import { shutTo, pairOf } from './autopilot-left.js';
 import { proposeSteps } from './autopilot.js';
 import { fitEndPlate } from './conn-templates.js';
-import { factsOf, choose, takes } from './conn-rules.js';
+import { factsOf, choose, takes, CONDITIONS } from './conn-rules.js';
+import { forceSource, asksForce, needsForce, needForces } from './conn-rules-force.js';
 import { printOf, isRuled, askedOf, sidesOf } from './conn-by.js';
 import { ownerOf } from './hand-welds.js';
 
@@ -46,19 +51,31 @@ export const OWN_AT = { column: 'column', girder: 'girder', pair: 'line', foot: 
 const r1 = (v) => Math.round(v * 10) / 10 + 0, run = (steps) => { for (;;) { const r = steps.next(); if (r.done) return r.value; } };
 const fullOf = (row, id) => ({ ...row, id, params: { ...DEFAULTS_OF[row.type], ...row.params } });
 
-/** (row, ids, P, beside) → null, or why it is not made there: the first fault, or the first warning that there is not without it. beside: connections that stand there already, whole. Places that look the same from P are tried once. */
+/** What a rule asks beside the forces. */
+const apart = (r) => { const when = { ...r.when }; for (const k of CONDITIONS.slice(CONDITIONS.indexOf('force'))) delete when[k]; return { ...r, when }; };
+
+/** (row, ids, P, beside) → null, or why it is not made there: the first fault, or the first warning that there is not without it. beside: connections that stand there already, whole. Places that look the same from P are tried once.
+ *  .strength(row, ids, P, beside, source, forces) → what the source (conn-rules-force.js) says of it with these forces, worked out once for the same places and forces */
 export function trier(state) {
-  const by = new Map(state.members.map((m) => [m.id, m])), seen = new Map(), bare = new Map(), same = new Map();
-  const like = (m) => { let k = same.get(m.id); if (k === undefined) { const { id, name, start, end, gen, phase, panel, attach, ...rest } = m; same.set(m.id, k = JSON.stringify(rest) + (m.curve ? start.join() + end.join() : '')); } return k; };
-  return (row, ids, P, beside = []) => {
+  const by = new Map(state.members.map((m) => [m.id, m])), seen = new Map(), bare = new Map(), same = new Map(), strong = new Map();
+  const like = (m) => { let k = same.get(m.id); if (k === undefined) { const { id, name, start, end, gen, phase, panel, attach, react, ...rest } = m; same.set(m.id, k = JSON.stringify(rest) + (m.curve ? start.join() + end.join() : '')); } return k; };
+  const setup = (row, ids, P, beside) => {
     const list = ids.map((id) => by.get(id)), at = (q) => r1(q[0] - P[0]) + ',' + r1(q[1] - P[1]) + ',' + r1(q[2] - P[2]), where = list.map((m) => like(m) + at(m.start) + ';' + at(m.end)).join('/');
-    const say = ({ id, by, type, params, extra, design, ...ends }) => [type, params, extra, design, Object.values(ends).map((v) => (ids.includes(v) ? ids.indexOf(v) : v))], there = JSON.stringify(beside.map(say)) + where, key = JSON.stringify(say(row)) + there; if (seen.has(key)) return seen.get(key);
-    const alone = { ...state, members: list.map((m) => (m.attach && !ids.includes(m.attach) ? { ...m, attach: undefined } : m)), connections: beside, footings: [], stairs: [], bolts: [], welds: [], edgeWelds: [], plant: [], gens: [], groups: undefined, rc: undefined };
+    const say = ({ id, by, type, params, extra, design, ...ends }) => [type, params, extra, design, Object.values(ends).map((v) => (ids.includes(v) ? ids.indexOf(v) : v))], there = JSON.stringify(beside.map(say)) + where;
+    return { there, key: JSON.stringify(say(row)) + there, make: () => ({ ...state, members: list.map((m) => (m.attach && !ids.includes(m.attach) ? { ...m, attach: undefined } : m)), connections: beside, footings: [], stairs: [], bolts: [], welds: [], edgeWelds: [], plant: [], gens: [], groups: undefined, rc: undefined }) };
+  };
+  const trial = (row, ids, P, beside = []) => {
+    const { there, key, make } = setup(row, ids, P, beside); if (seen.has(key)) return seen.get(key); const alone = make();
     let old = bare.get(there); if (!old) bare.set(there, old = new Set(build(alone).problems.map((p) => p.text)));
     const made = build({ ...alone, connections: [...beside, fullOf(row, 'j0')] }), off = made.parts.find((q) => q.holes?.some((h) => h.x < h.d / 2 || h.x > q.length - h.d / 2)), now = made.problems.filter((p) => !p.aside && !old.has(p.text)), hard = now.find((p) => p.hard);
     const why = hard ? { code: 'cannot', vars: { why: hard.text } } : off ? { code: 'cannot', vars: { why: t('build.err.hole-off', { part: [off.role, off.name].filter(Boolean).join(' ') }) } } : now.length ? { code: 'warns', vars: { why: now[0].text } } : null;
     seen.set(key, why); return why;
   };
+  trial.strength = (row, ids, P, beside, source, F) => {
+    const { key, make } = setup(row, ids, P, beside), k = JSON.stringify(F) + key; let s = strong.get(k);
+    if (!s) { const c = fullOf(row, 'j0'), st = { ...make(), connections: [...beside, c] }; strong.set(k, s = source.strength(st, c, build(st), F)); } return s;
+  };
+  return trial;
 }
 
 /** A template at a place: { row } or { why }. */
@@ -75,10 +92,10 @@ function fromTemplate(state, base, tpl, ctx) {
 const formsOwn = (state) => new Set((state.gens || []).flatMap((g) => Object.values(g.made?.c || {}).map((v) => v[0])));
 
 export const planRules = (state, options) => run(planSteps(state, options));
-export function* planSteps(full, { only = null, forces = null, back = null } = {}) {
+export function* planSteps(full, { only = null, solved = null, forces = null, back = null } = {}) {
   const rec = full.connRules, rules = rec?.rules || [], own = only && new Set(only), state = own ? nearBy(full, only) : full;
   const X = yield* indexSteps(state); yield;
-  const facts = factsOf(state, { forces }), by = new Map(state.members.map((m) => [m.id, m])), conns = new Map(state.connections.map((c) => [c.id, c])), tpls = new Map((state.connTemplates || []).map((x) => [x.id, x])), owns = new Map((state.ownConns || []).map((x) => [x.id, x]));
+  const F = needForces(rules) ? forceSource(state, solved, forces) : null, facts = factsOf(state, { forces: F?.at || null }), by = new Map(state.members.map((m) => [m.id, m])), conns = new Map(state.connections.map((c) => [c.id, c])), tpls = new Map((state.connTemplates || []).map((x) => [x.id, x])), owns = new Map((state.ownConns || []).map((x) => [x.id, x]));
   const forms = formsOwn(state), shut = shutTo(full), trial = trier(state), joints = new Map(), items = [], use = new Map(rules.map((r) => [r.id, { id: r.id, takes: 0, fits: 0, warn: null }]));
   for (const n of X.nodes) if (n.joint) joints.set(n.joint.beam + ':' + n.joint.end, n.joint);
   const ctx = { by, joint: (beam, end) => joints.get(beam + ':' + end) };
@@ -94,8 +111,8 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
   }
   const pointOf = (n) => { const m = by.get(n.member); return n.end ? m[n.end] : m.start; };
   const baseRow = (n, cmd) => { const c = n.conn && conns.get(n.conn), o = n.offers.find((q) => q.cmd === cmd); if (o) return o.row; return c && commandOf(c) === cmd ? { type: c.type, ...kindOfType(c.type).place(c), ...(cmd === 'weldflanges' ? { params: { flangeJoin: 1 } } : {}) } : null; };
-  /** What rule r puts at n: { row, tpl? } | { why } | { note } */
-  function* put(n, r, f) {
+  /** What rule r puts at n: { row, tpl?, strength? } | { why } | { note }. held: the connection that stands there, made with forces that are not known now */
+  function* put(n, r, f, held) {
     const p = r.put; if (p.do === 'leave') return { note: p.note || '' };
     const P = pointOf(n), ids = n.type === 'brace' ? atBrace(n, P) : n.members;
     if (p.do === 'size') {
@@ -110,11 +127,19 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
     }
     const base = baseRow(n, p.cmd); if (!base) return { why: { code: 'kind', vars: { cmd: p.cmd, a: f.profile, b: f.support || '' } } };
     let first = null; const no = (why, tpl) => { first ||= { ...why, vars: { ...why.vars, tpl: tpl?.name || '', n: p.tpl.length } }; };
-    for (const id of p.tpl) {
+    let list = p.tpl;
+    if (held && r.strong) {   // the one that passed with them comes first
+      const rank = new Map(list.map((id) => { const x = tpls.get(id), q = x?.type === base.type && commandOf(x) === p.cmd ? fromTemplate(state, base, x, ctx) : null; return [id, q?.row && printOf(q.row) === askedOf(held) ? 0 : 1]; })); list = [...list].sort((a, b) => rank.get(a) - rank.get(b));
+    }
+    for (const id of list) {
       const tpl = tpls.get(id); if (!tpl) { no({ code: 'tpl-gone', vars: {} }); continue; } if (tpl.type !== base.type || commandOf(tpl) !== p.cmd) { no({ code: 'tpl-kind', vars: { cmd: p.cmd } }, tpl); continue; }
       const got = fromTemplate(state, base, tpl, ctx); if (got.why) { no(got.why, tpl); continue; }
       const why = tried(n, got.row, ids, P); if (why) { no(why, tpl); continue; }
-      return { row: got.row, tpl: id };
+      let strength = null;
+      if (r.strong) {
+        const q = F.forcesFor(got.row); if (q) { const x = near(n, ids); strength = trial.strength(got.row, x.list, P, x.beside, F, q); yield; if (strength.status !== 'ok') { no(strength.why, tpl); continue; } } else strength = { status: 'none', ...(F.waits ? { waits: true } : {}) };
+      }
+      return { row: got.row, tpl: id, ...(strength ? { strength } : {}) };
     }
     return { why: first || { code: 'no-tpl', vars: { cmd: p.cmd } } };
   }
@@ -123,19 +148,21 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
   for (const n of X.nodes) if (slot(n)) { const l = facing.get(slot(n)); if (l) l.push(n); else facing.set(slot(n), [n]); }
   const across = (n) => { if (!slot(n)) return []; const P = pointOf(n); return facing.get(slot(n)).filter((o) => { if (o === n) return false; const Q = pointOf(o); return Math.hypot(P[0] - Q[0], P[1] - Q[1]) < 100 && Math.abs(P[2] - Q[2]) < 1000; }); };
   const has = (o, n) => (done.has(o) ? done.get(o) : o.conn && (!ruled.has(o.conn) || order.get(o) < order.get(n)) ? conns.get(o.conn) : null);
-  const tried = (n, row, ids, P) => { const no = trial(row, ids, P); if (no) return no; const beside = across(n).map((o) => has(o, n)).filter(Boolean); if (!beside.length) return null; const why = trial(row, [...new Set([...ids, ...beside.flatMap(membersOf)])].filter((id) => by.has(id)), P, beside); return why && { code: 'across', vars: { ...why.vars, why: String(why.vars.why).replace(/\bj\d+\b/g, (q) => (conns.has(q) ? q : membersOf(beside.find((x) => x.id === q) || row)[0])), on: beside[0].beam || membersOf(beside[0])[0] } }; };
+  const near = (n, ids) => { const beside = across(n).map((o) => has(o, n)).filter(Boolean); return { beside, list: beside.length ? [...new Set([...ids, ...beside.flatMap(membersOf)])].filter((id) => by.has(id)) : ids }; };
+  const tried = (n, row, ids, P) => { const no = trial(row, ids, P); if (no) return no; const { beside, list } = near(n, ids); if (!beside.length) return null; const why = trial(row, list, P, beside); return why && { code: 'across', vars: { ...why.vars, why: String(why.vars.why).replace(/\bj\d+\b/g, (q) => (conns.has(q) ? q : membersOf(beside.find((x) => x.id === q) || row)[0])), on: beside[0].beam || membersOf(beside[0])[0] } }; };
   const usedEnds = new Set(), usedKeys = new Set(); let k = 0;
   for (const n of X.nodes) {
     if (own && !n.members.some((id) => own.has(id)) && !across(n).some((o) => o.members.some((id) => own.has(id)))) continue; if (back && n.conn !== back) continue; if (++k % 200 === 0) yield;
     const c = n.conn ? conns.get(n.conn) : null; if (!n.type) { if (c) items.push({ key: n.key, type: null, member: n.member, end: n.end, members: n.members, conn: n.conn, rule: null, state: forms.has(c.id) ? 'gen' : 'hand' }); continue; }
     if (!c && (n.rests || !n.offers.length || (n.type === 'over' && X.held.pairs.has(pairOf(...n.members))) || (!n.key.startsWith('head:') && [...n.ends].some((e) => X.held.ends.has(e) || usedEnds.has(e))))) continue;
     const item = { key: n.key, type: n.type, member: n.member, end: n.end, members: n.members, conn: n.conn, rule: null, state: 'none' }, sides = [facts(n), facts(n, true)], quiet = n.quiet && !c;
-    for (const r of rules) if (!(quiet && r.on === 'any') && takes(r, sides)) use.get(r.id).fits++;
+    const held = F?.waits && c?.by && sides.every((f) => !f?.force) ? c : null, asks = held ? rules.map((r) => (!asksForce(r) ? r : r.id === c.by.r ? apart(r) : { ...r, off: true })) : rules;
+    for (const r of asks) if (!(quiet && r.on === 'any') && takes(r, sides)) use.get(r.id).fits++;
     let got = null, first = null, i = -1;
-    if (c && !ruled.has(c.id)) { i = choose(rules, sides, 0, quiet); if (i >= 0) { item.rule = rules[i].id; use.get(rules[i].id).takes++; } item.state = forms.has(c.id) ? 'gen' : 'hand'; if (c.by && item.state === 'hand') item.edited = true; items.push(item); continue; }
+    if (c && !ruled.has(c.id)) { i = choose(asks, sides, 0, quiet); if (i >= 0) { item.rule = rules[i].id; use.get(rules[i].id).takes++; } item.state = forms.has(c.id) ? 'gen' : 'hand'; if (c.by && item.state === 'hand') item.edited = true; items.push(item); continue; }
     for (;;) {
-      i = choose(rules, sides, i + 1, quiet); if (i < 0) break; const r = rules[i]; use.get(r.id).takes++;
-      got = yield* put(n, r, sides[0]); if (got.row) { const taken = (kindAsk(got.row, 'takes', got.row) || []).find((q) => (holds.has(q) && holds.get(q) !== n.conn) || usedKeys.has(q)); if (taken) got = { why: { code: 'taken', vars: {} } }; }
+      i = choose(asks, sides, i + 1, quiet); if (i < 0) break; const r = rules[i]; use.get(r.id).takes++; if (held && needsForce(r)) item.held = true;
+      got = yield* put(n, r, sides[0], held); if (got.row) { const taken = (kindAsk(got.row, 'takes', got.row) || []).find((q) => (holds.has(q) && holds.get(q) !== n.conn) || usedKeys.has(q)); if (taken) got = { why: { code: 'taken', vars: {} } }; }
       if (!got.why) { item.rule = r.id; break; } first ||= { why: got.why, rule: r.id }; (item.tries ||= []).push({ rule: r.id, why: got.why }); if (!r.next) break;
     }
     if (got?.why || (!got && first)) { got = { why: first.why }; item.rule = first.rule; }
@@ -144,6 +171,7 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
     else if (got.why) { const no = c ? null : n.offers[0] && shut(n.offers[0].row); item.state = c ? 'stale' : no ? 'shut' : 'wait'; item.why = no ? { code: no.code, vars: { ...no.vars, id: no.id } } : got.why; }
     else if (c && !back && askedOf(c) === printOf(got.row) && (c.extra?.own || null) === (got.row.extra?.own || null)) item.state = 'ok';
     else { item.state = c ? 'stale' : 'new'; item.row = got.row; if (got.tpl) item.tpl = got.tpl; if (c) item.swap = c.type !== got.row.type; }
+    if (got?.strength) item.strength = got.strength;
     if (slot(n)) { const now = item.row && !(c && shut(c)) && !shut(item.row) ? fullOf(item.row, c?.id || 'j' + (8e14 + order.get(n))) : c; if (now) done.set(n, now); }
     if (item.row) { const no = (c && shut(c)) || shut(got.row); if (no) { item.state = 'shut'; item.why = { code: no.code, vars: { ...no.vars, id: no.id } }; } else { for (const e of n.ends) usedEnds.add(e); for (const q of kindAsk(got.row, 'takes', got.row) || []) usedKeys.add(q); } }
     items.push(item);
@@ -152,7 +180,7 @@ export function* planSteps(full, { only = null, forces = null, back = null } = {
   if (!own && !back) { const told = new Set(items.map((i) => i.key)); for (const b of bareOf(state, X)) if (b.code !== 'open' && !(b.key && told.has(b.key))) items.push({ key: b.key || 'bare:' + b.id + ':' + (b.end || ''), type: null, member: b.id, end: b.end, members: [b.id, ...(b.on ? [b.on] : [])], conn: null, rule: null, state: b.code, why: { code: b.code, vars: b.vars } }); }
   for (const r of rules) { const u = use.get(r.id); if (!r.off && !own) u.warn = !u.fits ? 'unused' : !u.takes ? 'covered' : null; }
   const counts = {}; for (const i of items) counts[i.state] = (counts[i.state] || 0) + 1;
-  return { items, rules: [...use.values()], counts, sides: (i) => { const n = X.by.get(i.key); return n?.type ? [facts(n), facts(n, true)] : null; } };
+  return { items, rules: [...use.values()], counts, waits: !!F?.waits, sides: (i) => { const n = X.by.get(i.key); return n?.type ? [facts(n), facts(n, true)] : null; } };
 }
 export function jointOf(state, item) {
   const ids = new Set([...item.members, ...membersOf(item.row)].filter(Boolean)), near = nearBy(state, [...ids]);   // with what is around it: a gusset may lie against two pieces
@@ -208,9 +236,9 @@ export function follow(tx, ids, conns) {
   const r = applyPlan(tx, plan, keys); return r.changed + r.replaced;
 }
 
-export function backToRule(state, id) {
+export function backToRule(state, id, { solved = null } = {}) {
   const c = state.connections.find((x) => x.id === id); if (!c) return { why: { code: 'gone', vars: {} } }; if (formsOwn(state).has(id)) return { why: { code: 'form', vars: {} } };
-  const i = planRules(state, { only: membersOf(c).filter(Boolean), back: id }).items.find((x) => x.conn === id);
+  const i = planRules(state, { only: membersOf(c).filter(Boolean), back: id, solved }).items.find((x) => x.conn === id);
   return i?.row && i.state !== 'shut' ? { row: i.row, rule: i.rule, same: !!c.by && printOf(c) === printOf(withSides(i.row, c)) } : { why: i?.why || { code: 'no-rule', vars: {} } };
 }
 export const giveBack = (tx, id, back) => putRow(tx, back.row, id, back.rule);

@@ -18,7 +18,10 @@ import { madeBy, commandOf } from './conn-nodes.js';
 import { readLocal, cleanTemplate, sameTemplate, freeTemplate } from './conn-templates.js';
 import { cleanRule, FACES, FORCES, TPL_MAX, RULE_NAME, NOTE_MAX, WORDS_MAX } from './conn-rules.js';
 import { planSteps, OWN_AT } from './conn-rules-plan.js';
+import { needForces } from './conn-rules-force.js';
 import { whyText } from './conn-rules-say.js';
+import { unitSet, typedName, toShown, fromShown } from './aisc/report.js';
+import { dimStyle } from './dim-style.js';
 import { ruleTitle, typeText, kindText, isSquare, newTemplate } from './conn-rules-tell.js';
 
 export const sizeRule = () => ({ on: 'any', put: { do: 'size' } });
@@ -33,15 +36,16 @@ const DEG = { plan: 180, slope: 90 }, PAUSE = 300, SLICE = 30;
 let serial = 0;
 
 export function openRuleForm(app, { rule, templates: given = [], at = 0, fresh = true, save, see, remove }) {
-  const model = app.getModel(), S = () => model.state, templates = [...given], w = { ...(rule.when || {}) }, label = (id) => app.label(id); let on = rule.on, put = structuredClone(rule.put), next = !!rule.next, D = null, timer = null, job = 0, last = null, more = false, angle = isSquare(w) ? 'square' : w.plan || w.slope ? 'range' : 'any';
+  const model = app.getModel(), S = () => model.state, templates = [...given], w = { ...(rule.when || {}) }, label = (id) => app.label(id); let on = rule.on, put = structuredClone(rule.put), next = !!rule.next, strong = !!rule.strong, D = null, timer = null, job = 0, last = null, more = false, angle = isSquare(w) ? 'square' : w.plan || w.slope ? 'range' : 'any';
+  const units = (fn) => (app.withUnits ? app.withUnits(fn) : fn()), set = units(() => unitSet(dimStyle())), kindOf = (k) => (k === 'M' ? 'moment' : 'force');   // a force is typed in the units of the project, and kept in kN
   const wrong = (s) => D?.tell(s), id = (k) => 'dc-rf-' + k, row = (k, name, ...f) => el('div', { className: 'dc-tb-row', dataset: { ruleRow: k } }, el('label', { for: f[0].id ||= id(k) }, name), ...f);
   const pick = (k, list, value, set) => { const s = el('select', { className: 'dc-select', id: id(k), dataset: { ruleField: k } }, ...list.map((o) => (o.group ? el('optgroup', { label: o.group }, ...o.items.map(([v, x]) => el('option', { value: v }, x))) : el('option', { value: o[0] }, o[1])))); s.value = value; s.addEventListener('change', () => { set(s.value); changed(); }); return s; };
   const words = (k, more = {}) => { const i = el('input', { type: 'text', className: 'dc-input', id: id(k), maxLength: WORDS_MAX, value: w[k] || '', autocomplete: 'off', spellcheck: false, dataset: { ruleField: k }, placeholder: t('rules.f.any'), ...more }); i.addEventListener('input', () => { const v = i.value.trim(); if (v) w[k] = v; else delete w[k]; changed(); }); return i; };
-  const range = (k, max) => [0, 1].map((n) => { const i = numBox(wrong, w[k]?.[n] ?? NaN, (v) => { const r = [...(w[k] || [null, null])]; r[n] = Number.isFinite(v) ? v : null; if (r[0] === null && r[1] === null) delete w[k]; else w[k] = r; D?.tell(''); changed(); }, { empty: true, min: 0, max }); i.id = id(k + n); i.dataset.ruleField = k + n; i.placeholder = t('rules.f.' + (n ? 'to' : 'from')); i.setAttribute('aria-label', t('rules.f.' + k) + ', ' + t('rules.f.' + (n ? 'to' : 'from'))); return i; });
+  const range = (k, max, kind = null) => [0, 1].map((n) => { const u = kind ? { u: typedName(kind, set) } : {}, has = w[k]?.[n] ?? null, i = numBox(wrong, has === null ? NaN : kind ? toShown(has, kind, set) : has, (v) => { const r = [...(w[k] || [null, null])]; r[n] = Number.isFinite(v) ? (kind ? fromShown(v, kind, set) : v) : null; if (r[0] === null && r[1] === null) delete w[k]; else w[k] = r; D?.tell(''); changed(); }, { empty: true, min: 0, max: kind ? toShown(max, kind, set) : max }); i.id = id(k + n); i.dataset.ruleField = k + n; i.placeholder = t('rules.f.' + (n ? 'to' : 'from')); i.setAttribute('aria-label', t('rules.f.' + k.toLowerCase(), u) + ', ' + t('rules.f.' + (n ? 'to' : 'from'))); return i; });
   const name = el('input', { type: 'text', className: 'dc-input', id: id('name'), maxLength: RULE_NAME, value: rule.name || '', autocomplete: 'off', dataset: { ruleField: 'name' } }); name.addEventListener('input', () => { heading(); });
   const body = el('div', { className: 'dc-rule-form' }), count = el('div', { className: 'dc-rule-live', role: 'status', dataset: { ruleLive: '' } }), inModel = el('p', { className: 'dc-note', dataset: { ruleProfiles: '' } });
 
-  const read = () => ({ id: rule.id, ...(name.value.trim() ? { name: name.value.trim() } : {}), ...(rule.off ? { off: true } : {}), on, ...(Object.keys(w).length ? { when: structuredClone(w) } : {}), put: structuredClone(put), ...(next && put.do !== 'leave' ? { next: true } : {}) });
+  const read = () => ({ id: rule.id, ...(name.value.trim() ? { name: name.value.trim() } : {}), ...(rule.off ? { off: true } : {}), on, ...(Object.keys(w).length ? { when: structuredClone(w) } : {}), put: structuredClone(put), ...(strong && put.do === 'make' ? { strong: true } : {}), ...(next && put.do !== 'leave' ? { next: true } : {}) });
   const heading = () => { name.placeholder = ruleTitle({ ...read(), name: '' }); };
   const kinds = () => (on === 'any' ? [] : TYPE_KINDS[on]);
   /** The templates for the kind that is chosen: those of the project (and those written here), then those on this computer that the project does not have. */
@@ -58,8 +62,8 @@ export function openRuleForm(app, { rule, templates: given = [], at = 0, fresh =
     else for (const k of ['plan', 'slope']) if (has(k)) out.push(row(k, t('rules.f.' + k), ...range(k, DEG[k])));
     if (has('material')) out.push(row('material', t('rules.f.material'), words('material')));
     for (const k of ['fam', 'sfam']) if (w[k]) out.push(row(k, t('rules.f.' + k), pick(k, [[w[k].join(), w[k].join(', ')], ['', t('rules.f.any')]], w[k].join(), (v) => { if (!v) delete w[k]; })));   // from a file: kept, or taken away
-    if (app.forces || w.force) out.push(row('force', t('rules.f.force'), pick('force', [['', t('rules.f.any')], ...FORCES.map((k) => [k, t('rules.force.' + k)])], w.force || '', (v) => { if (v) w.force = v; else delete w.force; })));
-    for (const k of ['V', 'N', 'M']) if (app.forces || w[k]) out.push(row(k, t('rules.f.' + k.toLowerCase()), ...range(k, 1e6)));
+    out.push(row('force', t('rules.f.force'), pick('force', [['', t('rules.f.any')], ...FORCES.map((k) => [k, t('rules.force.' + k)])], w.force || '', (v) => { if (v) w.force = v; else delete w.force; if (!v || v === 'none') for (const k of ['V', 'N', 'M']) delete w[k]; draw('force'); })));
+    for (const k of ['V', 'N', 'M']) if (w[k] || (w.force && w.force !== 'none')) out.push(row(k, t('rules.f.' + k.toLowerCase(), { u: typedName(kindOf(k), set) }), ...range(k, 1e6, kindOf(k))));
     const st = S(); out.push(el('details', { className: 'dc-rule-more', open: more || ['phases', 'level', 'group'].some((k) => w[k]) }, el('summary', {}, t('rules.f.where')), row('phases', t('rules.f.phases'), words('phases', { placeholder: '2, 4-6' })), row('level', t('rules.f.level'), words('level', { placeholder: st.levels?.[0]?.name || t('rules.f.any') })), row('group', t('rules.f.group'), words('group'))));
     return out;
   }
@@ -72,6 +76,7 @@ export function openRuleForm(app, { rule, templates: given = [], at = 0, fresh =
       const items = tpl.map((q, i) => { const nm = all.get(q)?.name || t('rules.put.gone'); return el('li', { dataset: { ruleTpl: q } }, el('span', {}, (i + 1) + '. ' + nm), btn('\u2191', t('rules.f.tpl.up', { name: nm }), () => tpl.splice(i - 1, 0, ...tpl.splice(i, 1)), !i, { tplUp: i }), btn('\u2193', t('rules.f.tpl.down', { name: nm }), () => tpl.splice(i + 1, 0, ...tpl.splice(i, 1)), i === tpl.length - 1, { tplDown: i }), btn('\u00d7', t('rules.f.tpl.out', { name: nm }), () => tpl.splice(i, 1), false, { tplOut: i })); });
       const free = here.filter((x) => !tpl.includes(x.id)), add = pick('tpl', [['', t('rules.f.tpl.add')], ...(free.length ? [{ group: t('rules.f.tpl.project'), items: free.map((x) => [x.id, x.name]) }] : []), ...(mine.length ? [{ group: t('rules.f.tpl.computer'), items: mine.map((x, i) => ['c' + i, x.name]) }] : []), ['new', t('rules.f.tpl.start')]], '', (v) => { if (!v || tpl.length >= TPL_MAX) return; const q = v === 'new' ? bring(starting()) : v[0] === 'c' ? bring(mine[Number(v.slice(1))]) : v; if (!tpl.includes(q)) tpl.push(q); draw('tpl'); });
       out.push(el('div', { className: 'dc-tb-row', dataset: { ruleRow: 'tpl' } }, el('label', { for: id('tpl') }, t('rules.f.tpl')), el('div', { className: 'dc-rule-tpls' }, el('ol', {}, ...items), add)), el('p', { className: 'dc-note' }, t(tpl.length ? 'rules.f.tpl.how' : 'rules.f.tpl.none')));
+      const s = el('input', { type: 'checkbox', dataset: { ruleField: 'strong' } }); s.checked = strong; s.addEventListener('change', () => { strong = s.checked; changed(); }); out.push(el('label', { className: 'dc-note-check' }, s, ' ' + t('rules.f.strong')));
     }
     if (put.do === 'leave') { const n = el('input', { type: 'text', className: 'dc-input', id: id('note'), maxLength: NOTE_MAX, value: put.note || '', dataset: { ruleField: 'note' } }); n.addEventListener('input', () => { put = { do: 'leave', ...(n.value.trim() ? { note: n.value.trim() } : {}) }; }); out.push(row('note', t('rules.f.note'), n)); }
     else { const c = el('input', { type: 'checkbox', dataset: { ruleField: 'next' } }); c.checked = next; c.addEventListener('change', () => { next = c.checked; changed(); }); out.push(el('label', { className: 'dc-note-check' }, c, ' ' + t('rules.f.next'))); }
@@ -84,13 +89,13 @@ export function openRuleForm(app, { rule, templates: given = [], at = 0, fresh =
   function work(n) {
     if (n !== job) return; const raw = read(), ok = cleanRule(raw); inModel.textContent = ''; if (!ok) { count.replaceChildren(el('p', {}, t('rules.f.bad'))); return; } const r = { id: rule.id, ...ok };
     if (w.depth) { const seen = new Map(); for (const m of S().members) if (!seen.has(m.profile)) { const p = getProfile(m.profile, S().profiles), d = p?.d ?? p?.depth; seen.set(m.profile, typeof d === 'number' && (w.depth[0] === null || d >= w.depth[0] - 0.05) && (w.depth[1] === null || d <= w.depth[1] + 0.05)); } const l = [...seen].filter(([, v]) => v).map(([k]) => k); inModel.textContent = l.length ? t('rules.f.depth.has', { list: l.slice(0, 12).join(', ') + (l.length > 12 ? '\u2026' : '') }) : t('rules.f.depth.none'); }
-    count.replaceChildren(el('p', { className: 'dc-note' }, t('rules.wait'))); const version = model.version, state = draftState(S(), { rule: r, templates, at }), run = planSteps(state);
+    count.replaceChildren(el('p', { className: 'dc-note' }, t('rules.wait'))); const version = model.version, state = draftState(S(), { rule: r, templates, at }), run = planSteps(state, { solved: needForces(state.connRules.rules) ? app.solved?.() || null : null });
     const go = () => { if (n !== job) return; const t0 = Date.now(); let q; do q = run.next(); while (!q.done && Date.now() - t0 < SLICE); if (!q.done) { setTimeout(go, 0); return; } tell(r, state, q.value, version); }; go();
   }
   function tell(r, state, plan, version) {
     const mine = plan.items.filter((i) => i.rule === r.id), no = plan.items.filter((i) => i.tries?.some((x) => x.rule === r.id)), hand = mine.filter((i) => i.state === 'hand' || i.state === 'gen').length, can = mine.filter((i) => i.row || i.state === 'ok').length, use = plan.rules.find((u) => u.id === r.id), n = use?.takes || 0;
-    const said = r.off ? t('rules.f.count.off') : !n ? t(use?.warn === 'covered' ? 'rules.warn.covered' : 'rules.f.count.none') : r.put.do === 'leave' ? t('rules.f.count.leave', { n }) : [t('rules.f.count', { n }), t('rules.f.count.can', { n: can }), no.length ? t('rules.f.count.no', { n: no.length }) : '', hand ? t('rules.f.count.hand', { n: hand }) : ''].filter(Boolean).join(' ');
-    last = { rule: r, templates, id: r.id, state, plan, count: said, model, version }; const why = no.slice(0, 3).map((i) => el('li', {}, label(i.member) + ': ' + whyText(i.tries.find((x) => x.rule === r.id).why, label)));
+    const said = r.off ? t('rules.f.count.off') : !n ? t(use?.warn === 'covered' ? 'rules.warn.covered' : 'rules.f.count.none') : r.put.do === 'leave' ? t('rules.f.count.leave', { n }) : [t('rules.f.count', { n }), t('rules.f.count.can', { n: can }), no.length ? t('rules.f.count.no', { n: no.length }) : '', hand ? t('rules.f.count.hand', { n: hand }) : '', r.strong && can ? t('rules.f.count.strong', { n: mine.filter((i) => i.strength?.status === 'ok').length, m: mine.filter((i) => i.strength?.status === 'none').length }) : ''].filter(Boolean).join(' ');
+    last = { rule: r, templates, id: r.id, state, plan, count: said, model, version }; const why = no.slice(0, 3).map((i) => el('li', {}, label(i.member) + ': ' + units(() => whyText(i.tries.find((x) => x.rule === r.id).why, label))));
     count.replaceChildren(el('p', {}, el('strong', {}, said)), ...(why.length ? [el('ul', { className: 'dc-msgs' }, ...why)] : []));
   }
 

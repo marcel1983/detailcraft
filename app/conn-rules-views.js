@@ -4,9 +4,10 @@
  * before the connections go in. What the rules say: conn-rules-plan.js; in words: conn-rules-tell.js; the form of a rule: conn-rules-form.js. A project without rules keeps the tab it had (autopilot-ui.js) in the first view.
  *
  *   mountRuleViews(app, { propose() → the program's proposal (autopilot.js), today() → [nodes] }) → { panel(), card(), away(), plan(), planSteps(), fromConn(id), edit(rule id) }
- *   app: that of autopilot-ui.js, and, each when the page has it: root, view(), setSelection(refs), renderProps(), openConn(id), connect(), download(name, text, type), author(), withUnits(fn), storage(), props(), report(), fileHost()
+ *   app: that of autopilot-ui.js, and, each when the page has it: root, view(), setSelection(refs), renderProps(), openConn(id), connect(), download(name, text, type), solved() (the result of the analysis while it is the model's, conn-rules-force.js solvedNow), author(), withUnits(fn), storage(), props(), report(), fileHost()
  *     card()        → [nodes] over the properties while the tab is open: the chosen node, or that of the selected connection           away()   another tab is open: no marks
  *     plan()        → what the rules say of the model as it is, or null while it is being worked out in a large one (the tab is drawn again then)        planSteps()   the same, stopping between its searches
+ *     forcesSeen()  has the analysis been run, or its result gone, since the rules were worked out: they are to be worked out again
  *     fromConn(id)  the form of a rule with what that connection has
  */
 import { el } from './ui-util.js';
@@ -19,6 +20,7 @@ import { build } from './build.js';
 import { leftKey, leftVars } from './autopilot.js';
 import { AFTER } from './conn-rules.js';
 import { planSteps, applyPlan, checkPlan, backToRule, giveBack, jointOf } from './conn-rules-plan.js';
+import { needForces } from './conn-rules-force.js';
 import { printOf } from './conn-by.js';
 import { whyText } from './conn-rules-say.js';
 import { signOf, placeAt, whereText, ruleTitle, forText, putText, rowText, connText, triedLines, changesOf, ruleFrom, placeRule, leftTable, typeText, numberOf, STATE_ORDER, BARE } from './conn-rules-tell.js';
@@ -35,11 +37,13 @@ export function mountRuleViews(app, { propose, today }) {
   const fresh = () => { if (of !== model()) { of = model(); chosen = null; only = null; draft = null; } };   // what was chosen says nothing of another model
 
   // ---- what the rules say, worked out once for each state of the model ----
-  const had = () => (kept && kept.m === model() && kept.v === model().version ? kept.plan : null);
-  function* steps() { const now = had(); if (now) return now; const m = model(), v = m.version, plan = yield* planSteps(m.state); kept = { m, v, plan }; return plan; }
+  const solved = () => (needForces(S().connRules?.rules) && app.solved?.()) || null;
+  const had = () => (kept && kept.m === model() && kept.v === model().version && kept.f === solved() ? kept.plan : null);
+  function* steps() { const now = had(); if (now) return now; const m = model(), v = m.version, f = solved(), plan = yield* planSteps(m.state, { solved: f }); kept = { m, v, f, plan }; return plan; }
+  const forcesSeen = () => !!kept && kept.m === model() && kept.v === model().version && kept.f !== solved();
   function plan() {
     const now = had(); if (now || !S().connRules) return now; const run = steps(); if (S().members.length <= AT_ONCE) { for (;;) { const r = run.next(); if (r.done) return r.value; } }
-    const m = model(), v = m.version; if (busy?.m === m && busy.v === v) return null; const job = busy = { m, v };
+    const m = model(), v = m.version, f = solved(); if (busy?.m === m && busy.v === v && busy.f === f) return null; const job = busy = { m, v, f };
     const go = () => { if (busy !== job || model() !== m || m.version !== v) { if (busy === job) busy = null; return; } const t0 = Date.now(); for (;;) { const r = run.next(); if (r.done) { busy = null; app.rerender(); app.renderProps?.(); return; } if (Date.now() - t0 > SLICE) break; } setTimeout(go, 0); }; setTimeout(go, 0); return null;
   }
   /** The nodes of a project without rules, from the program's proposal. */
@@ -96,11 +100,11 @@ export function mountRuleViews(app, { propose, today }) {
     openRuleForm(app, { rule, templates, at: where, fresh: fresh1,
       see(d) { draft = { ...d, back: () => openForm(d.rule, { templates: d.templates, at: where, source }) }; chosen = null; redraw('[data-draft-back]'); },
       save(d) {
-        let made = null; const ok = app.edit(t(fresh1 ? 'rules.undo.new' : 'rules.undo.change'), (tx) => {
+        let made = null; const f = app.solved?.() || null, ok = app.edit(t(fresh1 ? 'rules.undo.new' : 'rules.undo.change'), (tx) => {
           const now = new Map(); for (const x of d.templates) if (d.rule.put.tpl?.includes(x.id)) { const { id, ...c } = x; now.set(id, tx.addTemplate(c)); }
           const r = structuredClone(d.rule); if (r.put.tpl) r.put.tpl = r.put.tpl.map((id) => now.get(id) || id); const rec = tx.s.connRules || { rules: [sizeRule()] }, list = structuredClone(rec.rules), i = list.findIndex((x) => x.id === r.id); let n = i;
           if (i >= 0) list[i] = r; else { const { id, ...x } = r; n = Math.min(where, list.length); list.splice(n, 0, x); } tx.setConnRules({ ...rec, rules: list }); made = tx.s.connRules.rules[n].id;
-          if (source) { const c = tx.s.connections.find((x) => x.id === source), b = c && backToRule(tx.s, source); if (b?.row && b.rule === made && printOf(c) === printOf(b.row)) giveBack(tx, source, b); }   // the one it was taken from is as the rule asks: from now on it is one of its own
+          if (source) { const c = tx.s.connections.find((x) => x.id === source), b = c && backToRule(tx.s, source, { solved: f }); if (b?.row && b.rule === made && printOf(c) === printOf(b.row)) giveBack(tx, source, b); }   // the one it was taken from is as the rule asks: from now on it is one of its own
           return true;
         }); if (ok === null) return false; draft = null; if (view === 'left') view = 'nodes'; app.print(t('rules.saved', { n: numberOf(S().connRules, made) })); app.rerender(); app.renderProps?.(); return true;
       },
@@ -113,10 +117,10 @@ export function mountRuleViews(app, { propose, today }) {
   // ---- before they go in ----
   function review(keys = null) {
     const p = plan(), m = model(), v = m.version; if (!p) return; const list = p.items.filter((i) => i.row && (i.state === 'new' || i.state === 'stale') && (!keys || keys.has(i.key))), n = (...s) => p.items.filter((i) => s.includes(i.state) && (!only || inOnly(i))).length; if (!list.length) return;
-    let bad = null, out = null; const all = new Set(list.map((i) => i.key)), word = el('span', {}, t('rules.accept', { n: list.length })), said = el('div', { dataset: { ruleTrial: '' }, role: 'status' }, el('p', { className: 'dc-note' }, t('rules.trial.wait')));
+    const strong = list.filter((i) => i.strength?.status === 'ok').length; let bad = null, out = null; const all = new Set(list.map((i) => i.key)), word = el('span', {}, t('rules.accept', { n: list.length })), said = el('div', { dataset: { ruleTrial: '' }, role: 'status' }, el('p', { className: 'dc-note' }, t('rules.trial.wait')));
     const nowKeys = () => (out?.checked ? new Set([...all].filter((k) => !bad.has(k))) : all), row = (k, q) => (q ? [el('tr', {}, el('td', {}, t('rules.review.' + k)), el('td', { className: 'n' }, String(q)))] : []);
     const table = el('table', { className: 'dc-table', dataset: { ruleReview: '' } }, el('thead', {}, el('tr', {}, el('th', {}, t('rules.review.what')), el('th', { className: 'n' }, t('rules.col.nodes')))), el('tbody', {}, ...row('new', list.filter((i) => i.state === 'new').length), ...row('again', list.filter((i) => i.state === 'stale').length), ...row('hand', n('hand')), ...row('gen', n('gen')), ...row('shut', n('shut')), ...row('left', n(...BARE))));
-    const D = openDialog(app.root, { title: t('rules.review.title'), body: [table, said, el('p', { className: 'dc-note' }, t('rules.review.strength'))], buttons: [['cancel', t('app.ask.cancel')], [() => {
+    const D = openDialog(app.root, { title: t('rules.review.title'), body: [table, said, el('p', { className: 'dc-note', dataset: { ruleStrength: '' } }, strong ? t('rules.review.strong', { n: strong, m: list.length - strong }) : t('rules.review.strength'))], buttons: [['cancel', t('app.ask.cancel')], [() => {
       if (!bad) { D.tell(t('rules.trial.wait')); return; } if (!still(m, v)) { D.close(); app.print(t('rules.review.changed')); return; } const k = nowKeys(); if (!k.size) { D.tell(t('rules.review.none')); return; } D.close(); accept(k, p);
     }, word, true]] });
     setTimeout(() => {
@@ -183,7 +187,7 @@ export function mountRuleViews(app, { propose, today }) {
   function nodesView() {
     const p = plan(); if (!p) return [waiting()]; const list = p.items.filter((i) => !only || inOnly(i)), n = (...s) => list.filter((i) => s.includes(i.state)).length, can = list.filter((i) => i.row && (i.state === 'new' || i.state === 'stale'));
     const count = t('rules.count', { n: list.length, ready: can.length, ok: n('ok'), hand: n('hand', 'gen'), left: n(...BARE) }), order = new Map(STATE_ORDER.map((s, i) => [s, i]));
-    return [el('div', { className: 'dc-rep-head' }, el('h3', { dataset: { ruleCount: '' } }, count), btn(t('rules.review', { n: can.length }), () => review(only ? new Set(can.map((i) => i.key)) : null), { main: true, off: !can.length, data: { ruleAccept: '' } }), onlyBtn()), ...legend(list), ...longTable([...list].sort((a, b) => order.get(a.state) - order.get(b.state)))];
+    return [el('div', { className: 'dc-rep-head' }, el('h3', { dataset: { ruleCount: '' } }, count), btn(t('rules.review', { n: can.length }), () => review(only ? new Set(can.map((i) => i.key)) : null), { main: true, off: !can.length, data: { ruleAccept: '' } }), onlyBtn()), ...(p.waits ? [el('p', { className: 'dc-note', dataset: { ruleForces: '' } }, t('rules.forces.wait'))] : []), ...legend(list), ...longTable([...list].sort((a, b) => order.get(a.state) - order.get(b.state)))];
   }
   function leftView() {
     const all = items(); if (!all) return [waiting()]; const R = reviewed(), list = all.filter((i) => (BARE.has(i.state) || (i.state === 'shut' && !i.conn)) && (!only || inOnly(i))), open = list.filter((i) => !reviewOf(R, i)), told = (i) => ({ why: whyOf(i), note: reviewOf(R, i) ? [t('rules.state.reviewed'), reviewOf(R, i).reason].filter(Boolean).join(': ') : '' });
@@ -210,6 +214,6 @@ export function mountRuleViews(app, { propose, today }) {
     const R = reviewed(), all = items(), n = all ? all.filter((i) => (BARE.has(i.state) || (i.state === 'shut' && !i.conn)) && !reviewOf(R, i)).length : null;
     const body = units(() => (view === 'rules' ? rulesView() : view === 'left' ? leftView() : rec ? nodesView() : [...legend(all), ...today()])); marks(); return [nav(n), ...body];
   }
-  const draftRows = (d) => [el('ul', { className: 'dc-msgs', dataset: { ruleDraftList: '' } }, ...d.plan.items.flatMap((i) => { const no = i.tries?.find((x) => x.rule === d.id); return no ? [el('li', {}, label(i.member) + ': ' + whyText(no.why, label), link(t('rules.see'), () => choose(i.key), { ruleSee: i.key }))] : []; }).slice(0, SHOWN))];
-  return { panel, card, away, plan, planSteps: steps, fromConn: (id) => fromPlace({ conn: id }), editRule, setView: (v) => { view = v; }, redraw, setRules };
+  const draftRows = (d) => [el('ul', { className: 'dc-msgs', dataset: { ruleDraftList: '' } }, ...d.plan.items.flatMap((i) => { const no = i.tries?.find((x) => x.rule === d.id); return no ? [el('li', {}, label(i.member) + ': ' + units(() => whyText(no.why, label)), link(t('rules.see'), () => choose(i.key), { ruleSee: i.key }))] : []; }).slice(0, SHOWN))];
+  return { panel, card, away, plan, planSteps: steps, forcesSeen, fromConn: (id) => fromPlace({ conn: id }), editRule, setView: (v) => { view = v; }, redraw, setRules };
 }

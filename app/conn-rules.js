@@ -4,7 +4,7 @@
  * conn-rules.js: the rules that say which connection goes at each place of the model: what a rule is, how it is read, and which one a place gets. No DOM. What they would do to a model: conn-rules-plan.js.
  *
  *   state.connRules = { v: 1, rules: [rule], after?, from? }     absent when there are none; file version 65 only when there are some
- *     rule = { id 'l<n>', name?, off?: true, on, when?, put, next?: true }
+ *     rule = { id 'l<n>', name?, off?: true, on, when?, put, strong?: true, next?: true }
  *       on     a type of node (conn-types.js NODE_TYPES), or 'any' for a rule that names no kind of connection
  *       when   only what is asked; empty is any:
  *                profile, support    names with * and commas ('W12*, W14*'): of the piece that arrives, and of the one it arrives at
@@ -16,6 +16,7 @@
  *                material            names, as profile        phases   '2, 4-6'        level, group   names, as profile
  *                force               'moment' | 'simple' | 'given' | 'none'     V, N, M   [from, to] kN, kN·m, without their sign
  *       put    { do: 'make', cmd, tpl: [template ids, in order] } | { do: 'own', own: 'd<n>' } | { do: 'size' } the program's starting values | { do: 'leave', note? } no connection
+ *       strong with 'make': where forces are known, only a template that passes the strength check with them (conn-rules-force.js); where none are, it is not checked, and that is said
  *       next   what fits but cannot be built is given to the next rule (else it waits, and says why)
  *     after  what is done when a profile changes: 'always' the rules are applied, 'tell' they are only told; absent: it is asked
  *     from   { name, rev, was: { rule id: print } }     the standard it was taken from, and its rules as they were
@@ -53,7 +54,7 @@ function cleanOne(k, v) {
   if (WORDS.has(k)) { if (typeof v !== 'string' || v.length > WORDS_MAX) return BAD; const l = listed(line(v, WORDS_MAX)); return l.length ? l.join(', ') : undefined; }
   if (k === 'phases') { if (typeof v !== 'string' || v.length > WORDS_MAX) return BAD; const s = line(v, WORDS_MAX), l = readPhases(s); return l === null ? BAD : l.length ? s : undefined; }
   if (Object.hasOwn(RANGES, k)) {
-    if (!Array.isArray(v) || v.length !== 2) return BAD; const [a, b] = v.map((x) => (empty(x) ? null : typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= RANGES[k] ? Math.round(x * 1000) / 1000 + 0 : BAD));
+    if (!Array.isArray(v) || v.length !== 2) return BAD; const dec = RANGES[k] === 1e6 ? 1e6 : 1000, [a, b] = v.map((x) => (empty(x) ? null : typeof x === 'number' && Number.isFinite(x) && x >= 0 && x <= RANGES[k] ? Math.round(x * dec) / dec + 0 : BAD));
     return a === BAD || b === BAD || (a !== null && b !== null && a > b) ? BAD : a === null && b === null ? undefined : [a, b];
   }
   if (k === 'force') return FORCES.includes(v) ? v : BAD;
@@ -77,7 +78,7 @@ export function cleanRule(raw) {
   else if (p.do === 'size') put = { do: 'size' };
   else if (p.do === 'leave') { const note = line(p.note, NOTE_MAX); put = { do: 'leave', ...(note ? { note } : {}) }; }
   if (!put) return null;
-  return { ...(name ? { name } : {}), ...(raw.off === true ? { off: true } : {}), on: raw.on, ...(Object.keys(when).length ? { when } : {}), put, ...(raw.next === true && put.do !== 'leave' ? { next: true } : {}) };
+  return { ...(name ? { name } : {}), ...(raw.off === true ? { off: true } : {}), on: raw.on, ...(Object.keys(when).length ? { when } : {}), put, ...(raw.strong === true && put.do === 'make' ? { strong: true } : {}), ...(raw.next === true && put.do !== 'leave' ? { next: true } : {}) };
 }
 /** What two rules say that is not the same: without the id, and without the ids of the templates, which are of the project. */
 export const rulePrint = (r) => { const { id, off, ...rest } = r; return idsHash(JSON.stringify([rest, !!off])).slice(-14); };
