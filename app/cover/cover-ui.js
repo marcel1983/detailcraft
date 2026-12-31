@@ -14,14 +14,14 @@
  */
 import { el } from '../ui-util.js';
 import { t as tr, locale } from '../i18n.js';
-import { SHAPES, shapeOf, proposed, checkShape } from './shapes.js';
+import { SHAPES, shapeOf, proposed, checkShape, lapFor } from './shapes.js';
 import { coverName, shapeName, coverWhy, shapeWhy } from './cover-words.js';
 import { pointAt, rulesOf, RANGE, LIMITS } from './cover-rec.js';
 import { makeCover, placeNow, LAP } from './cover-build.js';
 import { allFaces } from './faces.js';
 import { facesIn, edgeOf, isPlain } from './body.js';
 import { coverMarks, pieceId, movesIssued } from './marks.js';
-import { faceKey, faceAt, taken, recordOf, planeThrough, recordByPoints, sumUp, openingFrom, startAt, jointsOf, moveJoint, cutLine, divide, byPoints, flat, reshape } from './place.js';
+import { faceKey, faceAt, taken, recordOf, planeThrough, recordByPoints, sumUp, openingFrom, startAt, jointsOf, moveJoint, cutLine, divide, byPoints, flat, reshape, unsaid } from './place.js';
 
 const OPENS = ['door', 'window', 'hole'], NEW = '+', EAVE = 50, r1 = (v) => Math.round(v * 10) / 10 + 0, ring = (P) => P.map((p, i) => [p, P[(i + 1) % P.length]]);
 
@@ -29,7 +29,7 @@ export function mountCover(ctx) {
   const { ST, opts, print, edit } = ctx;
   opts.cover = { how: 'face', shape: 'R101', wide: NaN, t: NaN, start: 'left', max: 12000, lap: LAP, eave: EAVE, ends: NaN, field: NaN, stitch: NaN, screw: '', stitchScrew: '', open: 'door' };
   let faces = null, facesOf = null, chosen = new Map(), over = null, pts = [], stood = null, trial = [], own = null, ownWhy = '';   // chosen: key → face · trial: those faces laid, as they would be made · own: the shape being typed
-  let piece = null, next = null, hand = null, first = null, mine = null, held = null, unfolded = false, shown = '';
+  let piece = null, next = null, hand = null, first = null, mine = null, held = null, longest = NaN, unfolded = false, shown = '';
 
   const O = opts.cover, S = () => ST.model.state, covers = () => S().covers || [], rec = (id) => covers().find((w) => w.id === id) || null, madeOf = (id) => ST.built?.covers?.get(id) || null, layer = () => ST.view?.coverLayer;
   const nf = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDigits: d }), tell = (text) => { print(text); ST.workspace?.refresh(); }, points = () => ST.tool === 'cover' && O.how === 'points';
@@ -62,7 +62,7 @@ export function mountCover(ctx) {
   // ---------------------------------------------------------------- what would be made
   function choices(kind) {
     const s = shapeOf(O.shape, S().coverShapes);
-    return { shape: O.shape, wide: s && !s.cover ? O.wide : null, t: O.t, start: O.start, max: O.max, lap: kind === 'roof' ? O.lap : null, over: { eave: kind === 'roof' ? O.eave : null }, fix: { ends: O.ends, field: O.field, stitch: O.stitch, screw: O.screw, stitchScrew: O.stitchScrew } };
+    return unsaid({ shape: O.shape, wide: s && !s.cover ? O.wide : null, t: O.t, start: O.start, max: O.max, lap: kind === 'roof' ? O.lap : null, over: { eave: kind === 'roof' ? O.eave : null }, fix: { ends: O.ends, field: O.field, stitch: O.stitch, screw: O.screw, stitchScrew: O.stitchScrew } }, s, kind);
   }
   const eye = () => { const v = ST.view, r = v && v.ray({ x: v.canvas.clientWidth / 2, y: v.canvas.clientHeight / 2, w: v.canvas.clientWidth, h: v.canvas.clientHeight }); return r ? r.o : null; };
   /** A wall by points looks to where one stood at its third point: turning the view later does not turn the wall. */
@@ -159,8 +159,8 @@ export function mountCover(ctx) {
 
   // ---------------------------------------------------------------- the panel of the tools
   const LONG = new Set(['wide', 't', 'max', 'lap', 'eave', 'ridge', 'left', 'right', 'step', 'stitch', 'pitch', 'depth', 'top', 'base', 'coil']), F = (k, input) => ctx.field(LONG.has(k) ? tr('cover.f.mm', { what: tr('cover.f.' + k) }) : tr('cover.f.' + k), input), id = (k) => ({ id: 'dc-cv-' + k });
-  const shapesFor = () => [...Object.values(SHAPES).filter((s) => s.form !== 'deck' && s.use.some((u) => u !== 'deck')), ...(S().coverShapes || []).filter((s) => s.use.some((u) => u !== 'deck')).map((s) => ({ ...s, key: s.id }))].map((s) => [s.key, s.cover ? tr('cover.shape.line', { name: s.name, w: nf(s.cover, 1), h: nf(s.depth, 1) }) : tr('cover.shape.nowide', { name: s.name, h: nf(s.depth, 1) })]);
-  function useShape(key) { O.shape = key; const s = shapeOf(key, S().coverShapes), p = proposed(s); O.lap = p.lap ?? LAP; O.ends = p.fix.ends ?? NaN; O.field = p.fix.field ?? NaN; O.screw = p.fix.screw ?? ''; O.stitchScrew = p.fix.stitchScrew ?? ''; if (!s.cover) O.wide = s.covers?.[0] ?? NaN; }
+  const shapesFor = () => [...Object.values(SHAPES).filter((s) => s.form !== 'deck' && s.use.some((u) => u !== 'deck')), ...(S().coverShapes || []).filter((s) => s.use.some((u) => u !== 'deck')).map((s) => shapeOf(s.id, S().coverShapes)).filter(Boolean)].map((s) => [s.key, s.cover ? tr('cover.shape.line', { name: s.name, w: nf(s.cover, 1), h: nf(s.depth, 1) }) : tr('cover.shape.nowide', { name: s.name, h: nf(s.depth, 1) })]);
+  function useShape(key) { O.shape = key; const s = shapeOf(key, S().coverShapes), p = proposed(s); O.lap = p.follows && lapFor(s, null) !== null ? NaN : p.lap ?? LAP; if (p.max) O.max = longest = p.max; else if (O.max === longest) O.max = 12000; if (p.follows) O.stitch = p.fix.stitch ?? NaN; O.ends = p.fix.ends ?? NaN; O.field = p.fix.field ?? NaN; O.screw = p.fix.screw ?? ''; O.stitchScrew = p.fix.stitchScrew ?? ''; if (!s.cover) O.wide = s.covers?.[0] ?? NaN; }
   const opened = (d) => { d.addEventListener('toggle', () => { unfolded = d.open; }); return d; };
   const go = (label, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: { [data]: '' }, onclick }, tr(label));
   function options() {
@@ -173,7 +173,7 @@ export function mountCover(ctx) {
       ...(s && !s.cover ? F('wide', ctx.numIn(O.wide, set('wide'), { ...id('wide'), min: RANGE.wide[0], max: RANGE.wide[1], empty: true })) : []),
       ...F('t', ctx.numIn(O.t, set('t'), { ...id('t'), min: RANGE.t[0], max: RANGE.t[1], empty: true })),
       ...F('start', ctx.selectIn(['left', 'right'].map((k) => [k, tr('cover.v.start.' + k)]), O.start, set('start'), id('start'))), ...F('max', ctx.numIn(O.max, set('max'), { ...id('max'), min: RANGE.max[0], max: RANGE.max[1] })));
-    const more = opened(el('details', { className: 'dc-bg-more', open: unfolded, dataset: { cvMore: '' } }, el('summary', {}, tr('cover.lapfix')), el('div', { className: 'dc-props' }, ...(roof ? [...F('lap', ctx.numIn(O.lap, set('lap'), { ...id('lap'), min: 0, max: RANGE.lap[1] })), ...F('eave', ctx.numIn(O.eave, set('eave'), { ...id('eave'), min: RANGE.over[0], max: RANGE.over[1] }))] : []),
+    const more = opened(el('details', { className: 'dc-bg-more', open: unfolded, dataset: { cvMore: '' } }, el('summary', {}, tr('cover.lapfix')), el('div', { className: 'dc-props' }, ...(roof ? [...F('lap', ctx.numIn(O.lap, set('lap'), { ...id('lap'), min: 0, max: RANGE.lap[1], empty: !!s?.laps })), ...F('eave', ctx.numIn(O.eave, set('eave'), { ...id('eave'), min: RANGE.over[0], max: RANGE.over[1] }))] : []),
       ...F('fix.ends', ctx.numIn(O.ends, set('ends'), { ...id('ends'), ...count })), ...F('fix.field', ctx.numIn(O.field, set('field'), { ...id('field'), ...count })), ...F('stitch', ctx.numIn(O.stitch, set('stitch'), { ...id('stitch'), min: RANGE.stitch[0], max: RANGE.stitch[1], empty: true })), ...['screw', 'stitchScrew'].flatMap((k) => F(k, ctx.textIn(O[k], set(k), { ...id(k), max: 60 }))))));
     const out = [how, own ? ownForm() : main, ...(own ? [] : [more])];
     out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-plot btn-sm-dc', disabled: !trial.length, dataset: { cvPut: '' }, onclick: put }, tr('cover.put')), ...(chosen.size || pts.length ? [go('cover.back', 'cvBack', stepBack)] : [])));   // over the numbers: it stays where it is while they grow
@@ -218,16 +218,16 @@ export function mountCover(ctx) {
   const given = (v) => (Number.isNaN(v) || v === '' ? null : v), asked = (to) => (typeof to === 'function' ? to : () => to);   // what is asked for may depend on the surface
   /** The settings that several may share. `list`: one or more; a value they do not share is empty. */
   function fields(list, put) {
-    const [w] = list, same = (f) => { const v = list.map(f); return v.every((x) => x === v[0]) ? v[0] : undefined; }, many = list.length > 1, blank = [['', tr('cover.varies')]], num = (k, f, patch, o) => F(k, ctx.numIn(same(f) ?? NaN, (v) => { if (Number.isNaN(v) && (many || !o.empty)) { ctx.renderProps(); return; } put(patch(given(v))); }, { ...id('w-' + k.replace('.', '-')), ...o, empty: true })), R = (x) => rulesOf(x, shapeOf(x.shape, S().coverShapes));
+    const [w] = list, same = (f) => { const v = list.map(f); return v.every((x) => x === v[0]) ? v[0] : undefined; }, many = list.length > 1, blank = [['', tr('cover.varies')]], num = (k, f, patch, o) => F(k, ctx.numIn(same(f) ?? NaN, (v) => { if (Number.isNaN(v) && (many || !o.empty)) { ctx.renderProps(); return; } put(patch(given(v))); }, { ...id('w-' + k.replace('.', '-')), ...o, empty: true })), R = (x) => rulesOf(x, shapeOf(x.shape, S().coverShapes), madeOf(x.id)?.slope ?? null), G = (x) => madeOf(x.id)?.given || x.fix || {};
     const pick = (k, opts0, f, patch) => { const v = same(f); return F(k, ctx.selectIn(v === undefined ? [...blank, ...opts0] : opts0, v ?? '', (x) => { if (x !== '') put(patch(x)); }, id('w-' + k))); }, st = same((x) => (typeof x.start === 'number' ? 'at' : x.start || 'left')), roof = list.every((x) => x.kind === 'roof'), nowide = list.some((x) => !shapeOf(x.shape, S().coverShapes)?.cover), shapes = shapesFor(); if (!shapes.some(([k]) => k === w.shape)) shapes.push([w.shape, shapeName(w.shape, S().coverShapes)]);
     const size = (k) => ({ min: RANGE[k][0], max: RANGE[k][1] });
     return [el('div', { className: 'dc-props' }, ...pick('shape', shapes, (x) => x.shape, (v) => (x) => reshape(x, v, S().coverShapes)), ...(nowide ? num('wide', (x) => x.wide, (v) => ({ wide: v }), { ...size('wide'), empty: true }) : []), ...num('t', (x) => x.t, (v) => (x) => ({ t: v, ...(x.kg !== undefined && x.t !== undefined && x.t !== v ? { kg: null } : {}) }), { ...size('t'), empty: true }),
       ...(many ? [] : [...F('label', ctx.textIn(w.label || '', (v) => put({ label: v || null }), { ...id('w-label'), max: 12 }))]),
       ...pick('start', [...['left', 'right', 'middle'].map((k) => [k, tr('cover.v.start.' + k)]), ...(st === 'at' ? [['at', tr('cover.v.start.at', { u: many || !madeOf(w.id) ? '…' : nf(w.start - corner(madeOf(w.id))[0]) })]] : [])], () => st, (v) => (v === 'at' ? {} : { start: v, way: null, joints: null })), ...num('max', (x) => R(x).max, (v) => ({ max: v, joints: null }), size('max'))),
     opened(el('details', { className: 'dc-bg-more', open: unfolded, dataset: { cvMore: '' } }, el('summary', {}, tr('cover.lapfix')), el('div', { className: 'dc-props' },
-      ...num('lap', (x) => R(x).lap, (v) => ({ lap: v }), size('lap')), ...num('eave', (x) => x.over?.eave ?? 0, (v) => ({ over: { eave: v } }), size('over')), ...(roof ? num('ridge', (x) => x.over?.ridge ?? 0, (v) => ({ over: { ridge: v } }), size('over')) : []), ...num('left', (x) => x.over?.left ?? 0, (v) => ({ over: { left: v } }), size('over')), ...num('right', (x) => x.over?.right ?? 0, (v) => ({ over: { right: v } }), size('over')),
+      ...num('lap', (x) => R(x).lap, (v) => ({ lap: v }), { ...size('lap'), empty: list.every((x) => shapeOf(x.shape, S().coverShapes)?.laps) }), ...num('eave', (x) => x.over?.eave ?? 0, (v) => ({ over: { eave: v } }), size('over')), ...(roof ? num('ridge', (x) => x.over?.ridge ?? 0, (v) => ({ over: { ridge: v } }), size('over')) : []), ...num('left', (x) => x.over?.left ?? 0, (v) => ({ over: { left: v } }), size('over')), ...num('right', (x) => x.over?.right ?? 0, (v) => ({ over: { right: v } }), size('over')),
       ...pick('last', ['cut', 'lap'].map((k) => [k, tr('cover.v.last.' + k)]), (x) => x.last || 'cut', (v) => ({ last: v })), ...num('step', (x) => R(x).step, (v) => ({ step: v }), size('step')),
-      ...num('fix.ends', (x) => x.fix?.ends, (v) => ({ fix: { ends: v } }), count), ...num('fix.field', (x) => x.fix?.field, (v) => ({ fix: { field: v } }), count), ...num('stitch', (x) => x.fix?.stitch, (v) => ({ fix: { stitch: v } }), { ...size('stitch'), empty: true }), ...['screw', 'stitchScrew'].flatMap((k) => F(k, ctx.textIn(same((x) => x.fix?.[k]) || '', (v) => put({ fix: { [k]: v.trim() || null } }), { ...id('w-' + k), max: 60 }))), ...num('kg', (x) => x.kg, (v) => ({ kg: v }), { ...size('kg'), empty: true }))))];
+      ...num('fix.ends', (x) => G(x).ends, (v) => ({ fix: { ends: v } }), count), ...num('fix.field', (x) => G(x).field, (v) => ({ fix: { field: v } }), count), ...num('stitch', (x) => G(x).stitch, (v) => ({ fix: { stitch: v } }), { ...size('stitch'), empty: true }), ...['screw', 'stitchScrew'].flatMap((k) => F(k, ctx.textIn(same((x) => G(x)[k]) || '', (v) => put({ fix: { [k]: v.trim() || null } }), { ...id('w-' + k), max: 60 }))), ...num('kg', (x) => x.kg, (v) => ({ kg: v }), { ...size('kg'), empty: true }))))];
   }
   function props(w) {
     const m = madeOf(w.id); if (piece && piece.id !== w.id) piece = null; if (!m) return [el('p', { className: 'dc-note' }, tr('cover.err.place'))];
@@ -271,7 +271,7 @@ export function mountCover(ctx) {
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
       const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const q = by.get(p.why); if (q) q.n++; else by.set(p.why, { ...p, n: 1 }); }
-      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'bare', 'lost', 'shape', 'check', 'what'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
+      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
     } return out;
   }
   const showProblem = (p) => { const [, id0, w, k] = String(p.id).split(':'), m = madeOf(id0), q = m?.problems.find((x) => x.why === w && (x.key || '') === k) || m?.problems.find((x) => x.why === w); if (q) show({ ...q, id: id0 }); return !!q; };

@@ -21,9 +21,10 @@
  *   moveCover(w, p, mirror) → w with its place through p(point). A mirror image looks out on the image of the same side, so what was on the left is on the right
  *   hostOf(state, w) → is what it stands on there?        settleCovers(state) → did it change anything: called by Model.change for every edit, so it is in the same undo step
  *        a form that let go of its steel: the surface stands on the purlins it was on · nothing left of its host: it stays where it was, by points
- *   rulesOf(w, shape) → rules for lay.js      usesCovers(state)      shapesUsed(covers, own) → those of state.coverShapes that they are made of
+ *   rulesOf(w, shape, slope) → rules for lay.js: what the surface says itself, else what its shape says (shapes.js), at this slope in per cent (null: a wall)      fixOf(w, shape) → its screws, the same way
+ *        usesCovers(state)      shapesUsed(covers, own) → those of state.coverShapes that they are made of
  */
-import { SHAPES, lineText, proposed } from './shapes.js';
+import { SHAPES, LAP, lineText, proposed, lapFor } from './shapes.js';
 import { numberedGeneric, numberOf } from '../gwall.js';   // the same way of giving the next number
 
 export const LIMITS = Object.freeze({ covers: 1000, outline: 200, steel: 2000, open: 200, edges: 300, columns: 5000, joints: 50, name: 40, far: 1e7, side: 100 });
@@ -176,9 +177,10 @@ export function settleCovers(state) {
   return changed;
 }
 
-export function rulesOf(w, shape) {
-  const { start, way, last = 'cut', ends = 'lap', lap = proposed(shape).lap ?? 0, bearing = 0, max = 12000, min = 0, step = 1, siteHole = 0, over = {}, joints = {} } = w;
+export function rulesOf(w, shape, slope = 0) {
+  const p = proposed(shape), { start, way, last = 'cut', ends = 'lap', lap = p.follows ? lapFor(shape, w.kind === 'wall' ? null : slope) ?? (w.kind === 'deck' ? 0 : LAP) : p.lap ?? 0, bearing = 0, max = p.max ?? 12000, min = 0, step = 1, siteHole = 0, over = {}, joints = {} } = w;
   return { ...(start === undefined ? {} : { start }), ...(way ? { way } : {}), last, ends, lap, bearing, max, min, step, siteHole, over, joints, spans3: w.kind === 'deck' };
 }
+export const fixOf = (w, shape) => { const p = proposed(shape); return p.follows && w.kind !== 'deck' ? { ...p.fix, ...w.fix } : w.fix; };   // a deck has its fasteners in `deck`
 export const usesCovers = (s) => !!(s?.covers?.length || s?.coverShapes?.length);
 export const shapesUsed = (covers, own = []) => { const ids = new Set(covers.map((w) => w.shape)); return (own || []).filter((q) => ids.has(q.id)); };

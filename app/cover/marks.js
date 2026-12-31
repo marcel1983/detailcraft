@@ -10,10 +10,13 @@
  *   keptCovers(state, built, sheets) → the records for state.keptMarks (kept-marks.js) of the marks on these drawings (cover-sheet.js `coverMarks`), 'cover:RS1'. An issued mark stays; null = all of them
  *   movesIssued(state, id) → has a drawing of this surface been issued: then a new start line gives its sheets other numbers of column, and the person is asked first
  *
+ * A shape by the assistant (shapes.js isProfile) may be changed while it is in use: a sheet that is folded otherwise is another one, though it has the same length. When all the sheets of an issued mark were changed so, they keep it,
+ * as every piece does (kept-marks.js, 2): that is a revision of the same drawing.
+ *
  * A hole that is cut on site (`siteHole`) does not make another mark: that sheet is ordered and delivered whole.
  */
 import { claimKept, printOf } from '../kept-marks.js';
-import { shapeOf } from './shapes.js';
+import { shapeOf, isProfile } from './shapes.js';
 
 export const PREFIX = Object.freeze({ roof: 'RS', wall: 'WS', deck: 'DK' });
 export const pieceId = (made, p) => made.id + '.' + p.key;
@@ -21,12 +24,12 @@ const ORDER = Object.values(PREFIX), r1 = (v) => Math.round(v * 10) / 10 + 0, r0
 
 /** What the sheet is as it is ordered. */
 function kindOf(made, p, own) {
-  const { w } = made, shape = shapeOf(w.shape, own);
-  return { prefix: PREFIX[made.kind], shape: shape?.name || '', own: w.shape, cover: r1(made.shape.cover), t: w.t ?? null, label: w.label || '', finish: w.finish || '', colour: w.colour || '', len: r1(p.order), wide: r1(p.wide), ripped: p.wide < made.shape.cover - 0.5, metre: made.metre,
+  const { w, shape: s } = made, shape = shapeOf(w.shape, own);
+  return { prefix: PREFIX[made.kind], shape: shape?.name || '', own: w.shape, cover: r1(made.shape.cover), ...(isProfile(s) ? { folds: [s.form, s.pitch, s.depth, s.top ?? null, s.base ?? null, s.lapped ?? null, s.sideLap ?? null, s.legs || null] } : {}), t: made.t ?? null, label: w.label || '', finish: w.finish || '', colour: w.colour || '', len: r1(p.order), wide: r1(p.wide), ripped: p.wide < made.shape.cover - 0.5, metre: made.metre,
     cuts: p.notches.filter((h) => !h.site).map((h) => [h.u0 - p.u0, h.u1 - p.u0, h.s0 - p.s0, h.s1 - p.s0].map(r0)).sort((a, b) => a[2] - b[2] || a[0] - b[0]), site: !!p.site };
 }
 /** What makes two of them the same. */
-const formOf = (k) => JSON.stringify([k.prefix, k.own, k.cover, k.t, k.label, k.finish, k.colour, k.len, k.wide, k.cuts, k.site ? 1 : 0, k.metre === null ? null : Math.round(k.metre * 1000)]);
+const formOf = (k) => JSON.stringify([k.prefix, k.own, k.cover, k.t, k.label, k.finish, k.colour, k.len, k.wide, k.cuts, k.site ? 1 : 0, k.metre === null ? null : Math.round(k.metre * 1000), ...(k.folds ? [k.folds] : [])]);
 
 const KEPT = new WeakMap();
 export function coverMarks(state, built) {
