@@ -12,6 +12,7 @@
  *                                     thickness) and turn a it is R (2 tan(a / 2) - a) less, which for a 45 degree bend of 5 mm is 0.2 mm. An outline with round bends, from a drawing, is counted as it is drawn
  *   bendsOf(legs) → [{ n, turn }]     the corners: before leg n, and how far it turns (up is more than 0)
  *   flipped(legs)  reversed(legs)     upside down; from right to left
+ *   repeated(legs, n) → the same legs n times, one after the other
  *   simplify(pts, tol) → pts          fewer corners, none of them farther than tol from where the line was
  */
 export const LEGS = Object.freeze({ most: 300, min: 0.5, max: 5000, gap: 0.1 });   // gap: two legs nearer than this touch
@@ -28,6 +29,7 @@ export const boxOf = (pts) => { const of = (k) => { const v = pts.map((p) => p[k
 export const flatWidth = (legs) => r3(legs.reduce((s, [l]) => s + l, 0));
 export const bendsOf = (legs) => legs.slice(1).map(([, a], i) => ({ n: i + 2, turn: turned(a - legs[i][1]) })).filter((b) => Math.abs(b.turn) > 0.01);
 export const flipped = (legs) => legs.map(([l, a]) => [l, turned(-a)]);
+export const repeated = (legs, n) => Array.from({ length: Math.max(1, Math.round(n)) }, () => legs.map((l) => [...l])).flat().slice(0, LEGS.most);
 export const reversed = (legs) => [...legs].reverse().map(([l, a]) => [l, turned(-a)]);
 
 const off = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.hypot(p[0] - a[0] - k * x, p[1] - a[1] - k * y); };

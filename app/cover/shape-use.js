@@ -4,11 +4,11 @@
  * cover/shape-use.js — what is made of a shape of the project, and what becomes of it when the shape is changed: counted before anything is, so that a person can be asked. No DOM. Nothing is changed here.
  *
  *   usesOf(state, id) → [ids of the surfaces made of it]
- *   changeOf(state, built, id, shape) → { ok, uses: [{ id, before, after, same, worse: [why], issued }], before, after, changed, issued: [numbers of drawings] } | { why, vars }
+ *   changeOf(state, built, id, shape) → { ok, uses: [{ id, before, after, same, worse: [why], says, issued }], before, after, changed, issued: [numbers of drawings] } | { why, vars }
  *     shape     as checkShape takes it (shapes.js), what is to stand in the place of the shape `id`
  *     before, after   { n: how many sheets, longest, metres, weight: kg or null: not given, screws: or null }      of each surface, and of all together
  *     same      its sheets, their weight, screws and folds stay as they are            changed: how many surfaces do not
- *     worse     the problems it did not have before (cover-build.js)
+ *     worse     the problems it did not have before (cover-build.js)        says   the first of each of them, whole, to be put in words
  *     issued    a drawing of it was sent out: it no longer says what will be there
  *   changeOf(…) is for model.js putCoverShape(id, shape), which is one step of undo
  */
@@ -26,7 +26,7 @@ export function changeOf(state, built, id, shape) {
   const list = state.coverShapes || []; if (!list.some((q) => q.id === id)) return { why: 'what', vars: {} };
   const r = checkShape(shape); if (!r.ok) return r;
   const mine = (state.covers || []).filter((w) => w.shape === id), made = (own) => coversMade({ ...state, covers: mine, coverShapes: own }, built), A = made(list), B = made(list.map((q) => (q.id === id ? { id, ...r.s } : q)));
-  const uses = mine.filter((w) => A.has(w.id) && B.has(w.id)).map((w) => { const a = A.get(w.id), b = B.get(w.id), had = new Set(a.problems.map((p) => p.why)); return { id: w.id, before: countOf(a), after: countOf(b), same: saysOf(a) === saysOf(b), worse: [...new Set(b.problems.map((p) => p.why))].filter((k) => !had.has(k)), issued: movesIssued(state, w.id) }; });
+  const uses = mine.filter((w) => A.has(w.id) && B.has(w.id)).map((w) => { const a = A.get(w.id), b = B.get(w.id), had = new Set(a.problems.map((p) => p.why)); const worse = [...new Set(b.problems.map((p) => p.why))].filter((k) => !had.has(k)); return { id: w.id, before: countOf(a), after: countOf(b), same: saysOf(a) === saysOf(b), worse, says: worse.map((k) => b.problems.find((p) => p.why === k)), issued: movesIssued(state, w.id) }; });
   const issued = uses.filter((u) => u.issued && !u.same).flatMap((u) => (state.issues || []).filter((x) => x.sheet === 'cover:' + u.id || x.sheet?.startsWith('cover:' + u.id + ':')).map((x) => x.number)).filter((v, i, l) => v && l.indexOf(v) === i);
   return { ok: true, uses, before: uses.map((u) => u.before).reduce(plus, none()), after: uses.map((u) => u.after).reduce(plus, none()), changed: uses.filter((u) => !u.same).length, issued, was: shapeOf(id, list) };
 }
