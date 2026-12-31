@@ -40,6 +40,11 @@ await part('only the problems, or only the screws, of one in use change', async 
   await g.type('minSlope', ''); await g.type('fix-screw', '#14'); await g.save(); ok(g.has('[data-sp-change]') && g.shapes()[0].fix.screw === '#12', 'another screw: it is asked first'); await g.press('[data-key="go"]'); eq(g.shapes()[0].fix.screw, '#14', 'and changed');
 });
 
+await part('what changes, in feet and inches; a seam is not for slabs', async () => {
+  const g = make({ units: 'ftin' }); let id; g.ctx.edit('own', (tx) => { id = tx.addCoverShape({ name: 'Pan', source: 'Leaflet 1', use: ['roof'], form: 'seam', cover: 400, depth: 50, seam: 180 }); }); roof(g, id, { label: undefined }); g.ui.open({ id }); await wait(); await g.type('maxLen', "10'"); await g.save(); const s = g.$('[data-sp-change]').textContent; ok(/10'-0"/.test(s) && !/\d mm/.test(s), 'a new problem is told in feet and inches', s);
+  const h = make(); h.ui.open(); await wait(); await h.type('use-deck', true); ok(h.line('keep').includes(t('cover.v.kind.deck')), 'a ribbed one for slabs'); await h.press('[data-sp-form="seam"]'); ok(!h.line('keep').includes(t('cover.v.kind.deck')) && h.line('keep').includes(t('cover.v.kind.roof')), 'a seam says no slabs', h.line('keep'));
+});
+
 await part('nothing an old one says is lost', async () => {
   const more = { minSlope: 5, laps: [{ from: 5, lap: 300 }, { from: 15, lap: 200 }], maxLen: 6000, printed: { cover: 1000, wide: 1080 }, gauges: [{ label: '26', t: 0.45, kg: 4.4 }, { label: '24', t: 0.6 }], fix: { ends: 5, field: 3, stitch: 400, screw: '#12', stitchScrew: '#10' } };
   const L = [{ name: 'Pan', source: 'Leaflet', use: ['roof'], form: 'seam', cover: 400, depth: 50, seam: 90, clips: { n: 2, kind: 'sliding', screws: 3 }, maxSpan: 1500, coil: 520 }, { name: 'Bare pan', source: 'Leaflet', use: ['wall'], form: 'seam', cover: 400, depth: 50, seam: 180 }, { name: 'Wave', source: 'Leaflet', use: ['roof'], form: 'wave', cover: 1050, pitch: 210, depth: 42, sideLap: 80, drawn: true, gauges: [{ label: '26', t: 0.45, span: 1200 }], maxSpan: 1800 },
