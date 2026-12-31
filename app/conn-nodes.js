@@ -8,10 +8,11 @@
  *   nodesOf(state, ids) → [{ key, at: 'foot'|'head'|'start'|'end'|'joint', member, end, members: [ids], conn: id | null,
  *                            offers: [{ cmd, row }] }]       row: for addConnection. With `conn`, offers are what could take its place
  *   commandsFor(state, ids) → a Set of the commands (connectOrder's names) that would add something
+ *   tellsFor(state, ids)    → those that say in words why they add nothing here (conn-kinds.js why, asks): they stay on
  */
 import { getProfile } from './profiles.js';
 import { findBeamEnds, freeSplices, findSplices, gussetsFor, freeMitres } from './connections.js';
-import { takenBeamEnds, offeredKinds, connectOrder, membersOf, endsOf, endAt, footed, holdsEnd, newOne } from './conn-kinds.js';
+import { takenBeamEnds, offeredKinds, connectOrder, membersOf, endsOf, endAt, footed, holdsEnd, newOne, kindHas } from './conn-kinds.js';
 import { freeCrossings, turnedCrossings } from './purlin.js';
 import { frame, sub, norm, cross, dot } from './geom.js';
 
@@ -45,7 +46,7 @@ export const commandOf = (c) => (c.type === 'moment' ? (c.params?.flangeJoin ? '
 /** The place a connection, or the row of a new one, is in: its first beam or brace end, a column's foot or head, a pair of members. */
 function placeOf(c) {
   if (c.type === 'baseplate' || c.type === 'ownfoot') return 'foot:' + c.column;
-  if (c.type === 'capplate') return 'head:' + c.column;
+  if (c.type === 'capplate' || c.type === 'hatplate') return 'head:' + c.column;
   if (c.a && c.b) return (c.type === 'beamplate' ? 'over:' : 'pair:') + [c.a, c.b].sort().join('|');
   if (c.type === 'bracing') return 'braces:' + membersOf(c).slice().sort().join('|');
   const e = endsOf(c)[0];
@@ -126,14 +127,15 @@ export function nodesOf(state, ids) {
   return nodes.sort((a, b) => place[a.at] - place[b.at]);
 }
 
-/** The commands with something to add here. One column: only what goes on that column. Several members: what goes between them, or else, as many at once, what each could have. */
+/** The commands with something to add here. One column: only what goes on that column. Several members: what goes between them, or else, as many at once, what each could have; what closes one alone (conn-kinds.js why) goes on each, whatever they meet. */
 export function commandsFor(state, ids) {
   const list = picked(state, ids); if (!list.length) return new Set();
   const near = nearBy(state, list), own = new Set(list), one = list.length === 1, rows = rowsAt(near, list), alone = one && near.members.find((m) => m.id === list[0])?.type === 'column';
   if (!alone && !rows.some((r) => r.cmd === 'purlins') && turnedCrossings(near, list).length) rows.push({ cmd: 'purlins', row: { type: 'purlin' } });   // one that has to be turned first: the command says how much
-  const inside = one ? [] : rows.filter(({ row }) => row.purlin !== undefined || row.type !== 'purlin' ? mine(near, row, own, false) : true);
-  return new Set((alone ? rows.filter(({ row }) => mine(near, row, own, true)) : inside.length ? inside : one ? rows : rows.filter(({ row }) => !Object.values(END_TYPE).includes(row.type) && row.type !== 'baseplate' && row.type !== 'tee' && row.type !== 'mitre')).map((x) => x.cmd));
+  const each = rows.filter(({ row }) => kindHas(row, 'why')), inside = one ? [] : rows.filter(({ row }) => row.purlin !== undefined || row.type !== 'purlin' ? mine(near, row, own, false) : true);
+  return new Set((alone ? rows.filter(({ row }) => mine(near, row, own, true)) : inside.length ? [...inside, ...each] : one ? rows : rows.filter(({ row }) => !Object.values(END_TYPE).includes(row.type) && row.type !== 'baseplate' && row.type !== 'tee' && row.type !== 'mitre')).map((x) => x.cmd));
 }
+export function tellsFor(state, ids) { const own = new Set(ids), l = state.members.filter((m) => own.has(m.id)); return new Set(offeredKinds().filter((k) => k.why && l.some((m) => k.asks?.(m))).map((k) => k.type)); }
 /** Of a command's rows, those between the selected members; all of them when there is none between (many members at once, as before). */
 export function between(rows, ids) {
   if (ids.length < 2) return rows;

@@ -1077,10 +1077,10 @@ async function start(root) {
     btn('mitre').disabled = picked.filter((r) => r.kind === 'member').length < 2 && !(ST.sel?.kind === 'conn' && ST.model.connection(ST.sel.id)?.type === 'mitre');
     btn('similar').disabled = !(ST.sel?.kind === 'conn');
     // what does not go with the selected members is off: told by the joints they have (conn-nodes.js)
-    { const can = nodeUi.can(), plate = lk.some((m) => m.type === 'plate');
+    { const can = nodeUi.can(), told = nodeUi.tells(), plate = lk.some((m) => m.type === 'plate');
       for (const b of ui.tools.querySelectorAll('[data-act]')) {
         const a = b.dataset.act, cmd = a.startsWith('conn:') ? a.slice(5) : a; if (!(a.startsWith('conn:') || NODE_ACTS.has(a))) continue;
-        b.dataset.title ??= b.title; const why = can && !plate && !can.has(cmd);
+        b.dataset.title ??= b.title; const why = can && !plate && !can.has(cmd) && !told.has(cmd);
         if (can && !why && ST.multi.length && NODE_ACTS.has(a) && a !== 'baseplate') b.disabled = false;
         if (a.startsWith('conn:')) b.disabled = !!why; else if (why) b.disabled = true;
         b.title = why ? tr('app.bar.why', { title: b.dataset.title, why: tr('conn.nodes.why') }) : b.dataset.title;
@@ -1673,7 +1673,7 @@ async function start(root) {
 
   const { connProps, pictureProps, templateBlock } = mountConnProps({
     ownUi,
-    ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn,
+    ST, print, edit, deleteSelection, openMitre, applySimilar, renderProps, field, numIn, textIn, selectIn, awaitMember: (ids, fn) => editUi.awaitMember(ids, fn),
     get fileHost() { return fileHost; }, download: (...a) => download(...a), safeName: () => safeName(),
     get openShop() { return openShop; },
     get r1() { return r1; },
@@ -2116,7 +2116,7 @@ async function start(root) {
   });
   ST.askChange = askChange;
   /** A parameter that is not a length on the steel (a count, a choice, a size of hole, bolt or weld): never what a dimension shows. */
-  function notLength(k) { return !!PARAM_CHOICES[k] || /hole|rows|cols|count|grade|weld|bolt|rod|slope|angle|^n$/i.test(k); }
+  function notLength(k) { return !!PARAM_CHOICES[k] || /hole|rows|cols|count|grade|weld|bolt|rod|slope|angle|^n$|^hp(n[xy]|dir)$/i.test(k); }
   /** Selects the connection and marks the fields of `keys` in its properties (the first gets the focus); the caller has closed its window. keys null: opened to be changed, at its first setting. */
   function openConn(id, keys = []) {
     if (ST.tool !== 'select') setTool('select');

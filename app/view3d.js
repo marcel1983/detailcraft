@@ -1798,11 +1798,11 @@ function shapedGeometry(p) {
 
 /** Plane-cut ends (mitres, 0.7.1 71.20): the end caps' vertices moved onto the cut faces, so the solid ends on the plane. */
 function cutEnds(g, p) {
-  const pos = g.attributes.position, L = p.length;
+  const pos = g.attributes.position, L = p.length, tol = 1e-4 + L * 1e-6;   // the geometry has 32 bit numbers: a length such as 989.647238 is not exactly there
   for (let i = 0; i < pos.count; i++) {
     const z = pos.getZ(i);
-    if (p.endCuts.start && Math.abs(z) < 1e-6) pos.setZ(i, endX(p, 'start', pos.getX(i), pos.getY(i)));
-    else if (p.endCuts.end && Math.abs(z - L) < 1e-6) pos.setZ(i, endX(p, 'end', pos.getX(i), pos.getY(i)));
+    if (p.endCuts.start && Math.abs(z) < tol) pos.setZ(i, endX(p, 'start', pos.getX(i), pos.getY(i)));
+    else if (p.endCuts.end && Math.abs(z - L) < tol) pos.setZ(i, endX(p, 'end', pos.getX(i), pos.getY(i)));
   }
   pos.needsUpdate = true;
   g.computeVertexNormals();

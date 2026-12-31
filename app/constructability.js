@@ -36,7 +36,7 @@
  */
 import { solidsHeld, seesOf, depthIn, solidIndex } from './clash.js';
 import { Prints, rodMeets, boxOfRod } from './cons-print.js';
-import { mainOf, endAt, kindHas } from './conn-kinds.js';
+import { mainOf, endAt, kindHas, kindAsk } from './conn-kinds.js';
 import { hardware } from './bolt-size.js';
 import { someLoose, looseJoints, alikeLines } from './cons-gens.js';   // the bolts no connection made
 import { linesMeet } from './cons-rays.js';   // steel of any thickness across a socket
@@ -184,10 +184,10 @@ export function* constructSteps(state, built, optsIn = {}) {
     for (const g of groups.values()) push('weldaccess', 'warning', { conn: g.conn, part: partLabel(g.part), pct: Math.round(100 * g.blocked / g.total), free: r1(g.free), need: o.torchReach, size: g.size, where: g.where || '' }, [{ kind: 'conn', id: g.conn }], g.conn + ':' + g.part);
   }
   if (on.has('water')) {
-    const closed = new Set(); let k = 0;
+    const closed = new Set(), vented = new Set(); let k = 0;   // vented: shut by a plate with a hole in it for air or water
     for (const c of state.connections) {
       if (++k % 50 === 0) yield;
-      if (kindHas(c, 'closes') && !c.extra?.adds) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
+      if (kindHas(c, 'closes') && !c.extra?.adds) (kindAsk(c, 'vents', c) ? vented : closed).add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
     /** Has this piece an opening as wide as the tube: a flange with its bore, a rolled plate with the hole of a pipe. The tube goes through it, and it shuts nothing. */
     const lets = (id, p) => { const q = built.byId.get(id), m = q && state.members.find((x) => x.id === q.member), wide = (l) => { const x = l.map((v) => v[0]); return Math.max(...x) - Math.min(...x); }; return !!m && (!!m.shell?.ops?.some((o) => o.d >= p.width - 1) || !!m.outline?.inner?.some((l) => wide(l) >= p.width - 1)); };
@@ -209,7 +209,7 @@ export function* constructSteps(state, built, optsIn = {}) {
       const slope = Math.asin(Math.abs(dz) / len) * 180 / Math.PI;
       const upClosed = closed.has(m.id + ':' + upper), lowClosed = closed.has(m.id + ':' + lower);
       if (upClosed && lowClosed) out.push({ id: 'cons:water:' + m.id + ':closed', code: 'cons.water', severity: 'note', msg: { key: 'cons.prob.water-closed', vars: { member: m.id, kind: 'closed' } }, about: [{ kind: 'member', id: m.id }], source });
-      else if (!upClosed && slope > 10) push('water', 'note', { member: m.id, kind: 'open' }, [{ kind: 'member', id: m.id }], m.id + ':open');
+      else if (!upClosed && !vented.has(m.id + ':' + upper) && slope > 10) push('water', 'note', { member: m.id, kind: 'open' }, [{ kind: 'member', id: m.id }], m.id + ':open');
     }
   }
   if (on.has('swing')) {
@@ -317,16 +317,17 @@ export function* constructSteps(state, built, optsIn = {}) {
     const org = add(A.frame.o, mul(A.frame.x, lx)), R = Math.max(...A.loops.flat().map(([u, v]) => Math.hypot(u, v + A.voff))) + s0 + o.torchReach + 2 * o.torchRadius + 5;
     const ends = A.ends ? A.loops.flat().map(([u, v]) => (x(u, v) - lx) * (atStart ? 1 : -1)) : [0], lo = Math.min(...ends), hi = Math.max(...ends), slope = hi - lo > 0.01, reach = slope ? R + Math.max(Math.abs(lo), Math.abs(hi)) : R;   // on a slope the weld goes up along the member: the steel beside all of it
     const near = index.within(org, org, reach).filter((q) => q.id !== B.id && !((q.only || q.but) && !seesOf(q, w.conn)) && (slope ? rodMeets(q, add(org, mul(away, lo)), away, hi - lo + s0 + o.torchReach + 2 * o.torchRadius, R) : rodMeets(q, org, away, 0, R)));   // the steel within the torch's reach of the weld
-    const key = 'w' + atStart + '|' + prints.solid(A, org, org, reach) + near.map((q, i) => '|' + prints.solid(q, org, org, reach) + same(near, i) + (q === A)).join('');
+    const key = 'w' + atStart + (w.outside ? 'o' : '') + '|' + prints.solid(A, org, org, reach) + near.map((q, i) => '|' + prints.solid(q, org, org, reach) + same(near, i) + (q === A)).join('');
     let a = weldsKept.get(key);
     asked.add(key);
-    if (!a) weldsKept.set(key, a = torchTrial(A, off, world, near));
+    if (!a) weldsKept.set(key, a = torchTrial(A, off, world, near, w.outside));
     return { blocked: a.blocked, total: a.total, free: a.free, byId: a.at < 0 ? null : near[a.at].id };
   }
-  function torchTrial(A, off, world, near) {
+  /** outside: the weld says that it runs round the outside of a tube only, so no torch has to go in. */
+  function torchTrial(A, off, world, near, outside) {
     let blocked = 0, total = 0, free = Infinity, at = -1;
     const rings = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
-    for (const loop of A.loops) {
+    for (const loop of outside ? A.loops.slice(0, 1) : A.loops) {
       for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
         const a = loop[j], b = loop[i], e = [b[0] - a[0], b[1] - a[1]], len = Math.hypot(e[0], e[1]);
         if (len < 1e-6 || (len < 5 && loop === A.loops[0] && hollow(loop, j) && hollow(loop, i))) continue;   // the rounding between web and flange: the torch comes there from the corner, and the places beside it are looked at

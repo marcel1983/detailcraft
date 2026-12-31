@@ -101,21 +101,23 @@ function build(c, ctx) {
   const cut = level ? { setbacks: [{ member: c.column, end, by }] } : { setbacks: [], planes: [{ member: c.column, end, p: at(0, 0, -T), n: up }] };
   return { ...cut, plates, holes, bolts, welds, problems: [...new Set(problems)], info: { cut: by } };
 }
-/** How far a point is from a closed line; 0 inside it, for a bolt there cannot be reached (a tube) or is in the steel. */
-function toLoop([x, y], pts) {
+/** How far a point is from a closed line; under 0 inside it. */
+export function offLoop([x, y], pts) {
   let inside = false, d = Infinity;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
     const [ax, ay] = pts[j], [bx, by] = pts[i], l = (bx - ax) ** 2 + (by - ay) ** 2, k = l ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l)) : 0;
     d = Math.min(d, Math.hypot(ax + k * (bx - ax) - x, ay + k * (by - ay) - y)); if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
   }
-  return inside ? 0 : d;
+  return inside ? -d : d;
 }
+/** The same, 0 inside it, for a bolt there cannot be reached (a tube) or is in the steel. */
+const toLoop = (z, pts) => Math.max(0, offLoop(z, pts));
 
 const PAST = 60;   // a beam that goes on past the column's face by less than this is taken to end at it, unless both are picked
 /** Columns whose upper end is under a beam that goes over them: [{ column, beam }]. */
 export function freeCaps(state, ids = null) {
   const draft = (m) => { const profile = getProfile(m.profile, state.profiles); return profile && { m, profile, frame: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, profile.depth) }; }, out = [];
-  const taken = new Set(state.connections.filter((c) => c.type === 'capplate').map((c) => c.column)), ended = new Set(state.connections.flatMap((c) => (c.beam && c.column ? [c.beam + '|' + c.column] : []))), beams = state.members.filter((m) => m.type === 'beam' && !m.curve?.kind);
+  const taken = new Set(state.connections.filter((c) => c.type === 'capplate' || c.type === 'hatplate').map((c) => c.column)), ended = new Set(state.connections.flatMap((c) => (c.beam && c.column ? [c.beam + '|' + c.column] : []))), beams = state.members.filter((m) => m.type === 'beam' && !m.curve?.kind);
   for (const m of state.members) {
     if (m.type !== 'column' || taken.has(m.id) || !isVertical(m) || (ids && !ids.includes(m.id) && !ids.some((id) => beams.some((b) => b.id === id)))) continue;
     const C = draft(m); if (!C || !COLUMNS.includes(C.profile.kind)) continue; const T0 = m[top(m)];

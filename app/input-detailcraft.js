@@ -33,7 +33,7 @@ const T = (act) => `.dc-tool-row > [data-act="${act}"]`;   // a toolbar button (
 const M = (menu, act) => `[${menu}] [data-act="${act}"]`;    // an item of a toolbar "More" menu
 const A = (act) => `.dc-tools [data-act="${act}"]`;   // one that is a button in one order and in a menu, or in another menu, in the other
 
-const OFFER_ICON = { beamplate: 'bi-dc-beamplate', bracing: 'bi-dc-bracing', capplate: 'bi-dc-capplate', embed: 'bi-dc-embed', joistseat: 'bi-dc-joistseat', tee: 'bi-dc-tee', turnbuckle: 'bi-dc-turnbuckle' };
+const OFFER_ICON = { beamplate: 'bi-dc-beamplate', bracing: 'bi-dc-bracing', capplate: 'bi-dc-capplate', embed: 'bi-dc-embed', hatplate: 'bi-dc-hatplate', joistseat: 'bi-dc-joistseat', tee: 'bi-dc-tee', turnbuckle: 'bi-dc-turnbuckle' };
 
 export const COMMANDS = [
   C('file.new', 'file', 'bi-file-earmark-plus', T('new')),

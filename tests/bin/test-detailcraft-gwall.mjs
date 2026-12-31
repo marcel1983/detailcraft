@@ -63,7 +63,7 @@ await part('what is not a wall', () => {
 
 await part('the record and the file', () => {
   const S = site(), { m } = S, before = m.toJSON(), v = JSON.parse(before).version, now = () => JSON.parse(m.toJSON()).version;
-  ok(!before.includes('genericWalls'), 'a model without them does not know them'); const [w] = add(m, WALL({ name: 'Old wall' })); eq(of(m, w), { id: w, phase: 1, no: 1, type: 'existing', name: 'Old wall', a: [0, 0], b: [4000, 0], z0: 0, z1: 3000, t: 100 }, 'the record'); eq(now(), Md.VERSION_GENERIC, 'the file asks for a build that knows them'); eq([Md.VERSION_GENERIC, Md.VERSION_LAST], [63, 63], 'version 63');
+  ok(!before.includes('genericWalls'), 'a model without them does not know them'); const [w] = add(m, WALL({ name: 'Old wall' })); eq(of(m, w), { id: w, phase: 1, no: 1, type: 'existing', name: 'Old wall', a: [0, 0], b: [4000, 0], z0: 0, z1: 3000, t: 100 }, 'the record'); eq(now(), Md.VERSION_GENERIC, 'the file asks for a build that knows them'); eq([Md.VERSION_GENERIC, Md.VERSION_LAST >= 63], [63, true], 'version 63');
   const n = reopen(m); eq(n.said, [], 'opened without a word'); eq(n.state.genericWalls, m.state.genericWalls, 'as it was');
   m.change('x', (tx) => tx.updateGeneric(w, { t: 200, open: [{ kind: 'door', at: 1000, sill: 0, w: 900, h: 2100 }] })); eq([of(m, w).t, of(m, w).open.length, of(m, w).name], [200, 1, 'Old wall'], 'changed'); eq(thrown(() => m.change('x', (tx) => tx.updateGeneric(w, { b: [1500, 0] }))), t('gwall.err.fit', { n: 1 }), 'an opening that no longer fits stops it'); eq(of(m, w).b, [4000, 0], 'and nothing changed');
   eq(thrown(() => m.change('x', (tx) => tx.updateGeneric('c99', { t: 1 }))), t('gwall.err.gone'), 'one that is gone'); eq(thrown(() => m.change('x', (tx) => tx.addGeneric(WALL({ t: 1 })))), t('gwall.err.t', { min: 10, max: 2000 }), 'too thin');
@@ -125,7 +125,7 @@ await part('two windows at once', () => {
   const S = site(), [w] = add(S.m, WALL({ open: [{ kind: 'door', at: 500, sill: 0, w: 900, h: 2000 }] })), open = () => { const m = new Md.Model(); m.load(S.m.toJSON()); return m; }, A = open(), B = open(), sent = [[], []];
   const L = [A, B].map((m) => Lv.createLive(() => m)); L.forEach((l, i) => l.bind({ c: i + 1, undoStack: [], redoStack: [], pending: [], on() {}, localChange: (s) => sent[i].push(s), undo: () => false, redo: () => false, canUndo: () => false, canRedo: () => false }));
   const give = (from, to) => { const l = sent[from].splice(0); for (const s of l) { const no = L[to].validate(s.ops); ok(!no, 'let in', no); L[to].apply(copy(s.ops), 'remote'); } return l; };
-  eq(Lv.SCHEMA, 59, 'a build that does not know them is not let in'); const start = copy(B.state.genericWalls);
+  ok(Lv.SCHEMA >= 60, 'a build that does not know them is not let in'); const start = copy(B.state.genericWalls);
   A.change('t', (tx) => tx.updateGeneric(w, { t: 200 })); const [s] = give(0, 1); eq(s.ops.filter((o) => o.path?.length === 3).length, 9, 'its whole shape goes together', s.ops); eq(B.state.genericWalls, A.state.genericWalls, 'the other has it'); L[1].apply(copy(s.inverse), 'remote'); eq(B.state.genericWalls, start, 'undone there'); L[1].apply(copy(s.ops), 'remote');
   A.change('n', (tx) => tx.updateGeneric(w, { name: 'North' })); const [n] = give(0, 1); eq(n.ops.filter((o) => o.path?.length === 3).map((o) => o.path[2]), ['name'], 'a name goes alone');
   // one makes it shorter, the other puts a window at its far end: the last one holds, whole

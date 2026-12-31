@@ -27,7 +27,7 @@ import { withoutNewerAnalysis } from './analysis-newer.js';
 import { usesFormats } from './orep-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutRollSet } from './roll-set.js';
-import { joined } from './conn-kinds.js';
+import { joined, hatted } from './conn-kinds.js';
 import { usesMiterWeld } from './conn-miterweld.js';
 import { usesTubeFlange } from './conn-tubeflange.js';
 import { usesHaunchTurn } from './conn-haunch.js';
@@ -62,6 +62,7 @@ export function olderModel(model, { built, marks }) {
   { const n = model.state.members.filter((m) => m.joist).length; if (n) return { why: t('file.older.joists', { n }) }; }   // of a bought joist only the top chord would be left
   const conns = [...model.state.connections, ...(model.state.connTemplates || [])];
   { const n = conns.filter(joined).length; if (n) return { why: t('file.older.joined', { n }) }; }   // the beam would lie on nothing, and the bar would be welded to its gusset
+  { const n = conns.filter(hatted).length; if (n) return { why: t('file.older.hat', { n }) }; }   // the column would be longer, and open
   { const n = conns.filter(newerFile).length; if (n) return { why: t('file.older.slots', { n }) }; }   // with standard holes they would be other pieces
   { const n = conns.filter(usesMiterWeld).length; if (n) return { why: t('file.older.miters', { n }) }; }   // without its weld it would be another joint
   { const n = conns.filter(usesTubeFlange).length; if (n) return { why: t('file.older.tubes', { n }) }; }

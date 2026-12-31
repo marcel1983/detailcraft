@@ -57,7 +57,7 @@ import { t } from './i18n.js';
  */
 import { CATALOG, getProfile, cleanCustom, plateName, holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { emptyState, Model, cleanText } from './model.js';
-import { faceCut, frame, cross, dot, norm, sub, add, mul, len, toLocal, voffFor } from './geom.js';
+import { faceCut, farX, frame, cross, dot, norm, sub, add, mul, len, toLocal, voffFor } from './geom.js';
 import { cleanSettingsRc } from './rc-detail.js';
 import { readRebar } from './rc/loose.js';   // 0.9 RC.1: IfcReinforcingBar back to its bars
 import { BARS } from './rebar.js';
@@ -220,18 +220,19 @@ function convert(W, api, mid, fallbackName) {
     return { ...found[0], clipped, missed, planes };
   }
 
-  /** The half spaces that cut a member's ends, as its cuts: { cuts, lost } (lost: one that is something else). */
+  /** The half spaces that cut a member's ends, as its cuts: { cuts, lost, start?, end? } (lost: one that is something else; an end where a cut both ways has no steel at its farthest corner: the line goes on to that corner, from which a cut is measured). */
   function endCutsOf(b, Mel, name, start, end, rot, voff) {
     const pr = b.planes.length && getProfile(name, [...customs.values()].map((c) => c.profile));
     if (!pr) return { cuts: [], lost: b.clipped };
-    const f = frame(start, end, rot), cuts = []; let lost = b.missed;
+    const f = frame(start, end, rot), cuts = [], moved = {}; let lost = b.missed;
     for (const q of b.planes) {
       const n = norm(applyDir(Mel, q.n)), p = mul(apply(Mel, q.p), toMm), nx = dot(n, f.x), e = nx < 0 ? 'start' : 'end';
       if (Math.abs(nx) < 0.1 || cuts.some((c) => c.end === e)) { lost = true; continue; }
-      const F = { c: (dot(n, sub(p, f.o)) - voff * dot(n, f.v)) / nx, ku: -dot(n, f.u) / nx, kv: -dot(n, f.v) / nx }, c = faceCut(F, e, f, pr.width, pr.depth, e === 'start' ? 0 : f.len);
+      const F = { c: (dot(n, sub(p, f.o)) - voff * dot(n, f.v)) / nx, ku: -dot(n, f.u) / nx, kv: -dot(n, f.v) / nx }, x = e === 'start' ? 0 : f.len, s = e === 'start' ? 1 : -1; let c = faceCut(F, e, f, pr.width, pr.depth, x);
+      if (c === null && s * (farX(pr, F, e) - x) > -0.5) { const far = F.c - s * (Math.abs(F.ku) * pr.width + Math.abs(F.kv) * pr.depth) / 2; if (s * (far - x) < -0.5) { c = faceCut(F, e, f, pr.width, pr.depth, far); if (c) moved[e] = add(f.o, mul(f.x, far)).map(round3); } }
       if (c) cuts.push(c); else if (c === null) lost = true;
     }
-    return { cuts, lost };
+    return { cuts, lost, ...moved };
   }
 
   // ---- profiles ----

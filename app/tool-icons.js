@@ -46,6 +46,7 @@ const I = {
   weldflange: ['<path class="h" d="M3 2v20M7 2v20"/><path d="M8 7h14.500M8 17.500h14.500"/>', '<path class="f" d="M7 2.500 12.500 7H7zM7 22l5.500-4.500H7z"/>'],
   beamplate: ['<path class="h" d="M10 8h4M10 22h4M12 8v14"/><path d="M1.500 9.500H9V17H1.500M22.500 9.500H15V17h7.500"/>', '<path d="M4 5h16v2.500H4zM6.500 4v5M17.500 4v5"/>'],
   capplate: ['<path d="M1.500 5h21M1.500 8.500h21"/><path class="h" d="M8 14.500V22M16 14.500V22M12 14.500V22"/>', '<path d="M4 11h16v3H4zM6.500 7v9M17.500 7v9"/>'],
+  hatplate: ['<path class="h" d="M8 9.500V22M16 9.500V22M12 9.500V22"/>', '<path d="M3.500 6h17v3.500h-17z"/><path class="f" d="M8 9.500V13L4.500 9.500zM16 9.500V13l3.500-3.500z"/>'],
   bracing: ['<path class="h" d="M3 2v20M3 12h19"/><path d="M12.500 5.500 18 1.500M14.500 8 21 3.500M12.500 18.500 18 22.500M14.500 16 21 20.500"/>', '<path d="M4 3.500h5L15 9v6l-6 5.500H4z"/>'],
   gusset: ['<path class="h" d="M3 2v20M3 21h19"/><path d="M11 10.500 18 3M14 13.500 21 6"/>', '<path d="M4 7.500 13.500 10.500 17 20H4z"/>'],
   embed: ['<path class="g" d="M2 2h9v20H2z"/><path d="M11 2v20M2 2v20"/><path class="h" d="M15 9h8M15 15.500h8"/>', '<path d="M11 6h3v12.500h-3zM11 9H5M11 15.500H5M5 7.500v3M5 14v3"/>'],

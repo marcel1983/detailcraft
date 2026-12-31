@@ -17,6 +17,7 @@ import { ruleText } from './bolt-rule.js';
 import { el, fillDl } from './ui-util.js';
 import { getProfile } from './profiles.js';
 import { basePlateBlock } from './conn-base-ui.js';
+import { hatSlopeBlock } from './conn-hat-ui.js';   // a plate on a column: its slope from a beam or a plane
 import { shopRefusal } from './shop.js';
 import { nodeName } from './model.js';
 import { bracingBlocks } from './conn-bracing-ui.js';   // braces on one gusset
@@ -45,7 +46,7 @@ export function mountConnProps(ctx) {
       if (k === 'pad' && girder) continue;
       if (hidden(c, all, k, x)) continue;
       if (CHECK_KEYS.has(k)) continue;   // the typed forces of the EN check live in the check block below
-      const set = (val) => edit(tr('app.undo.change', { what: paramLabel(c.type, k).toLowerCase() }), (tx) => tx.updateConnection(c.id, { [k]: val }));
+      const set = (val) => edit(tr('app.undo.change', { what: paramLabel(c.type, k).toLowerCase() }), (tx) => { const own = kindAsk(c, 'sets', all, k, val); if (own?.no) throw new Error(own.no); return tx.updateConnection(c.id, own || { [k]: val }); });
       const choices = PARAM_CHOICES[k];
       const eff = k === 'boltClass' ? effectiveBoltClass(ST.model.state, { ...c.params, boltClass: '' }) : '';
       const input = k === 'boltClass' ? selectIn([['', eff ? tr('conn.param.bolt-class-project', { cls: eff }) : tr('conn.param.bolt-class-none')], ...BOLT_CLASSES.map((n) => [n, n])], String(v || ''), set)   // FX.1101: never an empty box
@@ -56,7 +57,7 @@ export function mountConnProps(ctx) {
     }
     const note = kindAsk(c, 'note', c);
     if (note) p.append(el('p', { className: 'dc-note' }, note));
-    if (own) out.push(...(O?.block([c]) || [])); else out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c));
+    if (own) out.push(...(O?.block([c]) || [])); else out.push(p, ...basePlateBlock({ ST, print, edit, renderProps, field, textIn, selectIn }, c), ...hatSlopeBlock({ ST, print, edit, field, selectIn, awaitMember: ctx.awaitMember, mm: ctx.mm, r1: ctx.r1 }, c));
     const bolts = ST.built.bolts.filter((b) => (b.conn === c.id || b.also === c.id)), welds = ST.built.welds.filter((w) => w.conn === c.id);
     const info = el('dl', { className: 'dc-props dc-block' });
     const rows = [[tr('aisc.rep.id'), c.id + ', ' + connTitle(ST.model.state, ST.marks, c)]];   // the number other messages and the report give it, and where it is

@@ -12,6 +12,7 @@ import { planThrough, makeThrough } from './conn-shear.js';
 import { freeCrossings, turnedCrossings } from './purlin.js';
 import { tubeWay } from './conn-tubeflange.js';
 import { END_FITS, between } from './conn-nodes.js';
+import { byName } from './conn-names.js';
 import { t as tr } from './i18n.js';
 
 export function mountConnAdd(ctx) {
@@ -149,9 +150,10 @@ export function mountConnAdd(ctx) {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id), { undo, none, added } = kind.texts;
     if (!ids.length) { print(tr('conn.offer.pick')); return; }
     const rows = between(kind.free(ST.model.state, ids), ids).filter((j) => kind.type !== 'tee' || END_FITS.tee(ST.model.state, j));
-    if (!rows.length) { print(tr(none)); return; }
+    const why = kind.why?.(ST.model.state, ids) || [], said = () => (why.length ? [tr('conn.offer.why', { id: ST.marks?.asmMark.get(why[0].id) || why[0].id, text: byName(why[0].text, ST.model.state, ST.marks) }), why.length > 1 && tr('conn.offer.more', { n: why.length - 1 })].filter(Boolean).join(' ') : '');   // the first that takes none, and how many more; its mark as it is when that is said: a cut column gives the marks again
+    if (!rows.length) { print(said() || tr(none)); return; }
     const cids = edit(tr(undo), (tx) => rows.map((j) => tx.addConnection(newOne(tx.s, j))));
-    if (cids) { ST.multi = []; ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr(added, { n: rows.length })); }
+    if (cids) { ST.multi = []; ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print([tr(added, { n: rows.length }), said()].filter(Boolean).join(' ')); }
   }
 
   /** Gussets made before tubes were cut for their plate: the slot is cut in the selected ones' tubes, or in all (one undo step). */

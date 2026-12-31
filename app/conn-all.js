@@ -10,6 +10,7 @@ import './conn-tee.js';        // a tee on the beam's web
 import './conn-beamplate.js';  // moment plates from beam to beam over a girder
 import './conn-embed.js';      // a plate cast into concrete, with a shear tab or a bracket on it
 import './conn-capplate.js';   // a beam over the top of a column
+import './conn-hatplate.js';   // a plate on a column with nothing over it
 import './conn-joistseat.js';  // a joist's seat on a beam
 import './conn-tierod.js';     // a clevis on a gusset, a turnbuckle between two bars
 import './conn-shear.js';      // more ways to make shear tabs and clip angles

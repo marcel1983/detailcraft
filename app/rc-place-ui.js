@@ -28,7 +28,7 @@ import { gridTurnAt, straightLines } from './grids.js';
 import { panelFrame } from './rc/elements.js';
 import { slabBox, topAt, topsOf, wallRing, nextCorner } from './rc/outline.js';
 import { triangulate } from './ifc/geo-tri.js';
-import { planeAt } from './work-plane.js';
+import { planeIn, planeOf, planeChoices } from './plane-list.js';
 import { shapeClash } from './rc-detail.js';
 import { MIN_WALL, OPEN_MIN, TO_HEIGHT, KINDS, wallFrom, baseTop, wallOutline, slabFromCorners, slabFromPoints, wallAt, openingAt, openingRect, gripsOf, dragOpening, topGripsOf, dragTop, cutAt, splitWall, placeOn, beamUnder, trimTo, handLeft, CUT_WORD } from './rc-place.js';
 
@@ -263,18 +263,10 @@ export function mountRcPlace(ctx) {
   }
 
   // ---------------------------------------------------------------- trimming a wall to a beam or a plane
-  // what it goes to: { ref } a beam, or { plane }: 'l:<name of a level>', 'p<n>' a named plane, 'use' the work plane in use
+  // what it goes to: { ref } a beam, or { plane }: a choice of plane-list.js
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  function planeIn(o) {   // how the list has the plane in use
-    const W = ST.workPlane; if (!W) return '';
-    const l = /^z:/.test(W.key) && ST.model.state.levels[Number(W.key.slice(2))]; return l ? 'l:' + l.name : /^p\d+$/.test(W.key) ? W.key : 'use';
-  }
-  function planeOf(k) {
-    const s = ST.model.state, l = k.startsWith('l:') && s.levels.find((q) => q.name === k.slice(2)), P = l ? { o: [0, 0, l.z], n: [0, 0, 1] } : k === 'use' ? ST.workPlane?.P : /^p/.test(k) ? planeAt(s, k) : null;
-    return P ? { P } : { why: 'gone' };
-  }
   function sideOf(T) {
-    if (T.plane) return planeOf(T.plane);
+    if (T.plane) return planeOf(ST, T.plane);
     const k = JSON.stringify(T.ref); if (known.built !== ST.built || known.k !== k) known = { built: ST.built, k, r: beamUnder(ST.model.state, ST.built, T.ref) };
     return known.r;
   }
@@ -342,7 +334,7 @@ export function mountRcPlace(ctx) {
   function knownLevels() { const has = (n) => ST.model.state.levels.some((l) => l.name === n), o = opts.wall; if (!has(o.base)) o.base = ''; if (o.to !== TO_HEIGHT && !has(o.to)) o.to = ''; }
   function toolStarted(t) {
     drop(); cut = t === 'wallcut' || t === 'walltrim' ? next : null; cutOf = cut ? ST.model : null; next = null; cutAtS = null; shown = ''; planShown = plan(); first = null; armed = said = ''; known = {}; gapBox = null;
-    if (t === 'walltrim') opts.walltrim.plane = planeIn();
+    if (t === 'walltrim') opts.walltrim.plane = planeIn(ST);
     if (t === 'wall') knownLevels();
     const v = ST.view; if (!v) return;
     if (PICKS[t]) v.partPick = PICKS[t];
@@ -406,13 +398,13 @@ export function mountRcPlace(ctx) {
       return [p, note('app.tool.how.opening')];
     }
     if (ST.tool === 'walltrim') {
-      const o = opts.walltrim, s = ST.model.state, now = planeIn(), again = () => { armed = said = ''; trimMove(null); }; if (o.plane === 'use' && now !== 'use') o.plane = now;
+      const o = opts.walltrim, now = planeIn(ST), again = () => { armed = said = ''; trimMove(null); }; if (o.plane === 'use' && now !== 'use') o.plane = now;
       const go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', disabled: !o.plane, dataset: { rcTrimUse: '' }, onclick: () => { if (chosen()) trimDo(chosen()); } }, tr('rc.draw.trim.use'));
       const stopIt = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcTrimCancel: '' }, onclick: trimStop }, tr('app.ask.cancel'));
       gapBox = numIn(o.gap, (v) => { o.gap = v; again(); }, { id: 'dc-rcp-gap', ...GAP });
       p.append(...field(tr('rc.draw.trim.gap'), gapBox),
         ...field(tr('rc.draw.trim.slopes'), selectIn([['1', tr('rc.draw.trim.one')], ['2', tr('rc.draw.trim.two')]], o.slopes, (v) => { o.slopes = v; setFirst(null); ST.view?.setSelection(inHand()); again(); }, { id: 'dc-rcp-slopes' })),
-        ...field(tr('rc.draw.trim.plane'), selectIn([['', '—'], ...s.levels.map((l) => ['l:' + l.name, tr('edit.to.level', { name: l.name, z: ctx.mm(l.z) })]), ...(s.workPlanes || []).map((q) => [q.id, tr('wp.plane.named', { name: q.name })]), ...(now === 'use' ? [['use', ST.workPlane.name]] : [])], o.plane, (v) => { o.plane = v; go.disabled = !v; again(); }, { id: 'dc-rcp-plane' })));
+        ...field(tr('rc.draw.trim.plane'), selectIn(planeChoices(ST, ctx.mm), o.plane, (v) => { o.plane = v; go.disabled = !v; again(); }, { id: 'dc-rcp-plane' })));
       return [el('div', {}, p, el('div', { className: 'dc-actions' }, go, stopIt)), note('app.tool.how.walltrim')];
     }
     return [note('app.tool.how.wallcut')];

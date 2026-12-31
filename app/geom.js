@@ -88,6 +88,11 @@ export function cutFace(cut, f, w, h, x) {
   } else { ku = s * Math.tan(cut.flange * Math.PI / 180); kv = s * Math.tan(cut.web * Math.PI / 180); }
   return { c: x + s * (Math.abs(ku) * w / 2 + Math.abs(kv) * h / 2 + (cut.back || 0)), ku, kv };
 }
+/** Where a part of section P cut on the face F ends: at the steel that reaches farthest, which may be short of the corner of the box round the section. */
+export function farX(P, F, end) {
+  const l = P.kind === 'CHS' ? [-1, 1].map((k) => k * P.width / 2 * Math.hypot(F.ku, F.kv)) : P.loops[0].map(([u, v]) => F.ku * u + F.kv * v);
+  return F.c + (end === 'start' ? Math.min(...l) : Math.max(...l));
+}
 /** The other way round: the cut a face is, or null when its longest point is not on the square end or short of it. */
 export function faceCut(F, end, f, w, h, x) {
   const s = end === 'start' ? 1 : -1, back = s * (F.c - x) - Math.abs(F.ku) * w / 2 - Math.abs(F.kv) * h / 2, deg = (k) => Math.round(Math.atan(s * k) * 180 / Math.PI * 1e4) / 1e4 + 0, b = Math.max(0, Math.round(back * 100) / 100);
