@@ -50,7 +50,7 @@ import { shaped } from './rc/outline.js';
 import { rcSpot } from './rc-move.js';
 import { moveGeneric, edgesOf, footprint, LIMITS as GWALL } from './gwall.js';
 import { moveCover, cornersOf as coverCorners, linesOf as coverLines, letGo, placeOf, shapesUsed, LIMITS as COVER } from './cover/cover-rec.js';
-import { OWN as OWN_SHAPES } from './cover/shapes.js';
+import { OWN as OWN_SHAPES, isProfile } from './cover/shapes.js';
 import { MAX_GROUPS, usesGroups, wholeGroups, copyGroups } from './groups.js';
 import { MAX_LOOSE } from './rc-detail.js';
 
@@ -58,7 +58,8 @@ export const CLIP_FORMAT = 'detailcraft-clip';
 export const CLIP_VERSION = 1, CLIP_SHAPED = 2;   // 2: with a wall with a sloped top or a slab by points, which a build before them would paste level and square: it says it cannot
 export const CLIP_GENERIC = 3;   // with generic walls (gwall.js), which a build before them would leave out without a word
 export const CLIP_COVER = 4;   // with surfaces of sheets (cover/cover-rec.js), the same
-const versionOf = (rc, walls, covers) => (covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
+export const CLIP_PROFILE = 5;   // … of a shape with legs, laps by slope or gauges (cover/shapes.js), which a build before it would paste without them
+const versionOf = (rc, walls, covers, shapes) => (covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
 const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: 5000, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, genericWalls: GWALL.walls, covers: COVER.covers, coverShapes: OWN_SHAPES.most, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
@@ -93,7 +94,7 @@ export function copyClip(state, refs, { connections = true, onThem: whole = fals
   const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z]), ...rc.flatMap(rcPoints), ...hand.flatMap((b) => (b.set ? b.set.path : [b.frame.o])), ...loose.flatMap((b) => b.pts), ...generic.flatMap((w) => [w.a, w.b].map((p) => [...p, w.z0])), ...covers.flatMap(coverCorners)];
   const base = [0, 1, 2].map((k) => pts.reduce((v, p) => Math.min(v, p[k]), Infinity));
   const clip = {
-    format: CLIP_FORMAT, version: versionOf(rc, generic, covers),
+    format: CLIP_FORMAT, version: versionOf(rc, generic, covers, shapes),
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
     from: state.name, ...(state.uid && conns.some((c) => c.by) ? { job: state.uid } : {}), base,
     members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}), ...(gens.length ? { gens } : {}), ...(bolts.length ? { bolts: copy(bolts) } : {}), ...copy(carryHeld(state.analysis, mIds)),
@@ -127,7 +128,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_COVER) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_PROFILE) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));
@@ -147,7 +148,7 @@ export function readClip(obj) {
   const rc = state.rc?.elements || [], hand = state.rc?.placed || [], loose = state.rc?.loose || [];
   if (!state.members.length && !state.footings.length && !state.stairs.length && !rc.length && !hand.length && !loose.length && !state.genericWalls && !state.covers) throw new Error(t('clip.err.empty'));
   return {
-    format: CLIP_FORMAT, version: versionOf(rc, state.genericWalls, state.covers), ...(j.cut === true ? { cut: true } : {}),
+    format: CLIP_FORMAT, version: versionOf(rc, state.genericWalls, state.covers, state.coverShapes), ...(j.cut === true ? { cut: true } : {}),
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
     from: String(j.from ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80),
     ...(/^[0-9a-f]{16}$/.test(j.job) ? { job: j.job } : {}),

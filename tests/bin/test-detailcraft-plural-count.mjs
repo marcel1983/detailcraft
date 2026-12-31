@@ -30,6 +30,7 @@ const en = read('en');
 // Those of a tank's courses and of mirrored slabs name each thing instead of counting it: "Courses 2, 3 and 5".
 const NAMED = {
   'clash.none': 'parts', 'clash.clean': 'parts', 'xf.note.slab-sides': 'name',
+  'cover.sp.change.issued': 'list', 'cover.sp.brought': 'list',
   ...Object.fromEntries(['calc.sum.short', 'calc.sum.unsaid', 'calc.sum.empty', 'calc.part.courses', 'quake.some', 'quake.comp.no', 'quake.hoop.no', 'quake.fail.comp', 'quake.fail.hoop'].map((k) => ['gen.tank.' + k, 'list'])),
 };
 const last = (v) => (typeof v === 'string' ? v : v.other);

@@ -42,7 +42,7 @@ export function countCovers(X, list = madeOf(X)) {
     const mark = of.get(pieceId(m, p)), q = by.get(mark) || by.set(mark, { n: 0, metres: 0, covered: 0, bought: 0, kg: 0 }).get(mark), l = p.order / 1000, buy = l * m.shape.cover / 1000, own = { n: 1, metres: l, covered: p.area / 1e6, bought: buy };
     for (const k of Object.keys(own)) { q[k] += own[k]; sum[k] += own[k]; } for (const o of [q, sum]) o.kg = o.kg === null || m.metre === null ? null : o.kg + l * m.metre;
   }
-  const put = (size, use, n) => { const k = use + '|' + size, q = screws.get(k); if (q) q.n += n; else screws.set(k, { size, use, n }); }, name = (m, k) => (m.kind === 'deck' ? m.w.deck?.[k === 'screw' ? 'support' : 'side'] : m.w.fix?.[k]) || '';
+  const put = (size, use, n) => { const k = use + '|' + size, q = screws.get(k); if (q) q.n += n; else screws.set(k, { size, use, n }); }, name = (m, k) => (m.kind === 'deck' ? m.w.deck?.[k === 'screw' ? 'support' : 'side'] : m.given?.[k]) || '';
   for (const { fix, ...m } of list) { if (fix?.support) put(name(m, 'screw'), 'support', fix.support.n); if (fix?.side) put(name(m, 'stitchScrew'), 'side', fix.side.n); }
   sum.waste = sum.bought > 0 ? (sum.bought - sum.covered) / sum.bought : 0;
   return { rows: marks.filter((k) => by.has(k.mark)).map((k) => ({ k, ...by.get(k.mark) })), screws: [...screws.values()].filter((q) => q.n).sort((a, b) => (a.use === b.use ? byWord(a.size, b.size) : a.use === 'support' ? -1 : 1)).map((q) => ({ ...q, more: Math.ceil(q.n * spare / 100 - 1e-9) })), sum, spare,
