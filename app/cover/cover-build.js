@@ -39,8 +39,8 @@ function faceOf(state, built, w, known) {
   if (w.on?.steel) return faceOnSteel(built, w.on.steel, (w.was || w).plane);
   return undefined;
 }
-const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges', 'trims'];   // no sheet lies otherwise for these
-const textOf = (w) => JSON.stringify(w, (k, v) => (SAID.includes(k) ? undefined : v));
+const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges', 'trims'];   // no sheet lies otherwise for these. Its own ones: the colour of its skylight sheets is in what is made
+const textOf = (w) => JSON.stringify(w, function (k, v) { return this === w && SAID.includes(k) ? undefined : v; });
 
 export function makeCover(state, built, w, face, { cache = null, full = false } = {}) {
   const old = placeOf(w), base = { id: w.id, w, kind: w.kind }, at = face ? { plane: face.plane, outline: w.outline || face.ring } : old; if (!at) return null;

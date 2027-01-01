@@ -7,7 +7,7 @@
  *   spansFor(n, rows) → [number]         which of n spans for so many rows: spread evenly, and never the first or the last when there are three or more
  *   skyProposal(made) → { every, first, spans }        a start: every fourth sheet from the second on, one row in the middle. How much light is needed is for the person to decide
  *   skyEvenly(made, { every, first, spans }) → { open, n } | { why, vars }        open: for the record, its openings of now and n new ones behind them, a box for each. Sheets are counted from the start line, as their numbers are. Only
- *                                        whole sheets get one, and none goes where an opening is in the way or one is there already. why 'sky-many': more openings than a surface may have; then nothing is put in
+ *                                        whole sheets get one, and none goes where an opening is in the way or one is there already. With last, the number of the last whole sheet or 0: no whole sheet has a number that was asked for. why 'sky-many': more openings than a surface may have; then nothing is put in
  *   skyAt(made, { u, s, w, h }) → { u, s, w, h } | null        the same box from edge to edge of the sheets whose middle is in it, or of the one it is in, and from support to support. null: there are none
  */
 import { linesOf, supportsAcross } from './lay.js';
@@ -35,8 +35,8 @@ export function skyEvenly(made, { every = 4, first = 2, spans = [] } = {}) {
   const had = made.w.open || []; if (none(made)) return { open: had, n: 0 };
   const cols = columnsIn(made), S = spansOf(cols), step = Math.max(1, Math.round(every) || 1), from = Math.max(1, Math.round(first) || 1), want = [...new Set(spans)].sort((a, b) => a - b).map((k) => S[k - 1]).filter(Boolean), more = [];
   const shut = [...made.clear, ...had.filter((o) => o.kind === 'skylight').map((o) => [[o.u, o.s], [o.u + o.w, o.s + o.h]])].map((P) => [range(P, 0), range(P, 1)]);   // what is there: openings and lights
-  for (const c of cols) {
-    if (!c.whole || c.col < from || (c.col - from) % step) continue;
+  const whole = cols.filter((c) => c.whole), mine = whole.filter((c) => c.col >= from && (c.col - from) % step === 0); if (!mine.length) return { open: had, n: 0, last: whole.at(-1)?.col ?? 0 };
+  for (const c of mine) {
     for (const [a, b] of want) { if (![a, b].every((s) => c.at.some((q) => Math.abs(q - s) <= SAME)) || shut.some(([u, s]) => u[0] < c.u1 - 1 && u[1] > c.u0 + 1 && s[0] < b - 10 && s[1] > a + 10)) continue; more.push({ kind: 'skylight', u: r3(c.u0), s: r3(a), w: r3(c.u1 - c.u0), h: r3(b - a) }); }
   }
   return had.length + more.length > LIMITS.open ? { why: 'sky-many', vars: { n: LIMITS.open } } : { open: [...had, ...more], n: more.length };

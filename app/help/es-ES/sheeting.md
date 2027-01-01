@@ -55,7 +55,7 @@ Una placa translúcida deja pasar la luz. Tiene las grecas de las chapas de al l
 Seleccione una cubierta o una fachada y abra {{ui:Placas translúcidas}} en su panel.
 
 1. Diga cada cuántas chapas va una, en qué chapa va la primera y en qué vanos. Un vano es el espacio entre dos correas, contado desde abajo.
-2. Pulse {{ui:Ponerlas}}. Solo van en chapas de ancho completo, y no donde hay un hueco.
+2. Pulse {{ui:Ponerlas}}. Solo van en chapas de ancho completo, y no donde hay un hueco. Si la cubierta o un hueco termina apenas pasada la correa, sin sitio para un solape, la placa translúcida sigue hasta ese borde.
 3. Escriba su material, espesor, peso por metro y color. El programa no conoce el peso: hasta que lo escriba, las listas dicen que no está en el total.
 
 Los números con que empieza son solo un punto de partida. **Cuánta luz hace falta lo decide usted, y no se comprueba la resistencia.**

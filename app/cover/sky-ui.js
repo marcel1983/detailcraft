@@ -22,7 +22,7 @@ export function mountSky(ctx, { set, draw }) {
   const mm = (k) => tr('cover.f.mm', { what: tr(k) }), none = (v) => (Number.isNaN(v) ? null : v);
 
   function evenly(w, m) {
-    const r = skyEvenly(m, { every: ask.every, first: ask.first, spans: ask.spans }); if (r.why) { ctx.print(coverWhy(r)); return; } if (!r.n) { ctx.print(tr('sky.put.none')); return; }
+    const r = skyEvenly(m, { every: ask.every, first: ask.first, spans: ask.spans }); if (r.why) { ctx.print(coverWhy(r)); return; } if (!r.n) { ctx.print(r.last ? tr('sky.put.none.first', { n: r.last }) : tr(r.last === 0 ? 'sky.put.none.whole' : 'sky.put.none')); return; }
     if (set(w, { open: r.open }, 'sky.undo.put') !== null) ctx.print(tr('sky.put.done', { n: r.n }) + ' ' + tr('sky.step'));
   }
   function out(w) { const l = (w.open || []).filter((o) => o.kind !== 'skylight'); if (set(w, { open: l.length ? l : null, sky: null }, 'sky.undo.off') !== null) ctx.print(tr('sky.off.done')); }

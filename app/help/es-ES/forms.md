@@ -53,7 +53,7 @@ Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un sol
 El paso {{ui:Chapas de cubierta y fachadas}} tiene una casilla para la cubierta, otra para las fachadas laterales y otra para los testeros. Elija el perfil, el espesor, el lado donde empiezan y la chapa más larga. {{ui:Remates en cumbrera, bordes y esquinas}} añade los remates propuestos. Acero, zapatas, chapas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se crea el acero. No se hacen canalones.
 
 - Al volver a abrir el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
-- **El formulario nunca cambia una superficie que ya está.** Ella sigue a la nave, con sus huecos, solapes y remates. Los campos son para superficies nuevas.
+- **Los campos son para superficies nuevas.** Una que ya está sigue a la nave, con sus huecos, solapes y remates. Solo donde la tocan chapas nuevas, y con los remates marcados, cambia también su remate de ese borde, y sus chapas se alargan hasta él. Si usted cambió esa superficie a mano, sus chapas se quedan y el programa dice a qué remate no llegan.
 - Una casilla a medias quiere decir que solo una parte tiene chapas. Lo que usted quitó no vuelve hasta que la marque.
 - Quite la marca para quitar las chapas. Si usted ha cambiado alguna a mano, el programa pregunta antes.
 

@@ -6,7 +6,7 @@
  *   layCover({ ring, holes, lights, supports, shape, rules }) → { pieces, joints, problems, columns, area: { covered, bought, waste } }
  *     u runs across the sheets, s along their ribs, uphill
  *     ring      [[u, s], …] the edge of the surface, either way round            holes      [[[u, s], …], …] doors, windows and other openings in it
- *     lights    [{ u, s, w, h, n }] skylight sheets, n: what each is called by. Which piece is meant: in every column whose middle is in the box, the one from the support nearest to s to the one nearest to s + h. It is a sheet like the others, with a joint at each end, and has `sky: n`; its joints have `sky: true`
+ *     lights    [{ u, s, w, h, n }] skylight sheets, n: what each is called by. Which piece is meant: in every column whose middle is in the box, the one from the support nearest to s to the one nearest to s + h. It is a sheet like the others, with a joint at each end, and has `sky: n`; its joints have `sky: true`. Where the run ends within half a lap of that support there is no joint: it goes on to the end of the run, for the sheet beyond would lie on it whole
  *     supports  [{ s, u0, u1, width?, id? }] purlins, girts or beams that cross the ribs, by the line of their screws
  *     shape     { cover, pitch } (shapes.js)
  *     rules     { start: 'left' | 'right' | 'middle' | u, way: 1 | -1, last: 'cut' | 'lap', ends: 'lap' | 'butt', lap, bearing, max, min, step, over: { eave, ridge, left, right }, joints: { column: [s] }, siteHole, spans3, one }
@@ -154,15 +154,16 @@ export function layCover({ ring, holes = [], lights = [], supports = [], shape, 
     // one that goes back over its neighbour is held under all of its width, also where what it covers of its own hangs over the side
     const wide = c.back ? [c.toward < 0 ? u0 - c.back : u0, c.toward < 0 ? u1 : u1 + c.back] : null, whole = wide ? runsOf(strip([edge, ...large.filter(({ box: b }) => b[1] > wide[0] + EPS && b[0] < wide[1] - EPS).map((h) => h.P)], ...wide)) : [];
     covered += T.reduce((s, t) => s + size(t), 0); let row = 0; const runs = runsOf(T), lit = lightsOn(col, c, runs, near);
+    const half = R.ends === 'lap' ? R.lap / 2 : 0;
     for (const run of runs.sort((p, q) => Math.min(...p.flatMap((t) => t.lo)) - Math.min(...q.flatMap((t) => t.lo)))) {
       const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = whole.filter((q) => q.some((t) => run.some((r) => t.a < r.b - EPS && t.b > r.a + EPS && Math.min(t.hi[0], r.hi[0]) > Math.max(t.lo[0], r.lo[0])))).flatMap((q) => supportsAcross(lines, q, free)).filter((l) => l.s > lo - EPS && l.s < hi + EPS).reduce((l, q) => (l.some((p) => p.s === q.s) ? l : [...l, q]), supportsAcross(lines, run, free)).sort((p, q) => p.s - q.s), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
       if (!here.length) problems.push({ why: 'bare', col, row: row + 1 });
       let sky = []; for (const L of lit.get(run) || []) {
         const by = (v) => between.reduce((q, l) => (q === null || Math.abs(l.s - v) < Math.abs(q - v) ? l.s : q), null), a = by(L.s), b = by(L.s + L.h);
-        if (a === null || b - a < 1 || near.some(({ box: q }) => q[2] < b - 1 && q[3] > a + 1)) tell('sky-off', L.n, { col }); else if (sky.some((q) => q.a < b - EPS && q.b > a + EPS)) tell('sky-twice', L.n, { col }); else sky.push({ n: L.n, a, b });
+        if (a === null || b - a < 1 || near.some(({ box: q }) => q[2] < b - 1 && q[3] > a + 1)) tell('sky-off', L.n, { col }); else if (sky.some((q) => q.a < b - EPS && q.b > a + EPS)) tell('sky-twice', L.n, { col }); else sky.push({ n: L.n, a: a - half < lo + EPS ? lo : a, b: b + half > hi - EPS ? hi : b });
       }
-      const inLight = (S, s) => S.some((q) => s > q.a + EPS && s < q.b - EPS), endsOf = (S) => S.flatMap((q) => [q.a, q.b]);
-      let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = R.one ? [] : byHand.filter((s) => s > lo && s < hi && !inLight(sky, s)); if (R.one) cuts = [];
+      const inLight = (S, s) => S.some((q) => s > q.a + EPS && s < q.b - EPS), endsOf = (S) => S.flatMap((q) => [q.a, q.b]).filter((s) => s > lo && s < hi);
+      let cuts = null; const hand = R.one ? [] : byHand.filter((s) => s > lo && s < hi && !inLight(sky, s)); if (R.one) cuts = [];
       if (hand.length) {
         const on = hand.map((s) => between.reduce((q, l) => (Math.abs(l.s - s) <= ON_SUPPORT && (!q || Math.abs(l.s - s) < Math.abs(q.s - s)) ? l : q), null)), at = on.map((l) => l?.s), ends = [lo, ...(sky.length ? [...new Set([...at, ...endsOf(sky)])].sort((a, b) => a - b) : at), hi];
         if (on.every(Boolean) && new Set(on).size === on.length && ends.slice(1).every((s, k) => s - ends[k] + (k ? half : 0) + (k < ends.length - 2 ? half : 0) <= R.max + EPS)) cuts = ends.slice(1, -1); else problems.push({ why: 'joint-off', col, at: hand });

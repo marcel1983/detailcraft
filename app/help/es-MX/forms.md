@@ -53,7 +53,7 @@ Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un sol
 El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Acero, zapatas, láminas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero. No se hacen canalones.
 
 - Al abrir de nuevo el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
-- **El formulario nunca cambia una superficie que ya está.** Ella sigue a la bodega, con sus huecos, traslapes y remates. Los campos son para superficies nuevas.
+- **Los campos son para superficies nuevas.** Una que ya está sigue a la bodega, con sus huecos, traslapes y remates. Solo donde la tocan láminas nuevas, y con los remates marcados, cambia también su remate de ese borde, y sus láminas se alargan hasta él. Si usted cambió esa superficie a mano, sus láminas se quedan y el programa dice a qué remate no llegan.
 - Una casilla a medias quiere decir que solo una parte tiene láminas. Lo que usted quitó no regresa hasta que la marque.
 - Quite la marca para quitar las láminas. Si usted cambió alguna a mano, el programa pregunta antes.
 

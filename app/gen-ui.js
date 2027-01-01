@@ -300,7 +300,7 @@ export function mountGen(ctx) {
       }
       body.replaceChildren(...(steps ? [nav] : []), el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, (steps ? tr('shed.title') : kindWord(kind)) + (gid ? ' ' + gid : '')), fields), el('div', { className: 'dc-plant-right' }, steel, plan)),
         el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, foot, btn('gen.btn.back', { genBack: '' }, list), ...(steps ? [back, next] : kind === 'portal' ? [btn('shed.open.this', { genSteps: '' }, () => { if (commitBoxes(fields, 'input[type="text"]') && !bad.size) form(gid, kind, { steps: true, from: draft, had0: first }); })] : []), btnOk)));
-      const typed = () => JSON.stringify(rec()), first = had0 ?? typed(), feet0 = footing.on, sheets = steps || kind === 'purlins' ? sheetsPart(ctx, { id: gid, print, again: () => soon(), leave: (then) => { if ((bad.size || typed() !== first || footing.on !== feet0 || sheets.changed()) && !window.confirm(tr('shed.sheets.leave'))) return; dlg.close(); then(); } }) : null;   // sheets and trims of the building: the whole building and the purlins ask for them
+      const typed = () => JSON.stringify(rec()), first = had0 ?? typed(), feet0 = footing.on, sheets = steps || kind === 'purlins' ? sheetsPart(ctx, { id: gid, print, bad, refuse: wrong, again: () => soon(), leave: (then) => { if ((bad.size || typed() !== first || footing.on !== feet0 || sheets.changed()) && !window.confirm(tr('shed.sheets.leave'))) return; dlg.close(); then(); } }) : null;   // sheets and trims of the building: the whole building and the purlins ask for them
       if (steps) steps_(); fill(); soon();
     }
   }

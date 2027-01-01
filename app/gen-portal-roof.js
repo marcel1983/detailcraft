@@ -143,16 +143,16 @@ const webOf = (p) => p.tw ?? p.t, backOf = (p) => (p.kind === 'Z' ? p.tw / 2 : p
 const isWin = (d) => d.sill !== undefined;
 /**
  * Bolted supports at the sill of a window: its angle stands over it, that of a girt or a header under that one, and each lies on the whole flange. `zs`: the girts that come to one of its two columns.
- * The openings of the next bays are on the same columns; where two heads or two sills are level they share one angle (runRow).
+ * The openings of the next bays are on the same columns; where two heads or two sills are level they share one angle (runRow). 'win-clip-up': under it there would be room only where no sill may be ('win-low').
  */
 function sillClips(B, p, W, d, here, zs) {
-  const { K } = B, a = B.clip.width, half = p.width / 2, need = p.width + a, n = here.indexOf(d), where = { wall: W, bay: d.bay + 1 }, near = here.filter((o) => Math.abs(o.bay - d.bay) === 1), apart = (v, w) => Math.abs(v - w) > 5e-4 && Math.abs(v - w) < need - 1e-6;
+  const { K } = B, a = B.clip.width, half = p.width / 2, need = p.width + a, n = here.indexOf(d), where = { wall: W, bay: d.bay + 1 }, near = here.filter((o) => Math.abs(o.bay - d.bay) === 1), apart = (v, w) => Math.abs(v - w) > 5e-4 && Math.abs(v - w) < need - 1e-6, no = (at, low, high) => K.say(Math.floor(low) < p.width + 100 ? 'win-clip-up' : 'win-clip', { ...where, z: mm(at), low: mm(Math.floor(low)), high: mm(Math.ceil(high)) }, true);
   const z = [...zs, ...near.map((o) => o.h + half)].find((v) => v > d.sill - half + 1e-6 && v < d.sill + half + 2 * a - 1e-6);
-  if (z !== undefined) K.say('win-clip', { ...where, z: mm(z), low: mm(Math.floor(z - half - 2 * a)), high: mm(Math.ceil(z + half)) }, true);
+  if (z !== undefined) no(z, z - half - 2 * a, z + half);
   for (const o of near) {
     if (isWin(o) && here.indexOf(o) > n) continue;   // told from the other one
     if (apart(o.h, d.h)) K.say('door-clip', { ...where, z: mm(o.h + half), h: mm(d.h), low: mm(Math.floor(d.h + half - need)), high: mm(Math.ceil(d.h + half + need)) }, true);
-    if (isWin(o) && apart(o.sill, d.sill)) K.say('win-clip', { ...where, z: mm(o.sill - half), low: mm(Math.floor(o.sill - need)), high: mm(Math.ceil(o.sill + need)) }, true);
+    if (isWin(o) && apart(o.sill, d.sill)) no(o.sill - half, o.sill - need, o.sill + need);
   }
 }
 
@@ -178,7 +178,7 @@ function runRow(B, r, stretches, jamb) {
       if (tube) K.oneWall.add(key);
       const g = rec.pgap / 2 + e;
       part.forEach((s, i) => {
-        if (s.jamb) { jambCleat(B, r, key, s, c(s.y), { e, d, hole, hc: tall, highs, w, jamb }); return; }
+        if (s.jamb) { jambCleat(B, r, key, s, c(s.y), { k: key + (i && a.jamb ? '.jb' : '.j'), e, d, hole, hc: tall, highs, w, jamb }); return; }
         const inner = i > 0 && i < part.length - 1, end = ends.includes(s.y), way = i === 0 ? 1 : -1;
         if (inner || (lapped && !cut(s))) { col(s.y, s.frame, way * g, key, side); if (inner || !end || rec.over >= g + e) col(s.y, s.frame, -way * g, key, side); } else { col(s.y, s.frame, way * g, key, side); if (end && rec.over >= g + e) col(s.y, s.frame, -way * g, key, side); }
       });
@@ -213,9 +213,9 @@ function boltedClip(B, r, k, host, { y, l, e, d, hole }) {
   for (const h of [-1, 1]) K.through(k + (h > 0 ? 'n' : 'm'), { at: add(add([r.at[0], y + h * g / 2, r.at[1]], mul(back, s)), mul(out, A.t)), axis: mul(out, -1), grip: A.t + host.t, d, hole, on: [k, host.key] });
   return true;
 }
-/** A girt's end at a door jamb: a plate on the jamb's back, under the girt's. */
-function jambCleat(B, r, key, s, c, { e, d, hole, highs, w, hc }) {
-  const { rec, K } = B, { p, out, toes } = r, k = key + '.j', l = 10 + 2 * e, mid = add(add(c, mul(toes, -(backOf(p) + rec.ct / 2))), mul(NORTH, -s.side * l / 2)), low = mul(out, -p.depth / 2);
+/** A girt's end at a door jamb: a plate on the jamb's back, under the girt's. k: its key; a girt in one length between two openings has one at each end. */
+function jambCleat(B, r, key, s, c, { k, e, d, hole, highs, w, hc }) {
+  const { rec, K } = B, { p, out, toes } = r, l = 10 + 2 * e, mid = add(add(c, mul(toes, -(backOf(p) + rec.ct / 2))), mul(NORTH, -s.side * l / 2)), low = mul(out, -p.depth / 2);
   K.rect(k, { c: add(mid, add(low, mul(out, hc / 2))), x: NORTH, y: out, l, w: hc, t: rec.ct, material: 'A36', name: 'gen.name.cleat', attach: s.jamb });
   K.weld(k, k, s.jamb, { size: Math.min(rec.weld, 5), most: 2 });
   highs.forEach((h, i) => K.through(k + (i + 1), { at: add(add(add(c, low), mul(out, h)), add(mul(toes, -(backOf(p) + rec.ct)), mul(NORTH, -s.side * (10 + e)))), axis: toes, grip: rec.ct + w, d, hole, on: [k, key] }));

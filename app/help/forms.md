@@ -54,7 +54,7 @@ Go from one step to another as you like. All of it is made at once, and one {{ui
 The step {{ui:Roof and wall sheets}} has a tick for the roof, one for the side walls and one for the end walls. Choose the shape, the thickness, the side to start from and the longest sheet. {{ui:Trims at the ridge, edges and corners}} adds the proposed trims. Steel, footings, sheets and trims are one undo step. Without a tick only the steel is made. Gutters are not made.
 
 - When you open the form again, the ticks show what is there, and {{ui:Open}} beside a surface goes to its panel.
-- **A surface that is there is never changed from the form.** It follows the building, with its openings, laps and trims. The fields are for new surfaces.
+- **The fields are for new surfaces.** One that is there follows the building, with its openings, laps and trims. Only where new sheets meet it, and with trims ticked, its trim on that edge changes too, and its sheets go on to reach it. If you changed that surface by hand, its sheets stay and the program says which trim they do not reach.
 - A tick that is half set means that only a part has sheets. What you took away stays away until you tick it.
 - Take a tick away to remove the sheets. When you changed one of them by hand, the program asks first.
 

@@ -56,7 +56,7 @@ A skylight sheet lets light through. It has the ribs of the sheets beside it and
 Select a roof or a wall and open {{ui:Skylight sheets}} in its panel.
 
 1. Say on how many sheets there is one, on which sheet the first one goes, and in which spans. A span is the gap between two purlins, counted from below.
-2. Press {{ui:Put them in}}. They go only on sheets of full width, and not where there is an opening.
+2. Press {{ui:Put them in}}. They go only on sheets of full width, and not where there is an opening. Where the roof or an opening ends just past the purlin, with no room for a lap, the skylight sheet goes on to that edge.
 3. Type their material, thickness, weight per meter and color. The program does not know the weight: until you type it, the lists say that it is not in the total.
 
 The numbers it begins with are only a start. **How much light is needed is for you to decide, and no strength is checked.**

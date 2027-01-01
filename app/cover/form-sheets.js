@@ -3,7 +3,9 @@
 /**
  * cover/form-sheets.js — the sheets and trims of a building that is made by a form, asked in that form (gen-ui.js). No DOM. Millimetres.
  *
- * The form keeps nothing of it: a surface says itself what it stands on (cover-rec.js `on`), and only what is there counts. A surface that is there is never changed: it follows its building by itself.
+ * The form keeps nothing of it: a surface says itself what it stands on (cover-rec.js `on`), and only what is there counts. A surface that is there follows its building by itself and is not changed, but for its edges where new
+ * sheets come beside it, when trims are asked for: a trim as the form proposes it goes when that edge is no more (the end of a wall that is a corner now), the trim of the new edge comes, and one that nobody changed by hand
+ * goes on to reach it, on a side whose overhang nobody gave. So two goes make what one makes.
  *
  *   GROUPS = ['roof', 'side', 'end']      the slopes · the walls along the building · its end walls
  *   groupsOf(state, built, genId) → { roof | side | end: { faces, free, ids, on: 'all' | 'some' | 'none' }, trims, first: { roof?, wall? } }      built: with its `covers`
@@ -11,9 +13,9 @@
  *        trims    has one of them a trim?        first    the first surface of a kind: new ones are made like it
  *   sheetsLike(kind, { first, fields }, own) → what a new surface is made of: what was typed in the form, else as the first one, else what the sheet tool begins with
  *   edgesIn(covers) → Set of 'l1/ridge'      the edges there are; of those no trim is proposed again
- *   putSheets(tx, genId, want) → { ids, trims, gone, kept }      in the edit that makes the building, after its steel and its footings. Without anything to do it touches nothing
+ *   putSheets(tx, genId, want) → { ids, trims, gone, kept, none }      in the edit that makes the building, after its steel and its footings. Without anything to do it touches nothing
  *        want   { on: { roof, side, end }: true puts sheets on every free face, else none is put; remove: [ids]; fields; first; trims, hadTrims; edges }
- *        ids    the new ones        trims    how many edges got one        gone    how many surfaces went        kept    how many trims stayed, though they were to go, because somebody gave them a size of their own
+ *        ids    the new ones        trims    how many edges got one        gone    how many surfaces went        kept    how many trims stayed, though they were to go, because somebody gave them a size of their own        none    the groups that were asked for and have nothing to hold sheets
  *   trySheets(state, genId, want) → { ok, made: [all its surfaces], put } | { ok: false, error }      the same on a copy
  *   byHand(w) → did somebody change it after it was made? Who typed a thickness, it cannot say
  */
@@ -49,18 +51,21 @@ export const byHand = (w) => ['name', 'outline', 'open', 'sky', 'joints', 'way',
 export const edgesIn = (covers) => new Set(covers?.size ? edgesNow(covers).runs.flatMap((r) => r.seats) : []);
 
 export function putSheets(tx, id, { on = {}, remove = [], fields = {}, first = {}, trims = false, hadTrims = false, edges = new Set() } = {}) {
-  const there = new Set(mine(tx.s, id).map((w) => w.id)), off = remove.filter((k) => there.has(k)), out = { ids: [], trims: 0, gone: off.length, kept: 0 };
+  const there = new Set(mine(tx.s, id).map((w) => w.id)), off = remove.filter((k) => there.has(k)), out = { ids: [], trims: 0, gone: off.length, kept: 0, none: [] };
   if (off.length) tx.removeCovers(off);
   if (hadTrims && !trims) for (const w of mine(tx.s, id)) { if (!w.trims) continue; const stay = w.trims.filter((e) => !plain(e)); out.kept += stay.length; if (stay.length < w.trims.length) tx.editCover(w.id, { trims: stay.length ? stay : null }); }
   if (!GROUPS.some((k) => on[k] === true) && !(trims && mine(tx.s, id).length)) return out;
-  const b = build(tx.s), made = () => coversMade(tx.s, b), now = made(), gen = tx.s.gens.find((g) => g.id === id), G = groupsOf(tx.s, { ...b, covers: now }, id);
+  const b = build(tx.s), made = () => coversMade(tx.s, b), now = made(), gen = tx.s.gens.find((g) => g.id === id), G = groupsOf(tx.s, { ...b, covers: now }, id); out.none = GROUPS.filter((k) => on[k] === true && !G[k].faces.length && !G[k].ids.length);
   for (const k of GROUPS) if (on[k] === true) for (const f of G[k].free) { const own = tx.s.coverShapes || [], c = sheetsLike(f.kind, { first, fields }, own); out.ids.push(tx.addCover({ ...recordOf({ ...f, on: { gen: id, face: f.face } }, unsaid(c, shapeOf(c.shape, own), f.kind)), phase: gen.phase || 1 })); }
   if (!trims) return out;
   const C = out.ids.length ? made() : now, runs = edgesNow(C).runs, shut = (seat) => hadTrims && runs.some((r) => r.seats.includes(seat) && r.seats.some((q) => edges.has(q)));   // one that somebody took away does not come back; an edge that is new gets its trim
   for (const [k, list] of proposeTrims(C, mine(tx.s, id).map((w) => w.id))) {
     const had = tx.s.covers.find((w) => w.id === k).trims || [], more = list.filter((e) => !had.some((q) => q.edge === e.edge) && !shut(k + '/' + e.edge)); if (!more.length) continue; out.trims += more.length; tx.editCover(k, { trims: [...had, ...more] });
   }
-  if (out.ids.length) for (const [k, patch] of overhangs(made(), out.ids)) tx.editCover(k, patch);   // only the new ones: how far the others go is for who made them
+  if (!out.ids.length) return out; const E = edgesNow(C), here = edgesIn(C), was = new Set([...edges, ...edgesIn(now)]), old = mine(tx.s, id).filter((w) => !out.ids.includes(w.id));
+  for (const w of old) { if (!w.trims || C.get(w.id)?.lost || E.full.has(w.id) || E.over.has(w.id)) continue; const stay = w.trims.filter((e) => !plain(e) || here.has(w.id + '/' + e.edge) || !was.has(w.id + '/' + e.edge)); if (stay.length < w.trims.length) tx.editCover(w.id, { trims: stay.length ? stay : null }); }
+  const free = old.filter((w) => !byHand(w)), short = overhangs(now, free.map((w) => w.id));   // one that was short before is left so
+  for (const [k, { over }] of overhangs(made(), [...out.ids, ...free.map((w) => w.id)])) { const w = free.find((q) => q.id === k), more = Object.entries(over).filter(([side]) => !w || (w.over?.[side] === undefined && short.get(k)?.over[side] === undefined)); if (more.length) tx.editCover(k, { over: Object.fromEntries(more) }); }
   return out;
 }
 

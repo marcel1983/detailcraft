@@ -43,6 +43,15 @@ await part('what cannot be', () => {
   eq(why(lay(L, { min: 2000, max: 5000 })), [], 'the shortest sheet is not asked of a light'); eq(why(lay(L, { ends: 'butt' })), [], 'butt joints'); eq(col(lay(L, { ends: 'butt' }))[1], [3750, 5250], 'have no laps');
 });
 
+await part('a light beside an end', () => {
+  const end = (to, light, rules = {}, o = {}) => lay([light], rules, { ring: [[0, 0], [4000, 0], [4000, to], [0, to]], ...o }), top = { s: 6750, h: 1500 }, r = end(8300, top); eq([col(r), r.joints.map((j) => j.s), r.problems], [[[0, 6850], [6650, 8300]], [6750], []], 'no room for a lap above it: it goes on to the end, and no strip lies on it');
+  eq(r.pieces.find((p) => p.sky).ends, ['joint', 'edge'], 'there it has an edge'); eq(col(end(8350, top)).length, 2, 'half a lap and no more is no room'); eq(col(end(8400, top)), [[0, 6850], [6650, 8350], [8150, 8400]], 'a little more is'); eq(col(end(8300, top, { ends: 'butt' })), [[0, 6750], [6750, 8250], [8250, 8300]], 'butt joints need none');
+  eq(col(lay([{ s: 750, h: 1500 }], {}, { supports: [{ s: 60, u0: 0, u1: 4000 }, ...S] })).length, 3, 'one away from the eave is as it was'); eq(col(lay([{ s: 60, h: 690 }], {}, { supports: [{ s: 60, u0: 0, u1: 4000 }, ...S] })), [[0, 850], [650, 9000]], 'at the eave too');
+  eq([col(end(8300, top, { joints: { 2: [6750, 8250] } })), col(end(8300, top, { joints: { 2: [3750, 8250] } }))], [[[0, 6850], [6650, 8300]], [[0, 3850], [3650, 6850], [6650, 8300]]], 'also with joints by hand'); eq(why(end(8300, top, { max: 1640 })).filter((q) => q[0] === 'sky-long'), [['sky-long', 1]], 'its whole length is what may be too long');
+  const over = lay([{ s: 2250, h: 1500 }], {}, { holes: [[[1000, 1000], [2000, 1000], [2000, 2200], [1000, 2200]]] }); eq(over.pieces.filter((p) => p.sky).map((p) => [p.s0, p.s1, p.notches.length]), [[2200, 3850, 0]], 'over a window it begins at its edge and does not hang into it');
+  let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); }, bad = []; for (let i = 0; i < 3000; i++) { const s = [20 + rnd(400)]; while (s.at(-1) < 7000) s.push(s.at(-1) + 150 + rnd(1800)); const to = s.at(-1) + 2 + rnd(400), k = rnd(s.length - 1), q = end(to, { s: s[k], h: s[k + 1] - s[k] }, { max: 3000 + rnd(9000) }, { supports: s.map((v) => ({ s: v, u0: 0, u1: 4000 })) }); for (const p of q.pieces) if (p.sky && (p.s0 < 0 || p.s1 > to)) bad.push([s, to, k]); if (Math.abs(q.area.covered - 4000 * to) > 10) bad.push(['area', s, to]); } eq(bad.slice(0, 2), [], 'of 3000 at random none goes past the end');
+});
+
 await part('joints moved by hand', () => {
   const at = (light, by) => lay([light], { joints: { 2: by } }).joints.filter((j) => j.col === 2).map((j) => j.s); eq(at({ s: 3750, h: 1500 }, [2250]), [2250, 3750, 5250], 'they stay, with those of the light'); eq(at({ s: 2250, h: 3000 }, [3750, 6750]), [2250, 5250, 6750], 'but for what lies inside it'); eq(at({ s: 2250, h: 1500 }, [2250]), [2250, 3750], 'one place is one joint');
 });
@@ -71,6 +80,7 @@ await part('a roof with three', () => {
 
 await part('marks and lists', () => {
   const X = roof({}, { made: 'GRP' }), b = built(X.m), K = Mk.coverMarks(X.m.state, b), G = { state: X.m.state, built: b }; eq(K.rows.map((k) => [k.mark, k.ids.length, !!k.sky]), [['RS1', 8, false], ['RS2', 3, false], ['RS3', 3, false], ['RS4', 1, false], ['SK1', 3, true]], 'one mark for the three'); eq([K.rows[4].t, K.rows[4].metre, K.rows[4].made, 'sky' in K.rows[0]], [null, null, 'GRP', false], 'nothing of the steel is said of them');
+  const cache = new Map(), Q = roof({}, { kg: 1.5, colour: 'clear' }), kept1 = () => { const q = Bu.build(Q.m.state); return Cb.coversMade(Q.m.state, q, { cache }).get(Q.id); }, first = kept1(); Q.m.change('c', (tx) => tx.editCover(Q.id, { sky: { colour: 'white' } })); eq([first.sky.colour, kept1().sky.colour], ['clear', 'white'], 'another colour of theirs is not kept from before'); Q.m.change('c', (tx) => tx.editCover(Q.id, { colour: 'Red' })); const last = kept1(); ok(last.laid === kept1().laid && last.w.colour === 'Red', 'one of the steel lays nothing again');
   const P = hall(), id = clad(P, 'S1', { over: { eave: 50 } }), b0 = built(P.m), kept = Mk.keptCovers(P.m.state, b0, null), T0 = Cl.coverTables({ state: P.m.state, built: b0 })[0], KEYS = ['sky.step', 'sky.noweight', 'sky.screws'].map((k) => t(k)); ok(!T0.notes.some((s) => KEYS.includes(s)), 'nothing is said of them where there are none');
   P.m.change('i', (tx) => tx.keepMarks(kept)); P.m.change('o', (tx) => tx.editCover(id, { open: X.q.open })); eq(Mk.coverMarks(P.m.state, built(P.m)).rows.filter((k) => k.len === 9455).map((k) => k.mark), ['RS1', 'RS2'], 'issued marks hold');
   const C = Cl.countCovers(G); eq([C.sum.n, C.sum.noSky, C.blank.length], [18, 3, 0], 'all are counted'); near([C.sum.kg, C.sum.metres], [525.6, 114.663], 'the total is of the steel', 0.1); eq(C.rows[4].kg, null, 'its own row is empty');
@@ -79,7 +89,7 @@ await part('marks and lists', () => {
 });
 
 await part('a report of a person’s own', async () => {
-  const X = roof({}, { kg: 1.5 }), O = await load('orep-rows.js'), R = O.rowsOf('sheets', { state: X.m.state, built: built(X.m) }), q = R.rows.filter((r) => r.mark === 'SK1'); eq(q.length, 3, 'one by one'); near(q[0].weight, 1.604 * 1.5, 'with their own weight', 0.001); eq(q[0].shape, t('sky.row', { shape: R.rows[0].shape }), 'called what they are'); ok(R.notes.includes(t('sky.step')), 'not to step on them'); near(R.rows.reduce((s, r) => s + r.weight, 0), 532.8, 'the same total', 0.1);
+  const X = roof({}, { kg: 1.5 }), O = await load('orep-rows.js'), R = O.rowsOf('sheets', { state: X.m.state, built: built(X.m) }), q = R.rows.filter((r) => r.mark === 'SK1'); eq(q.length, 3, 'one by one'); near(q[0].weight, 1.604 * 1.5, 'with their own weight', 0.001); eq(q[0].shape, t('sky.row', { shape: R.rows[0].shape }), 'called what they are'); const bare = roof(), B = O.rowsOf('sheets', { state: bare.m.state, built: built(bare.m) }), none = (l) => l.some((s) => s.s === t('sky.noweight') && s.f === 'weight'); eq([none(B.notes), none(R.notes)], [true, false], 'that their weight is not given is said, and only then'); ok(R.notes.includes(t('sky.step')), 'not to step on them'); near(R.rows.reduce((s, r) => s + r.weight, 0), 532.8, 'the same total', 0.1);
 });
 
 await part('openings are told apart', () => {
@@ -104,10 +114,15 @@ await part('divide, mirror, let go', () => {
   X.m.change('gone', (tx) => Ge.dropGen(tx, X.gen, { steel: false })); const Q = built(X.m).covers.get(X.id); eq([n(Q), Q.problems.filter((p) => p.why.startsWith('sky'))], [3, []], 'when the form lets go they are where they were');
 });
 
+await part('a purlin near the ridge', () => {
+  const X = hall({ pr: 50 }), id = clad(X, 'S1', { over: { eave: 50 } }), M = built(X.m).covers.get(id), q = Sk.skyEvenly(M, { every: 4, first: 2, spans: [Sk.spansIn(M).length] }); X.m.change('o', (tx) => tx.editCover(id, { open: q.open })); const N = built(X.m).covers.get(id), hi = Math.max(...N.laid.pieces.filter((p) => !p.sky).map((p) => p.s1)); eq([N.sky.n, N.laid.pieces.filter((p) => p.sky).every((p) => p.s1 === hi), N.problems], [3, true, []], 'a purlin 50 from the ridge: the lights end with the sheets');
+});
+
 await part('putting them evenly', () => {
   const X = roof(), M = X.m0; eq([Sk.spansIn(M).length, Sk.skyProposal(M)], [6, { every: 4, first: 2, spans: [4] }], 'six spans: the fourth'); eq([Sk.spansFor(6, 2), Sk.spansFor(10, 3), Sk.spansFor(2), Sk.spansFor(1), Sk.spansFor(0)], [[3, 5], [3, 6, 8], [2], [1], []], 'rows, never the first and the last');
   const at = (q) => q.open.map((o) => M.laid.pieces.find((p) => Math.abs(p.u0 - o.u) < 1).col), one = Sk.skyEvenly(M, Sk.skyProposal(M)); eq([at(one), one.n], [[2, 6, 10], 3], 'every fourth from the second'); const two = Sk.skyEvenly(M, { every: 4, first: 2, spans: [3, 5] }); eq(two.n, 6, 'two rows');
   eq(at(Sk.skyEvenly(M, { every: 1, first: 11, spans: [4] })), [11], 'the ripped sheet gets none'); const again = { ...M, w: { ...M.w, open: one.open } }; eq(Sk.skyEvenly(again, Sk.skyProposal(M)).n, 0, 'those that are there are left out'); eq(Sk.skyEvenly(again, { every: 2, first: 2, spans: [4] }).open.length, 5, 'and the rest comes to them');
+  eq([Sk.skyEvenly(M, { every: 4, first: 99, spans: [4] }), Sk.skyEvenly(again, Sk.skyProposal(M)).last], [{ open: [], n: 0, last: 11 }, undefined], 'a number that no whole sheet has is told apart from a place that is taken');
   const full = { ...M, w: { ...M.w, open: Array.from({ length: 198 }, () => ({ kind: 'hole', u: 0, s: 0, w: 50, h: 50 })) } }; eq(Sk.skyEvenly(full, Sk.skyProposal(M)), { why: 'sky-many', vars: { n: 200 } }, '201 openings: refused, and nothing is cut off');
   const b = Cb.makeCover(X.m.state, Bu.build(X.m.state), { ...M.w, open: two.open }, { plane: M.plane, ring: M.ring, holes: [], edges: null }); eq([b.sky.n, b.problems], [6, []], 'all of them are made');
   const u = M.laid.pieces.find((p) => p.col === 5).u0, box = [u, 3307.008, 1008, 1403.503]; near(Object.values(Sk.skyAt(M, { u: u + 50, s: 3400, w: 900, h: 1200 })), box, 'one drawn by hand is put on the sheet and the purlins'); near(Object.values(Sk.skyAt(M, { u: u + 300, s: 3900, w: 100, h: 100 })), box, 'a small one means the span it is in'); eq([Sk.skyAt(M, { u: 50000, s: 3400, w: 900, h: 1200 }), Sk.skyAt({ ...M, rules: { ...M.rules, one: true } }, { u, s: 3400, w: 900, h: 1200 })], [null, null], 'beside the roof, and on a standing seam, there is none');
@@ -127,6 +142,7 @@ await part('the drawing', async () => {
 });
 
 await part('in the 3D view', async () => {
+  ok(/this\.mats\.sky\s*=/.test(fs.readFileSync(path.join(APP, 'view3d.js'), 'utf8')), 'the real view has their material');
   const THREE = await import('three'), { CoverLayer } = await load('cover/cover-view.js'), mats = Object.fromEntries(['pick', 'cover', 'sky', 'pickLine', 'edge', 'pickGlass', 'markFill', 'markLine'].map((k) => [k, new THREE.Material()])), view = { scene: new THREE.Scene(), mats, selection: [], built: null, hiddenPhases: new Set(), off: null, render() {} }, L = new CoverLayer(view, 0.001), X = roof(), near1 = { sees: () => true, px: () => 0.1 }; view.built = built(X.m); L.sync();
   const of = (mat) => { let n = 0; L.group.traverse((o) => { if (o.isInstancedMesh && o.material === mat) n += o.count; }); return n; }; eq([of(mats.cover), of(mats.sky)], [15, 3], 'their own look'); view.selection = [{ kind: 'cover', id: X.id }]; L.lit(); eq([of(mats.pick), of(mats.sky)], [18, 0], 'selected as any other'); view.selection = []; L.lit(); L.look(near1); eq(L.drawn().ribs, 18, 'with the same ribs');
   L.show([view.built.covers.get(X.id)]); eq(of(mats.pickGlass), 18, 'tried as any other'); L.show([]);

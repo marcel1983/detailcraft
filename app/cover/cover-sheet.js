@@ -99,9 +99,9 @@ export function coverSheets(kit, state, built, w, i = 0) {
   /** The words of n equal steps d: with their sum only where the line, long on the paper, has room for it. */
   function equal(n, d, sum, long) { const each = `${n} x ${lenText(d)}`, all = each + ' = ' + lenText(sum); return n < 2 ? lenText(sum) : textWidth(all, 2.5) + 1 < long ? all : each; }
 
-  /** Dimensions one after the other, without the whole: equal ones side by side are one, '9 x 1445 = 13005'. */
-  function chain(way, vals, F, at, from, V) {
-    const avoid = [], L = []; for (let k = 1; k < vals.length; k++) { const d = vals[k] - vals[k - 1], q = L.at(-1); if (q && Math.abs(q.d - d) < 1) { q.b = vals[k]; q.n++; } else L.push({ a: vals[k - 1], b: vals[k], d, n: 1 }); }
+  /** Dimensions one after the other, without the whole: equal ones side by side are one, '9 x 1445 = 13005'. avoid: the figures of the chain beside it. */
+  function chain(way, vals, F, at, from, V, avoid = []) {
+    const L = []; for (let k = 1; k < vals.length; k++) { const d = vals[k] - vals[k - 1], q = L.at(-1); if (q && Math.abs(q.d - d) < 1) { q.b = vals[k]; q.n++; } else L.push({ a: vals[k - 1], b: vals[k], d, n: 1 }); }
     const mid = (vals[0] + vals.at(-1)) / 2; for (const q of L) {
       S[way](F(q.a), F(q.b), at, from, q.b - q.a, V, (q.a + q.b) / 2 < mid ? -1 : 1, avoid, equal(q.n, q.d, q.b - q.a, Math.abs(F(q.b) - F(q.a))));
     }
@@ -173,8 +173,8 @@ export function coverSheets(kit, state, built, w, i = 0) {
     const fromY = Y(s0) - 6, B = Y(s0) - 12, avoid = []; if (G.columns.length > 1 || G.columns[0].n > 1) for (const c of G.columns) S.dimH(X(c.u0), X(c.u1), B, fromY, c.u1 - c.u0, V, c.u0 < (u0 + u1) / 2 ? -1 : 1, avoid, equal(c.n, c.wide, c.u1 - c.u0, X(c.u1) - X(c.u0)));
     if (Math.abs(start - u0) > 1 && Math.abs(start - u1) > 1) { S.chainH([u0, start, u1], X, B - 5, fromY, -5, V); } else S.dimH(X(u0), X(u1), B - 5, fromY, u1 - u0, V);
     const col = [...new Map(made.laid.pieces.filter((p) => !p.site).map((p) => [p.col, 0])).keys()].map((c) => made.laid.pieces.filter((p) => p.col === c)).sort((a, b) => b.length - a.length)[0] || [], corner = E.map((p) => p[1]).filter((s) => s > s0 + 1 && s < s1 - 1), L = X(u0) - 6; S.chainV(uniq([s0, s1, ...corner, ...(made.laid.joints.length ? col.flatMap((p) => [p.s0, p.s1]) : [])]), Y, L, X(u0) - 1.5, SKY.length ? -9 : -5, V);
-    const sup = uniq(made.supports.map((q) => q.s)).filter((s) => s > s0 + 1 && s < s1 - 1); if (sup.length) chain('dimV', uniq([s0, ...sup, s1]), Y, X(u1) + 6, X(u1) + 1.5, V);
-    if (holes.length) { chain('dimH', uniq([u0, u1, ...holes.flatMap((h) => span(h, 0))].filter((u) => u >= u0 && u <= u1)), X, Y(s1) + 5, Y(s1) + 1.5, V); chain('dimV', uniq([s0, ...holes.flatMap((h) => span(h, 1)), s1].filter((s) => s >= s0 && s <= s1)), Y, X(u1) + 14, X(u1) + 8, V); }
+    const figures = [], sup = uniq(made.supports.map((q) => q.s)).filter((s) => s > s0 + 1 && s < s1 - 1); if (sup.length) chain('dimV', uniq([s0, ...sup, s1]), Y, X(u1) + 6, X(u1) + 1.5, V, figures);
+    if (holes.length) { chain('dimH', uniq([u0, u1, ...holes.flatMap((h) => span(h, 0))].filter((u) => u >= u0 && u <= u1)), X, Y(s1) + 5, Y(s1) + 1.5, V); chain('dimV', uniq([s0, ...holes.flatMap((h) => span(h, 1)), s1].filter((s) => s >= s0 && s <= s1)), Y, X(u1) + 14, X(u1) + 8, V, figures); }
     S.toView(null);
   }
 

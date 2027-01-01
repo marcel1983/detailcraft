@@ -55,7 +55,7 @@ Una lámina traslúcida deja pasar la luz. Tiene las crestas de las láminas de 
 Seleccione un techo o un muro y abra {{ui:Láminas traslúcidas}} en su panel.
 
 1. Diga cada cuántas láminas va una, en qué lámina va la primera y en qué claros. Un claro es el espacio entre dos largueros, contado desde abajo.
-2. Presione {{ui:Ponerlas}}. Solo van en láminas de ancho completo, y no donde hay un hueco.
+2. Presione {{ui:Ponerlas}}. Solo van en láminas de ancho completo, y no donde hay un hueco. Si el techo o un hueco termina apenas pasado el larguero, sin lugar para un traslape, la lámina traslúcida sigue hasta ese borde.
 3. Escriba su material, espesor, peso por metro y color. El programa no conoce el peso: hasta que lo escriba, las listas dicen que no está en el total.
 
 Los números con que empieza son solo un punto de partida. **Cuánta luz hace falta lo decide usted, y no se revisa la resistencia.**
