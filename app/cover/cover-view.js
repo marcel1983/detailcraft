@@ -6,12 +6,12 @@
  * and from still farther only the edge of the whole surface has a line. Only sheets cut askew or notched have a body of their own: those of one block are one mesh.
  * A skylight sheet has the same body in its own colour, and one sees through it, also when its surface is selected.
  * A deck under a slab lies right under its concrete. A deck that is selected, or only shown, has an arrow along its ribs under it and over it: which way it spans.
- * The trims of a surface (trim-body.js) are one body beside its sheets, made again only when they are others; they are hidden, shown and selected with it. So are its gutters with their downspouts (gutter-body.js).
+ * The trims of a surface (trim-body.js) are one body beside its sheets, made again only when they are others; they are hidden, shown and selected with it. So are its gutters with their downspouts (gutter-body.js), and the pour stops of a deck (stop-body.js); edges of bent plate are pieces of the steel.
  *
  *   view.coverLayer = new CoverLayer(view, MM)
  *     .sync()                  after the view's model: only a surface that was laid again, or is shown or hidden, is made again        .last → { made, kept } of the last time
  *     .show(list)              surfaces that are not in the model yet (cover-build.js makeCover), see-through; [] takes them away
- *     .mark(id, key)           one sheet of a surface stands out, or one of its trims ('t.ridge.1'), gutters ('g.eave.1') or downspouts ('d.eave.1.2'); without a key none does
+ *     .mark(id, key)           one sheet of a surface stands out, or one of its trims ('t.ridge.1'), pour stops ('t.c1.0'), gutters ('g.eave.1') or downspouts ('d.eave.1.2'); without a key none does
  *     .lit()                   what is selected has its colour        .look(sight)   before a frame        .grow(box)
  *     .pick(ray, planes, only) → { ref, key, p: [mm], distance, soft? } | null      soft: only the edge of one that nothing holds, taken when there is nothing else. Worked out, not looked for among the bodies: the ray meets the plane of the surface, and there is a sheet or there is none
  */
@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { foldsOf, fromOf, isPlain, pieceBody, pieceLines, pieceAt, within, blocksOf, edgeOf } from './body.js';
 import { trimBody, rayAt } from './trim-body.js';
 import { gutterBody, downBody } from './gutter-body.js';
+import { stopSection, stopBody } from './stop-body.js';
 
 const RIBS = 2.2, LINES = 5, LIFT = 1.5, OFF = 5, LINE = 2;   // pixels from rib to rib from which the ribs are drawn, and across a sheet from which its edges are; mm that an upper sheet lies over the one it laps, that all are drawn off the steel, which lies in the same plane, and that the lines are over the ribs
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -57,8 +58,8 @@ export class CoverLayer {
     const v = this.view, now = v.built?.covers || new Map(), seen = new Set(); this.last = { made: 0, kept: 0 };
     for (const [id, made] of now) {
       if (v.hiddenPhases?.has(made.w.phase || 1) || v.off?.('cover:' + id)) continue;
-      seen.add(id); const was = this.items.get(id); if (was && was.made.laid === made.laid) { was.made = made; this.trim(was); this.rain(was); this.last.kept++; continue; }
-      if (was) this.drop(was); const it = this.body(made); this.items.set(id, it); this.trim(it); this.rain(it); this.last.made++;
+      seen.add(id); const was = this.items.get(id); if (was && was.made.laid === made.laid) { was.made = made; this.trim(was); this.rain(was); this.stop(was); this.last.kept++; continue; }
+      if (was) this.drop(was); const it = this.body(made); this.items.set(id, it); this.trim(it); this.rain(it); this.stop(it); this.last.made++;
     }
     for (const [id, it] of this.items) if (!seen.has(id)) { this.drop(it); this.items.delete(id); }
     if (this.marked) this.mark(this.marked.id, this.marked.key); this.lit();
@@ -76,7 +77,12 @@ export class CoverLayer {
     const list = it.made.gutters || [], text = list.length ? JSON.stringify(list.map((g) => [g.key, g.a, g.b, g.form, g.legs, g.w, g.back, g.lip, g.x0, g.top, g.fall, g.slope, g.parts.map((p) => [p.u0, p.u1, p.shut, p.mitre]), g.downs.map((d) => [d.key, d.u, d.pipe, d.legs])])) : ''; if (text === (it.wet?.text || '')) return; this.untrim(it, 'wet'); if (!text) return;
     const all = list.flatMap((g) => [...gutterBody(g).map((b) => [g.key, b]), ...g.downs.flatMap((d) => downBody(g, d).map((b) => [d.key, b]))]), by = new Map(); for (const [k, b] of all) { const q = by.get(k) || { faces: [], lines: [] }; q.faces.push(...b.faces); q.lines.push(...b.lines); by.set(k, q); } if (all.length) it.wet = { text, by, n: all.length, group: this.bodyOf(all.map((q) => q[1])) };
   }
-  drop(it) { this.untrim(it); this.untrim(it, 'wet'); this.group.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const b of it.blocks) for (const x of b.like) { x.ribs?.dispose(); x.flat.dispose(); } }
+  /** The pour stops at the edges of its slab. */
+  stop(it) {
+    const list = (it.made.stops || []).filter((q) => q.kind !== 'plate' && q.legs), text = list.length ? JSON.stringify(list.map((q) => [q.key, q.a, q.b, q.in, q.legs, q.t, q.miter])) : ''; if (text === (it.stop?.text || '')) return; this.untrim(it, 'stop'); if (!text) return;
+    const by = new Map(list.map((q) => [q.key, stopBody(q)])); it.stop = { text, by, group: this.bodyOf([...by.values()]) };
+  }
+  drop(it) { this.untrim(it); this.untrim(it, 'wet'); this.untrim(it, 'stop'); this.group.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const b of it.blocks) for (const x of b.like) { x.ribs?.dispose(); x.flat.dispose(); } }
 
   body(made) {
     const { o, u, s } = made.plane, n = cross(u, s), g = new THREE.Group(), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...s), new THREE.Vector3(...n)).setPosition(...o.map((v, i) => v + n[i] * (made.slab || made.w?.on?.slab ? 0 : OFF))), D = made.shape?.depth || 0, W = made.shape?.cover || 1000;
@@ -103,7 +109,7 @@ export class CoverLayer {
   /** The colours: what is selected, what is only shown, and the rest. */
   lit() {
     if (this.marked && !(this.view.selection || []).some((r) => r.kind === 'cover' && r.id === this.marked.id)) this.unmark();   // its surface was let go
-    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet, sky = sheet) => { for (const g of [it.group, it.bent?.group, it.wet?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'sky' ? sky : k === 'trim' ? trim : line; }); if (it.arrow) { it.arrow.material = v.mats.pickLine; it.arrow.visible = line !== v.mats.edge || sheet === v.mats.pick; } };
+    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet, sky = sheet) => { for (const g of [it.group, it.bent?.group, it.wet?.group, it.stop?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'sky' ? sky : k === 'trim' ? trim : line; }); if (it.arrow) { it.arrow.material = v.mats.pickLine; it.arrow.visible = line !== v.mats.edge || sheet === v.mats.pick; } };
     for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover, on.has(id) ? v.mats.pickSky || v.mats.pick : v.mats.sky || v.mats.cover);
     for (const it of this.shown) paint(it, v.mats.pickGlass, v.mats.pickLine);
     if (this.spot) { this.spot.children[0].material = v.mats.markFill; this.spot.children[1].material = v.mats.markLine; }
@@ -123,7 +129,7 @@ export class CoverLayer {
   unmark() { this.marked = null; if (this.spot) { this.spot.traverse((o) => o.geometry?.dispose()); this.spot.removeFromParent(); this.spot = null; } }
   mark(id, key) {
     this.unmark();
-    const it = this.items.get(id), p = key && it?.made.laid.pieces.find((q) => q.key === key), b = key && !p ? it?.bent?.by.get(key) || it?.wet?.by.get(key) || null : null; this.marked = p || b ? { id, key } : null;
+    const it = this.items.get(id), p = key && it?.made.laid.pieces.find((q) => q.key === key), b = key && !p ? it?.bent?.by.get(key) || it?.wet?.by.get(key) || it?.stop?.by.get(key) || null : null; this.marked = p || b ? { id, key } : null;
     if (b) { const g = new THREE.Group(); g.add(new THREE.Mesh(platesOf(b.faces)), new THREE.LineSegments(linesOf(b.lines))); for (const o of g.children) o.renderOrder = 18; this.group.add(g); this.spot = g; }
     if (p) { const h = it.D + 5, faces = pieceBody(it.made, p, false).map((Q) => Q.map(([u, s]) => [u, s, h])), g = new THREE.Group(); g.add(new THREE.Mesh(geometryOf(faces)), new THREE.LineSegments(linesOf(pieceLines(it.made, p).map((q) => q.map((e) => [...e, h]))))); for (const o of g.children) o.renderOrder = 18; it.group.add(g); this.spot = g; }
     this.lit(); this.view.render();
@@ -143,8 +149,8 @@ export class CoverLayer {
     }
     const o = [a.x / MM, a.y / MM, a.z / MM], v = [d.x, d.y, d.z];   // the trims lie over the sheets and go past them, and so do the gutters
     for (const [id, it] of this.items) {
-      const ref = { kind: 'cover', id }; if ((!it.bent && !it.wet) || (only && !only(ref, 'cover'))) continue;
-      for (const [key, b] of [...(it.bent?.by || []), ...(it.wet?.by || [])]) { const h = rayAt(b.faces, o, v), far = h && h.t * MM; if (!h || (best && !best.soft && far >= best.distance) || !planes.every((q) => q.distanceToPoint(a.clone().addScaledVector(d, far)) >= 0)) continue; best = { ref, key, p: o.map((c, i) => c + v[i] * h.t), distance: far, n: h.n }; }
+      const ref = { kind: 'cover', id }; if ((!it.bent && !it.wet && !it.stop) || (only && !only(ref, 'cover'))) continue;
+      for (const [key, b] of [...(it.bent?.by || []), ...(it.wet?.by || []), ...(it.stop?.by || [])]) { const h = rayAt(b.faces, o, v), far = h && h.t * MM; if (!h || (best && !best.soft && far >= best.distance) || !planes.every((q) => q.distanceToPoint(a.clone().addScaledVector(d, far)) >= 0)) continue; best = { ref, key, p: o.map((c, i) => c + v[i] * h.t), distance: far, n: h.n }; }
     }
     return best;
   }

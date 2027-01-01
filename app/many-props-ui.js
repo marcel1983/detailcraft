@@ -6,7 +6,7 @@
  */
 import { manyPatchable, applyToMany } from './transform.js';
 import { askDetach } from './xf-ui.js';
-import { CAMBER_MAX } from './studs.js';
+import { CAMBER_MAX, STUD_RIBS } from './studs.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { openCurve } from './curve-ui.js';
@@ -19,10 +19,11 @@ export function mountManyProps(ctx) {
   const manyKey = (f) => 'many.' + f.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());   // plateT → many.plate-t
   /** The studs of the first selected beam that has any, put on every beam selected. */
   function studsRow(ids) {
-    const beams = ids.map((id) => ST.model.member(id)).filter((m) => m?.type === 'beam' && !m.curve), from = beams.find((m) => m.studs);
-    if (!from || beams.length < 2 || beams.every((m) => JSON.stringify(m.studs) === JSON.stringify(from.studs))) return [];
+    const beams = ids.map((id) => ST.model.member(id)).filter((m) => m?.type === 'beam' && !m.curve), from = beams.find((m) => m.studs), ribs = ST.studUi?.many(beams) || [];   // in the ribs of a deck each beam has places of its own
+    if (!from || beams.length < 2 || beams.every((m) => JSON.stringify(m.studs) === JSON.stringify(from.studs))) return ribs;
     const mark = ST.marks?.asmMark.get(ST.marks.asmOf.get(from.id)) || from.name || from.id;
-    return [el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { manyStuds: '' }, onclick: () => {
+    return [...ribs, el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { manyStuds: '' }, onclick: () => {
+      if (from.studs.mode === STUD_RIBS) { ST.studUi.copy(beams.map((m) => m.id), from.studs); return; }
       const r = edit(tr('studs.undo.many'), (tx) => applyToMany(tx, ST.model.state, ids, 'studs', from.studs));
       if (r) print(tr('studs.many.done', { n: r.changed }) + (r.skipped ? ' ' + tr('many.skipped', { n: r.skipped }) : ''));
     } }, tr('studs.many.copy', { mark })))];
