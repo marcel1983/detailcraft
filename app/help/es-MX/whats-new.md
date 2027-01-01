@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 9890d142
+from: 2247c9f3
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
+- **Pernos en los valles y fronteras de colado.** Ponga pernos de cortante en los valles de la losacero sobre una viga y reparta la cantidad que dio el ingeniero. Cuando cambia la losacero se quedan en su lugar, y un botón los ajusta. Cierre los bordes de la losa con fronteras de lámina o placa doblada: el calibre sale de una tabla y no es un cálculo. Todo está en el plano de losacero y en las listas. Un proyecto que los tiene necesita esta versión. Vea [Pernos en los valles](topic:deck#studs-in-the-ribs).
 - **Losacero.** Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, o haga clic en el acero de un techo. Gire las crestas, cambie el espesor de la losa e indique cómo se fija y qué se hace en cada abertura. El concreto descuenta las crestas, las láminas están en las listas y cada piso tiene su plano de losacero. No se revisa su resistencia. Vea [Losacero bajo una losa o lámina en un techo](topic:deck).
 - **Canalones y bajadas pluviales.** Haga clic en un alero y ya tiene canalón, con sus bajadas en las columnas, libres de puertas y ventanas. De cajón, media caña o forma K, en aleros, limahoyas y lados altos. Se cuentan con piezas, peso y marcas, GU1 y DS1, y están en las listas y los dibujos. Una ayuda muestra paso a paso si bastan para la lluvia que usted escribe; un ingeniero debe revisarla. Una limahoya con pendiente puede llevar su remate. Vea [Canalones y bajadas pluviales](topic:sheeting#gutters-and-downspouts).
 - **Sus propias reglas eligen las conexiones.** Escriba qué conexión va en cada lugar, o haga una regla de una que ya está como le gusta. {{ui:Conectar todo}} pone una marca en cada nudo, dice por qué cuando una no se puede armar, las prueba todas en el modelo y las pone en un solo paso para deshacer. Lo que cambia a mano queda como suyo, y después de cambiar un perfil las reglas se pueden aplicar otra vez. Escriba las fuerzas del ingeniero en los extremos de una pieza, en kN o kip, o corra el análisis, y una regla puede pedir la revisión de resistencia; sin fuerzas, la conexión dice que no se revisó. Las reglas se pueden guardar como estándar de oficina. Un proyecto que las tiene necesita esta versión. Vea [Reglas que eligen sus conexiones](topic:connection-rules).

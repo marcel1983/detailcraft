@@ -1,8 +1,8 @@
 ---
 title: Chapa colaborante bajo una losa o chapa en una cubierta
 summary: Pulse una losa de hormigón y su chapa colaborante se coloca sobre las vigas que tiene debajo, cortada en los bordes y huecos de la losa, y contada. Se tiene en cuenta el hormigón de los valles, y cada planta tiene su plano de chapa.
-keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
-from: 6f4b98fc
+keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STUDRIBS, POURSTOP, conectores, remate de borde, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
+from: 36eb43c7
 ---
 
 {{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`.
@@ -56,17 +56,37 @@ Inicie la orden y pulse el acero de una cubierta: dos o más vigas o viguetas la
 
 Una viga derecha bajo una pendiente ligera se toma como apoyo mientras los bordes de su ala queden a no más de 5 mm de la chapa y la pendiente no pase del 10 %. Estos límites los propone el programa; no son de una norma. Si se superan, el programa dice que la viga no está girada con la pendiente.
 
+## Conectores en los valles
+
+Los conectores bajo una chapa colaborante solo caben en sus valles. Seleccione las vigas que cruzan los nervios y pulse {{ui:Conectores en los valles}}, o escriba `STUDRIBS`. Cada valle sobre la viga lleva un conector. En el panel de la viga puede elegir:
+
+- cuántos van en cada valle, de uno a tres, y si los llevan todos los valles, o uno de cada dos o tres;
+- {{ui:Una cantidad que me han dado}}: la cantidad del ingeniero se reparte entre los valles. Si no caben todos, el panel dice cuántos han entrado. El programa no calcula cuántos necesita una viga;
+- en {{ui:Más}}, el lugar en el valle, la distancia a los extremos de la viga, y si se sueldan en taller o en obra.
+
+**Los conectores nunca se mueven solos.** Cuando usted cambia la chapa, se quedan donde están. El panel de la viga, el de la chapa y la lista de problemas dicen cuántos ya no están en un valle. Pulse {{ui:Ajustar los conectores}} para distribuirlos de nuevo con las mismas opciones. Un solo deshacer lo devuelve.
+
+Donde los nervios van a lo largo de la viga, puede quedar un nervio justo encima. El panel lo dice y ofrece mover la línea de arranque de la chapa para que ahí quede un valle. Las otras chapas de esa línea se mueven con ella. El panel también avisa cuando un conector está sobre un nervio, muy cerca del costado del valle, sobresale muy poco de la chapa o tiene poco hormigón encima. Son reglas de medida y lugar, no una comprobación de resistencia.
+
+## Remates de borde
+
+El remate de borde es la chapa plegada que retiene el hormigón en el borde de la losa. Seleccione la losa o su chapa y elija {{ui:Remates de borde}}, o escriba `POURSTOP`: el panel de la chapa se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, debajo, los {{ui:Bordes de los huecos}}. Abra un borde de la lista para darle otra cosa.
+
+- {{ui:Remate de chapa fina}}: el espesor sale de una tabla, según el canto de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no tiene en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el espesor.
+- {{ui:Chapa gruesa plegada}}: pulse {{ui:Hacer las chapas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, pulse {{ui:Hacerlas de nuevo}}.
+
+El ala sobre la viga, la pestaña, la longitud de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo. Un borde junto a otra losa no lleva nada.
+
 ## Hormigón, listas y plano de chapa
 
 Los volúmenes de hormigón descuentan los nervios, así que pide lo que de verdad entra. El panel muestra los dos números, con nervios descontados y macizo. Las chapas están en la pestaña {{ui:Chapas}} de las listas, junto con las de cubiertas y fachadas.
 
-Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con marcas y longitudes, el sentido de los nervios, los huecos con su posición, las fijaciones y una sección. Una chapa con pendiente del 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
+Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con marcas y longitudes, el sentido de los nervios, los huecos con su posición, las fijaciones y una sección. También lleva el número de conectores de cada viga, [40], y la marca, el espesor y el vuelo de cada remate de borde, PS1, con una sección por el borde. Los remates tienen su propia lista. Una chapa con pendiente del 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
 
 ## Lo que todavía no hace
 
-- Esta orden no distribuye conectores en los valles ni hace los remates de borde para hormigonar.
 - Solo se encuentran vigas y viguetas de acero. Sobre vigas o muros de hormigón las chapas se colocan, pero sin apoyos, y el programa lo dice.
 - No se cuentan las fijaciones en las vigas que van a lo largo de los nervios. Las listas y los dibujos lo dicen.
-- El archivo IFC y la detección de interferencias no tienen la chapa.
+- El archivo IFC y la detección de interferencias no tienen la chapa ni sus remates de borde.
 
 Consulte también [Cubrir una cubierta o una fachada con chapas](topic:sheeting).
