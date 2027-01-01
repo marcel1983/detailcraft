@@ -5,6 +5,7 @@
  *   coverName(w, list) → its own name, or what it is and its number: "Roof sheets 2"      shapeName(key, own) → "R-101"
  *   coverWhy(r) → the sentence for what checkCover or patchCover refused                  shapeWhy(r) → … for what checkShape refused
  *   trimName(key, own) → "Flat ridge cap", or the name of an own one        edgeName(edge) → "Ridge"        trimWhy(r) → the sentence for what checkTrimShape refused        trimsSay(list, own) → the trims of a surface in words, for a comparison
+ *   sumSays(sum) → what sumUp (place.js) found, in one line
  *   problemSays(p, covers) → a problem of a surface (cover-build.js); one of a trim with its edge before it        problemText(p, covers) → without
  *   shapeSays(k, v) → a table of a shape in words, for a comparison: its laps, its gauges, its legs
  *   figureWhy(q) → what compareFigures of shapes.js found                              readWhy(r) → why no shape came out of a drawing (from-dxf.js)
@@ -28,6 +29,8 @@ const LONG = { leg: ['min', 'max'], back: ['max'], wide: ['min', 'max'], cover: 
 const inches = (v) => { const s = lenText(v); return Math.abs(lenValue(s) - v) < 0.3 && lenValue(s) > 0 ? s : Math.round(v / 25.4 * 1000) / 1000 + '"'; };
 export const shapeWhy = (r) => (dimStyle().units !== 'ftin' || !LONG[r.why] ? t('cover.shape.err.' + r.why, r.vars) : unitText(t('cover.shape.err.' + r.why, { ...r.vars, ...Object.fromEntries(LONG[r.why].filter((k) => typeof r.vars[k] === 'number').map((k) => [k, inches(r.vars[k])])) })));
 const nf = (v) => Number(v).toLocaleString(locale(), { maximumFractionDigits: v % 1 ? 1 : 0 });
+const num = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDigits: d });
+export const sumSays = (q) => t('cover.sum', { n: q.n, l: num(q.longest) }) + ' ' + (q.weight === null ? t('cover.sum.noweight') : t('cover.sum.weight', { kg: num(q.weight, 1) }) + (q.noSky ? ' ' + t('sky.noweight') : ''));
 /** The lengths of a problem, said as the project shows them. */
 const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'], 'trim-reach': ['gap', 'is'] };
 export const problemText = (p, covers = []) => unitText(t('cover.prob.' + p.why, p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));

@@ -8,16 +8,18 @@
  *   how()                   what the tool waits for now, or ''             toolStarted(t)  started()  refreshed()          as in gwall-ui.js
  *   typed()                 is a point asked for (by points), so that one may be typed          free()       the plane of the first three points once they are there, for the points that follow
  *   picked(ref, key)        a click on a sheet or a trim: its data in the panel      show(p)        a problem: its surface, and the sheet or the trim it is about        showSheet({ id, key })   a mark of the lists: its first sheet, or its trim
- *   trims                   its edges and their trims (trim-ui.js)
+ *   trims                   its edges and their trims (trim-ui.js)        sky    its skylight sheets (sky-ui.js)
  *   props(w)  many(ids)     the panel of one surface, and of several together                     describe(id)   what the status line says of it
  *   grips                   of the one selected surface: its start line and its end laps
  *   newProfile()            the assistant for a new sheet profile, from a command too (shape-ui.js)
- *   problems()              for the Problems panel                         askGone(ids)   surfaces whose steel or building is about to be deleted → 'cancel' | 'keep' | 'delete'
+ *   problems()              for the Problems panel                         askGone(ids, { title, text, off })   surfaces whose steel or building is about to be deleted → 'cancel' | 'keep' | 'delete'; the words are of who asks for another reason
  */
 import { el } from '../ui-util.js';
 import { t as tr, locale } from '../i18n.js';
-import { SHAPES, shapeOf, proposed, lapFor, measuresOf, countOf, spanFor, pitchGap, isBare } from './shapes.js';
-import { coverName, shapeName, coverWhy, problemSays, problemKind } from './cover-words.js';
+import { shapeOf, proposed, lapFor, measuresOf, countOf, spanFor, pitchGap, isBare } from './shapes.js';
+import { coverName, shapeName, coverWhy, problemSays, problemKind, sumSays as sumText } from './cover-words.js';
+import { shapesFor as shapesIn, gaugesOf as gaugesIn, perMetre as kgText } from './shape-pick.js';
+import { mountSky } from './sky-ui.js';
 import { mountShapeUi } from './shape-ui.js';
 import { mountTrims } from './trim-ui.js';
 import { unitsOf } from './unit-box.js';
@@ -27,6 +29,7 @@ import { allFaces } from './faces.js';
 import { facesIn, edgeOf, isPlain } from './body.js';
 import { coverMarks, pieceId, movesIssued } from './marks.js';
 import { faceKey, faceAt, taken, recordOf, planeThrough, recordByPoints, sumUp, openingFrom, startAt, jointsOf, moveJoint, cutLine, divide, byPoints, flat, reshape, unsaid } from './place.js';
+import { skyAt } from './sky.js';
 
 const OPENS = ['door', 'window', 'hole'], NEW = '+', EAVE = 50, r1 = (v) => Math.round(v * 10) / 10 + 0, ring = (P) => P.map((p, i) => [p, P[(i + 1) % P.length]]);
 
@@ -38,6 +41,7 @@ export function mountCover(ctx) {
 
   const profiles = mountShapeUi({ ST, print, edit, ask: ctx.ask, root: ctx.root, restoreFocus: ctx.restoreFocus, storage: ctx.storage, download: ctx.download, fileHost: ctx.fileHost, dims: ctx.dims });   // the profiles of sheets of one's own
   const trims = mountTrims(ctx, { rec: (x) => rec(x), preview: (L) => preview(L, [], true) });   // the bent pieces at their edges
+  const sky = mountSky(ctx, { set: (...a) => set(...a), draw: (id) => { O.open = 'skylight'; start('coveropen', id); } });   // and the sheets that let light through
   const O = opts.cover, S = () => ST.model.state, covers = () => S().covers || [], rec = (id) => covers().find((w) => w.id === id) || null, madeOf = (id) => ST.built?.covers?.get(id) || null, layer = () => ST.view?.coverLayer;
   const nf = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDigits: d }), tell = (text) => { print(text); ST.workspace?.refresh(); }, points = () => ST.tool === 'cover' && O.how === 'points';
   const at3 = (plane, P, lift = 0) => { const { u, s } = plane, n = [u[1] * s[2] - u[2] * s[1], u[2] * s[0] - u[0] * s[2], u[0] * s[1] - u[1] * s[0]]; return P.map((p) => pointAt(plane, p).map((v, i) => v + n[i] * lift)); };
@@ -82,8 +86,6 @@ export function mountCover(ctx) {
     layer()?.show(trial);
   }
   function again(say = true) { lay(); ctx.renderProps(); if (points()) sketch(); if (say) tell(trial.length ? sumText(sumUp(trial)) : waits()); }
-  const weightText = (S1) => (S1.weight === null ? tr('cover.sum.noweight') : tr('cover.sum.weight', { kg: nf(S1.weight, 1) }));
-  const sumText = (q) => tr('cover.sum', { n: q.n, l: nf(q.longest) }) + ' ' + weightText(q);
   function put() {
     const L = points() ? (pts.length >= 3 ? [recordByPoints(pts, stand(), choices(planeThrough(pts, stand()).kind))] : []) : [...chosen.values()].map((f) => recordOf(f, choices(f.kind)));
     if (!L.length) { tell(waits()); return; } if (L[0].why) { tell(why(L[0])); return; }
@@ -111,17 +113,20 @@ export function mountCover(ctx) {
   // ---------------------------------------------------------------- an opening by two corners, and dividing
   /** Where the surface begins, at its left and at its foot: a person measures from there, the record from the zero of its plane. */
   const corner = (m) => [0, 1].map((k) => Math.min(...m.ring.map((p) => p[k])));
+  const inHandOf = (id0) => (id0 ? madeOf(id0) : null);
   const inHand = () => (hand && ['coveropen', 'covercut'].includes(ST.tool) ? madeOf(hand) : null);
   function on(l) { const m = inHand(), ray = m && l && ST.view.ray(l); if (!ray) return null; const g = faceAt([{ plane: m.plane, ring: edgeOf(m), holes: [] }], ray); return g && { m, ...g }; }
+  /** The box between two corners; of a skylight sheet the sheets and the supports it means. */
+  function boxOf(m, a, b, tells = true) { const q = openingFrom(m, a, b); if (q.why || O.open !== 'skylight') return q; return skyAt(m, q) || { why: tells ? 'light' : 'fit', vars: {} }; }
   function openMove(l) {
     const g = on(l); if (!g) { preview(null); return; } if (!first) { preview(null); return; }
-    const q = openingFrom(g.m, first, g.p); if (q.why) { preview(null); return; } const P = [[q.u, q.s], [q.u + q.w, q.s], [q.u + q.w, q.s + q.h], [q.u, q.s + q.h]], L = at3(g.m.plane, P, 5); preview(ring(L), [L], true); print(tr('cover.open.size', { w: nf(q.w), h: nf(q.h) }));
+    const q = boxOf(g.m, first, g.p, false); if (q.why) { preview(null); return; } const P = [[q.u, q.s], [q.u + q.w, q.s], [q.u + q.w, q.s + q.h], [q.u, q.s + q.h]], L = at3(g.m.plane, P, 5); preview(ring(L), [L], true); print(tr('cover.open.size', { w: nf(q.w), h: nf(q.h) }));
   }
   function openClick(hit, l) {
     const g = on(l); if (!g) { tell(tr(inHand() ? 'cover.open.off' : 'cover.err.gone')); return; }
     if (!first) { first = g.p; ctx.renderProps(); tell(waits()); return; }
-    const q = openingFrom(g.m, first, g.p); if (q.why) { tell(why(q)); return; } const w = rec(hand);
-    if (set(w, { open: [...(w.open || []), { kind: O.open, ...q }] }, 'cover.undo.open') === null) return; first = null; preview(null); ctx.renderProps(); tell(tr('cover.open.done') + ' ' + waits());
+    const q = boxOf(g.m, first, g.p); if (q.why) { tell(q.why === 'light' ? tr('sky.none.here') : why(q)); return; } const w = rec(hand);
+    if (set(w, { open: [...(w.open || []), { kind: O.open, ...q }] }, 'cover.undo.open') === null) return; first = null; preview(null); ctx.renderProps(); tell((O.open === 'skylight' ? tr('sky.put.done', { n: 1 }) + ' ' + tr('sky.step') : tr('cover.open.done')) + ' ' + waits());
   }
   function cutMove(l) { const g = on(l), u = g && cutLine(g.m, g.u); if (!g || u === null) { preview(null); return; } const v = edgeOf(g.m).map((p) => p[1]), L = at3(g.m.plane, [[u - 15, Math.min(...v)], [u + 15, Math.min(...v)], [u + 15, Math.max(...v)], [u - 15, Math.max(...v)]], 40); preview(ring(L), [L], true); }
   function cutClick(hit, l) {
@@ -141,7 +146,7 @@ export function mountCover(ctx) {
   function picks() { const v = ST.view; if (v) v.partPick = ST.tool === 'cover' && O.how === 'face' ? { click: faceClick, move: faceMove } : ST.tool === 'coveropen' ? { click: openClick, move: openMove } : ST.tool === 'covercut' ? { click: cutClick, move: cutMove } : null; }
   function toolStarted(t) {
     if (chosen.size || pts.length || trial.length || first || mine) drop(); hand = ['coveropen', 'covercut'].includes(t) ? next : null; next = null; first = null;
-    if (['cover', 'coveropen', 'covercut'].includes(t)) { picks(); if (t === 'cover' && !shapeOf(O.shape, S().coverShapes)) O.shape = 'R101'; if (hand) ST.view?.setSelection([{ kind: 'cover', id: hand }]); if (t === 'coveropen' && O.open === 'door' && rec(hand)?.kind === 'roof') O.open = 'hole'; }   // a roof has no doors
+    if (['cover', 'coveropen', 'covercut'].includes(t)) { picks(); if (t === 'cover' && !shapeOf(O.shape, S().coverShapes)) O.shape = 'R101'; if (hand) ST.view?.setSelection([{ kind: 'cover', id: hand }]); if (t === 'coveropen' && ((O.open === 'door' && rec(hand)?.kind === 'roof') || !sky.kinds(inHandOf(hand), OPENS).includes(O.open))) O.open = 'hole'; }   // a roof has no doors, a deck no skylight sheets
   }
   const started = () => tell(waits());
   function setHow(to) { O.how = to; drop(); picks(); ST.view?.updateHover(); ctx.renderProps(); tell(waits()); }
@@ -166,14 +171,14 @@ export function mountCover(ctx) {
 
   // ---------------------------------------------------------------- the panel of the tools
   const LONG = new Set(['wide', 't', 'max', 'lap', 'eave', 'ridge', 'left', 'right', 'step', 'stitch', 'pitch', 'depth', 'top', 'base', 'coil']), F = (k, input) => ctx.field(LONG.has(k) ? tr('cover.f.mm', { what: tr('cover.f.' + k) }) : tr('cover.f.' + k), input), id = (k) => ({ id: 'dc-cv-' + k });
-  const shapesFor = () => [...Object.values(SHAPES).filter((s) => s.form !== 'deck' && s.use.some((u) => u !== 'deck')), ...(S().coverShapes || []).filter((s) => s.use.some((u) => u !== 'deck')).map((s) => shapeOf(s.id, S().coverShapes)).filter(Boolean)].map((s) => [s.key, s.cover ? tr('cover.shape.line', { name: s.name, w: nf(s.cover, 1), h: nf(s.depth, 1) }) : tr('cover.shape.nowide', { name: s.name, h: nf(s.depth, 1) })]);
+  const shapesFor = () => shapesIn(S().coverShapes);
   function useShape(key) { if (O.shape !== key) O.label = ''; O.shape = key; const s = shapeOf(key, S().coverShapes), p = proposed(s); O.lap = p.follows && lapFor(s, null) !== null ? NaN : p.lap ?? LAP; if (p.max) O.max = longest = p.max; else if (O.max === longest) O.max = 12000; if (p.follows) O.stitch = p.fix.stitch ?? NaN; O.ends = p.fix.ends ?? NaN; O.field = p.fix.field ?? NaN; O.screw = p.fix.screw ?? ''; O.stitchScrew = p.fix.stitchScrew ?? ''; if (!s.cover) O.wide = s.covers?.[0] ?? NaN; }
   const opened = (d) => { d.addEventListener('toggle', () => { unfolded = d.open; }); return d; };
   const go = (label, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: { [data]: '' }, onclick }, tr(label));
   function options() {
     const note = (text, hard) => el('p', { className: 'dc-note' + (hard ? ' is-hard' : '') }, text);
     if (ST.tool === 'covercut') return [note(tr('app.tool.how.covercut'))];
-    if (ST.tool === 'coveropen') return [el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn(OPENS.map((k) => [k, tr('cover.v.open.' + k)]), O.open, (v) => { O.open = v; }, id('open')))), note(waits())];
+    if (ST.tool === 'coveropen') return [el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn(sky.kinds(inHand(), OPENS).map((k) => [k, tr('cover.v.open.' + k)]), O.open, (v) => { O.open = v; ctx.renderProps(); }, id('open')))), note(waits()), ...(O.open === 'skylight' ? [note(tr('sky.draw.how'))] : [])];
     const set = (k) => (v) => { O[k] = v; again(); }, s = shapeOf(O.shape, S().coverShapes), seam = s?.form === 'seam', roof = points() ? trial[0]?.kind !== 'wall' : ![...chosen.values()].length || [...chosen.values()].some((f) => f.kind === 'roof');
     const how = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('cover.how') }, ...['face', 'points'].map((k) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(O.how === k), dataset: { cvHow: k }, onclick: () => setHow(k) }, tr('cover.how.' + k))));
     const main = el('div', { className: 'dc-props' }, ...F('shape', ctx.selectIn([...shapesFor(), [NEW, tr('cover.shape.new')]], O.shape, (v) => { if (v === NEW) { ctx.renderProps(); newShape(); return; } useShape(v); again(); }, id('shape'))),
@@ -189,8 +194,7 @@ export function mountCover(ctx) {
   }
   const count = { min: RANGE.count[0], max: RANGE.count[1], empty: true };
   /** The gauges a shape has a table of, with their thickness, or their weight when that is all that is given. */
-  const perMetre = (kg) => { const U = unitsOf(ctx.dims()); return (U.ft ? U.kg(kg) : nf(kg, 3)) + ' ' + U.unit.kg; };
-  const gaugesOf = (s, had = '') => { const U = unitsOf(ctx.dims()), L = s.gauges.map((g) => [g.label, tr('cover.gauge.pick', { label: g.label, t: g.t === undefined ? perMetre(g.kg) : U.ft ? U.len(g.t) : tr('cover.mm', { v: nf(g.t, 3) }) })]); return [['', tr('cover.none')], ...L, ...(had && !s.gauges.some((g) => g.label === had) ? [[had, had]] : [])]; };
+  const perMetre = (kg) => kgText(kg, ctx.dims()), gaugesOf = (s, had = '') => gaugesIn(s, had, ctx.dims());
   const kept = (key) => { if (ST.tool === 'cover' && shapesFor().some(([k]) => k === key)) { useShape(key); again(false); } else ctx.renderProps(); };
   /** What the shape says of itself, in one line: how many ribs or waves its cover holds, its side lap, its seam and clips, and how far apart its supplier lets the supports be. With sizes nobody gave there is none. */
   function shapeData(s, w = {}) {
@@ -209,7 +213,7 @@ export function mountCover(ctx) {
   // ---------------------------------------------------------------- numbers and problems, as they are said
   function sums(list) {
     const q = sumUp(list), dl = el('dl', { className: 'dc-props', dataset: { cvSums: '' } }), row = (k, v) => dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v' }, v)), slope = list.length === 1 ? list[0].slope : null;
-    if (list.length > 1) row('cover.sum.k.faces', String(list.length)); row('cover.sum.k.n', String(q.n)); row('cover.sum.k.longest', tr('cover.mm', { v: nf(q.longest) })); row('cover.sum.k.metres', tr('cover.m', { v: nf(q.metres, 1) }));
+    if (list.length > 1) row('cover.sum.k.faces', String(list.length)); row('cover.sum.k.n', String(q.n)); const lit = list.reduce((t, m) => t + (m.sky?.n || 0), 0); if (lit) row('sky.of', String(lit)); row('cover.sum.k.longest', tr('cover.mm', { v: nf(q.longest) })); row('cover.sum.k.metres', tr('cover.m', { v: nf(q.metres, 1) }));
     row('cover.sum.k.weight', q.weight === null ? tr('cover.none') : tr('cover.kg', { v: nf(q.weight, 1) })); if (slope !== null) row('cover.sum.k.slope', tr('cover.pct', { v: nf(slope, 1) }));
     const every = list.map((m) => m.fix).filter(Boolean), f = every.filter((x) => !x.theirs), screws = (k) => (f.some((x) => !x[k]) ? null : f.reduce((t, x) => t + x[k].n, 0)), n = screws('support'), m = screws('side'), seamed = f.filter((x) => 'clips' in x); if (seamed.length) row('cover.sum.k.clips', seamed.some((x) => !x.clips) ? tr('cover.none') : nf(seamed.reduce((t, x) => t + x.clips.n, 0)));
     if (seamed.length && seamed.length === f.length) row('cover.sum.k.clipscrews', n === null ? tr('cover.none') : nf(n)); else if (f.length) { row('cover.sum.k.screws', n === null ? tr('cover.none') : nf(n)); row('cover.sum.k.stitch', m === null ? tr('cover.none') : nf(m)); }
@@ -220,7 +224,7 @@ export function mountCover(ctx) {
   function said(list, link = false) {
     const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
     const out = [...by.values()].slice(0, 12).map((p) => el('p', { className: 'dc-note is-hard', dataset: { cvProb: p.why } }, words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), ...(link && p.key ? [' ', el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => show(p) }, tr('cover.prob.show'))] : [])));
-    const site = list.reduce((t, m) => t + m.laid.pieces.filter((p) => !isPlain(p)).length, 0), note = (k, v) => out.push(el('p', { className: 'dc-note' }, tr(k, v))); if (site) note('cover.site', { n: site }); if (list.some((m) => m.shape?.rough)) note('cover.rough'); return out;
+    const site = list.reduce((t, m) => t + m.laid.pieces.filter((p) => !isPlain(p)).length, 0), note = (k, v) => out.push(el('p', { className: 'dc-note' }, tr(k, v))); if (site) note('cover.site', { n: site }); if (list.some((m) => m.shape?.rough)) note('cover.rough'); if (list.some((m) => m.sky)) { note('sky.step'); const q = sumUp(list); if (q.noSky && q.weight !== null) note('sky.noweight'); } return out;
   }
 
   // ---------------------------------------------------------------- one surface
@@ -254,17 +258,17 @@ export function mountCover(ctx) {
     out.push(el('p', { className: 'dc-note', dataset: { cvOn: '' } }, tr(w.on?.gen ? 'cover.on.gen' : w.on?.steel ? 'cover.on.steel' : w.on?.slab ? 'cover.on.slab' : 'cover.on.none', { gen: w.on?.gen || '' })),
       el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put), ...shapeData(m.shape, w), shapeActs(w.shape, true),
       el('div', { className: 'dc-actions' }, ...(w.joints ? [go('cover.joints.back', 'cvJoints', () => put({ joints: null }))] : []), ...(m.laid.columns > 1 ? [go('cover.divide', 'cvDivide', () => start('covercut', w.id))] : []), ...(w.on ? [go('cover.points', 'cvPoints', () => letLoose(w, m))] : [])),
-      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, put, corner(m))), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => start('coveropen', w.id))), ...trims.section(w, m),
+      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).filter((o) => o.kind !== 'skylight').length })), ...(w.open || []).map((o, i) => (o.kind === 'skylight' ? null : opening(w, o, i, put, m))).filter(Boolean), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => { if (O.open === 'skylight') O.open = 'hole'; start('coveropen', w.id); })), ...sky.section(w, m, { put, row: (o, i) => opening(w, o, i, put, m) }), ...trims.section(w, m),
       el('div', { className: 'dc-props dc-block' }, ...ctx.phaseField([{ kind: 'cover', id: w.id }], w.phase || 1)), el('div', { className: 'dc-actions' }, go('app.btn.delete', 'cvDelete', () => ctx.deleteSelection(), 'btn-line btn-danger')), ...ctx.xfBlock([{ kind: 'cover', id: w.id }]), el('p', { className: 'dc-note' }, tr('cover.note')));
     return out;
   }
   function sheetNote(m, p) {
     const cut = p.wide < m.shape.cover - 0.5, L = [sheetText(m, p)]; if (cut) L.push(tr('cover.sheet.ripped')); if (p.kind === 'lap') L.push(tr('cover.sheet.lapped', { d: nf(p.back) })); if (!isPlain(p)) L.push(tr('cover.sheet.site'));
-    const kg = m.metre === null ? null : p.order / 1000 * m.metre; L.push(kg === null ? tr('cover.sum.noweight') : tr('cover.sum.weight', { kg: nf(kg, 1) })); return el('p', { className: 'dc-note', dataset: { cvSheet: p.key } }, L.join(' '));
+    const each = p.sky ? m.sky.metre : m.metre, kg = each === null ? null : p.order / 1000 * each; if (p.sky) L.push(tr('sky.is') + ' ' + tr('sky.step')); L.push(kg === null ? tr(p.sky ? 'sky.noweight' : 'cover.sum.noweight') : tr('cover.sum.weight', { kg: nf(kg, 1) })); return el('p', { className: 'dc-note', dataset: { cvSheet: p.key } }, L.join(' '));
   }
-  function opening(w, o, i, put, [left, foot]) {
-    const to = (patch) => put({ open: w.open.map((q, j) => (j === i ? { ...q, ...patch } : q)) }), N = (k, label, size) => { const from = k === 'u' ? left : k === 's' ? foot : 0; return ctx.field(tr(label), ctx.numIn(r1(o[k] - from), (v) => { if (Number.isNaN(v)) ctx.renderProps(); else to({ [k]: v + from }); }, { ...id('op' + i + '-' + k), ...(size ? { min: RANGE.size[0], max: RANGE.size[1] } : {}) })); };
-    return el('details', { className: 'dc-bg-more', dataset: { cvOpening: String(i) } }, el('summary', {}, tr('gwall.open.row', { n: i + 1, kind: tr('cover.v.open.' + o.kind), w: r1(o.w), h: r1(o.h) })), el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn([...new Set([...OPENS, o.kind])].map((k) => [k, tr('cover.v.open.' + k)]), o.kind, (v) => to({ kind: v }), id('op' + i + '-kind'))), ...N('u', 'cover.open.u'), ...N('s', 'cover.open.s'), ...N('w', 'rc.open.wall.w', true), ...N('h', 'rc.open.wall.h', true)),
+  function opening(w, o, i, put, m) {
+    const [left, foot] = corner(m), to = (patch) => { let q = { ...o, ...patch }; if (q.kind === 'skylight') { const at = sky.snap(m, q); if (!at) { ctx.renderProps(); return; } q = { ...q, ...at }; } put({ open: w.open.map((x, j) => (j === i ? q : x)) }); }, N = (k, label, size) => { const from = k === 'u' ? left : k === 's' ? foot : 0; return ctx.field(tr(label), ctx.numIn(r1(o[k] - from), (v) => { if (Number.isNaN(v)) ctx.renderProps(); else to({ [k]: v + from }); }, { ...id('op' + i + '-' + k), ...(size ? { min: RANGE.size[0], max: RANGE.size[1] } : {}) })); };
+    return el('details', { className: 'dc-bg-more', dataset: { cvOpening: String(i) } }, el('summary', {}, tr('gwall.open.row', { n: i + 1, kind: tr('cover.v.open.' + o.kind), w: r1(o.w), h: r1(o.h) })), el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn([...new Set([...sky.kinds(m, OPENS), o.kind])].map((k) => [k, tr('cover.v.open.' + k)]), o.kind, (v) => to({ kind: v }), id('op' + i + '-kind'))), ...N('u', 'cover.open.u'), ...N('s', 'cover.open.s'), ...N('w', 'rc.open.wall.w', true), ...N('h', 'rc.open.wall.h', true)),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'dc-linkbtn', dataset: { cvOpenOff: String(i) }, onclick: () => { const l = w.open.filter((_, j) => j !== i); set(w, { open: l.length ? l : null }, 'cover.undo.open'); } }, tr('rc.open.remove'))));
   }
   function letLoose(w, m) {
@@ -315,13 +319,13 @@ export function mountCover(ctx) {
   };
 
   // ---------------------------------------------------------------- its host is deleted
-  async function askGone(ids) {
+  async function askGone(ids, { title = tr('cover.gone.title'), text = tr('cover.gone.text', { n: ids.length }), off = tr('cover.gone.delete') } = {}) {
     if (!ids.length) return 'keep';
-    return ctx.ask({ title: tr('cover.gone.title'), text: tr('cover.gone.text', { n: ids.length }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['keep', tr('cover.gone.keep'), 'btn-line'], ['delete', tr('cover.gone.delete'), 'btn-line btn-danger']] });
+    return ctx.ask({ title, text, buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['keep', tr('cover.gone.keep'), 'btn-line'], ['delete', off, 'btn-line btn-danger']] });
   }
   /** Surfaces whose whole host is among these pieces, or was made by this form. */
   const standOn = (refs) => { const gone = new Set(refs.filter((r) => r.kind === 'member').map((r) => r.id)), out = new Set(refs.filter((r) => r.kind === 'cover').map((r) => r.id)), left = new Set(S().members.filter((m) => !gone.has(m.id)).map((m) => String(m.gen || '').split(':')[0])); return !gone.size ? [] : covers().filter((w) => !out.has(w.id) && (w.on?.gen ? !left.has(w.on.gen) : w.on?.steel ? w.on.steel.every((x) => gone.has(x)) : false)).map((w) => w.id); };
   const onGen = (g) => covers().filter((w) => w.on?.gen === g).map((w) => w.id);
 
-  return { newProfile: newShape, profiles, trims, click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
+  return { newProfile: newShape, profiles, trims, sky, click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
 }

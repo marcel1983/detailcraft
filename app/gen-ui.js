@@ -39,6 +39,7 @@ import { portalChecker } from './portal-check-ui.js';
 import { footUnderView, footPanel } from './foot-under-ui.js';
 import { putFootings, tryFootings, footCols, lonely } from './foot-under.js';
 import { STEPS, SHED_START, columnsOf } from './gen-steps.js';
+import { sheetsPart } from './cover/form-sheets-ui.js';
 import { checkPurlins, proposePurlins } from './purlins-check.js';
 import { END_DEFAULTS } from './gen-portal-ends.js';
 import { LONG_DEFAULTS } from './gen-portal-long.js';
@@ -91,7 +92,7 @@ export function mountGen(ctx) {
         el('div', { className: 'dc-actions' }, btn('shed.open', { genShed: '' }, () => form(null, 'portal', { steps: true }), 'btn-plot')), el('div', { className: 'dc-actions' }, ...Object.keys(GEN_KINDS).map((k) => btn('gen.new.' + k, { genNew: k }, () => form(null, k))), btn('fu.open', { genFootings: '' }, () => { clearTimeout(timer); footUnderView({ ST, print, edit, field, numIn, selectIn, textIn, selected, body, back: list, close: () => dlg.close() }); })), el('p', { className: 'dc-note' }, tr('gen.dlg.note')));
     }
 
-    function form(gid, kind, { steps = false, from = null } = {}) {
+    function form(gid, kind, { steps = false, from = null, had0 = null } = {}) {
       const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME, ...JOIST_FRAME, ...LONG_DEFAULTS } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
@@ -123,6 +124,7 @@ export function mountGen(ctx) {
       function fill() {   // the fields again; the one being left keeps the focus going
         const was = document.activeElement?.dataset?.genField, r = draft; foot.textContent = tr(tank ? 'gen.tank.dlg.check' : draft.check ? 'gen.chk.foot' : 'gen.dlg.check');
         if (step()?.foot) { fields.replaceChildren(...footStep()); return; }
+        if (step()?.sheets) { fields.replaceChildren(el('p', { className: 'dc-note' }, tr('shed.s.sheets.lede')), sheets.box); return; }
         for (const g of FORMS[kind]) if (g.when && !g.when(r)) for (const [k] of g.fields) bad.delete(k);
         fields.replaceChildren(...(steps ? [el('p', { className: 'dc-note' }, tr('shed.s.' + step().key + '.lede'))] : []), ...(strength && (!steps || step().last) ? [strength.mode(draft, () => { for (const k of [...bad.keys()]) if (k.startsWith('chk.')) bad.delete(k); fill(); soon(); })] : []), ...(!steps || step().place ? placing() : []), ...(strength && (!steps || step().last) ? strength.groups(draft, { opened, bad, refuse: wrong, again: () => { fill(); soon(); } }) : []), ...FORMS[kind].map((g, gi) => [g, gi]).filter(([g]) => (!g.when || g.when(r)) && (!steps || step().groups.includes(g.group))).sort(([a], [b]) => (steps ? step().groups.indexOf(a.group) - step().groups.indexOf(b.group) : 0)).map(([g, gi]) => {
           const p = el('div', { className: 'dc-props' });
@@ -135,7 +137,7 @@ export function mountGen(ctx) {
           }
           const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? (steps ? step().open.includes(g.group) : !!g.open), dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-roof' ? roofButton(draft, (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.roof.put.done')); fields.querySelector('[data-gen-field="roof.run"]')?.focus(); }) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(wordKey(`gen.hint.${kind}.${g.group}`, draft)))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
-        }));
+        }), ...(sheets && !steps ? [sheetFold()] : []));
         if (was) fields.querySelector(`[data-gen-field="${was}"]`)?.focus();
       }
       /** The openings of the tank, as a list. */
@@ -196,7 +198,7 @@ export function mountGen(ctx) {
         const r = rec(); if (!r || !dlg.isConnected) return;
         const T = trial(s, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', tr, profileOf }); last = T;
         if (!T.ok) { msgs.replaceChildren(line('is-hard', T.error)); cap.textContent = tr('gen.preview.none'); return; }
-        const m = T.made, st = m.stats; btnOk.disabled = false; if (step()?.foot) showFeet(); tell(m.problems, T.problems.slice(0, 12), m.notes);
+        const m = T.made, st = m.stats; btnOk.disabled = false; if (step()?.foot) showFeet(); if (sheets && (step()?.sheets || !steps)) sheets.show(T); tell(m.problems, T.problems.slice(0, 12), m.notes);
         const rows = [['gen.out.members', String(T.model.state.members.filter((q) => q.gen?.startsWith(m.id + ':')).length)], ['gen.out.conns', String(T.conns)], ['gen.out.welds', String((T.model.state.welds || []).length)], ['gen.out.kg', tr('plant.out.kg.v', { kg: Math.round(T.parts.reduce((a, p) => a + p.weight, 0)) })]];
         if (kind === 'truss') { rows.push(['gen.out.height', lenText(st.height)]); if (st.ordinates.length) rows.push(['gen.out.camber', st.ordinates.map(([x, h]) => `${lenText(x)}: ${lenText(h)}`).join('; ')]); }
         if (kind === 'portal') rows.push(['gen.out.ridge', lenText(st.ridge)], ['gen.out.clear', lenText(st.clear)]);
@@ -208,6 +210,7 @@ export function mountGen(ctx) {
         }
         if (tank) rows.push(...tankRows(st));
         if (step()?.last) { const F = footing.on && feetTrial(); if (F && F.ids.length) { const q = tryFootings(F.T.model.state, { ...asked(F.T.model.state, F.ids), ids: F.ids }); rows.push(['shed.out.feet', String(q.ok ? q.res.made + q.res.changed : 0)]); for (const text of [...(q.ok ? [] : [q.error]), ...(q.over.size ? [tr('fu.over', { n: q.over.size })] : []), ...q.problems.map((p) => p.text + (p.n > 1 ? ' ' + tr('gen.places', { n: p.n }) : ''))]) { msgs.querySelector('.is-ok')?.remove(); msgs.append(line(q.ok ? 'is-warn' : 'is-hard', tr('shed.s.feet') + ': ' + text)); } if (!q.ok) btnOk.disabled = true; } else rows.push(['shed.out.feet', '0']); if (footing.on && bareFeet().length) { msgs.querySelector('.is-ok')?.remove(); msgs.append(line('is-warn', tr('shed.s.feet') + ': ' + tr('shed.feet.taper'))); } }
+        if (sheets && (!steps || step().last)) { const q = sheets.says(T); rows.push(...q.rows); for (const n of q.notes) { msgs.querySelector('.is-ok')?.remove(); msgs.append(line(n.hard ? 'is-hard' : 'is-warn', tr('shed.s.sheets') + ': ' + n.text)); } if (q.stop) btnOk.disabled = true; }
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
         const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? [el('div', { className: 'dc-actions', dataset: { tankReps: '' } }, ...reportButtons({ root, download, print, safeName }, () => ({ rec: r, r: m, id: gid, made: !!had && JSON.stringify(cleanRec(had.rec)) === JSON.stringify(r), hand: had ? changed(ST.model.state, had) : 0 }))), ...windButton(st.calc, windPut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.wind.put.done')); }), ...chairButton(st.calc, offerChairs(st.calc, r), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.chair.put.done')); }), ...quakeButton(st.calc, quakePut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.quake.put.done')); }), ...tankSaid(st, r)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr((d.sill === undefined ? 'gen.door.' : 'gen.win.') + (d.from && d.to ? 'at' : 'bay'), { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
@@ -256,20 +259,23 @@ export function mountGen(ctx) {
           ...(rows.length ? [el('p', { className: 'dc-note' }, tr('gen.ask.note'))] : [])));
         asking.querySelector('button')?.focus();
       }
-      function make(r) {
-        let put = null, left = [];
+      function make(r, asked1 = false) {
+        if (!asked1 && sheets?.hand().length) { const M = ST.model, v = M.version, was = ST.lastFocus; void sheets.ask().then((k) => { ST.lastFocus = was; if (k === 'cancel' || !dlg.isConnected) return; if (ST.model !== M || M.version !== v) { print(tr('shed.sheets.again')); soon(); return; } make(r, true); }); return; }   // some of those that are to go were changed by hand
+        let put = null, left = [], laid = null;
         const q = edit(tr(steps ? 'shed.undo' : had ? 'gen.undo.edit' : 'gen.undo.make', { kind: kindWord(kind) }), (tx) => {
           const g = putGen(tx, { id: gid, rec: r, phase: had?.phase || ST.curPhase, keep: choice !== 'again', back: choice === 'again', profileOf, tr });
           if (steps && footing.on) { const ids = based(tx.s, g.id); if (ids.length) put = putFootings(tx, { ...asked(tx.s, ids), ids }); }
           if (steps && footing.on && footing.was.size) { left = lonely(tx.s, footing.was); if (left.length) tx.removeFootings(left); }
+          if (sheets) laid = sheets.put(tx, g.id);
           return g;
         });
         if (q === null) return;
-        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + [...(put ? [tr(put.changed ? 'fu.done.both' : 'fu.done', { n: put.made, m: put.changed })] : []), ...(left.length ? [tr('shed.feet.gone', { n: left.length })] : []), ...q.told, ...q.notes].map((x) => ' ' + x).join(''));
+        print(tr(had ? 'gen.edited' : 'gen.made', { kind: kindWord(kind), id: q.id, n: q.added + q.updated }) + (q.removed ? ' ' + tr('gen.removed', { n: q.removed }) : '') + [...(put ? [tr(put.changed ? 'fu.done.both' : 'fu.done', { n: put.made, m: put.changed })] : []), ...(left.length ? [tr('shed.feet.gone', { n: left.length })] : []), ...(sheets?.done(laid) || []), ...q.told, ...q.notes].map((x) => ' ' + x).join(''));
         dlg.close();
       }
 
       // ---- step by step ----
+      const sheetFold = () => { const d = el('details', { className: 'dc-fold', open: !!opened.get('sheets'), dataset: { genGroup: 'sheets' } }, el('summary', {}, tr('shed.s.sheets')), el('p', { className: 'dc-note' }, tr('shed.s.sheets.lede')), sheets.box); d.addEventListener('toggle', () => opened.set('sheets', d.open)); return d; };
       /** The footings as they were asked for; when that step was never opened, as it would begin. */
       function asked(state, ids) { return footPanel(ctx, { state: () => state, some: ids, q: footing.q || { skip: footing.skip }, always: true }).wanted(); }
       function footStep() {
@@ -293,7 +299,8 @@ export function mountGen(ctx) {
         back.disabled = !at; next.hidden = !!step().last; btnOk.hidden = !step().last; plan.hidden = true; steel.hidden = false;
       }
       body.replaceChildren(...(steps ? [nav] : []), el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, (steps ? tr('shed.title') : kindWord(kind)) + (gid ? ' ' + gid : '')), fields), el('div', { className: 'dc-plant-right' }, steel, plan)),
-        el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, foot, btn('gen.btn.back', { genBack: '' }, list), ...(steps ? [back, next] : kind === 'portal' ? [btn('shed.open.this', { genSteps: '' }, () => { if (commitBoxes(fields, 'input[type="text"]') && !bad.size) form(gid, kind, { steps: true, from: draft }); })] : []), btnOk)));
+        el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, foot, btn('gen.btn.back', { genBack: '' }, list), ...(steps ? [back, next] : kind === 'portal' ? [btn('shed.open.this', { genSteps: '' }, () => { if (commitBoxes(fields, 'input[type="text"]') && !bad.size) form(gid, kind, { steps: true, from: draft, had0: first }); })] : []), btnOk)));
+      const typed = () => JSON.stringify(rec()), first = had0 ?? typed(), feet0 = footing.on, sheets = steps || kind === 'purlins' ? sheetsPart(ctx, { id: gid, print, again: () => soon(), leave: (then) => { if ((bad.size || typed() !== first || footing.on !== feet0 || sheets.changed()) && !window.confirm(tr('shed.sheets.leave'))) return; dlg.close(); then(); } }) : null;   // sheets and trims of the building: the whole building and the purlins ask for them
       if (steps) steps_(); fill(); soon();
     }
   }
