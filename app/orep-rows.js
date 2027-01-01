@@ -30,7 +30,7 @@ import { connTitle } from './conn-names.js';
 import { stairName } from './stair-model.js';
 import { changeRows } from './cmp-out.js';
 import { stateCode } from './cmp-words.js';
-import { madeOf, cutsText, shapeText } from './cover/cover-list.js';
+import { madeOf, cutsText, shapeText, gutterText, pipeText } from './cover/cover-list.js';
 import { coverMarks, pieceId } from './cover/marks.js';
 import { coverName, skySays } from './cover/cover-words.js';
 
@@ -162,5 +162,15 @@ function sheets({ state, built }) {
   return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: [...(list.some((m) => m.sky) ? [t('sky.step')] : []), ...(list.some((m) => m.sky && m.sky.weight === null) ? [{ f: 'weight', s: skySays(list.some((m) => m.sky && m.sky.weight !== null) ? marks.filter((k) => dim(k) && rows.some((q) => q.mark === k.mark)).map((k) => k.mark) : null) }] : []), ...(rows.length ? [t('cover.note')] : []), ...(rows.length ? [{ f: 'weight', s: t('clist.note.steel') }] : []), ...(rows.some((q) => q.tmm === null) ? [{ f: 'tmm', s: t('clist.note.no-t') }] : [])] };
 }
 
-const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets };
+/** The gutters of roofs and their downspouts, by the piece that is bought: as cover/cover-list.js counts them. */
+function wet({ state, built }, pipes) {
+  const M = coverMarks(state, built), marks = (pipes ? M.downs : M.gutters) || [], kinds = new Map(marks.map((k) => [k.mark, k])), at = new Map(marks.map((k, i) => [k.mark, i])), rows = [];
+  for (const m of madeOf({ state, built })) for (const g of m.gutters || []) for (const q of pipes ? g.downs : [g]) for (let i = 1; i <= (pipes ? q.pieces : q.n); i++) {
+    const k = kinds.get(M.of.get(pieceId(m, { key: q.key + '.' + i }))), kg = k.metre === null ? null : k.stock / 1000 * k.metre;
+    rows.push({ mark: k.mark, surface: coverName(m.w, state.covers), edge: g.edge, shape: pipes ? pipeText(k) : gutterText(k), tmm: num(k.t), gauge: k.label, finish: k.finish, colour: k.colour, ...(pipes ? { pos: String(q.n), a: k.a, b: k.pipe === 'round' ? null : k.b, ...(k.pipe === 'round' ? { $in: { b: true } } : {}) } : { width: k.sizes.w }), strip: k.flat, length: k.stock, count: 1, run: k.stock, each: kg, weight: kg, phase: String(m.w.phase || 1) });
+  }
+  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: rows.length ? [t('clist.note.gutters'), t('clist.note.gutter-small'), ...(rows.some((q) => q.tmm === null) ? [{ f: 'tmm', s: t('clist.note.no-t') }] : [])] : [] };
+}
+
+const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets, gutters: (c) => wet(c, false), downspouts: (c) => wet(c, true) };
 export const rowsOf = (list, ctx) => (Object.hasOwn(FROM, list) ? FROM[list](ctx) : { rows: [], notes: [] });

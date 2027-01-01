@@ -5,8 +5,9 @@
  *   coverName(w, list) → its own name, or what it is and its number: "Roof sheets 2"      shapeName(key, own) → "R-101"
  *   coverWhy(r) → the sentence for what checkCover or patchCover refused                  shapeWhy(r) → … for what checkShape refused
  *   trimName(key, own) → "Flat ridge cap", or the name of an own one        edgeName(edge) → "Ridge"        trimWhy(r) → the sentence for what checkTrimShape refused        trimsSay(list, own) → the trims of a surface in words, for a comparison
+ *   drainName(r) → "Box 150 x 150 x 125": a gutter of drains.js in words; drainsSay(list) → the gutters of a surface, for a comparison; drainWhy(r) → the sentence for what checkDrain refused        drainField(k) → the name of a field of its record
  *   sumSays(sum, covers) → what sumUp (place.js) found, in one line        skySays(names) → that the weight of the skylight sheets is not given: only of these marks or surfaces, when others have it; null: of all
- *   problemSays(p, covers) → a problem of a surface (cover-build.js); one of a trim with its edge before it        problemText(p, covers) → without
+ *   problemSays(p, covers, of) → a problem of a surface (cover-build.js); one of a trim, a gutter or a downspout with its edge before it        problemText(p, covers, of) → without        of(member id) → what a member is called
  *   shapeSays(k, v) → a table of a shape in words, for a comparison: its laps, its gauges, its legs
  *   figureWhy(q) → what compareFigures of shapes.js found                              readWhy(r) → why no shape came out of a drawing (from-dxf.js)
  */
@@ -15,15 +16,29 @@ import { lenText, lenValue, dimStyle, unitText, LB } from '../dim-style.js';
 import { numberOf } from './cover-rec.js';
 import { ownTrim, edgeOk } from './trims.js';
 import { shapeOf } from './shapes.js';
+import { EDGES, sizesOf, pipeOf } from './drains.js';
 
 export const coverName = (w, list = []) => w.name || t('cover.name.' + w.kind, { n: numberOf(w, list) });
 export const shapeName = (key, own) => shapeOf(key, own)?.name || t('cover.shape.gone');
-export const coverWhy = (r) => t('cover.err.' + r.why, r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars);
+export const coverWhy = (r) => (r.why === 'drain' ? drainWhy({ why: r.vars.is, vars: r.vars }) : t('cover.err.' + r.why, r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars));
 export const edgeName = (edge) => t('trim.edge.' + edge);
 export const trimName = (key, own) => ownTrim(key, own)?.name || (/^l\d/.test(key) ? t('trim.k.gone') : t('trim.k.' + key));
-const trimEdge = (key) => { const m = /^t\.([a-z.]+)\.\d+/i.exec(key || ''); return m && edgeOk(m[1]) ? m[1] : null; };   // of 't.ridge.1'
+const atEdge = (key) => { const m = /^([tgd])\.([a-z.]+)\.\d+(?:\.(\d+))?/i.exec(key || ''); return m && (m[1] === 't' ? edgeOk(m[2]) : EDGES.includes(m[2])) ? { of: m[1], edge: m[2], n: m[1] === 'd' ? m[3] : null } : null; };   // of 't.ridge.1', 'g.eave.1', 'd.eave.1.2'
+export const WET = /^(gut|down)-/;   // what is said of gutters and downspouts
 export const trimWhy = (r) => t('trim.err.' + r.why, r.vars);
 export const trimsSay = (list, own) => (!Array.isArray(list) || !list.length ? t('cover.none') : list.map((q) => t('trim.row', { edge: edgeName(q.edge), trim: [trimName(q.trim, own), ...(q.size ? [q.size.map(lenText).join(' + ')] : []), ...(q.t ? [lenText(q.t)] : [])].join(', ') })).join('; ').slice(0, 300));
+const by = (l) => l.map(lenText).join(' x ');
+export const drainField = (k) => { const d = /^downs(?:\.(\d+))?/.exec(k), p = k.startsWith('pipe.') ? k.slice(5) : null; return d ? (d[1] ? t('drain.row.down', { n: d[1] }) : t('drain.downs')) : p ? t('drain.row.pipe', { what: t('drain.f.' + (['a', 'b', 'form', 'every', 'up', 'angle'].includes(p) ? 'pipe.' + p : p)) }) : t('drain.f.' + k); };
+const SIZED = (k) => !/^(rain|fall)|angle$/.test(k || '');   // not a length: the rain, the fall, an angle
+export const drainWhy = ({ why, vars: v = {} }) => { const field = v.field ? drainField(v.field) : '', say = (x) => (typeof x !== 'number' ? '' : SIZED(v.field) && dimStyle().units === 'ftin' ? inches(x) : nf(x) + (SIZED(v.field) ? ' mm' : '')); return t('drain.err.' + why, { ...v, field, min: say(v.min), max: why === 'many' ? v.max : say(v.max) }); };
+export const drainName = (r) => { if (r.form === 'none') return t('drain.none'); const s = sizesOf(r); return t('drain.form.' + r.form) + ' ' + by(r.form === 'half' ? [s.w, ...(s.back ? [s.back] : [])] : r.edge === 'valley' ? [s.w, s.back] : [s.w, s.back, s.front]); };
+export const pipeName = (p) => t('drain.pipe.' + p.form) + ' ' + by(p.form === 'round' ? [p.a] : [p.a, p.b]);
+/** What one says of itself, the sizes first. What is the same in both is not told apart: then there is only that something is other. */
+function drainSays(r) {
+  const say = (k, v) => t('drain.say', { what: drainField(k), v }), own = (o, path) => [...['t', 'stock', 'lap', 'every', 'up'].filter((k) => o[k] !== undefined).map((k) => say(path + k, k !== 't' ? lenText(o[k]) : dimStyle().units === 'ftin' ? inches(o[k]) : num(o[k], 3))), ...['label', 'finish', 'colour'].filter((k) => o[k]).map((k) => say(path + k, o[k]))];
+  return [drainName(r), ...(r.form === 'none' ? [] : [...['lip', 'foot', 'part', 'apart'].filter((k) => r[k] !== undefined).map((k) => say(k, lenText(r[k]))), ...own(r, ''), ...(r.fall ? [say('fall', num(r.fall, 2))] : []), ...(r.high ? [say('high', t('drain.high.' + r.high))] : []), ...(r.pipe ? [pipeName(pipeOf(r)), ...own(r.pipe, 'pipe.'), ...(r.pipe.angle ? [say('pipe.angle', num(r.pipe.angle, 1) + '°')] : [])] : []), ...(r.downs ? [t('drain.say.downs', { n: r.downs.length }) + (r.downs.length ? ' (' + r.downs.slice(0, 8).map((d) => lenText(d.u)).join('; ') + ')' : '')] : []), ...(r.rain ? [say('rain.i', num(r.rain.i, 1))] : [])])].join(', ');
+}
+export const drainsSay = (list) => (!Array.isArray(list) || !list.length ? t('cover.none') : list.map((r) => t('trim.row', { edge: t('drain.edge.' + r.edge), trim: drainSays(r) })).join('; ').slice(0, 800));
 /** The lengths of a refusal of checkShape; in feet and inches they are said so. */
 const LONG = { leg: ['min', 'max'], back: ['max'], wide: ['min', 'max'], cover: ['min', 'max'], pitch: ['min', 'max'], depth: ['min', 'max'], rib: ['max'], coil: ['min', 'max'], sidelap: ['max'], lap: ['max'], maxlen: ['min', 'max'], gauge: ['min', 'max'], stitch: ['min', 'max'], said: ['min', 'max'], printed: ['min', 'max'], total: ['min', 'max'], span: ['min', 'max'] };
 const inches = (v) => { const s = lenText(v); return Math.abs(lenValue(s) - v) < 0.3 && lenValue(s) > 0 ? s : Math.round(v / 25.4 * 1000) / 1000 + '"'; };
@@ -33,11 +48,11 @@ const num = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDi
 export const skySays = (names = null) => (names?.length ? t('sky.noweight.of', { list: names.join(', ') }) : t('sky.noweight'));
 export const sumSays = (q, covers = []) => t('cover.sum', { n: q.n, l: num(q.longest) }) + ' ' + (q.weight === null ? t('cover.sum.noweight') : t('cover.sum.weight', { kg: num(q.weight, 1) }) + (q.noSky ? ' ' + skySays(covers.length ? q.noSkyIn?.map((id) => coverName(covers.find((w) => w.id === id) || {}, covers)) : null) : ''));
 /** The lengths of a problem, said as the project shows them. */
-const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'], 'trim-reach': ['gap', 'is'] };
-export const problemText = (p, covers = []) => unitText(t('cover.prob.' + p.why, p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
-export const problemSays = (p, covers = []) => { const edge = trimEdge(p.key); return p.why.startsWith('trim-') && edge ? t('trim.row', { edge: edgeName(edge), trim: problemText(p, covers) }) : problemText(p, covers); };
-/** Problems that are said once, with how many: those of one kind, and of trims those of one edge. */
-export const problemKind = (p) => p.why + (p.why.startsWith('trim-') ? '|' + (trimEdge(p.key) || '') : '');
+const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'], 'trim-reach': ['gap', 'is'], 'trim-valley-open': ['to'], 'gut-miss': ['gap'], 'gut-fall': ['d'], 'down-far': ['l', 'most'] };
+export const problemText = (p, covers = [], of = (id) => id) => unitText(t('cover.prob.' + p.why, WET.test(p.why) && p.vars?.part ? { part: of(p.vars.part) } : p.why === 'gut-twice' ? { other: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
+export const problemSays = (p, covers = [], of) => { const e = atEdge(p.key), said = problemText(p, covers, of); return !e || !(p.why.startsWith('trim-') || WET.test(p.why)) ? said : t('trim.row', { edge: e.of === 't' ? edgeName(e.edge) : t('drain.edge.' + e.edge) + (e.n ? ', ' + t('drain.row.down', { n: e.n }) : ''), trim: said }); };
+/** Problems that are said once, with how many: those of one kind, and of trims and gutters those of one edge. */
+export const problemKind = (p) => p.why + (p.why.startsWith('trim-') || WET.test(p.why) ? '|' + (atEdge(p.key)?.edge || '') : '');
 const FOOT = LB * 0.3048;
 export const figureWhy = ({ k, is, said, label }) => k === 'kg' && dimStyle().units === 'ftin' ? t('cover.fig.lb', { label, is: String(Math.round(is * FOOT * 100) / 100), said: String(Math.round(said * FOOT * 100) / 100) }) : t('cover.fig.' + k, k === 'kg' ? { label, is: String(Math.round(is * 100) / 100), said: String(said) } : { is: lenText(is), said: lenText(said) });
 export const readWhy = (r) => (r.why === 'read' ? t('bg.err.' + r.vars.key, r.vars.fills) : ['units', 'none', 'many', 'branch', 'closed'].includes(r.why) ? t('cover.dxf.' + r.why, r.vars) : shapeWhy(r));

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* i18n-ignore-file — geometry and codes only; cover-words.js words them */
 /**
- * cover/trims.js — the bent pieces that close the edges of roofs and walls: ridge caps, eave drips, rakes, corners, base drips, and those of doors and windows. What they look like, their records, and how many a length needs. Pure: no DOM. Millimetres, degrees.
+ * cover/trims.js — the bent pieces that close the edges of roofs and walls: ridge caps, eave drips, rakes, valleys, corners, base drips, and those of doors and windows. What they look like, their records, and how many a length needs. Pure: no DOM. Millimetres, degrees.
  *
  *   Of a surface (cover-rec.js), absent when it is empty:
  *     trims      [{ edge, trim, size?, hem?, t?, label?, finish?, colour?, stock?, lap?, every?, rows?, screw?, close? }]      one for an edge; only what a person decided
@@ -12,7 +12,7 @@
  *   Of the project, absent when it is empty; file version 69 when one of the two is there:
  *     trimShapes [{ id 'l<n>', name, legs, follow?, seat?, back?, source? }]        legs: legs.js        follow: the turn before this leg (2 or more) is the one of the edge, and the legs after it swing along        seat 'under': it goes under the sheets        back true: its painted side is the lower one
  *
- *   TRIMS          key → { uses, legs(a, d), follow?, seat, rib?, back? }        a: the turn of the edge        d: how high the ribs are        rib: pressed with the ribs of the sheet, so it has no legs here        back: its painted side is the lower one, and not, as of the others, the upper
+ *   TRIMS          key → { uses, legs(a, d), follow?, seat, rib?, back?, asked? }        a: the turn of the edge        d: how high the ribs are        rib: pressed with the ribs of the sheet, so it has no legs here        back: its painted side is the lower one, and not, as of the others, the upper        asked: never the first choice for its use. A level valley would hold the water that runs to it, so trim-build.js looks at its fall
  *   trimsFor(use, own) → [key]      those for such an edge (edges.js `use`), the one that is proposed first, and the own ones last        proposalFor(use) → key | null
  *   legsOf(rec, turn, d, own) → { legs, flat, hem: [a, b], why? } | null        null: without legs, or its own trim is not there        why: what checkLegs says of them at this angle
  *   seatOf(key, own) → 'over' | 'under'        backOf(key, own) → is its painted side the lower one: of one of the table and of an own one alike
@@ -31,7 +31,7 @@ import { lineText, STEEL } from './shapes.js';
 
 export const TRIM = Object.freeze({ stock: 3050, lap: 50, rake: 305, hemMax: 50, most: 200, legs: 24, name: 40, source: 200 });
 export const TRIM_RANGE = Object.freeze({ size: [0.5, 5000], hem: [0, TRIM.hemMax], t: [0.1, 10], stock: [300, 12000], lap: [0, 500], every: [10, 5000], rows: [0, 10] });
-export const EDGE_KEYS = Object.freeze(['ridge', 'eave', 'high', 'left', 'right', 'wall.eave', 'wall.high', 'wall.left', 'wall.right', 'base', 'top', 'corner.left', 'corner.right', 'inside.left', 'inside.right', 'head', 'jamb', 'sill']);
+export const EDGE_KEYS = Object.freeze(['ridge', 'eave', 'valley', 'high', 'left', 'right', 'wall.eave', 'wall.high', 'wall.left', 'wall.right', 'base', 'top', 'corner.left', 'corner.right', 'inside.left', 'inside.right', 'head', 'jamb', 'sill']);
 export const edgeOk = (k) => EDGE_KEYS.includes(k);
 export const mirrorEdge = (k) => String(k).replace(/(^|\.)(left|right)$/, (_, p, s) => p + (s === 'left' ? 'right' : 'left'));
 
@@ -45,6 +45,7 @@ export const TRIMS = Object.freeze({
   joint: of(['wall'], (a) => [[150, 0], [100, a]], { follow: 2 }),
   corner: of(['corner'], (a) => [[100, 0], [100, -a]], { follow: 2 }),
   inner: of(['inside'], (a) => [[100, 0], [100, a]], { follow: 2 }),
+  valley: of(['valley'], (a) => [[250, 0], [250, a]], { follow: 2, seat: 'under', asked: true }),   // under the sheets of both slopes
   base: of(['base'], () => [[50, 0], [40, 75], [15, 0]], { seat: 'under' }),
   top: of(['top'], () => [[60, 0], [100, -90], [60, 180]]),
   end: of(['end'], () => [[60, 0], [60, -90]]),
@@ -55,7 +56,7 @@ export const TRIMS = Object.freeze({
 });
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v), isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), r3 = (v) => Math.round(v * 1000) / 1000 + 0, isOwn = (v) => typeof v === 'string' && /^l\d{1,16}$/.test(v), no = (why, vars = {}) => ({ why, vars }), legsIn = (k) => TRIMS[k].legs?.(90, 0).length || 0;
 
-export const proposalFor = (use) => Object.keys(TRIMS).find((k) => TRIMS[k].uses.includes(use)) || null;   // the first of the table
+export const proposalFor = (use) => Object.keys(TRIMS).find((k) => TRIMS[k].uses.includes(use) && !TRIMS[k].asked) || null;   // the first of the table
 export const trimsFor = (use, own = []) => { const l = Object.keys(TRIMS).filter((k) => TRIMS[k].uses.includes(use)); return l.length ? [...l, ...(own || []).map((q) => q.id)] : []; };
 export const ownTrim = (key, own = []) => (isOwn(key) && (own || []).find((q) => q.id === key)) || null;
 export const seatOf = (key, own = []) => (Object.hasOwn(TRIMS, key) ? TRIMS[key].seat : ownTrim(key, own)?.seat || 'over');

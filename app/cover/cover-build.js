@@ -4,7 +4,7 @@
  * cover/cover-build.js — a surface of sheets as made: where it is now, what holds it, every sheet of it, screws and weight. No DOM. Millimetres, kg.
  *
  *   coversMade(state, built, { cache, trims }) → Map id → made      once after build.js; a surface that nothing touched is taken from the cache (a Map that lives as long as the caller wants), so an edit lays only what it changed
- *                                                            with their trims (trim-build.js); `trims: false` where these are not all the surfaces of the job, for an edge is what it is by what lies beside it
+ *                                                            with their trims (trim-build.js) and gutters (gutter-build.js); `trims: false` where these are not all the surfaces of the job, for an edge is what it is by what lies beside it
  *   makeCover(state, built, w, face) → made                  one, also of a record that is not in the model yet. face: what facesOf gave, when it is known
  *     made = { id, w, kind, plane, ring, holes, clear, supports, shape, rules, t, given, laid, fix, edges, slope, metre, metres, weight, longest, lost, problems: [{ why, vars, key? }], sky? }
  *       holes    as they are cut: a door goes on through the overhang under it        clear    the same without that: their own sizes
@@ -26,6 +26,7 @@ import { within, edgeOf } from './body.js';
 import { facesOf, faceOnSteel } from './faces.js';
 import { supportsOf } from './supports.js';
 import { trimsMade } from './trim-build.js';
+import { guttersMade } from './gutter-build.js';
 
 export { LAP };
 export const MOST_SHEETS = 200000;   // of a whole project: far more than any building has, and a file that asks for millions does not hold the page
@@ -39,7 +40,7 @@ function faceOf(state, built, w, known) {
   if (w.on?.steel) return faceOnSteel(built, w.on.steel, (w.was || w).plane);
   return undefined;
 }
-const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges', 'trims'];   // no sheet lies otherwise for these. Its own ones: the colour of its skylight sheets is in what is made
+const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges', 'trims', 'drains'];   // no sheet lies otherwise for these. Its own ones: the colour of its skylight sheets is in what is made
 const textOf = (w) => JSON.stringify(w, function (k, v) { return this === w && SAID.includes(k) ? undefined : v; });
 
 export function makeCover(state, built, w, face, { cache = null, full = false } = {}) {
@@ -74,7 +75,7 @@ export function coversMade(state, built, { cache = null, trims = true } = {}) {
   const out = new Map(), faces = new Map(), known = (g) => { if (!faces.has(g.id)) faces.set(g.id, facesOf(state, g, built)); return faces.get(g.id); }; let n = 0;
   for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache, full: n >= MOST_SHEETS }); if (m) { out.set(w.id, m); n += m.laid.pieces.length; } }
   if (cache) for (const id of cache.keys()) if (!out.has(id)) cache.delete(id);
-  return trims ? trimsMade(sayTwice(out), state) : sayTwice(out);
+  return trims ? guttersMade(trimsMade(sayTwice(out), state), state, built) : sayTwice(out);
 }
 /** Two surfaces in one place, as when two people each cover it: their sheets would be bought twice. It is said of the later one. */
 function sayTwice(out) {

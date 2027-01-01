@@ -58,7 +58,7 @@
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
  *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant, and 68 when one is a standing seam, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness
- *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two
+ *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -176,6 +176,7 @@ import { sayWhy } from './gwall-edit.js';
 import { usesCovers, usesSkylights, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
+import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and downspouts of roofs
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
@@ -193,7 +194,7 @@ import { cleanRules as cleanClashRules, isCloud } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { PROD_KEYS, readProduction, usesProduction } from './prod-rec.js';   // the production: stages, lots, truck loads
 import { readRefFiles, fileHash } from './ref-rec.js';
-import { readFormats, usesFormats, usesSiteFields, usesSheetFormats } from './orep-rec.js';   // the project's own report formats
+import { readFormats, usesFormats, usesSiteFields, usesSheetFormats, usesDrainFormats } from './orep-rec.js';   // the project's own report formats
 import { readNests, usesNests } from './pnest-rec.js';   // plates laid on sheets
 import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
@@ -285,7 +286,8 @@ export const VERSION_SEAM = 68;   // written only when a shape of sheets is a st
 export const VERSION_TRIM = 69;   // written only when a surface of sheets has trims on its edges, or the project has trims of its own (cover/trims.js usesTrims): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_WINDOW = 70;   // written only when a form of a building has a window in a wall, or more doors than a build before it holds (gen-kinds.js usesWindows): an older build would refuse the form, or cut its text. It says it cannot read the file
 export const VERSION_SKY = 71;   // written only when a surface of sheets has skylight sheets, or says what they are of (cover/cover-rec.js usesSkylights): an older build would leave a hole there and drop their material without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_SKY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gutters or says that it has none, or a trim in a valley (cover/drains.js usesDrains), or a report format lists them (orep-rec.js usesDrainFormats): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_DRAIN, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -648,7 +650,8 @@ export class Model {
     if (usesSeams(this.state)) out.version = VERSION_SEAM;
     if (usesTrims(this.state)) out.version = VERSION_TRIM;
     if (usesWindows(this.state)) out.version = VERSION_WINDOW;
-    if (usesSkylights(this.state)) out.version = VERSION_SKY;   // the highest last
+    if (usesSkylights(this.state)) out.version = VERSION_SKY;
+    if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -2290,6 +2293,7 @@ export function readModel(text) {
     if (shapes.length) s.coverShapes = shapes; if (trims.length) s.trimShapes = trims; if (got.length) s.covers = got;
     const bad = from.length - got.length + typed.length - shapes.length + bent.length - trims.length; if (bad) warnings.push(t('model.warn.cover', { n: bad }));
     const lost = from.reduce((n, x) => n + (cleanCover(x) ? (x.kind === 'deck' ? [x.trims ?? []].flat().length : lostTrims(x.trims)) : 0), 0); if (lost) warnings.push(t('model.warn.trims', { n: lost }));   // what is left out of the trims of a surface that stays
+    const dry = from.reduce((n, x) => n + (cleanCover(x) ? (x.kind === 'roof' ? lostDrains(x.drains) : [x.drains ?? []].flat().length) : 0), 0); if (dry) warnings.push(t('model.warn.drains', { n: dry }));   // and of its gutters
   }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names
   const ph = [];

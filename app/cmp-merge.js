@@ -18,7 +18,7 @@
  *       'sent', 'sent2'   what was sent to production: send-merge.js
  *     open: how many asks have no choice yet (for those the state has `mine`, for now). older: the start is older than that day
  *     names: loads, lots and bundles of theirs that got another name, because yours have that one
- *   The trims of one surface of sheets are one for each edge and do not depend on each other: when both changed only those, and no edge in two ways, all of them are taken.
+ *   The trims of one surface of sheets are one for each edge and do not depend on each other, and its gutters likewise: when both changed only those, and no edge in two ways, all of them are taken.
  *   A piece is asked as a whole: one person's new length and another's new holes, each right on its own, may be wrong together.
  */
 import { sameThing } from './cmp-diff.js';
@@ -68,12 +68,15 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
   const flip = (e) => (e === 'start' ? 'end' : 'start'), as = (id) => alias.get(id)?.id || id, partAs = (id) => { const [o, ...r] = String(id).split('.'); return [as(o), ...r].join('.'); };
   const T = !alias.size ? theirs : { ...renamed(theirs, partAs), members: theirs.members.filter((m) => !alias.has(m.id)).map((m) => (m.attach && alias.has(m.attach) ? { ...m, attach: as(m.attach) } : m)), connections: theirs.connections.map((c) => { const ids = membersOf(c).filter((id) => alias.has(id)); if (!ids.length) return c; const n = clone(c); kindAsk(n, 'mapMembers', n, as); for (const id of ids) if (alias.get(id).turned) { const e = (kindAsk(c, 'ends', c) || []).find(([q]) => q === id); if (e) kindAsk(n, 'setEnd', n, as(id), flip(e[1])); } if (n.extra) { const x = mapExtra(n, { member: as }); if (x) n.extra = x; else delete n.extra; } return n; }), welds: theirs.welds?.map((w) => (w.on.some((id) => alias.has(id.split('.')[0])) ? { ...clone(w), on: w.on.map(partAs), at: { ...clone(w.at), ...(w.at?.part ? { part: partAs(w.at.part) } : {}) } } : w)), ...(theirs.groups ? { groups: theirs.groups.map((g) => (g.of.some((x) => alias.has(x.p)) ? { ...g, of: g.of.map((x) => ({ ...x, p: as(x.p) })) } : g)) } : {}), ...(theirs.covers ? { covers: theirs.covers.map((w) => (w.on?.steel?.some((id) => alias.has(id)) ? { ...w, on: { steel: [...new Set(w.on.steel.map(as))] } } : w)) } : {}), ...Object.fromEntries(['spotWelds', 'edgeWelds', 'bolts'].filter((k) => theirs[k]).map((k) => [k, theirs[k].map((w) => (w.on && partAs(w.on) !== w.on ? { ...w, on: partAs(w.on) } : w)).filter((w, i) => k !== 'edgeWelds' || w === theirs[k][i] || !(mine[k] || []).some((x) => sameThing({ ...x, id: 0 }, { ...w, id: 0 })))])) };
 
-  /** A surface of which both changed only the trims: edge by edge. null: one edge in two ways, or something else of it changed too. */
+  /** A surface of which both changed only the trims and the gutters: edge by edge. null: one edge in two ways, or something else of it changed too. */
   function trimsOf(a, x, y) {
-    const { trims: ta = [], ...ra } = a, { trims: tx = [], ...rx } = x, { trims: ty = [], ...ry } = y; if (!sameThing(ra, rx) || !sameThing(ra, ry)) return null;
-    const of = (l) => new Map(l.map((q) => [q.edge, q])), [A, X, Y] = [ta, tx, ty].map(of), alike = (p, q) => (!p && !q) || (!!p && !!q && sameThing(p, q)), out = [];
-    for (const k of new Set([...X.keys(), ...Y.keys()])) { const [p, q, r] = [A, X, Y].map((m) => m.get(k)); if (!alike(q, r) && !alike(p, q) && !alike(p, r)) return null; const v = alike(p, q) ? r : q; if (v) out.push(v); }
-    return { ...rx, ...(out.length ? { trims: out } : {}) };
+    const rest = ({ trims, drains, ...r }) => r; if (!sameThing(rest(a), rest(x)) || !sameThing(rest(a), rest(y))) return null; const done = rest(x);
+    for (const list of ['trims', 'drains']) {
+      const [A, X, Y] = [a, x, y].map((w) => new Map((w[list] || []).map((q) => [q.edge, q]))), alike = (p, q) => (!p && !q) || (!!p && !!q && sameThing(p, q)), out = [];
+      for (const k of new Set([...X.keys(), ...Y.keys()])) { const [p, q, r] = [A, X, Y].map((m) => m.get(k)); if (!alike(q, r) && !alike(p, q) && !alike(p, r)) return null; const v = alike(p, q) ? r : q; if (v) out.push(v); }
+      if (out.length) done[list] = out;
+    }
+    return done;
   }
 
   /** One list, thing by thing: in the order of mine, then what is only theirs. */

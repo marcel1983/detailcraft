@@ -16,6 +16,7 @@ import { t as tr, locale } from '../i18n.js';
 import { lenText } from '../dim-style.js';
 import { EDGE_KEYS, TRIMS, TRIM, TRIM_RANGE, trimsFor, ownTrim, legsOf, checkTrim } from './trims.js';
 import { edgesNow, proposeTrims, overhangs } from './trim-build.js';
+import { guttersNow, levelValley } from './gutter-build.js';
 import { coverMarks, pieceId } from './marks.js';
 import { coverName, edgeName, trimName, problemText, problemKind } from './cover-words.js';
 import { unitsOf } from './unit-box.js';
@@ -80,14 +81,15 @@ export function mountTrims(ctx, { rec, preview = () => {} }) {
   }
   function inside(w, made) {
     const E = edgesNow(built()), B = building(w), all = proposeTrims(built(), B.ids).size > 0, one = B.ids.length > 1 && all && proposeTrims(built(), [w.id]).size > 0;
-    const far1 = short(B.ids), valley = (E.seats.get(w.id + '/valley') || []).reduce((t, r) => t + r.len, 0), keys = EDGE_KEYS.filter((k) => E.seats.has(w.id + '/' + k) || w.trims?.some((q) => q.edge === k));
-    return [el('div', { className: 'dc-actions' }, btn(tr(B.form ? 'trim.put.all' : B.ids.length > 1 ? 'trim.put.every' : 'trim.put.here'), { trPut: '' }, () => propose(B.ids), { cls: 'btn-plot btn-sm-dc', off: !all, k: 'put' }), ...(one ? [btn(tr('trim.put.one'), { trPutOne: '' }, () => propose([w.id]), { cls: 'dc-linkbtn', k: 'put-one' })] : [])), ...(all ? [] : [note(tr('trim.put.none'))]), ...(far1 ? [el('div', { className: 'dc-actions', dataset: { trShort: '' } }, note(tr('trim.reach.n', { n: far1 }), true), ...(overhangs(built(), B.ids).size ? [btn(tr('trim.reach.do'), { trReach: '' }, () => extend(B.ids), { k: 'reach' })] : []))] : []), note(tr('trim.proposal')), el('ul', { className: 'dc-tr-list' }, ...keys.map((k) => row(w, made, k, E)), ...(valley ? [el('li', { className: 'dc-tr-row', dataset: { trValley: '' } }, note(tr('trim.valley', { l: far(valley) })))] : []))];
+    const far1 = short(B.ids), keys = EDGE_KEYS.filter((k) => E.seats.has(w.id + '/' + k) || w.trims?.some((q) => q.edge === k));
+    return [el('div', { className: 'dc-actions' }, btn(tr(B.form ? 'trim.put.all' : B.ids.length > 1 ? 'trim.put.every' : 'trim.put.here'), { trPut: '' }, () => propose(B.ids), { cls: 'btn-plot btn-sm-dc', off: !all, k: 'put' }), ...(one ? [btn(tr('trim.put.one'), { trPutOne: '' }, () => propose([w.id]), { cls: 'dc-linkbtn', k: 'put-one' })] : [])), ...(all ? [] : [note(tr('trim.put.none'))]), ...(far1 ? [el('div', { className: 'dc-actions', dataset: { trShort: '' } }, note(tr('trim.reach.n', { n: far1 }), true), ...(overhangs(built(), B.ids).size ? [btn(tr('trim.reach.do'), { trReach: '' }, () => extend(B.ids), { k: 'reach' })] : []))] : []), note(tr('trim.proposal')), el('ul', { className: 'dc-tr-list' }, ...keys.map((k) => row(w, made, k, E)))];
   }
   /** One edge: what it is and how long, what goes there, and what that makes. What the other surface holds is said, with a way there. */
   function row(w, made, edge, E) {
     const at = w.id + '/' + edge, r0 = w.trims?.find((q) => q.edge === edge), runs = E.seats.get(at) || [], theirs = runs.filter((r) => r.on && r.id !== w.id), mine = runs.filter((r) => !theirs.includes(r)), list = (made.trims || []).filter((q) => q.edge === edge), can = !!r0 && r0.trim !== 'none' && list.length > 0, open = can && T.at === at, bad = [...new Map(made.problems.filter((p) => edgeIn(p.key)?.edge === edge).map((p) => [problemKind(p), p])).values()];
     const len = runs.reduce((t, r) => t + r.len, 0), title = [edgeName(edge), ...(len ? [far(len)] : [])].join(', '), toggle = () => { Object.assign(T, { at: open ? null : at, run: 1 }); ctx.renderProps(); };
     const head = el('div', { className: 'dc-tr-head' }, can ? el('button', { type: 'button', className: 'dc-linkbtn', 'aria-expanded': String(open), dataset: { trOpen: edge }, ...id('open-' + edge), onclick: toggle }, title) : el('span', {}, title), ' ', el('span', { className: 'dc-muted' }, count(made, list))), parts = [head, ...bad.map((p) => note(units().run(() => problemText(p, S().covers || [])), true))];
+    if (edge === 'valley' && runs.length && runs.every(levelValley) && !guttersNow(built()).seats.get(at)?.some((r) => r.on)) parts.push(el('p', { className: 'dc-note', dataset: { trValley: '' } }, tr('trim.valley')));   // water stands in a trim there
     for (const r of new Map(theirs.map((q) => [q.id + '/' + q.edge, q])).values()) {
       const m = built().get(r.id), L = (m?.trims || []).filter((q) => q.edge === r.edge && theirs.some((y) => y.id === q.id && y.n === q.run));
       parts.push(el('p', { className: 'dc-note', dataset: { trWith: r.id } }, [trimName(E.by.get(r.id + '/' + r.edge).trim, own()), count(m, L)].filter(Boolean).join(', ') + ' ', btn(tr('trim.with', { name: name(r.id) }), { trGo: r.id }, () => { Object.assign(T, { open: true, at: r.id + '/' + r.edge, run: 1 }); ctx.setSelection([{ kind: 'cover', id: r.id }]); reveal(); goOn(); }, { cls: 'dc-linkbtn', k: 'go-' + edge })));
@@ -106,7 +108,7 @@ export function mountTrims(ctx, { rec, preview = () => {} }) {
   /** The edge that is open: its section, its legs, what it makes, and the rest folded. */
   function detail(w, made, r0, q, list) {
     const U = units(), { edge } = r0, mine = ownTrim(r0.trim, own()), set = (patch) => put(w.id, edge, { ...r0, ...patch }), out = [], range = ([min, max]) => ({ min, max }), box = (label, k, value, onSet, o) => ctx.field(o.kind === 'num' ? label : U.label(label), U.box(value, onSet, { ...id(k), label, wrong: print, ...o }));
-    const svg = q.legs && newSvg('dc-tr-svg', tr('trim.picture', { name: trimName(r0.trim, own()) })), draw = (mark = null) => { const scene = trimScene(q.legs, { len: (v) => (U.ft ? U.len(v) : nf(v, 1)), say: (k) => tr('trim.d.' + k), hem: q.hem, tilt: tiltOf(q), back: q.back, seat: q.seat, bend: q.bend, mark }); return scene && sceneOn(svg, scene); };
+    const svg = q.legs && newSvg('dc-tr-svg', tr('trim.picture', { name: trimName(r0.trim, own()) })), draw = (mark = null) => { const scene = trimScene(q.legs, { len: (v) => (U.ft ? U.len(v) : nf(v, 1)), say: (k) => tr('trim.d.' + k), hem: q.hem, tilt: tiltOf(q), back: q.back, seat: q.seat, bend: q.bend, mark, both: edge === 'valley' }); return scene && sceneOn(svg, scene); };
     if (q.legs) { if (draw()) out.push(svg); } else out.push(note(tr('trim.rough')));
     if (q.legs && !mine) {
       const base = legsOf({ trim: r0.trim }, q.turn, made.shape?.depth || 0).legs.map((l) => l[0]), now = q.legs.map((l) => l[0]);

@@ -63,12 +63,8 @@ export function edgeMarks(kit, S, list, { X, Y, E, shut, inner = [], boxes }) {
 }
 export const heavyEdges = (S, list, X, Y) => { for (const q of list) for (const seg of q.segs) S.P(seg.map(([u, s]) => [X(u), Y(s)]), HEAVY); };
 
-export function sectionAt2(q, [w, h], scaleOf) {
-  const legs = q.legs || [[WING, 0], [WING, -q.turn]], tilt = tiltOf(q), P0 = pointsOf(legs.map(([l, a]) => [l, a + tilt])), size = [0, 1].map((i) => Math.max(...P0.map((p) => p[i])) - Math.min(...P0.map((p) => p[i]))), low = [0, 1].map((i) => Math.min(...P0.map((p) => p[i]))), k = scaleOf(size[0], size[1]), P = P0.map((p) => p.map((v, i) => (v - low[i] - size[i] / 2) / k));
-  const way = legs.map(([, a]) => [Math.cos((a + tilt) * RAD), Math.sin((a + tilt) * RAD)]), up = way.map(([x, y]) => [-y, x]), side = q.back ? -1 : 1, lines = [{ pts: P, w: 0.5 }];
-  way.forEach((v, i) => { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = Math.min(1, l / 4), o = up[i].map((c) => c * 1.1 * side); lines.push({ pts: [[a[0] + v[0] * e + o[0], a[1] + v[1] * e + o[1]], [b[0] - v[0] * e + o[0], b[1] - v[1] * e + o[1]]], w: 0.18, dash: [1.5, 1] }); });
-  const fold = (p, d, n, mm) => { const l = Math.max(1.6, mm / k); lines.push({ pts: [p, [p[0] - n[0] * 0.7, p[1] - n[1] * 0.7], [p[0] - n[0] * 0.7 + d[0] * l, p[1] - n[1] * 0.7 + d[1] * l]], w: 0.35 }); }, last = way.length - 1;
-  if (q.hem?.[0] > 0) fold(P[0], way[0], up[0].map((c) => c * side), q.hem[0]); if (q.hem?.[1] > 0) fold(P[last + 1], way[last].map((c) => -c), up[last].map((c) => c * side), q.hem[1]);
+/** Sizes around the lines of a section, in a room [w, h] around 0, 0: label(text, at, [ways]) finds the first clear place and says whether there is one; `labels` are those that have one. A size from farther away brings its line to `lines`. */
+export function labelsIn([w, h], lines) {
   const put = [], labels = [], drawn = lines.flatMap((l) => l.pts.slice(1).map((b, i) => [l.pts[i], b])), boxAt = (c, s) => { const tw = textWidth(s, TXT) / 2; return { x0: c[0] - tw - 0.4, x1: c[0] + tw + 0.4, y0: c[1] - TXT / 2 - 0.5, y1: c[1] + TXT / 2 + 0.5 }; };
   const open = (z) => z.x0 > -w / 2 && z.x1 < w / 2 && z.y0 > -h / 2 && z.y1 < h / 2 && !put.some((b) => z.x0 < b.x1 && z.x1 > b.x0 && z.y0 < b.y1 && z.y1 > b.y0) && !drawn.some(([a, b]) => hits(a, b, z));
   /** The first clear place around a point, the nearest first; from farther away with a line to it. */
@@ -78,6 +74,15 @@ export function sectionAt2(q, [w, h], scaleOf) {
       put.push(z); labels.push({ s, x: c[0], y: c[1] - TXT * 0.36, c }); if (lead) { lines.push({ pts: lead, w: 0.13 }); drawn.push(lead); } return true;
     } return false;
   };
+  return { label, labels };
+}
+export function sectionAt2(q, [w, h], scaleOf) {
+  const legs = q.legs || [[WING, 0], [WING, -q.turn]], tilt = tiltOf(q), P0 = pointsOf(legs.map(([l, a]) => [l, a + tilt])), size = [0, 1].map((i) => Math.max(...P0.map((p) => p[i])) - Math.min(...P0.map((p) => p[i]))), low = [0, 1].map((i) => Math.min(...P0.map((p) => p[i]))), k = scaleOf(size[0], size[1]), P = P0.map((p) => p.map((v, i) => (v - low[i] - size[i] / 2) / k));
+  const way = legs.map(([, a]) => [Math.cos((a + tilt) * RAD), Math.sin((a + tilt) * RAD)]), up = way.map(([x, y]) => [-y, x]), side = q.back ? -1 : 1, lines = [{ pts: P, w: 0.5 }];
+  way.forEach((v, i) => { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = Math.min(1, l / 4), o = up[i].map((c) => c * 1.1 * side); lines.push({ pts: [[a[0] + v[0] * e + o[0], a[1] + v[1] * e + o[1]], [b[0] - v[0] * e + o[0], b[1] - v[1] * e + o[1]]], w: 0.18, dash: [1.5, 1] }); });
+  const fold = (p, d, n, mm) => { const l = Math.max(1.6, mm / k); lines.push({ pts: [p, [p[0] - n[0] * 0.7, p[1] - n[1] * 0.7], [p[0] - n[0] * 0.7 + d[0] * l, p[1] - n[1] * 0.7 + d[1] * l]], w: 0.35 }); }, last = way.length - 1;
+  if (q.hem?.[0] > 0) fold(P[0], way[0], up[0].map((c) => c * side), q.hem[0]); if (q.hem?.[1] > 0) fold(P[last + 1], way[last].map((c) => -c), up[last].map((c) => c * side), q.hem[1]);
+  const { label, labels } = labelsIn([w, h], lines);
   let lost = false; if (q.legs) { if (legs.length > 12) lost = true; else {
     const mid = [0, 1].map((i) => P.reduce((z, p) => z + p[i], 0) / P.length), turned = (n, a) => [n[0] * Math.cos(a) - n[1] * Math.sin(a), n[0] * Math.sin(a) + n[1] * Math.cos(a)];
     legs.forEach(([l], i) => { const a = P[i], b = P[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = (m[0] - mid[0]) * up[i][0] + (m[1] - mid[1]) * up[i][1] >= -0.01 ? 1 : -1, n = up[i].map((c) => c * s); if (!label(tenthText(l), m, [0, 180, 30, -30, 150, -150, 60, -60].map((g) => turned(n, g * RAD)))) lost = true; });

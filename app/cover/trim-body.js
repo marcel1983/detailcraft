@@ -14,12 +14,12 @@
 import { dot, sub, cross } from '../geom.js';
 
 export const OFF = 5, WING = 225;
-const CLEAR = 3, UNDER = 2, RAD = Math.PI / 180;   // mm: the sheets are drawn 5 off the steel (cover-view.js); a trim lies 3 over their ribs, or between the two
+const CLEAR = 3, UNDER = 2, RAD = Math.PI / 180;   // mm: the sheets are drawn 5 off the steel (cover-view.js); a trim lies 3 over their ribs, or between the two. In a valley it lies under the sheets of both slopes
 
 export function sectionAt(q, d = 0, d2 = null) {
   const legs = q.rib ? [[WING, 0], [WING, -q.turn]] : q.legs; if (!legs?.length) return [];
   const P = [[0, 0]]; for (const [l, a] of legs) { const [x, y] = P.at(-1); P.push([x + l * Math.cos(a * RAD), y + l * Math.sin(a * RAD)]); }
-  const at = Math.min((q.bend || 2) - 1, legs.length), y = q.seat === 'under' ? UNDER : OFF + d + CLEAR, y2 = d2 === null ? 0 : OFF + d2 + CLEAR, turn = legs[at] ? legs[at][1] - legs[at - 1][1] : 0, s = Math.sin(Math.abs(turn) * RAD), down = Math.sin(turn * RAD) <= 0;
+  const at = Math.min((q.bend || 2) - 1, legs.length), y = q.seat === 'under' ? UNDER : OFF + d + CLEAR, y2 = q.edge === 'valley' && q.seat === 'under' ? UNDER : d2 === null ? 0 : OFF + d2 + CLEAR, turn = legs[at] ? legs[at][1] - legs[at - 1][1] : 0, s = Math.sin(Math.abs(turn) * RAD), down = Math.sin(turn * RAD) <= 0;
   // the corner lies over both surfaces: where a line `y` over the one meets a line `y2` over the other
   const x = Math.abs(s) < 0.02 ? 0 : (y2 - y * Math.cos(turn * RAD)) / s * (down ? 1 : -1), most = y + y2, c = P[at]; return P.map((p) => [p[0] - c[0] + Math.max(-most, Math.min(most, x)), p[1] - c[1] + y]);
 }

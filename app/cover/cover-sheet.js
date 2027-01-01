@@ -10,6 +10,8 @@
  *
  * The trims of its edges (trim-sheet.js) are on it too: a heavy line and a mark on each edge, the section of each mark in the room of a detail, and in the details the trim that is there. Without trims not a line of the drawing is another.
  *
+ * So are its gutters and downspouts (gutter-sheet.js): the gutter along its edge, or the pipes in front of a wall, with their marks under it, a section for each mark of gutter and a table. Without them not a line is another either.
+ *
  * A skylight sheet is drawn as a sheet, hatched, and each sheet of a surface that has one says not to step on it. Without one not a line is another.
  *
  * On a surface with openings or skylights no figure of a chain lies on another: one that has no room between its ticks stands beside the chain, read level, with a line to its own span, and the next chain begins where they end. What does not fit in an
@@ -33,6 +35,7 @@ import { numberOf, holesOf, kindAt } from './cover-rec.js';
 import { coverName, edgeName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
 import { trimsOn, edgeMarks, heavyEdges, trimBox, byMark, trimLine } from './trim-sheet.js';
+import { guttersOn, wetRoom, drawWet, wetBoxes, wetBox, wetNotes, wetSaid } from './gutter-sheet.js';
 
 const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > 0.5), span = (P, k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }, byWord = new Intl.Collator('en', { numeric: true }).compare;
 const bent1 = (P, i) => P.map((p) => p[i]);   // the places of a section, along one axis
@@ -91,25 +94,25 @@ export function coverSheets(kit, state, built, w, i = 0) {
   const { of } = coverMarks(state, built), all = state.covers || [], name = coverName(w, all), own = shapeOf(w.shape, state.coverShapes), wall = made.kind === 'wall', G = layoutOf(made, of), marks = new Map(), A = kit.area(), S = kit.sheetBuilder(), E = edgeOf(made), n3 = cross(made.plane.u, made.plane.s);
   for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, ripped: p.wide < made.shape.cover - 0.5, notch: p.notches.some((h) => !h.site), site: p.site, ...(p.sky ? { sky: skySays(w) } : {}) }); }
   const SKY = made.laid.pieces.filter((p) => p.sky), skyMarks = [...marks.values()].filter((q) => q.sky).map((q) => q.mark);
-  const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), BARE = [], LOST = [], bent = byMark(ON), D = [...detailsOf(made), ...bent], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
+  const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), BARE = [], LOST = [], bent = byMark(ON), WET = guttersOn(made, built, of), wet = wetBoxes(kit, WET), D = [...detailsOf(made), ...bent, ...wet], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
   const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.clear.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
-  const busy = holes.length > 0 || SKY.length > 0, CUTS = gridCuts(), one = tall > 130 && D.length ? line : 0, scaleIn = (q) => Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - q.left - q.right), kit.pickScale(es1 - es0, tall - one - 4 - q.top - q.foot)); let n = scaleIn(roomAt(0)); if (busy) for (let k = 0; k < 6; k++) { const m = scaleIn(roomAt(n)); if (m <= n) break; n = m; }
+  const busy = holes.length > 0 || SKY.length > 0 || WET.any, CUTS = gridCuts(), one = tall > 130 && D.length ? line : 0, scaleIn = (q) => Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - q.left - q.right), kit.pickScale(es1 - es0, tall - one - 4 - q.top - q.foot)); let n = scaleIn(roomAt(0)); if (busy) for (let k = 0; k < 6; k++) { const m = scaleIn(roomAt(n)); if (m <= n) break; n = m; }
   n = sheetScale('views', n); const ROOM = roomAt(n), { left, right, top, foot } = ROOM;
   const bands = one ? Math.max(1, Math.min(Math.ceil(D.length / row), Math.floor((tall - 4 - top - foot - (es1 - es0) / n) / line))) : 0, band = bands * line, fits = bands * row;   // the details stand under the view: in two rows when it leaves room for them
 
   kit.frameOfSheet(S);
   S.T(t('cdwg.title', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true });
   S.T([own?.name, made.t ? lenThin(made.t) : t('cdwg.no-t'), w.label ? t('clist.c.label') + ' ' + w.label : '', [w.finish, w.colour].filter(Boolean).join(', '), made.slope === null ? t('cdwg.seen') : t('cdwg.seen.slope', { p: made.slope })].filter(Boolean).join('.  '), A.x0 + 2, A.y1 + 3.5, 2.2);
-  const from = S.items.length; view(A.x0, A.y0 + band + (band ? 4 : 0), vx1, A.y1); const upTo = S.items.length; S.says('cover.view', [G.groups.map((g) => [g.mark, g.n, g.u0, g.u1, g.s0, g.s1].map((v) => (typeof v === 'number' ? Math.round(v) : v))), made.clear.map((h) => h.map((p) => p.map(Math.round))), made.supports.map((q) => Math.round(q.s)), ...(ON.length ? [ON.map((z) => [z.mark, z.edge, z.segs.map((g) => g.map((p) => p.map(Math.round)))])] : []), ...(SKY.length ? [['sky', skyMarks]] : [])], from);
+  const from = S.items.length; view(A.x0, A.y0 + band + (band ? 4 : 0), vx1, A.y1); const upTo = S.items.length; S.says('cover.view', [G.groups.map((g) => [g.mark, g.n, g.u0, g.u1, g.s0, g.s1].map((v) => (typeof v === 'number' ? Math.round(v) : v))), made.clear.map((h) => h.map((p) => p.map(Math.round))), made.supports.map((q) => Math.round(q.s)), ...(ON.length ? [ON.map((z) => [z.mark, z.edge, z.segs.map((g) => g.map((p) => p.map(Math.round)))])] : []), ...(SKY.length ? [['sky', skyMarks]] : []), ...(WET.any ? [['wet', wetSaid(WET)]] : [])], from);
   table(A.x1 - side, A.y1 - 2, side); S.says('cover.list', [rows, made.given || null, made.t ?? null, w.finish || '', w.colour || '', ...(SKY.length ? [w.sky || {}] : [])], upTo);
   const here = D.slice(0, fits), more = D.slice(fits); if (here.length) { S.P([[A.x0, A.y0 + band], [vx1, A.y0 + band]], THIN); const wide = (vx1 - A.x0) / row; here.forEach((d, k) => detail(S, d, A.x0 + (k % row) * wide + 2, A.y0 + band - 2 - Math.floor(k / row) * line, Math.min(wide, 90) - 4, line - 3)); }
   S.toView(null);
-  out.push({ id, kind: 'cover', number: no, title: t('cdwg.title', { name }), subtitle: sub2, scale: kit.ratio(n), S, sortKey: i, coverMarks: [...rows.map((r) => r.mark), ...bent.map((d) => d.mark)] });
+  out.push({ id, kind: 'cover', number: no, title: t('cdwg.title', { name }), subtitle: sub2, scale: kit.ratio(n), S, sortKey: i, coverMarks: [...rows.map((r) => r.mark), ...bent.map((d) => d.mark), ...new Set(wet.flatMap((d) => d.marks))] });
   const cols = Math.max(1, Math.floor((A.x1 - A.x0) / big)), lines = Math.max(1, Math.floor(tall / 70)), per = cols * lines, cw = (A.x1 - A.x0) / cols, ch = tall / lines;
   for (let k = 0; k * per < more.length; k++) {
     const Q = kit.sheetBuilder(); kit.frameOfSheet(Q); Q.T(t('cdwg.title.details', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true }); if (SKY.length) Q.T(t('sky.step'), A.x0 + 2, A.y1 + 3.5, 2.2);
     more.slice(k * per, (k + 1) * per).forEach((d, m) => detail(Q, d, A.x0 + (m % cols) * cw + 2, A.y1 - 2 - Math.floor(m / cols) * ch, cw - 6, ch - 6)); Q.toView(null);
-    out.push({ id: id + ':' + (k + 2), kind: 'cover', number: no + '.' + (k + 2), title: t('cdwg.title.details', { name }), subtitle: sub2, scale: t('sheet.field.scales'), S: Q, sortKey: i, coverMarks: more.slice(k * per, (k + 1) * per).filter((d) => d.key === 'trim').map((d) => d.mark) });   // issued alone, it keeps the marks it shows
+    out.push({ id: id + ':' + (k + 2), kind: 'cover', number: no + '.' + (k + 2), title: t('cdwg.title.details', { name }), subtitle: sub2, scale: t('sheet.field.scales'), S: Q, sortKey: i, coverMarks: [...new Set(more.slice(k * per, (k + 1) * per).flatMap((d) => (d.key === 'trim' ? [d.mark] : d.marks || [])))] });   // issued alone, it keeps the marks it shows
   }
   return out;
 
@@ -159,9 +162,9 @@ export function coverSheets(kit, state, built, w, i = 0) {
   /** The room around the surface at 1:k, and where the figures of its chains stand, from its lower left corner. k 0: as if all had room between their ticks. */
   function roomAt(k) {
     if (!busy || !k) return { left: 26, right: holes.length ? 22 : 14, top: holes.length ? 24 : 16, foot: 25 }; const X = (u) => (u - eu0) / k, Y = (s) => (s - es0) / k, flat = CUTS.filter((c) => c.flat).map((c) => Y(c.p[1])), up = CUTS.filter((c) => !c.flat).flatMap((c) => [X(c.p[0]), X(c.q[0])]), wide = (L) => Math.max(0, ...L.filter((q) => !q.fits).map((q) => q.tw));
-    const ends = alongIn(), L = ends.length > 2 ? aside(ends, Y, [...flat, 0, Y(es1)], false) : [], held = supportsIn(), R = held.length > 2 ? aside(held, Y) : [], wl = wide(L), wr = wide(R), total = Math.max(11, wl ? 6 + LEAD + wl + 1.4 + far(3) : 0), all = figured([es0, es1], Y, flat).map((q) => (q.q - q.p < q.tw + 2 ? q : { ...q, fits: true })), wt = wide(all);   // where a grid line has to go through the whole, it stops beside it
-    const shut = shutIn(X, Y), count = holes.filter((h, i) => !inOpening(h, shut[i]).fits).length + marksAt(X, Y, shut, k).filter((g) => g.where === 'out').length, drop = count ? ROW * Math.min(count > 20 ? 7 : 5, count + 1) : 0, q = { L, R, all, total, left: Math.max(26, total + (flat.length ? 15 : 5), wt ? total + LEAD + wt + (flat.length ? 9.5 : 1) : 0), drop, count, foot: 25 + drop }; if (!holes.length) return { ...q, right: Math.max(14, wr ? 6 + LEAD + wr + 1.5 : 0), top: 16 };
-    const next = wr ? 6 + LEAD + wr + 6.8 : 14, O = aside(opensIn(1), Y), T = above(opensIn(0), X, up), wo = wide(O); return { ...q, O, T, next, right: Math.max(next + 8, wo ? next + LEAD + wo + 1.5 : 0), top: T[0]?.up ? Math.max(24, 15 + far(4.2) + Math.max(...T.map((z) => z.tw))) : 24 + Math.max(0, ...T.map((z) => z.row - 1)) * far(3.4) };
+    const ends = alongIn(), L = ends.length > 2 ? aside(ends, Y, [...flat, 0, Y(es1)], false) : [], held = supportsIn(), R = held.length > 2 ? aside(held, Y) : [], wl = wide(L), wr = wide(R), total = Math.max(11, wl ? 6 + LEAD + wl + 1.4 + far(3) : 0), all = figured([es0, es1], Y, flat).map((q) => (q.q - q.p < q.tw + 2 ? q : { ...q, fits: true })), wt = wide(all), W = wetRoom(WET, k);   // where a grid line has to go through the whole, it stops beside it
+    const shut = shutIn(X, Y), count = holes.filter((h, i) => !inOpening(h, shut[i]).fits).length + marksAt(X, Y, shut, k).filter((g) => g.where === 'out').length, drop = count ? ROW * Math.min(count > 20 ? 7 : 5, count + 1) : 0, q = { L, R, all, total, left: Math.max(26, total + (flat.length ? 15 : 5), wt ? total + LEAD + wt + (flat.length ? 9.5 : 1) : 0), drop, count, wet: W, foot: 25 + drop + W.low }; if (!holes.length) return { ...q, right: Math.max(14, wr ? 6 + LEAD + wr + 1.5 : 0), top: 16 + W.top };
+    const next = wr ? 6 + LEAD + wr + 6.8 : 14, O = aside(opensIn(1), Y), T = above(opensIn(0), X, up), wo = wide(O); return { ...q, O, T, next, right: Math.max(next + 8, wo ? next + LEAD + wo + 1.5 : 0), top: (T[0]?.up ? Math.max(24, 15 + far(4.2) + Math.max(...T.map((z) => z.tw))) : 24 + Math.max(0, ...T.map((z) => z.row - 1)) * far(3.4)) + W.top };
   }
   /** What the chains go through: the ends of the sheets with their laps, what holds them, and the openings up (k 1) and across (k 0). */
   function alongIn() { const at = E.map((p) => p[1]).filter((s) => s > es0 + 1 && s < es1 - 1), col = [...new Map(made.laid.pieces.filter((p) => !p.site).map((p) => [p.col, 0])).keys()].map((c) => made.laid.pieces.filter((p) => p.col === c)).sort((a, b) => b.length - a.length)[0] || []; return uniq([es0, es1, ...at, ...(made.laid.joints.length ? col.flatMap((p) => [p.s0, p.s1]) : [])]); }
@@ -220,8 +223,8 @@ export function coverSheets(kit, state, built, w, i = 0) {
   }
   /** All of them. On a busy one those beside their ends keep clear of each other, to the left, to the right or in a second row; the rest is out. */
   function marksAt(X, Y, shut, k) {
-    const all = G.groups.map((g) => markAt(g, X, Y, shut, k)), put = []; if (busy) for (const q of all) if (q.where === 'end') {
-      const spot = (holes.length ? [0] : [0, 1]).flatMap((row) => [-1, 1].map((way) => { const x = q.mid + way * 1.2, y = Y(es1) + 1.3 + row * 2.6; return { way, x, y, at: [way < 0 ? x - q.tv - 0.8 : x, way < 0 ? x : x + q.tv + 0.8, y - 0.3, y + 1.9], line: [[q.mid, Y(es1)], [x, y]] }; })).find((z) => !put.some((p) => meets(p.at, z.at) || passes(...z.line, p.at) || passes(...p.line, z.at))); if (spot) { put.push(spot); q.spot = spot; } else q.where = 'out';
+    const all = G.groups.map((g) => markAt(g, X, Y, shut, k)), put = [], over = wetRoom(WET, k).top; if (busy) for (const q of all) if (q.where === 'end') {
+      const spot = (holes.length ? [0] : [0, 1]).flatMap((row) => [-1, 1].map((way) => { const x = q.mid + way * 1.2, y = Y(es1) + 1.3 + over + row * 2.6; return { way, x, y, at: [way < 0 ? x - q.tv - 0.8 : x, way < 0 ? x : x + q.tv + 0.8, y - 0.3, y + 1.9], line: [[q.mid, Y(es1)], [x, y]] }; })).find((z) => !put.some((p) => meets(p.at, z.at) || passes(...z.line, p.at) || passes(...p.line, z.at))); if (spot) { put.push(spot); q.spot = spot; } else q.where = 'out';
     }
     return all;
   }
@@ -257,13 +260,13 @@ export function coverSheets(kit, state, built, w, i = 0) {
 
   /** The surface in the room x0 … x1, y0 … y1, at 1:n. */
   function view(x0, y0, x1, y1) {
-    const [u0, u1] = [eu0, eu1], [s0, s1] = [es0, es1], k = n, W = (u1 - u0) / k, H = (s1 - s0) / k, ox = x0 + left + (x1 - x0 - left - right - W) / 2, oy = y0 + foot + (y1 - y0 - top - foot - H) / 2, X = (u) => ox + (u - u0) / k, Y = (s) => oy + (s - s0) / k, V = 'cover';
+    const [u0, u1] = [eu0, eu1], [s0, s1] = [es0, es1], k = n, W = (u1 - u0) / k, H = (s1 - s0) / k, ox = x0 + left + (x1 - x0 - left - right - W) / 2, oy = y0 + foot + (y1 - y0 - top - foot - H) / 2, X = (u) => ox + (u - u0) / k, Y = (s) => oy + (s - s0) / k, V = 'cover', wl = ROOM.wet?.low || 0, wt = ROOM.wet?.top || 0;   // what the gutters take under and over it
     S.toView(V, k);
     const way = made.rules.way ?? (made.rules.start === 'right' ? -1 : 1), start = startOf(), before = S.items.length;
     S.as('grid', () => { for (const { p, q, flat, say } of CUTS) { const e = flat ? [X(p[0]) - (left - 7), Y(p[1])] : [X(p[0]), Y(s1) + top - 9]; S.P([e, [X(q[0]) + (flat ? 2 : 0), Y(q[1]) - (flat ? 0 : 2)]], GRID); kit.gridBubble(S, flat ? [e[0] - 4, e[1]] : [e[0], e[1] + 4], say); } });
     // the marks first: the lines stop beside them. The dimensions on the right keep their room
     S.taken.push({ x0: X(u1) + 0.5, x1: X(u1) + right, y0: Y(s0) - 6, y1: Y(s1) + 6 }); const axes = S.items.slice(before).filter((i) => i.k === 'path'), arrows = [], loose = new Set(busy ? axes : []), boxes = [], shut = shutIn(X, Y), inner = shut.map((r, i) => inOpening(holes[i], r)), outs = [];
-    const fx = X(start), first = t('cdwg.first'), out1 = way > 0 ? Math.min(fx, X(u1) - 14 - textWidth(first, 2.2)) : Math.max(fx, X(u0) + 14 + textWidth(first, 2.2)), back = busy && out1 !== fx, tx = back ? fx - way * 2.5 : out1 + way * 11.5, ax = back ? fx : out1; let low = 0; if (busy) { S.taken.push({ x0: fx - 1.5, x1: fx + 1.5, y0: Y(s0) - foot, y1: Y(s0) }); boxes.push(...inner.filter((q) => q.fits).map((q) => q.at)); }
+    const fx = X(start), first = t('cdwg.first'), out1 = way > 0 ? Math.min(fx, X(u1) - 14 - textWidth(first, 2.2)) : Math.max(fx, X(u0) + 14 + textWidth(first, 2.2)), back = busy && out1 !== fx, tx = back ? fx - way * 2.5 : out1 + way * 11.5, ax = back ? fx : out1; let low = wl; if (busy) { S.taken.push({ x0: fx - 1.5, x1: fx + 1.5, y0: Y(s0) - foot, y1: Y(s0) - wl }); boxes.push(...inner.filter((q) => q.fits).map((q) => q.at)); }
     const marked = marksAt(X, Y, shut, k), led = []; for (const [i, g] of G.groups.entries()) {
       const { say, where, a, b, mid, tw, tv, long, m, y, spot } = marked[i];
       if (where === 'level') {
@@ -275,10 +278,11 @@ export function coverSheets(kit, state, built, w, i = 0) {
         S.C(p, 0.4, { w: 0.18, fill: true }); S.P([p, e], { w: 0.18 }); if (busy) led.push(S.items.at(-1)); S.label(say, e[0] + (r ? 0.4 : -0.4), up ? e[1] : e[1] - 1.4, 2, { align: r ? 'left' : 'right', bold: true });
       } else if (busy) outs.push({ say, h: 2.2, bold: true, sheet: true, box: [a, b, Y(g.s0), Y(g.s1)] }); else S.labelFree(say, [[b + 1, Y(g.s1) + 1.2, {}]], 2.2, [[mid, Y(g.s0 + (g.s1 - g.s0) * 0.8)]], true);
     }
-    const tall = dimStyle().h * 0.36 + 0.4, chains = busy ? [['v', ROOM.L, oy, X(u0) - 6], ['v', ROOM.all, oy, ROOM.L.length ? X(u0) - ROOM.total : X(u0) - 6], ['v', ROOM.R, oy, X(u1) + 6], ...(holes.length ? [['h', ROOM.T, ox, Y(s1) + 5], ['v', ROOM.O, oy, X(u1) + ROOM.next]] : [])] : [], figs = chains.flatMap(([dir, L, o, line], i) => L.map((r) => figureAt(dir, r, o, line, i < 2 ? -1 : 1).box.map((z, k) => z + (k % 2 ? 0.1 : -0.1)))),
+    const tall = dimStyle().h * 0.36 + 0.4, chains = busy ? [['v', ROOM.L, oy, X(u0) - 6], ['v', ROOM.all, oy, ROOM.L.length ? X(u0) - ROOM.total : X(u0) - 6], ['v', ROOM.R, oy, X(u1) + 6], ...(holes.length ? [['h', ROOM.T, ox, Y(s1) + 5 + wt], ['v', ROOM.O, oy, X(u1) + ROOM.next]] : [])] : [], figs = chains.flatMap(([dir, L, o, line], i) => L.map((r) => figureAt(dir, r, o, line, i < 2 ? -1 : 1).box.map((z, k) => z + (k % 2 ? 0.1 : -0.1)))),
       by = busy ? ROOM.L.filter((q) => !q.fits).map((q) => [X(u0) - 6.5 - LEAD - q.tw, X(u0) - 5.5 - LEAD, oy + q.c - tall, oy + q.c + tall]) : [];   // the figures of the chains, and those to the left
+    if (WET.any) LOST.push(...drawWet(kit, S, WET, { X, Y, k, foot: Y(s0), boxes, view: V }));
     const trims = S.items.length; if (ON.length) BARE.push(...edgeMarks(kit, S, ON, { X, Y, E, shut, boxes, inner: inner.map((q) => ({ lines: q.lines, texts: q.fits ? [q.at] : [] })) }));
-    if (busy) led.push(...S.items.slice(trims).filter((i) => i.k === 'path')); led.forEach((i) => loose.add(i)); inner.forEach((q, i) => { if (!q.fits) outs.push({ say: q.say + ' ' + q.size, h: 2.2, box: shut[i] }); }); if (outs.length) low = ROW * outside(outs, { lo: x0 + 1, hi: X(u1) + 2, edge: Y(s0) - 1.1, y: Y(s0) - 4.2, rows: Math.round(ROOM.drop / ROW) - 1, P: E.map(([u, s]) => [X(u), Y(s)]), shut, boxes, by });
+    if (busy) led.push(...S.items.slice(trims).filter((i) => i.k === 'path')); led.forEach((i) => loose.add(i)); inner.forEach((q, i) => { if (!q.fits) outs.push({ say: q.say + ' ' + q.size, h: 2.2, box: shut[i] }); }); if (outs.length) low = wl + ROW * outside(outs, { lo: x0 + 1, hi: X(u1) + 2, edge: Y(s0) - 1.1 - wl, y: Y(s0) - 4.2 - wl, rows: Math.round(ROOM.drop / ROW) - 1, P: E.map(([u, s]) => [X(u), Y(s)]), shut, boxes, by });
     if (busy) {   // the grid, the lines of the trims and the arrows once more, beside what is written
       const kept = S.items.splice(before).filter((i) => !loose.has(i)); S.as('grid', () => { for (const l of axes) for (const q of cutBy(l.pts[0], l.pts[1], [...boxes, ...by])) S.P(q, GRID); }); S.items.push(...kept); for (const l of led) for (const q of cutBy(l.pts[0], l.pts[1], boxes)) S.items.push({ ...l, pts: q }); for (const z of arrows) { const q = arrowBy(...z, boxes); if (q) { const from = S.items.length; arrow(...q); for (const i of S.items.splice(from)) for (const p of i.fill ? [i.pts] : cutBy(i.pts[0], i.pts[1], boxes)) S.items.push({ ...i, pts: p }); } }
     }
@@ -296,13 +300,13 @@ export function coverSheets(kit, state, built, w, i = 0) {
     if (ON.length) heavyEdges(S, ON, X, Y);
     // the first sheet and the way of laying, under the words that are there
     const fy = Y(s0) - 3.4 - low;
-    S.P([[fx, Y(s0) - 0.3], [fx - 1.1, Y(s0) - 2.3], [fx + 1.1, Y(s0) - 2.3]], { w: 0.18, closed: true, fill: true }); S.P([...(low ? [[fx, Y(s0) - 2.3]] : []), [fx, fy], [ax + way * 10, fy]], { w: 0.25 }); S.P([[ax + way * 10, fy], [ax + way * 7.6, fy + 0.8], [ax + way * 7.6, fy - 0.8]], { w: 0.1, closed: true, fill: true }); S.T(first, tx, fy - 0.8, 2.2, { align: (way > 0) !== back ? 'left' : 'right' });
+    const f0 = Y(s0) - wl; if (wl) S.P([[fx, Y(s0)], [fx, f0]], THIN); S.P([[fx, f0 - 0.3], [fx - 1.1, f0 - 2.3], [fx + 1.1, f0 - 2.3]], { w: 0.18, closed: true, fill: true }); S.P([...(low ? [[fx, f0 - 2.3]] : []), [fx, fy], [ax + way * 10, fy]], { w: 0.25 }); S.P([[ax + way * 10, fy], [ax + way * 7.6, fy + 0.8], [ax + way * 7.6, fy - 0.8]], { w: 0.1, closed: true, fill: true }); S.T(first, tx, fy - 0.8, 2.2, { align: (way > 0) !== back ? 'left' : 'right' });
     let said = figs; if (busy) { const all = said = [...figs, ...S.items.slice(before).filter((i) => i.k === 'text').map((i) => { const b = kit.textBox(i.s, i.x, i.y, i.h, i), w = textWidth(i.s, i.h, i.bold) / 2, m = (b.x0 + b.x1) / 2, c = (b.y0 + b.y1) / 2, up = i.h * 0.36; return i.rot ? [m - up, m + up, c - w, c + w] : [m - w, m + w, i.y - 0.1, i.y + 2 * up]; })]; for (const i of S.items.splice(before)) { const L = i.k !== 'path' || i.fill || i.closed || i.w >= 0.5 || !i.pts.slice(1).some((b, k) => all.some((q) => passes(i.pts[k], b, q))) ? null : i.pts.slice(1).flatMap((b, k) => cutBy(i.pts[k], b, all)); if (L) L.forEach((pts) => S.items.push({ ...i, pts })); else S.items.push(i); } }   // what still goes through a word
     // across: the columns, the start when it is inside, the whole width; the openings above. Along: sheets and laps, supports, openings
     const fromY = Y(s0) - 6 - low, B = Y(s0) - 12 - low, avoid = []; if (G.columns.length > 1 || G.columns[0].n > 1) for (const c of G.columns) S.dimH(X(c.u0), X(c.u1), B, fromY, c.u1 - c.u0, V, c.u0 < (u0 + u1) / 2 ? -1 : 1, avoid, equal(c.n, c.wide, c.u1 - c.u0, X(c.u1) - X(c.u0)));
     if (Math.abs(start - u0) > 1 && Math.abs(start - u1) > 1) { S.chainH([u0, start, u1], X, B - 5, fromY, -5, V); } else S.dimH(X(u0), X(u1), B - 5, fromY, u1 - u0, V);
     const L = X(u0) - 6; if (!busy) { const held = supportsIn(); S.chainV(alongIn(), Y, L, X(u0) - 1.5, -5, V); if (held.length > 2) chain('dimV', held, Y, X(u1) + 6, X(u1) + 1.5, V); } else {
-      const from = [X(u0) - 1.5, X(u0) - ([s0, s1].some((s) => by.some((q) => q[2] < Y(s) && q[3] > Y(s))) ? ROOM.total - 3 : 1.5), X(u1) + 1.5, Y(s1) + (marked.some((g) => g.where === 'end') ? 3.5 : 1.5), X(u1) + ROOM.next - 6]; chains.forEach(([dir, L, o, line], i) => figures(dir, L, o, line, from[i], V, said));
+      const from = [X(u0) - 1.5, X(u0) - ([s0, s1].some((s) => by.some((q) => q[2] < Y(s) && q[3] > Y(s))) ? ROOM.total - 3 : 1.5), X(u1) + 1.5, Y(s1) + wt + (marked.some((g) => g.where === 'end') ? 3.5 : 1.5), X(u1) + ROOM.next - 6]; chains.forEach(([dir, L, o, line], i) => figures(dir, L, o, line, from[i], V, said));
     }
     S.toView(null);
   }
@@ -325,6 +329,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
     if (!made.fix?.theirs && (!made.fix?.support || (!made.fix.side && made.laid.columns > 1))) put(seam ? 'clip.none' : 'none', {});
     if (ON.length) { out1.push([t('cdwg.t.title'), true]); out1.push([t('cdwg.t.note', { marks: bent.map((d) => d.mark).join(', ') }), false]); if (BARE.length) out1.push([t('cdwg.t.no-room', { list: [...new Set(BARE.map((z) => z.mark + ' (' + edgeName(z.edge) + ')'))].join(', ') }), false]); }
+    if (WET.any) out1.push(...wetNotes(WET));
     if (LOST.length) { const N = new Map(); for (const s of LOST) N.set(s, (N.get(s) || 0) + 1); out1.push([t('cdwg.no-room', { list: [...N].sort((a, b) => byWord(a[0], b[0])).map(([s, n]) => (n > 1 ? s + ' (' + n + ')' : s)).join(', ') }), true]); }
     if (made.problems.length) out1.push([t('cdwg.problems'), true]);
     out1.push([t('cover.note'), false]); return out1;
@@ -332,7 +337,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
 
   /** One detail in a room w × h with its upper left corner at (x, y). */
   function detail(Q, d, x, y, w1, h) {
-    if (d.key === 'trim') { trimBox(kit, Q, d, x, y, w1, h, noOf); return; }
+    if (d.key === 'trim') { trimBox(kit, Q, d, x, y, w1, h, noOf); return; } if (d.key === 'gutter' || d.key === 'drains') { wetBox(kit, Q, d, x, y, w1, h, noOf, built); return; }
     const Z = trimOf(d), V = 'cover:' + d.key, rough = shapeProfile(made.shape).rough && ['side', 'screws', 'gable', 'corner', 'jamb'].includes(d.key), say = saysOf(d).concat(rough ? [t('cdwg.rough')] : [], Z ? [trimLine(Z)] : []), lines = say.flatMap((s) => kit.wrapped(s, w1, 2.1)); let yy = y - 3;
     const name1 = t('cdwg.d.' + d.key + (d.key === 'seam' && isBare(made.shape) ? '.bare' : '')), room = h - 7 - lines.length * 3 - 2, cx = x + w1 / 2, cy = yy - 3 - room / 2, k = ({ side: profile, seam: seamed, screws: whole, gable: across, corner: across, jamb: across }[d.key] || along)();
     Q.toView(null); Q.T(name1 + '   ' + kit.ratio(k), x, yy, 2.5, { bold: true }); yy = y - h + lines.length * 3 - 2; for (const s of lines) { Q.T(s, x, yy, 2.1); yy -= 3; }

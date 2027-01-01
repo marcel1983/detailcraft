@@ -16,7 +16,7 @@ import { inSendingOrder } from './send-rec.js';
 import { cleanSettingsRc } from './rc-detail.js';
 
 export const INNER = Object.freeze({ 'rc/elements': 'id', 'rc/loose': 'id', 'rc/placed': 'id', 'rc/meshTypes': 'name', 'grids/x': 'label', 'grids/y': 'label', levels: 'name' });
-export const fieldOf = (path) => { const k = path.join('/'); return Object.hasOwn(INNER, k) ? INNER[k] : k === 'profiles' ? 'name' : path.length === 3 && path[0] === 'covers' && path[2] === 'trims' ? 'edge' : 'id'; };   // the trims of a surface of sheets: one for each of its edges
+export const fieldOf = (path) => { const k = path.join('/'); return Object.hasOwn(INNER, k) ? INNER[k] : k === 'profiles' ? 'name' : path.length === 3 && path[0] === 'covers' && ['trims', 'drains'].includes(path[2]) ? 'edge' : 'id'; };   // the trims and the gutters of a surface of sheets: one for each of its edges
 
 export function split(path, id) {
   const n = Object.hasOwn(INNER, path[0] + '/' + path[1]) ? 2 : 1, list = path.slice(0, n).join('/'), own = path[n];

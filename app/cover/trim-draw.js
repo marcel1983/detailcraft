@@ -5,7 +5,7 @@
  *
  *   trimScene(legs, o) → scene      as those of shape-draw.js: { w, h, items: [line | text] }        null: it has no legs
  *     o: { len(mm) → text, say(k) → text, hem: [start, end], tilt, back, mark, seat }        back: painted on its other side (trims.js)
- *       tilt   degrees it is turned, so that up is up: the surface goes towards its edge at that slope. 0: as it is typed        mark   the leg that is picked        seat   'over' | 'under' the sheet: then the sheet is shown with it        bend   before which leg it bends at the edge: those before it are on the surface
+ *       tilt   degrees it is turned, so that up is up: the surface goes towards its edge at that slope. 0: as it is typed        mark   the leg that is picked        seat   'over' | 'under' the sheet: then the sheet is shown with it        bend   before which leg it bends at the edge: those before it are on the surface        both   a valley: the sheet on its other side is shown too
  *       say    'painted' | 'sheet' | 'hem'
  *   tiltOf(run) → degrees           of an edge (edges.js), from where it looks to
  *   angleSays(a, b) → '90°'         what is between two legs: 180 is flat
@@ -25,12 +25,12 @@ export function hits(a, b, z) {
 /** The leg that lies on the sheet: of those before the edge the flattest, and of these the longest. A lip at its start is not it. */
 function seated(legs, bend) { const flat = ([, a]) => Math.abs(((a % 360) + 540) % 360 - 180), n = Math.max(1, Math.min(legs.length, bend - 1)); let at = 0; for (let i = 1; i < n; i++) { const d = flat(legs[i]) - flat(legs[at]); if (d < -0.5 || (d <= 0.5 && legs[i][0] > legs[at][0])) at = i; } return at; }
 
-export function trimScene(legs, { len = String, say = (k) => k, hem = [0, 0], tilt = 0, back = false, mark = null, seat = null, bend = 2 } = {}) {
+export function trimScene(legs, { len = String, say = (k) => k, hem = [0, 0], tilt = 0, back = false, mark = null, seat = null, bend = 2, both = false } = {}) {
   if (!legs?.length || !legs.every((l) => Number.isFinite(l?.[0]) && l[0] > 0 && Number.isFinite(l[1]))) return null;
   const P0 = pointsOf(legs.map(([l, a]) => [l, a + tilt])), wide = Math.max(...P0.map((p) => p[0])), high = Math.max(...P0.map((p) => p[1])), k = Math.min((W - 110) / Math.max(wide, 1), (H - 92) / Math.max(high, 1)), x0 = (W - wide * k) / 2, y0 = 34 + (H - 92 + high * k) / 2, P = P0.map(([x, y]) => [x0 + x * k, y0 - y * k]), items = [];
   const way = legs.map(([, a]) => [Math.cos((a + tilt) * RAD), -Math.sin((a + tilt) * RAD)]), up = way.map(([x, y]) => [y, -x]), said = [];   // up: to its painted side
   if (seat) {   // the sheet it goes with, along the leg that lies on it: a scheme, so that one sees which way it lies
-    const j = seated(legs, bend), s = seat === 'under' ? 1 : -1, a = P[j], b = P[j + 1], d = way[j], n = up[j], q = (p, t) => [p[0] + d[0] * t + n[0] * s * 9, p[1] + d[1] * t + n[1] * s * 9], from = q(a, -26); items.push(line('ext', from, q(b, -3)));
+    const j = seated(legs, bend), s = seat === 'under' ? 1 : -1, a = P[j], b = P[j + 1], d = way[j], n = up[j], q = (p, t) => [p[0] + d[0] * t + n[0] * s * 9, p[1] + d[1] * t + n[1] * s * 9], from = q(a, -26); items.push(line('ext', from, q(b, -3))); if (both && legs[j + 1]) { const c = P[j + 2], e = way[j + 1], m = up[j + 1], r = (p, t) => [p[0] + e[0] * t + m[0] * s * 9, p[1] + e[1] * t + m[1] * s * 9]; items.push(line('ext', r(b, 3), r(c, 26))); }
     const word = say('sheet'), at = Math.abs(d[0]) < 0.3 ? (n[0] * s < 0 ? 'end' : 'start') : 'middle', w = word.length * 7.4, x = from[0] + n[0] * s * 9, y = from[1] + n[1] * s * 9 + 4; items.push(text(x, y, word, at, 'note')); said.push([x + (at === 'end' ? -w / 2 : at === 'start' ? w / 2 : 0), y, w]);
   }
   P.slice(1).forEach((b, i) => { const a = P[i], n = up[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), e = Math.min(5, l / 4), o = back ? -4 : 4; items.push(line('other', [a[0] + way[i][0] * e + n[0] * o, a[1] + way[i][1] * e + n[1] * o], [b[0] - way[i][0] * e + n[0] * o, b[1] - way[i][1] * e + n[1] * o])); });
