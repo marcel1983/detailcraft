@@ -3,7 +3,7 @@ title: Detail reinforced concrete beams, columns, slabs and walls
 summary: Draw concrete walls and slabs by clicking, or add beams, columns, slabs and walls by grid, put doors and windows in them, slope the top of a wall, divide it or trim it to a beam, show what is not detailed here with generic walls, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
 section: tasks
 order: 91
-keywords: draw a wall, draw a slab, generic wall, existing wall, drywall, masonry wall, facade, curved wall, U-bars, closed ties, edge bars, door, window, divide a wall, split a wall, split a column, column in pieces, sloped wall, gable wall, trim a wall, slab by points, L-shaped slab, slab outline, sill, welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
+keywords: draw a wall, draw a slab, generic wall, existing wall, drywall, masonry wall, facade, curved wall, curved concrete wall, radius, arc, bent bars, U-bars, closed ties, edge bars, door, window, divide a wall, split a wall, split a column, column in pieces, sloped wall, gable wall, trim a wall, slab by points, L-shaped slab, slab outline, sill, welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
 ---
 
 The {{ui:Concrete}} tab below the view details the bars of concrete beams, columns, slabs and walls. You give the sizes and the bars; DetailCraft places every bar, numbers it, checks the laps, the anchorage, the cover and the spacing against the clause they come from, and draws it.
@@ -28,6 +28,27 @@ Choose the {{ui:Concrete}} tab below the view. In a ribbon layout, {{ui:Concrete
 4. Press {{key:Enter}} or choose {{ui:End the chain}} to stop. {{key:Esc}} ends the chain too, and pressed again it puts the tool away.
 
 Each wall is one undo step. The points are caught or typed as for steel: grid crossings, ends and corners, `6000, 0` or `@4000, 0` ([Draw off the grid and in a work plane](topic:work-planes)). While you draw walls and slabs, the center lines and corners of concrete walls and the top corners of slabs are caught too. In an elevation the wall stands on the level at or just under your click, and its two ends must be at different places in plan.
+
+### A curved concrete wall
+
+1. Choose {{ui:Wall}}, and {{ui:Curved}} under {{ui:Shape}}.
+2. Click the start, the end, and a point on the arc. The outline of the wall shows before the third click. {{key:Backspace}} takes the second click back.
+3. Go on clicking for the next wall, or press {{key:Enter}}.
+
+With a radius typed in, the third click only says the side. With {{ui:Angle (degrees), or empty to click its end}} filled in too, click which way the wall goes, then the side it curves to. After another wall one click is enough: it goes on without a corner. Curved walls are not drawn in an elevation.
+
+To make a wall that is there curved or straight, select it and change its {{ui:Shape}}. Under {{ui:Curve}}, in {{ui:Properties}}:
+
+- **Radius.** {{ui:Measured at}} says where: at the center line, the outer face or the inner face. The center line is what is kept, so choosing another place changes only what you read and type, not the wall. The choice is kept in this browser.
+- **Side.** Left or right, going from the start of the wall to its end.
+- **Horizontal bars.** They are curved. {{ui:By the table}} says for each bar if it is bent in the shop, or comes straight and is sprung into the curve on site. The table is a starting proposal that goes by the size of the bar, its radius and its length: ask who bends your bars. {{ui:Bent in the shop}} and {{ui:Straight, sprung on site}} say it for the whole wall.
+- **Openings.** Their width is measured at the center line, or at a face if you choose so. A door is wider at the outer face than at the inner one; the drawing gives both.
+
+Drag the middle of the arc to change the radius, in steps of 10 mm, or an end: the radius stays. Doors, laps, dividing, copying, turning and mirroring work as with a straight wall. Distances along the wall go along its center line.
+
+The bending list has a shape for the curved bars: A is the radius at the outside of the bar, B the chord and C the rise. The drawing of the wall shows it unrolled, as if it were straight, with a plan, a section and a table to set it out from the chord. On small paper the table or the plan can be left out; a note says so.
+
+A curved wall is at most half a circle. Its top is level: it cannot be sloped or trimmed to a beam. It has bars, not mesh, and a wall whose bars came from a file stays straight. Dowels, corner bars and ring tension are not made or worked out, so this is not a design of a tank. A project with a curved concrete wall needs this version.
 
 ### Slabs
 
@@ -115,10 +136,10 @@ The bars of the wall are made again for each part and do not join them. If the t
 ### What to know about drawn walls
 
 - Where two walls meet, the corner is not joined: each wall ends at its own center line point, the outer square of the corner is missing, and the bars of the two run into each other. To fill the square, draw one of the walls longer by half the thickness of the other, typing its end point. Detail the corner bars yourself.
-- Drag a whole wall or slab to move it, or [move, turn, mirror or repeat it](topic:select-and-change#move-rotate-or-mirror) with its form. The ends of a wall and the corners of a slab cannot be dragged: undo and draw it again, or delete it. The corners of a slab by points can be typed.
+- Drag a whole wall or slab to move it, or [move, turn, mirror or repeat it](topic:select-and-change#move-rotate-or-mirror) with its form. The ends of a straight wall and the corners of a slab cannot be dragged: undo and draw it again, or delete it. The corners of a slab by points can be typed.
 - Bars placed by hand do not follow when you change the top of a wall, the corners of a slab or the length and width of a rectangular slab. The status bar says how many there are, or how many are now outside the concrete. While some come out, the {{ui:Checks}} of that wall or slab say how many. A level wall or a rectangular slab says it only for a change made since the file was opened. Move them or change them yourself; bars that come out on purpose, such as starter bars, can stay. Their cover is not checked, nor whether one runs through an opening.
 - Doors and windows are only starting sizes for a hole: there is no list of them. The sheets of walls with a sloped top and of slabs by points dimension each opening; those of level walls and rectangular slabs show the openings without dimensions to them.
-- Concrete walls are straight and upright, with a top that is level or has one or two slopes. Slabs are level, with straight sides. Openings are rectangles.
+- Concrete walls are upright, straight or [curved](#a-curved-concrete-wall). The top of a straight one is level or has one or two slopes; that of a curved one is level. Slabs are level, with straight sides. Openings are rectangles.
 
 :::touch
 On a touch screen, a tap places the point and the outline shows after the first one. Use {{ui:End the chain}} to stop. When you trim a wall, the first tap on a beam shows the new top and a second tap on it trims.
