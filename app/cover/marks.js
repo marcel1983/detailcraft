@@ -11,7 +11,7 @@
  *     trims  [{ mark, prefix, form, trim, name, legs, flat, hem, rib, cover, turn, t, label, finish, colour, stock, metre, ids }]      never among the rows, where whoever lists them looks for a length of sheet. Alike are those that are bent alike: how long their edge is does not count, for what is delivered is a piece of `stock`
  *     gutters [{ mark, prefix, form, edge, kind: 'box' | 'half' | 'k', sizes: { w, back, front, lip, foot }, legs, flat, t, label, finish, colour, stock, metre, ids }]      downs [{ mark, prefix, form, pipe: 'rect' | 'round', a, b, flat, t, …, ids }]      both absent when the job has no gutter. Alike is what is delivered alike: a piece of `stock`, wherever it goes. piece ids: 'l1.g.eave.1.3', 'l1.d.eave.1.2.1'
  *   keptCovers(state, built, sheets) → the records for state.keptMarks (kept-marks.js) of the marks on these drawings (cover-sheet.js `coverMarks`), 'cover:RS1'. An issued mark stays; null = all of them
- *   movesIssued(state, id) → has a drawing of this surface been issued: then a new start line gives its sheets other numbers of column, and the person is asked first
+ *   issuesOf(state, id) → the issues of the drawings that show this surface        movesIssued(state, id) → has a drawing of this surface been issued: then a new start line gives its sheets other numbers of column, and the person is asked first
  *
  * A shape by the assistant (shapes.js isProfile) may be changed while it is in use: a sheet that is folded otherwise is another one, though it has the same length. When all the sheets of an issued mark were changed so, they keep it,
  * as every piece does (kept-marks.js, 2): that is a revision of the same drawing.
@@ -22,6 +22,7 @@ import { claimKept, printOf } from '../kept-marks.js';
 import { shapeOf, isProfile } from './shapes.js';
 import { TRIMS } from './trims.js';
 import { roundOf } from './drains.js';
+import { DECK, placeOfDeck } from './deck.js';
 
 export const PREFIX = Object.freeze({ roof: 'RS', wall: 'WS', deck: 'DK' });
 export const TRIM_PREFIX = 'TR', SKY_PREFIX = 'SK', GUTTER_PREFIX = 'GU', DOWN_PREFIX = 'DS';   // of roofs and walls alike
@@ -69,4 +70,9 @@ export function keptCovers(state, built, sheets = null) {
   const { rows, trims, gutters = [], downs = [] } = coverMarks(state, built); return [...rows, ...trims, ...gutters, ...downs].filter((k) => !want || want.has(k.mark)).map((k) => ({ id: 'cover:' + k.mark, m: k.mark, p: 1, s: printOf(k.form), ids: [...k.ids] }));
 }
 export const isCoverMark = (k) => String(k?.id).startsWith('cover:');
-export const movesIssued = (state, id) => (state.issues || []).some((x) => x.sheet === 'cover:' + id || x.sheet?.startsWith('cover:' + id + ':'));
+/** The issued drawings that show this surface. A level deck is on the plan of its floor, which goes by the first deck there: the floor is told by the height. */
+export function issuesOf(state, id) {
+  const L = (state.issues || []).filter((x) => /^(cover|deck):/.test(x.sheet || '')); if (!L.length) return []; const of = (x) => x.sheet.split(':'), list = state.covers || [], at = (k) => { const w = list.find((q) => q.id === k), p = w && placeOfDeck(state, w); return p ? p.plane.o[2] : null; }, z = at(id);
+  return L.filter((x) => { const [what, k] = of(x); return k === id || (what === 'deck' && z !== null && (at(k) === null ? false : Math.abs(at(k) - z) <= DECK.level)); });
+}
+export const movesIssued = (state, id) => issuesOf(state, id).length > 0;

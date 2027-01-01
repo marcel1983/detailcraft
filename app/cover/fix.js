@@ -8,7 +8,7 @@
  *     fix       { ends, field, edge, strip, stitch }     screws of a whole sheet on one support: at its ends and laps, on the supports between, in the edge strip (`strip` wide, along both sides of the surface;
  *               without a number of its own it counts as the rest); stitch: the farthest apart they may be along a side lap
  *     shape     of a standing seam (form 'seam') only its clips are counted: `clips.n` for each sheet on each support, also for a ripped one, which has its seam as well, and `clips.screws` in each. No screw goes through the sheet and none is on its laps
- *     deck      { pattern: '36/7' | [places], sideEvery }     instead of ends, field and edge: the fastener on the rib that two sheets share is one, so n sheets of 36/7 have 6 n + 1 on a support
+ *     deck      { pattern: '36/7' | [places], sideEvery }     instead of ends, field and edge: the fastener on the rib that two sheets share is one, so n sheets of 36/7 have 6 n + 1 on a support. It holds their side lap there as well, so those of the side lap are only between the supports
  *     spare     per cent, as for the bolts (site-bolts.js sparePercent)
  *   support = { ends, field, edge, n, more, rows } | null      side = { n, more, laps } | null      null: not given, which is not zero      clips = { n, more, each, screws, kind } | null: of a standing seam alone, and then `support` has the screws of its clips
  *   theirs: true, and support and clips null: a standing seam without clips, whose fixing is its supplier's and is not counted
@@ -61,7 +61,7 @@ export function countFix({ laid, supports = [], shape, fix = {}, ends = 'lap', l
     /** The sheets of a column that follow on each other, as one. */
     const whole = (list) => { const out = []; for (const q of [...list].sort((a, b) => a.a - b.a)) { const l = out.at(-1); if (l && q.a - l.b < 1) { l.b = Math.max(l.b, q.b); l.on.push(...q.on); l.u0 = Math.min(l.u0, q.p.u0); l.u1 = Math.max(l.u1, q.p.u1); } else out.push({ a: q.a, b: q.b, on: [...q.on], u0: q.p.u0, u1: q.p.u1 }); } return out; };
     const cols = [...runs.values()].sort((a, b) => a[0].p.u0 - b[0].p.u0).map(whole); let sum = 0, laps = 0;
-    for (let i = 1; i < cols.length; i++) for (const A of cols[i - 1]) for (const B of cols[i]) { const a = Math.max(A.a, B.a), b = Math.min(A.b, B.b); if (b - a < 1 || B.u0 - A.u1 > 1) continue; laps++; sum += stitches(a, b, [...A.on, ...B.on], every); }
+    for (let i = 1; i < cols.length; i++) for (const A of cols[i - 1]) for (const B of cols[i]) { const a = Math.max(A.a, B.a), b = Math.min(A.b, B.b); if (b - a < 1 || B.u0 - A.u1 > 1) continue; laps++; const on = [...A.on, ...B.on]; sum += stitches(a, b, on, every) - (deck ? new Set(on.filter((s) => s > a - EPS && s < b + EPS)).size : 0); }
     side = { n: sum, more: more(sum), laps };
   }
   return { support, side, total: support && side ? support.n + side.n : null };

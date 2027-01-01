@@ -49,9 +49,10 @@ import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; 
 import { shaped } from './rc/outline.js';
 import { rcSpot } from './rc-move.js';
 import { moveGeneric, edgesOf, footprint, LIMITS as GWALL } from './gwall.js';
-import { usesSkylights, moveCover, cornersOf as coverCorners, linesOf as coverLines, letGo, placeOf, shapesUsed, LIMITS as COVER } from './cover/cover-rec.js';
+import { usesSkylights, moveCover, movedDeck, cornersOf as coverCorners, linesOf as coverLines, letGo, placeOf, shapesUsed, LIMITS as COVER } from './cover/cover-rec.js';
 import { trimShapesUsed, TRIM } from './cover/trims.js';
 import { usesDrains } from './cover/drains.js';
+import { usesDecks } from './cover/deck.js';
 import { OWN as OWN_SHAPES, isProfile, isSeamed } from './cover/shapes.js';
 import { MAX_GROUPS, usesGroups, wholeGroups, copyGroups } from './groups.js';
 import { MAX_LOOSE } from './rc-detail.js';
@@ -65,7 +66,8 @@ export const CLIP_SEAM = 6;   // … that is a standing seam, or has what else f
 export const CLIP_TRIM = 7;   // … with trims on their edges (cover/trims.js), the same
 export const CLIP_SKY = 8;   // … with skylight sheets (cover/cover-rec.js usesSkylights), which a build before it would paste as holes, or with a form that has windows (gen-kinds.js usesWindows), the same
 export const CLIP_DRAIN = 9;   // … with gutters, or a trim in a valley (cover/drains.js usesDrains), the same
-const versionOf = (rc, walls, covers, shapes, gens) => (usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
+export const CLIP_DECK = 10;   // … with steel deck, or a slab without bottom bars (cover/deck.js usesDecks), the same
+const versionOf = (rc, walls, covers, shapes, gens) => (usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
 const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: 5000, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, genericWalls: GWALL.walls, covers: COVER.covers, coverShapes: OWN_SHAPES.most, trimShapes: TRIM.most, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
@@ -134,7 +136,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_DRAIN) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_DECK) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));
@@ -345,7 +347,8 @@ export function pasteInto(tx, clip, offset = [0, 0, 0], { back = false, home = n
   };
   for (const x of clip.covers || []) {
     const { id: old, ...rest } = x, on = rest.on && host(rest.on), w = !rest.on ? rest : on ? { ...rest, on } : letGo(rest); if (!w || !placeOf(w)) continue;   // one that says nowhere where it was
-    keep(old); const id = tx.addCover({ ...moveCover(w, (p) => add(p, off)), phase: rest.phase, shape: typed.get(w.shape) || w.shape, ...(w.trims ? { trims: w.trims.map((q) => ({ ...q, trim: bent.get(q.trim) || q.trim })) } : {}) }); bars.set(old, id); refs.push({ kind: 'cover', id });
+    const slab = w.kind === 'deck' && w.on?.slab && tx.s.rc?.elements.find((e) => e.id === w.on.slab), at = (p) => add(p, off), there = slab ? movedDeck(w, (clip.rc || []).find((e) => e.id === rest.on.slab) || slab, slab, at) : moveCover(w, at);
+    keep(old); const id = tx.addCover({ ...there, phase: rest.phase, shape: typed.get(w.shape) || w.shape, ...(w.trims ? { trims: w.trims.map((q) => ({ ...q, trim: bent.get(q.trim) || q.trim })) } : {}) }); bars.set(old, id); refs.push({ kind: 'cover', id });
   }
   if (clip.groups) copyGroups(tx, clip.groups, (id) => ids.get(id) || feet.get(id) || rcIds.get(id) || bars.get(id), keep);
   tx.wantId(null);

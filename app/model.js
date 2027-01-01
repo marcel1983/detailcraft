@@ -58,7 +58,7 @@
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
  *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant, and 68 when one is a standing seam, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness
- *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley
+ *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley. A steel deck, and a slab without bottom bars, which is made for one: file version 73 (cover/deck.js)
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -177,6 +177,7 @@ import { usesCovers, usesSkylights, checkCover, cleanCover, patchCover, numbered
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
 import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and downspouts of roofs
+import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
@@ -287,7 +288,8 @@ export const VERSION_TRIM = 69;   // written only when a surface of sheets has t
 export const VERSION_WINDOW = 70;   // written only when a form of a building has a window in a wall, or more doors than a build before it holds (gen-kinds.js usesWindows): an older build would refuse the form, or cut its text. It says it cannot read the file
 export const VERSION_SKY = 71;   // written only when a surface of sheets has skylight sheets, or says what they are of (cover/cover-rec.js usesSkylights): an older build would leave a hole there and drop their material without a word. It says it cannot read the file
 export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gutters or says that it has none, or a trim in a valley (cover/drains.js usesDrains), or a report format lists them (orep-rec.js usesDrainFormats): an older build would drop them without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_DRAIN, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_DECK = 73;   // written only when a surface of sheets is a steel deck, or a slab has no bottom bars (cover/deck.js usesDecks): an older build would leave the deck where it was while its slab grows, count the slab solid and bring the bars back. It says it cannot read the file
+export const VERSION_LAST = VERSION_DECK, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -651,7 +653,8 @@ export class Model {
     if (usesTrims(this.state)) out.version = VERSION_TRIM;
     if (usesWindows(this.state)) out.version = VERSION_WINDOW;
     if (usesSkylights(this.state)) out.version = VERSION_SKY;
-    if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;   // the highest last
+    if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;
+    if (usesDecks(this.state)) out.version = VERSION_DECK;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1607,7 +1610,7 @@ class Tx {
   // ---- surfaces of sheets (cover/cover-rec.js): roofs, walls and decks. No steel: no list or weight of it counts them ----
   /** Checked as one that is typed: its shape has to be there, and what stands on something says where that is. → id */
   addCover(x) {
-    const w = this.coverMade(checkCover(x)), list = this._s.covers || [];
+    const list = this._s.covers || [], own = this._s.coverShapes, bad = badDeck(x, x, own) || (x?.kind === 'deck' && x.on?.slab && list.some((q) => q.kind === 'deck' && q.on?.slab === x.on.slab && !(q.outline && x.outline)) ? { why: 'deck-has', vars: {} } : null), w = this.coverMade(bad || checkCover(x));   // two on one slab are the parts of one that was divided
     if (list.length >= COVER.covers) throw new Error(t('cover.err.many', { n: COVER.covers }));
     const id = this.nextId('l'), phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
@@ -1624,7 +1627,7 @@ class Tx {
   editCover(id, { phase, ...patch }) {
     const list = this._s.covers || [], i = list.findIndex((w) => w.id === id);
     if (i < 0) throw new Error(t('cover.err.gone'));
-    const { id: _, phase: was, ...w } = list[i], next = this.coverMade(patchCover(w, patch)), ph = phase === undefined ? was || 1 : cleanPhase(phase);
+    const { id: _, phase: was, ...w } = list[i], got = this.coverMade(patchCover(w, patch, this._s.coverShapes)), next = got.deck?.treats && got.on?.slab ? tidyTreats(got, this._s.rc?.elements.find((e) => e.id === got.on.slab)) : got, ph = phase === undefined ? was || 1 : cleanPhase(phase);
     if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(ph);
     this._s.covers = list.map((x, k) => (k === i ? { id, phase: ph, ...next } : x));

@@ -18,11 +18,11 @@
  *     fix       { ends, field, edge, strip, stitch, screw, stitchScrew }     fix.js        edges   [{ edge, trim }]     edge: 'eave' | 'ridge' | 'left' | 'right' | 'base' | 'c<n>', the n-th line of the outline
  *     trims     [{ edge, trim, … }]     the ridge caps, drips, rakes, corners … of its edges: trims.js. File version 69
  *     drains    [{ edge, form, … }]     the gutters of a roof with their downspouts: drains.js. File version 72
- *     deck      { support, pattern, side, sideEvery, stops: [{ edge, kind, over, gauge, lip }] }
+ *     deck      { support, pattern, side, sideEvery, stops: [{ edge, kind, over, gauge, lip }], dir, low, places, cuts, treats }     a deck, file version 73; the last five are those of deck.js. On a slab its place is that of the slab at every build (deck.js slabFace), its sheets are butted, and `was` follows with every edit
  *
- *   checkCover(raw) → { ok, w } | { why, vars }     untrusted; w has no id and no phase      cleanCover(raw) → w | null      patchCover(w, patch) → as checkCover; null takes a field away; over, fix, sky and deck field by field. A wrong gutter in a patch is refused ('drain', vars of checkDrain and `is`: its why); one in a file is left out
+ *   checkCover(raw) → { ok, w } | { why, vars }     untrusted; w has no id and no phase      cleanCover(raw) → w | null      patchCover(w, patch, own) → as checkCover; null takes a field away; over, fix, sky and deck field by field. A wrong gutter in a patch is refused ('drain', vars of checkDrain and `is`: its why), and so is what is typed for a deck and cannot be (deck.js badDeck); one in a file is left out
  *   placeOf(w) → { plane, outline } | null    where it is, or was last       pointAt(plane, [u, s])      cornersOf(w)    linesOf(w)    middleOf(w)
- *   moveCover(w, p, mirror) → w with its place through p(point). A mirror image looks out on the image of the same side, so what was on the left is on the right
+ *   moveCover(w, p, mirror) → w with its place through p(point). A mirror image looks out on the image of the same side, so what was on the left is on the right      movedDeck(w, before, after, p, mirror) → a deck on its slab, with the slab before and after it was moved
  *   hostOf(state, w) → is what it stands on there?        settleCovers(state) → did it change anything: called by Model.change for every edit, so it is in the same undo step
  *        a form that let go of its steel: the surface stands on the purlins it was on · nothing left of its host: it stays where it was, by points
  *   rulesOf(w, shape, slope) → rules for lay.js: what the surface says itself, else what its shape says (shapes.js), at this slope in per cent (null: a wall)      fixOf(w, shape) → its screws, the same way
@@ -33,6 +33,7 @@
 import { SHAPES, LAP, lineText, proposed, lapFor, isBare } from './shapes.js';
 import { checkTrims, mirrorEdge } from './trims.js';
 import { checkDrains, badDrain, mirrorDrain } from './drains.js';
+import { DECK, checkDeck, badDeck, seatDeck, slabFace, wasUnder } from './deck.js';
 import { numberedGeneric, numberOf } from '../gwall.js';   // the same way of giving the next number
 
 export const LIMITS = Object.freeze({ covers: 1000, outline: 200, steel: 2000, open: 200, edges: 300, columns: 5000, joints: 50, name: 40, far: 1e7, side: 100 });
@@ -112,17 +113,19 @@ export function checkCover(x) {
   const fix = { ...count('ends'), ...count('field'), ...count('edge'), ...num(f, 'strip'), ...num(f, 'stitch'), ...text(f, 'screw', 60), ...text(f, 'stitchScrew', 60) };
   const q = isObj(x.sky) && x.kind !== 'deck' ? x.sky : {}, sky = { ...text(q, 'made', LIMITS.name), ...num(q, 't', 't', 'sky.t'), ...num(q, 'kg', 'kg', 'sky.kg'), ...text(q, 'colour', LIMITS.name) };
   const d = isObj(x.deck) ? x.deck : {}, stops = (Array.isArray(d.stops) ? d.stops.slice(0, LIMITS.edges) : []).filter((q) => isObj(q) && edgeOk(q.edge)).map((q) => ({ edge: q.edge, ...one(q, 'kind', ['sheet', 'plate']), ...num(q, 'over', 'stop'), ...text(q, 'gauge', 12), ...num(q, 'lip', 'stop') }));
-  const deck = x.kind === 'deck' ? { ...text(d, 'support', 40), ...text(d, 'pattern', 12), ...text(d, 'side', 40), ...num(d, 'sideEvery'), ...(stops.length ? { stops } : {}) } : {};
+  const more = x.kind === 'deck' ? checkDeck(d, { slab: !!on?.slab, cover: given(x.wide) ? x.wide : SHAPES[x.shape]?.cover ?? null }) : {}, under = x.kind === 'deck' && !!on?.slab, deck = x.kind === 'deck' ? { ...text(d, 'support', 40), ...(more.places ? {} : text(d, 'pattern', 12)), ...text(d, 'side', 40), ...num(d, 'sideEvery'), ...(stops.length ? { stops } : {}), ...more } : {};
   const trims = x.kind === 'deck' ? [] : checkTrims(x.trims), drains = x.kind === 'roof' ? checkDrains(x.drains) : [];
   const w = { ...(Number.isInteger(x.no) && x.no > 0 && x.no < 1e6 ? { no: x.no } : {}), ...(name ? { name } : {}), kind: x.kind, ...(on ? { on } : {}), ...(plane ? { plane } : {}), ...(outline ? { outline } : {}), shape: x.shape, ...num(x, 'wide'), ...num(x, 't'), ...text(x, 'label', 12), ...num(x, 'kg'), ...text(x, 'finish', 40), ...text(x, 'colour', 40),
-    ...start, ...one(x, 'way', [1, -1]), ...one(x, 'last', ['cut', 'lap']), ...one(x, 'ends', ['lap', 'butt']), ...num(x, 'lap'), ...num(x, 'bearing'), ...num(x, 'max'), ...num(x, 'min'), ...num(x, 'step'), ...num(x, 'siteHole'), ...full('over', over), ...full('joints', joints), ...(open.length ? { open } : {}), ...full('sky', sky), ...full('fix', fix), ...(edges.length ? { edges } : {}), ...(trims.length ? { trims } : {}), ...(drains.length ? { drains } : {}), ...full('deck', deck), ...(was ? { was } : {}) };
+    ...start, ...one(x, 'way', [1, -1]), ...one(x, 'last', ['cut', 'lap']), ...(under ? {} : { ...one(x, 'ends', ['lap', 'butt']), ...num(x, 'lap') }), ...num(x, 'bearing'), ...num(x, 'max'), ...num(x, 'min'), ...num(x, 'step'), ...num(x, 'siteHole'), ...full('over', over), ...full('joints', joints), ...(open.length ? { open } : {}), ...full('sky', sky), ...full('fix', fix), ...(edges.length ? { edges } : {}), ...(trims.length ? { trims } : {}), ...(drains.length ? { drains } : {}), ...full('deck', deck), ...(was ? { was } : {}) };
   if (bad) return bad;
   return w.min !== undefined && w.max !== undefined && w.min >= w.max ? no('range', { field: 'min', min: 0, max: w.max }) : { ok: true, w };
 }
 export function cleanCover(x) { const r = checkCover(x); return r.ok ? r.w : null; }
 
-export function patchCover(w, patch) {
+export function patchCover(w, patch, own = []) {
   const next = { ...w, ...patch }; for (const k of ['over', 'fix', 'sky', 'deck']) if (isObj(patch[k])) next[k] = { ...w[k], ...patch[k] };
+  if (next.kind === 'deck' && isObj(patch.deck)) { if (given(patch.deck.places)) delete next.deck.pattern; else if (given(patch.deck.pattern)) delete next.deck.places; }   // what was typed last
+  const wrong = badDeck(patch, next, own); if (wrong) return wrong;
   const bad = next.kind === 'roof' && badDrain(patch.drains); return bad ? no('drain', { ...bad.vars, is: bad.why }) : checkCover(next);
 }
 export const numberedCover = (w, list = []) => numberedGeneric(w, list);
@@ -153,9 +156,10 @@ export function moveCover(w, p, mirror = false) {
   if (w.edges) out.edges = w.edges.map((e) => ({ ...e, edge: swap(e.edge) }));
   if (w.trims) out.trims = w.trims.map((e) => ({ ...e, edge: mirrorEdge(e.edge) }));
   if (w.drains) out.drains = w.drains.map(mirrorDrain);
-  if (w.deck?.stops) out.deck = { ...w.deck, stops: w.deck.stops.map((e) => ({ ...e, edge: swap(e.edge) })) };
+  if (w.deck?.stops || w.deck?.cuts) out.deck = { ...w.deck, ...(w.deck.stops ? { stops: w.deck.stops.map((e) => ({ ...e, edge: swap(e.edge) })) } : {}), ...(w.deck.cuts ? { cuts: Object.fromEntries(Object.entries(w.deck.cuts).map(([c, l]) => [-c - 1, l])) } : {}) };
   return out;
 }
+export const movedDeck = (w, before, after, p, mirror = false) => seatDeck(w, moveCover(w, p, mirror), before, after, p, mirror);
 
 // ---------------------------------------------------------------- what it stands on
 
@@ -175,7 +179,8 @@ export const lightsOf = (w) => (w?.open || []).flatMap(({ kind, u, s, w: wide, h
 export const kindAt = (s, foot) => (s > foot + 1 ? 'window' : 'door');
 /** Without its host: on steel when some of it is there, else by points. null: nobody knows where it was. */
 export function letGo(w, members = []) {
-  const p = placeOf(w); if (!p) return null; const { on, was, plane, outline, ...own } = w, foot = Math.min(...(was?.outline || []).map((q) => q[1])), steel = steelUnder(w, members), at = { plane: p.plane, outline: p.outline }, open = [...(own.open || []), ...(was?.doors || []).map(([u, s, a, b]) => ({ kind: kindAt(s, foot), u, s, w: a, h: b }))].slice(0, LIMITS.open), rest = { ...own, ...(open.length ? { open } : {}) };   // the doors and windows of the building stay open
+  if (w.kind === 'deck' && w.on?.slab) { const { deck: { dir, treats, ...deck } = {}, ...rest } = w; w = { ...rest, ends: 'butt', deck }; }   // its sheets stay as they are
+  const p = placeOf(w); if (!p) return null; const { on, was, plane, outline, ...own } = w, foot = Math.min(...(was?.outline || []).map((q) => q[1])), steel = steelUnder(w, members), at = { plane: p.plane, outline: p.outline }, open = [...(own.open || []), ...(was?.doors || []).map(([u, s, a, b]) => ({ kind: w.kind === 'deck' ? 'hole' : kindAt(s, foot), u, s, w: a, h: b }))].slice(0, LIMITS.open), rest = { ...own, ...(open.length ? { open } : {}) };   // the doors and windows of the building stay open
   return cleanCover(steel.length ? { ...rest, on: { steel }, ...at, was: at } : { ...rest, ...at });
 }
 const hosts = (s) => ({ gens: new Set((s.gens || []).map((g) => g.id)), slabs: new Set((s.rc?.elements || []).filter((e) => e.kind === 'slab').map((e) => e.id)), steel: new Set((s.members || []).map((m) => m.id)) });
@@ -185,7 +190,8 @@ export function settleCovers(state) {
   if (!state.covers) return false;
   const h = hosts(state); let changed = false;
   const list = state.covers.flatMap((x) => {
-    const { on } = x; if (!on || (stands(on, h) && !on.steel?.some((id) => !h.steel.has(id)))) return [x];
+    const { on } = x; if (x.kind === 'deck' && on?.slab && h.slabs.has(on.slab)) { const was = wasUnder(state.rc.elements.find((e) => e.id === on.slab), x); if (JSON.stringify(was) === JSON.stringify(x.was)) return [x]; changed = true; return [{ ...x, was }]; }   // it goes with its slab, however that is changed
+    if (!on || (stands(on, h) && !on.steel?.some((id) => !h.steel.has(id)))) return [x];
     changed = true; const { id, phase, ...w } = x, left = on.steel?.filter((q) => h.steel.has(q)), next = left?.length ? { ...w, on: { steel: left } } : letGo(w, on.gen ? state.members : []); return next ? [{ id, phase, ...next }] : [];
   });
   if (list.length) state.covers = list; else delete state.covers;
@@ -193,8 +199,14 @@ export function settleCovers(state) {
 }
 
 export function rulesOf(w, shape, slope = 0) {
-  const p = proposed(shape), { start, way, last = 'cut', ends = 'lap', lap = p.follows ? lapFor(shape, w.kind === 'wall' ? null : slope) ?? (w.kind === 'deck' ? 0 : LAP) : p.lap ?? 0, bearing = 0, max = p.max ?? 12000, min = 0, step = 1, siteHole = 0, over = {}, joints = {} } = w;
-  return { ...(start === undefined ? {} : { start }), ...(way ? { way } : {}), last, ends, lap, bearing, max, min, step, siteHole, over, joints, spans3: w.kind === 'deck', ...(shape?.form === 'seam' ? { one: true } : {}) };
+  if (w.kind === 'deck') return deckRules(w, shape);
+  const p = proposed(shape), { start, way, last = 'cut', ends = 'lap', lap = p.follows ? lapFor(shape, w.kind === 'wall' ? null : slope) ?? LAP : p.lap ?? 0, bearing = 0, max = p.max ?? 12000, min = 0, step = 1, siteHole = 0, over = {}, joints = {} } = w;
+  return { ...(start === undefined ? {} : { start }), ...(way ? { way } : {}), last, ends, lap, bearing, max, min, step, siteHole, over, joints, spans3: false, ...(shape?.form === 'seam' ? { one: true } : {}) };
+}
+/** Under a slab the sheets are butted. Its `cuts` become joints where the outline is known (cover-build.js). */
+function deckRules(w, shape) {
+  const p = proposed(shape), slab = !!w.on?.slab, { start, way, last = 'cut', ends = 'lap', lap = p.follows ? lapFor(shape, 0) ?? DECK.lap : p.lap ?? DECK.lap, bearing = DECK.bear, max = p.max ?? DECK.max, min = max > DECK.min ? DECK.min : 0, step = 1, siteHole = DECK.siteHole, over = {}, joints = {} } = w;
+  return { ...(start === undefined ? {} : { start }), ...(way ? { way } : {}), last, ends: slab ? 'butt' : ends, lap: slab ? 0 : lap, bearing, max, min, step, siteHole, over, joints, spans3: true, ...(shape?.form === 'seam' ? { one: true } : {}) };
 }
 /** Of a standing seam only the name of the screw of its clips counts: what the surface says of screws through the sheet is kept, for another shape, and not used. */
 export const fixOf = (w, shape) => { const p = proposed(shape); if (shape?.form === 'seam') { const screw = isBare(shape) ? null : w.fix?.screw || p.fix.screw; return screw ? { screw } : undefined; } return p.follows && w.kind !== 'deck' ? { ...p.fix, ...w.fix } : w.fix; };   // a deck has its fasteners in `deck`

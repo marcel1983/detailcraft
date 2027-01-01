@@ -55,6 +55,7 @@ import { usesGeneric } from './gwall.js';
 import { usesConnRules } from './conn-rules.js';
 import { usesReact } from './end-force.js';
 import { usesCovers } from './cover/cover-rec.js';
+import { usesDecks } from './cover/deck.js';
 import { usesTrims } from './cover/trims.js';
 
 export function olderModel(model, { built, marks }) {
@@ -75,6 +76,8 @@ export function olderModel(model, { built, marks }) {
   const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   { const s = model.state, on = [...placedOf(s).values()], n = (s.rc?.placed?.length || 0) + (s.rc?.loose || []).filter((b) => b.radii).length + (s.edgeWelds?.length || 0) + on.reduce((q, p) => q + p.daps.length + p.corbels.length, 0) + conns.filter(slotsUp).length; if (n) return { why: t('file.older.hand', { n }) }; }   // what came with 0.17: without it the bars, the welds or the holes would be others
   { const n = (model.state.rc?.elements || []).filter(shaped).length; if (n) return { why: t('file.older.shapes', { n }) }; }   // a level wall and a rectangle would be other concrete
+  { const n = (model.state.rc?.elements || []).filter((e) => e.kind === 'slab' && e.bot?.on === false).length; if (n) return { why: t('file.older.botoff', { n }) }; }   // its bottom bars would come back
+  const decks = !usesDecks(model.state) ? 0 : new Set((model.state.covers || []).filter((w) => w.kind === 'deck' && w.on?.slab).map((w) => w.on.slab)).size;   // their concrete is counted solid there
   const bars = withoutBars2(model.state); if (bars?.why) return { why: bars.why };
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
@@ -109,5 +112,5 @@ export function olderModel(model, { built, marks }) {
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks };
 }

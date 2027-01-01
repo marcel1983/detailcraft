@@ -9,6 +9,7 @@
  *   sumSays(sum, covers) → what sumUp (place.js) found, in one line        skySays(names) → that the weight of the skylight sheets is not given: only of these marks or surfaces, when others have it; null: of all
  *   problemSays(p, covers, of) → a problem of a surface (cover-build.js); one of a trim, a gutter or a downspout with its edge before it        problemText(p, covers, of) → without        of(member id) → what a member is called
  *   shapeSays(k, v) → a table of a shape in words, for a comparison: its laps, its gauges, its legs
+ *   fastenerText(v) → a fastener of a deck in words: FASTENERS are kept as codes        spanText(v) → a length with its unit
  *   figureWhy(q) → what compareFigures of shapes.js found                              readWhy(r) → why no shape came out of a drawing (from-dxf.js)
  */
 import { t, locale } from '../i18n.js';
@@ -18,9 +19,9 @@ import { ownTrim, edgeOk } from './trims.js';
 import { shapeOf } from './shapes.js';
 import { EDGES, sizesOf, pipeOf } from './drains.js';
 
-export const coverName = (w, list = []) => w.name || t('cover.name.' + w.kind, { n: numberOf(w, list) });
+export const coverName = (w, list = []) => w.name || t('cover.name.' + w.kind + (w.kind === 'deck' && (w.on?.steel || w.on?.gen) ? '.roof' : ''), { n: numberOf(w, list) });
 export const shapeName = (key, own) => shapeOf(key, own)?.name || t('cover.shape.gone');
-export const coverWhy = (r) => (r.why === 'drain' ? drainWhy({ why: r.vars.is, vars: r.vars }) : t('cover.err.' + r.why, r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars));
+export const coverWhy = (r) => (r.why === 'drain' ? drainWhy({ why: r.vars.is, vars: r.vars }) : t('cover.err.' + r.why, r.why === 'deck-low' || r.why === 'deck-places' ? Object.fromEntries(Object.entries(r.vars || {}).map(([k, v]) => [k, spanText(v)])) : r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars));
 export const edgeName = (edge) => t('trim.edge.' + edge);
 export const trimName = (key, own) => ownTrim(key, own)?.name || (/^l\d/.test(key) ? t('trim.k.gone') : t('trim.k.' + key));
 const atEdge = (key) => { const m = /^([tgd])\.([a-z.]+)\.\d+(?:\.(\d+))?/i.exec(key || ''); return m && (m[1] === 't' ? edgeOk(m[2]) : EDGES.includes(m[2])) ? { of: m[1], edge: m[2], n: m[1] === 'd' ? m[3] : null } : null; };   // of 't.ridge.1', 'g.eave.1', 'd.eave.1.2'
@@ -47,12 +48,23 @@ const nf = (v) => Number(v).toLocaleString(locale(), { maximumFractionDigits: v 
 const num = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDigits: d });
 export const skySays = (names = null) => (names?.length ? t('sky.noweight.of', { list: names.join(', ') }) : t('sky.noweight'));
 export const sumSays = (q, covers = []) => t('cover.sum', { n: q.n, l: num(q.longest) }) + ' ' + (q.weight === null ? t('cover.sum.noweight') : t('cover.sum.weight', { kg: num(q.weight, 1) }) + (q.noSky ? ' ' + skySays(covers.length ? q.noSkyIn?.map((id) => coverName(covers.find((w) => w.id === id) || {}, covers)) : null) : ''));
+/** A length with its unit. */
+export const spanText = (v) => (dimStyle().units === 'ftin' ? inches(v) : nf(v) + ' mm');
+/** The fasteners of steel deck that the panel offers are kept as codes, so that they are said in the language of the page; any other is what somebody typed. */
+export const FASTENERS = Object.freeze({ support: ['weld', 'screw', 'pin'], side: ['screw', 'punch', 'weld'] });
+export const fastenerText = (v) => (['weld', 'screw', 'pin', 'punch'].includes(v) ? t('deck.fix.' + v) : v || '');
+const DECKS = { d: 1, is: 1, min: 1, len: 1, w: 1 };
+/** of: what a member or a slab is called. */
+function deckVars({ vars: v = {} }, covers, of) {
+  const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, DECKS[k] && typeof x === 'number' ? spanText(x) : x])); if (v.ids) out.list = v.ids.map((id) => of(id) || '?').join(', ') + (v.n > v.ids.length ? ', …' : '');
+  if (v.other) out.name = coverName(covers.find((w) => w.id === v.other) || {}, covers); if (v.slab) out.name = of(v.slab) || t('rc.kind.slab'); return out;
+}
 /** The lengths of a problem, said as the project shows them. */
 const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'], 'trim-reach': ['gap', 'is'], 'trim-valley-open': ['to'], 'gut-miss': ['gap'], 'gut-fall': ['d'], 'down-far': ['l', 'most'] };
-export const problemText = (p, covers = [], of = (id) => id) => unitText(t('cover.prob.' + p.why, WET.test(p.why) && p.vars?.part ? { part: of(p.vars.part) } : p.why === 'gut-twice' ? { other: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
+export const problemText = (p, covers = [], of = (id) => id) => p.why.startsWith('deck-') ? t('cover.prob.' + p.why, deckVars(p, covers, of)) : unitText(t('cover.prob.' + p.why, WET.test(p.why) && p.vars?.part ? { part: of(p.vars.part) } : p.why === 'gut-twice' ? { other: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
 export const problemSays = (p, covers = [], of) => { const e = atEdge(p.key), said = problemText(p, covers, of); return !e || !(p.why.startsWith('trim-') || WET.test(p.why)) ? said : t('trim.row', { edge: e.of === 't' ? edgeName(e.edge) : t('drain.edge.' + e.edge) + (e.n ? ', ' + t('drain.row.down', { n: e.n }) : ''), trim: said }); };
 /** Problems that are said once, with how many: those of one kind, and of trims and gutters those of one edge. */
-export const problemKind = (p) => p.why + (p.why.startsWith('trim-') || WET.test(p.why) ? '|' + (atEdge(p.key)?.edge || '') : '');
+export const problemKind = (p) => p.why + (p.why === 'deck-in' || p.why === 'deck-gap' ? '|' + p.vars?.d : p.why === 'deck-hang' ? '|' + p.vars?.len : '') + (p.why.startsWith('trim-') || WET.test(p.why) ? '|' + (atEdge(p.key)?.edge || '') : '');
 const FOOT = LB * 0.3048;
 export const figureWhy = ({ k, is, said, label }) => k === 'kg' && dimStyle().units === 'ftin' ? t('cover.fig.lb', { label, is: String(Math.round(is * FOOT * 100) / 100), said: String(Math.round(said * FOOT * 100) / 100) }) : t('cover.fig.' + k, k === 'kg' ? { label, is: String(Math.round(is * 100) / 100), said: String(said) } : { is: lenText(is), said: lenText(said) });
 export const readWhy = (r) => (r.why === 'read' ? t('bg.err.' + r.vars.key, r.vars.fills) : ['units', 'none', 'many', 'branch', 'closed'].includes(r.why) ? t('cover.dxf.' + r.why, r.vars) : shapeWhy(r));
