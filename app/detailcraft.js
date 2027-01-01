@@ -2465,7 +2465,7 @@ async function start(root) {
       ST.congSet = (list, how) => congSrc.set(list, how);
       const boltSrc = P.source({ id: 'detailcraft.bolts', kind: 'engine', label: tr('problems.src.bolts') });   // bolts easily mixed up (bolt-warn.js)
       ST.boltSet = (list, how) => boltSrc.set(list, how);
-      const coverSrc = P.source({ id: 'detailcraft.cover', kind: 'check', label: tr('cover.names') });   // sheets of roofs and walls (cover/cover-ui.js)
+      const coverSrc = P.source({ id: 'detailcraft.cover', kind: 'check', label: tr('cover.check') });   // sheets of roofs and walls (cover/cover-ui.js)
       ST.coverSet = (list, how) => coverSrc.set(list, how);
       const rcSrc = P.source({ id: 'detailcraft.rebar', kind: 'check', label: tr('problems.src.rebar') });   // 0.9 RC.1: laps, anchorage, cover, spacing, steel
       ST.rcSet = (list, how) => rcSrc.set(list, how);

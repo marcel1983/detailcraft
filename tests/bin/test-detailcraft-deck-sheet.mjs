@@ -83,6 +83,10 @@ await part('what a line to a strip says', () => {
   const Cl1 = Cl.coverTables({ state: m.state, built: built(m) })[0].notes; ok(Cl1.some((x) => x === t('clist.note.deck-over', { list: 'DK2' })), 'and the list of sheets names it', Cl1); ok(!Cl.coverTables({ state: SCENES.bay().state, built: built(SCENES.bay()) })[0].notes.some((x) => x.includes('DK')), 'only where there is one');
   const F = all(plans(setOf(m, { paper: 'A1', dims: { units: 'ftin' } }))); ok(F.some((x) => x.includes('0.0295"')) && !F.some((x) => /\d mm\b/.test(x)), 'in feet and inches nothing is in millimetres', F.filter((x) => /\d mm\b|0\.02/.test(x)));
 });
+await part('welds are not bought', () => {
+  const m = SCENES.two(), b = built(m), X = { state: m.state, built: b }, T0 = Cl.coverTables(X)[0], row = (w) => T0.screws.find((r) => r[0] === t('deck.fix.' + w)); eq([row('weld')[3], row('weld')[2] === row('weld')[4]], ['0', true], 'no spares for a weld'); ok(Number(row('screw')[3]) > 0, 'there are for the screws', row('screw')); eq([T0.fixing, T0.screws[0][0]], [t('clist.fasteners'), t('clist.s.fastener')], 'and they are not called screws');
+  ok(T0.notes.includes(t('deck.unchecked')) && !T0.notes.includes(t('cover.note')), 'of a floor it is not said that nobody checked the wind', T0.notes);
+});
 await part('two parts of one slab', () => {
   const m = floor([[0, 0, BAY, BAY, { slab: { open: [{ x: 0, y: 0, w: 1200, h: 1000 }] } }]]), M = [...built(m).covers.values()][0], r = Pl.divide(M, M.laid.pieces.find((p) => p.notches.length).u1); m.change('d', (tx) => { tx.editCover(M.id, r.patch); tx.addCover(r.more); }); eq(all(plans(setOf(m, { paper: 'A1' }))).filter((x) => x === '1200 x 1000').length, 1, 'the opening that the cut goes through has its words once');
 });

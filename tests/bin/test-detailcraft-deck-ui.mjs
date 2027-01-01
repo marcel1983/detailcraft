@@ -68,6 +68,9 @@ await part('a deck that is there', async () => {
   H.shown.answer = 'cancel'; const sent = issued(H.covers()[0].id); H.m.change('issued', (tx) => { tx.s.issues = sent; }); H.ctx.edit('x', () => true); ok(Mk.movesIssued(H.m.state, H.covers()[0].id), 'its plan was issued', H.m.state.issues); const n = H.edits.length; H.set('start', 100); await tick(); eq([H.shown.ask?.title, H.edits.length], [t('cover.issued.title'), n], 'of one that was issued a person is asked first'); H.set('finish', 'G90'); eq(H.covers()[0].finish, 'G90', 'and not for what moves no sheet');
 });
 
+await part('the command shows the rules that will be used', () => {
+  for (const shape of ['C3', 'B']) { const H = place(), read = () => ['max', 'min', 'step', 'bearing'].map((k) => H.by(k).value); H.ui.deckUnder(H.slabs[0]); H.set('shape', shape); const a = read(); H.key('Enter'); eq(a, read(), shape + ': the same before and after it is laid'); ok(Number(a[3]) > 0, 'the bearing is not nothing', a); }
+});
 await part('the next deck begins clean', () => {
   const H = place([[0, 0], [BAY, 0], [0, BAY]]); H.ui.deckUnder(H.slabs[0]); H.set('shape', 'C2'); H.set('pattern', '36/4'); H.set('support', 'weld'); H.set('sideEvery', 300); H.set('kg', 9); H.set('max', 7000); H.set('over-left', 100); H.set('finish', 'G90'); H.key('Enter'); eq([H.covers()[0].deck.pattern, H.covers()[0].kg, H.covers()[0].max], ['36/4', 9, 7000], 'the first as it was typed');
   H.ui.deckUnder(H.slabs[1]); H.key('Enter'); const w = H.covers()[1]; eq([w.shape, w.label, w.deck, w.kg, w.max, w.over, w.finish], ['C2', '22', { dir: 0 }, undefined, undefined, undefined, undefined], 'of the next one only the shape and the gauge are the same');
