@@ -78,7 +78,12 @@ export function joinPlan(base, mine, theirs) {
     if (cut >= 0) { const p = at.slice(0, cut + 1), x = look(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
     const t = look(theirs, at), b = look(base, at), m = look(mine, at);
     if (same(t, m)) { alike++; continue; }
-    if (at[0] === 'genericWalls' && at.length === 3 && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls)
+    const arc = at[1] === 'elements' && at.length === 4 && lineApart(...[base, mine, theirs].map((s) => look(s, at.slice(0, 3))));
+    if (((at[0] === 'genericWalls' && at.length === 3) || arc) && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls, wholeArcs)
+    if (arc && ['a', 'b', 'rise'].includes(at[3])) {
+      if (arc === 'both') { const id = 'both:' + at.slice(0, 3).join('/') + '/rise', w = look(mine, at.slice(0, 3)), { if: made, ...plain } = op; if (clashes.has(id)) clashes.get(id).ops.push(plain); else clash({ id, why: 'both', what: whatIs(at, w), field: 'rise', mine: w.rise ?? null, theirs: look(theirs, at.slice(0, 3)).rise ?? null, ops: [plain] }); continue; }
+      op = at[3] === 'rise' ? (({ if: made, ...o }) => o)(op) : { ...op, if: { ...op.if, was: { ...op.if?.was, rise: look(theirs, at.slice(0, 3))?.rise } } };   // looked at here: only one of them changed its curve or its length
+    }
     if (op.o === 'add' && t !== undefined) {
       if (at[0] === 'keptMarks' && t.s === m.s) { const ids = [...new Set([...t.ids, ...m.ids])], o = [...new Set([...(t.o || []), ...(m.o || [])])]; into(at, undefined, { o: 'put', path: [...at, 'ids'], v: ids }); if (o.length > (t.o || []).length) into(at, undefined, { o: 'put', path: [...at, 'o'], v: o }); continue; }   // the same form under the same mark, kept in both: of the pieces of both
       clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: [{ o: 'del', path: op.path, id: op.id }, op] }); continue;
@@ -94,8 +99,14 @@ export function joinPlan(base, mine, theirs) {
   return { groups: [...groups.values()].filter((g) => g.ops.length), clashes: [...clashes.values()], same: alike, names };
 }
 
+/** Of one concrete wall in three states, curved in any of them: did the copy and the project both change what line it is (its length or its rise)? → 'both' | 'one', or '' for a wall that was always straight */
+function lineApart(b, m, t) {
+  const l = [b, m, t]; if (!l.every((w) => w?.kind === 'wall' && w.a && w.b) || !l.some((w) => w.rise)) return '';
+  const q = l.map((w) => [Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), w.rise || 0]), other = (i) => q[i].some((v, k) => Math.abs(v - q[0][k]) > 0.01); return other(1) && other(2) ? 'both' : 'one';
+}
 /** Is wall w all in the place of wall v: on its line, between its ends, and not in another storey. */
 function within(w, v) {
+  if (w.rise || v.rise) return withinLine(w, v);
   const x = v.b[0] - v.a[0], y = v.b[1] - v.a[1], l = Math.hypot(x, y); if (!(l > 0) || w.z0 >= v.z1 || w.z1 <= v.z0) return false;
   return [w.a, w.b].every((p) => { const s = ((p[0] - v.a[0]) * x + (p[1] - v.a[1]) * y) / l, n = ((p[1] - v.a[1]) * x - (p[0] - v.a[0]) * y) / l; return s > -1 && s < l + 1 && Math.abs(n) < 1; });
 }
@@ -110,7 +121,7 @@ function isPart(w, v) { const { side, ...line } = v; return alongside(w, v) && [
 const oneSpot = (w, v) => Math.hypot(w.x - v.x, w.y - v.y) < 1, inColumn = (w, v) => oneSpot(w, v) && w.z0 > v.z0 - 1 && w.z1 < v.z1 + 1, overColumn = (w, v) => oneSpot(w, v) && Math.min(w.z1, v.z1) - Math.max(w.z0, v.z0) > 1;
 const LINE = { ends: ['a', 'b'], part: isPart, over: alongside, long: (w) => geoOf(w).L }, concrete = (s, kind) => (s.rc?.elements || []).filter((e) => e.kind === kind);
 /** shape: what dividing a wall writes of it, or what was made for its length. ends: where it is. part, over: is one a part of the other, does one stand in the other. */
-const WALLS = [{ ...LINE, at: 'rc/elements/#', shape: ['a', 'b', 'tops', 'z0', 'z1', 'open', 'mesh', 'lapPlan', 'v'], of: (s) => concrete(s, 'wall').filter((e) => e.a && e.b), within }, { ...LINE, at: 'genericWalls/#', shape: WALL_SHAPE, of: (s) => (s.genericWalls || []).filter((w) => w.a && w.b), within: withinLine },
+const WALLS = [{ ...LINE, at: 'rc/elements/#', shape: ['a', 'b', 'rise', 'tops', 'z0', 'z1', 'open', 'mesh', 'lapPlan', 'v'], of: (s) => concrete(s, 'wall').filter((e) => e.a && e.b), within }, { ...LINE, at: 'genericWalls/#', shape: WALL_SHAPE, of: (s) => (s.genericWalls || []).filter((w) => w.a && w.b), within: withinLine },
   { at: 'rc/elements/#', ends: ['x', 'y', 'z0', 'z1'], shape: ['x', 'y', 'z0', 'z1', 'top', 'rise', 'crank', 'start', 'lapPlan'], of: (s) => concrete(s, 'column'), within: inColumn, part: overColumn, over: overColumn, long: (w) => w.z1 - w.z0 }];
 /** What is of a wall or a column and stands somewhere in it: the bars placed by hand, and the corbels. Does o say that it is of `id`. */
 const saysHost = (o, id) => o.o === 'put' && ((o.path[1] === 'placed' && o.path[3] === 'host' && o.v === id) || (o.path[0] === 'corbels' && o.path[2] === 'host' && o.v?.el === id));

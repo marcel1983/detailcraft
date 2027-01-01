@@ -52,6 +52,7 @@ import { slotsUp } from './connections.js';
 import { withoutBars2 } from './bars2.js';
 import { placedOf } from './placed-rc.js';
 import { shaped } from './rc/outline.js';
+import { isArc } from './rc/wall-arc.js';
 import { usesGeneric } from './gwall.js';
 import { usesConnRules } from './conn-rules.js';
 import { usesReact } from './end-force.js';
@@ -91,6 +92,7 @@ export function olderModel(model, { built, marks }) {
   const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   { const s = model.state, on = [...placedOf(s).values()], n = (s.rc?.placed?.length || 0) + (s.rc?.loose || []).filter((b) => b.radii).length + (s.edgeWelds?.length || 0) + on.reduce((q, p) => q + p.daps.length + p.corbels.length, 0) + conns.filter(slotsUp).length; if (n) return { why: t('file.older.hand', { n }) }; }   // what came with 0.17: without it the bars, the welds or the holes would be others
   { const n = (model.state.rc?.elements || []).filter(shaped).length; if (n) return { why: t('file.older.shapes', { n }) }; }   // a level wall and a rectangle would be other concrete
+  { const n = (model.state.rc?.elements || []).filter(isArc).length; if (n) return { why: t('file.older.arcs', { n }) }; }   // straight it would be another wall
   { const n = (model.state.rc?.elements || []).filter((e) => e.kind === 'slab' && e.bot?.on === false).length; if (n) return { why: t('file.older.botoff', { n }) }; }   // its bottom bars would come back
   const decks = !usesDecks(model.state) ? 0 : new Set((model.state.covers || []).filter((w) => w.kind === 'deck' && w.on?.slab).map((w) => w.on.slab)).size;   // their concrete is counted solid there
   const edged = usesStops(model.state) ? new Set(model.state.covers.filter((w) => w.deck?.stops?.length && w.on?.slab).map((w) => w.on.slab)).size : 0, ribs = withoutRibs(model.state, built); if (ribs?.no) return { why: t('studs.ribs.older.no', { n: ribs.no }) };

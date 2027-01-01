@@ -183,6 +183,7 @@ import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and dow
 import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
 import { usesStops } from './cover/stop-rec.js';   // … and the pour stops at its edges
 import { usesMeshPoints } from './rc/mesh-ring.js';
+import { usesArc } from './rc/wall-arc.js';
 import { usesCoverRules } from './clash-rules.js';
 import { refitDeck } from './cover/deck-refit.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
@@ -298,7 +299,8 @@ export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gut
 export const VERSION_DECK = 73;   // written only when a surface of sheets is a steel deck, or a slab has no bottom bars (cover/deck.js usesDecks): an older build would leave the deck where it was while its slab grows, count the slab solid and bring the bars back. It says it cannot read the file
 export const VERSION_EDGE = 74;   // written only when a beam has studs in the ribs of a deck (studs.js usesRibStuds), a deck has pour stops (cover/stop-rec.js usesStops), or a report format lists those (orep-rec.js usesStopFormats): an older build would drop such studs, and make a stop of an edge that says it has none. It says it cannot read the file
 export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_LAY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_ARC = 77;   // written only when a concrete wall is curved, or says how its level bars are bent (rc/wall-arc.js usesArc): an older build would make it straight without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_ARC, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 76];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -665,7 +667,8 @@ export class Model {
     if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;
     if (usesDecks(this.state)) out.version = VERSION_DECK;
     if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;
-    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;   // the highest last
+    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;
+    if (usesArc(this.state)) out.version = VERSION_ARC;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

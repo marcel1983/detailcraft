@@ -61,6 +61,7 @@ import { usesDecks } from './cover/deck.js';
 import { usesStops } from './cover/stop-rec.js';
 import { usesRibStuds } from './studs.js';
 import { usesMeshPoints } from './rc/mesh-ring.js';
+import { usesArc, isArc } from './rc/wall-arc.js';
 import { OWN as OWN_SHAPES, isProfile, isSeamed } from './cover/shapes.js';
 import { MAX_GROUPS, usesGroups, wholeGroups, copyGroups } from './groups.js';
 import { MAX_LOOSE } from './rc-detail.js';
@@ -79,7 +80,8 @@ export const CLIP_DRAIN = 9;   // … with gutters, or a trim in a valley (cover
 export const CLIP_DECK = 10;   // … with steel deck, or a slab without bottom bars (cover/deck.js usesDecks), the same
 export const CLIP_EDGE = 11;   // … with studs in the ribs of a deck, or with pour stops, the same
 export const CLIP_LAY = 12;   // … with a slab by points whose mesh is laid (rc/mesh-ring.js usesMeshPoints), which a build before it would paste with bars, the same
-const versionOf = (rc, walls, covers, shapes, gens, members) => (usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
+export const CLIP_ARC = 14, NOT_HERE = [13];   // … with a curved concrete wall (rc/wall-arc.js usesArc), which a build before it would paste straight. NOT_HERE: with things this build does not have; a number leaves the list when what writes it joins
+const versionOf = (rc, walls, covers, shapes, gens, members) => (usesArc({ rc: { elements: rc } }) ? CLIP_ARC : usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
 const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: MAX_EDGE_WELDS, spotWelds: MAX_SPOTS, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, genericWalls: GWALL.walls, covers: COVER.covers, coverShapes: OWN_SHAPES.most, trimShapes: TRIM.most, bolts: 200000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
@@ -152,7 +154,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_LAY) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_ARC || NOT_HERE.includes(j.version)) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));
@@ -397,7 +399,7 @@ export function clipSegments(clip) {
     for (let i = 0; i < 4; i++) segs.push([q[i], q[(i + 1) % 4]]);
   }
   for (const x of clip.stairs || []) segs.push(...stairOutline(x).map(([a, c]) => [rel(a), rel(c)]));
-  for (const e of clip.rc || []) { const q = rcPoints(e); if (q.length > 1) segs.push([rel(q[0]), rel(q[1])]); }
+  for (const e of clip.rc || []) { if (isArc(e)) { segs.push(...edgesOf(e).map(([a, c]) => [rel(a), rel(c)])); continue; } const q = rcPoints(e); if (q.length > 1) segs.push([rel(q[0]), rel(q[1])]); }
   for (const h of clip.hand || []) { const q = h.set ? h.set.path : [h.frame.o, add(h.frame.o, h.frame.x.map((v) => v * (h.dims.A || 500)))]; for (let i = 1; i < q.length; i++) segs.push([rel(q[i - 1]), rel(q[i])]); }
   for (const w of clip.genericWalls || []) segs.push(...edgesOf(w).map(([a, c]) => [rel(a), rel(c)]));
   for (const w of clip.covers || []) segs.push(...coverLines(w).map(([a, c]) => [rel(a), rel(c)]));
