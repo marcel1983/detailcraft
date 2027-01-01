@@ -34,9 +34,23 @@ await part('whole walls', () => {
   eq(count(W1), [72, 6, ['6 x 175x190', '6 x 375x190']], '2775 x 2400'); near(La.countOf(W1).m2, 6.66, 'its net'); eq(La.layOf(W1).N, 12, '12 courses');
   eq(count(W(2775, 2400, { bond: 'stack' })), [72, 0, ['12 x 375x190']], 'in stack bond'); eq(count(W(6000, 3000)), [218, 14, []], '6000 x 3000'); eq(count(W(5990, 2500)), [174, 12, ['15 x 390x90']], '100 over the last course');
   { const w = W(5990, 2420), l = La.layOf(w); eq([l.N, l.fill.map((f) => [f.n, f.h])], [12, [[12, 20]]], '20 over it: no course, a strip'); }
-  eq(count(W4), [153, 18, []], 'with a window on the courses'); near(La.netOf(W4), 12.924, 'its net'); eq(count(W(5990, 2400, { open: [{ ...WIN, sill: 900, h: 1100 }] })), [153, 18, ['1 x 303x90', '1 x 98x90', '2 x 390x90']], 'with a sill between two courses');
+  eq(count(W4), [153, 18, []], 'with a window on the courses'); near(La.netOf(W4), 12.924, 'its net'); eq(count(W(5990, 2400, { open: [{ ...WIN, sill: 900, h: 1100 }] })), [153, 18, ['3 x 390x90']], 'with a sill between two courses: 1210 less a joint at each jamb is 3 x 390 and 2 joints');
   const us = W(6096, 2438.4, { piece: Pi.pieceOf('us6'), open: [{ kind: 'door', at: 2438.4, sill: 0, w: 1016, h: 2235.2 }] }); eq([us.joint, us.head], [9.525, 9.525], 'US block: its own joint'); eq(count(us), [141, 23, []], 'US block, 20 x 8 ft, with a door');
   ok(La.layOf(W1) === La.layOf(W1), 'worked out once');
+});
+
+await part('a joint at each jamb, under a sill and over a head', () => {
+  const DOOR = { kind: 'door', at: 990, sill: 0, w: 1010, h: 2000 }, w = (o) => W(6100, 2400, { piece: { ...P, t: 140 }, open: [DOOR, { kind: 'window', at: 3390, sill: 900, w: 1210, h: 1100 }], ...o }), near5 = (q) => La.layOf(q).courses[4].pieces.filter((p) => p.x1 > 3200 && p.x0 < 4700).map((p) => [p.x0, p.x1, p.z1]);
+  eq(near5(w()), [[3200, 3390, 1000], [3400, 3590, 900], [3600, 3990, 900], [4000, 4390, 900], [4400, 4590, 900], [4600, 4790, 1000]], 'the window of the example: 190 and not 200'); eq(count(w())[2].filter((s) => s.endsWith('x90')), ['2 x 190x90', '2 x 390x90'], 'and so in the list');
+  const gaps = (q) => { const bad = []; for (const c of La.layOf(q).courses) for (const a of c.pieces) for (const b of c.pieces) if (a !== b && b.x0 > a.x0 - 0.01 && b.x0 < a.x1 + q.head - 1.02 && a.z0 < b.z1 - 0.01 && b.z0 < a.z1 - 0.01) bad.push([c.n, a, b]); return bad; }, jambs = (q) => q.open.filter((o) => !La.layOf(q).courses.every((c) => c.z1 <= o.sill + 0.01 || c.z0 + q.joint >= o.sill + o.h - 0.01 || [[o.at, 'x1'], [o.at + o.w, 'x0']].every(([x, k]) => c.pieces.some((p) => Math.abs(p[k] - x) < 0.02))));
+  const WALLS = { one: [{ kind: 'window', at: 1990, sill: 930, w: 1210, h: 1100 }], 'one over the other': [{ kind: 'door', at: 1500, sill: 0, w: 900, h: 1010 }, { kind: 'window', at: 1500, sill: 1120, w: 900, h: 700 }], 'the upper one to the right': [{ kind: 'door', at: 1500, sill: 0, w: 900, h: 1010 }, { kind: 'window', at: 1900, sill: 1110, w: 900, h: 700 }], 'corner to corner': [{ kind: 'hole', at: 1500, sill: 300, w: 900, h: 750 }, { kind: 'hole', at: 2400, sill: 1110, w: 900, h: 700 }], 'beside each other': [{ kind: 'window', at: 1500, sill: 870, w: 700, h: 700 }, { kind: 'window', at: 2250, sill: 930, w: 700, h: 700 }] };
+  for (const [k, open] of Object.entries(WALLS)) for (const start of ['a', 'b', 137]) for (const head of [10, 20]) { const q = W(6000, 2400, { open, start, head }); eq(gaps(q).slice(0, 2), [], k + ', ' + start + ', ' + head + ': a joint between all pieces'); if (k !== 'corner to corner') eq(jambs(q), [], k + ', ' + start + ', ' + head + ': the jambs are straight'); }
+  const slot = W(6000, 2400, { head: 20, open: [{ kind: 'hole', at: 2000, sill: 900, w: 50, h: 300 }] }), l = La.layOf(slot); ok(!l.courses.some((c) => c.pieces.some((p) => p.x1 - p.x0 < 20)) && l.fill.some((f) => f.under === 0), 'less than 20 between the joints: mortar', l.fill); eq(La.smallOf(W(6000, 2400, { open: [{ kind: 'hole', at: 2000, sill: 900, w: 100, h: 300 }] })), [], 'what is over and under a small hole is no pier');
+});
+
+await part('short pieces with wide joints', () => {
+  const a = W(4790, 420, { piece: { l: 100, h: 190, t: 120 }, head: 12, bond: 'stack', start: 97 }); eq(count(a), [84, 2, ['2 x 30x190']], '100 and 30, not 105 and 25'); const long = []; let n = 0;
+  for (const l of [60, 100, 150]) for (const head of [12, 20, 30]) for (const start of [37, 97, 'b']) for (let L = 700; L < 1100; L += 7) { const q = W(L, 420, { piece: { l, h: 190, t: 120 }, head, bond: 'stack', start }); n++; if (La.layOf(q).courses.some((c) => c.pieces.some((p) => p.x1 - p.x0 > l + 0.01))) long.push([l, head, start, L]); } ok(n > 1000 && !long.length, 'no piece is longer than a whole one', long.slice(0, 5));
 });
 
 await part('every length', () => {

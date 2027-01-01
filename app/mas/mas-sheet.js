@@ -54,6 +54,9 @@ function beside(a, b, boxes) {
   for (const q of boxes) { const c = within(a, b, q); if (c) L = L.flatMap(([s, e]) => [[s, Math.min(e, c[0])], [Math.max(s, c[1]), e]].filter(([x, y]) => (y - x) * long > 0.2)); }
   return L.map(([s, e]) => [on(a, b, s), on(a, b, e)]);
 }
+/** Do two lines a … b and c … d cross, or does one end on the other? */
+const crosses = (a, b, c, d) => { const s = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); const off = (p, q, r) => { const x = q[0] - p[0], y = q[1] - p[1], f = Math.max(0, Math.min(1, ((r[0] - p[0]) * x + (r[1] - p[1]) * y) / (x * x + y * y || 1))); return Math.hypot(r[0] - p[0] - f * x, r[1] - p[1] - f * y); };
+  return (s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0) || Math.min(off(a, b, c), off(a, b, d), off(c, d, a), off(c, d, b)) < 0.4; };
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, holds = (B, b) => b.x0 >= B.x0 && b.x1 <= B.x1 && b.y0 >= B.y0 && b.y1 <= B.y1;
 /** kit.wrapped, with no break inside a figure such as 6'-10 11/16". */
 const wrap = (kit, s, room, size) => kit.wrapped(s.replace(/(\d) (?=\d+\/\d+")/g, '$1\u00a0'), room, size).map((q) => q.replace(/\u00a0/g, ' ').trim());
@@ -111,7 +114,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   function lines(list, room) { return list.flatMap((s) => wrap(kit, s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q, x, y - 2.3, H) }))); }
   /** tall: the height of a row, less where that saves a sheet. The total and what is under it stay together. */
   function table(tall = 3.9) {
-    const row = (a, b, c, o = {}) => ({ h: tall, keep: o.keep, draw(S, x, y, room) { [[a, x, 'left'], [b, x + room * 0.42, 'left'], [c, x + room, 'right']].forEach(([s, at, align]) => { if (s) S.T(s, at, y - 2.8, 2.2, { align, bold: !!o.bold }); }); if (o.line) S.P([[x, y - tall + 0.2], [x + room, y - tall + 0.2]], THIN); } });
+    const row = (a, b, c, o = {}) => ({ h: tall, keep: o.keep, draw(S, x, y, room) { [[a, x, 'left'], [b, x + room * 0.42, 'left'], [c, x + room, 'right']].forEach(([s, at, align]) => { if (s) S.T(s, at, y - 2.8, 2.2, { align, bold: !!o.bold }); }); if (o.line) { const at = y - Math.max(tall - 0.2, 3.6); S.P([[x, at], [x + room, at]], THIN); } } });
     const size = (a, b) => tenthText(a) + ' x ' + tenthText(b), plainCut = (q) => size(q.l, q.h), bought = (k) => Math.ceil(sum.pieces * (1 + k / 100) - 1e-9), W = w.waste || {};
     return [
       row(t('mas.dwg.count'), '', '', { bold: true }), row(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
@@ -134,9 +137,9 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   // ---- one part of the wall with its plans
 
   function view(S, T, page) {
-    const V = 'masonry', from = S.items.length, pw = thick / n, ox = A.x0 + LEFT, oy = A.y0 + DIMS + plans.length * (pw + PLAN), X = (s) => ox + (s - T.s0) / n, Y = (z) => oy + (z - T.z0) / n, x1 = X(T.s1), y1 = Y(T.z1), box = { x0: ox, x1, y0: oy, y1 }, boxes = [], drawn = [], lost = [], F = dimStyle().h;
+    const V = 'masonry', from = S.items.length, pw = thick / n, ox = A.x0 + LEFT, oy = A.y0 + DIMS + plans.length * (pw + PLAN), X = (s) => ox + (s - T.s0) / n, Y = (z) => oy + (z - T.z0) / n, x1 = X(T.s1), y1 = Y(T.z1), box = { x0: ox, x1, y0: oy, y1 }, boxes = [], leads = [], drawn = [], lost = [], F = dimStyle().h;
     T.tags = new Set(); S.toView(V, n);
-    const line = (a, b, o) => drawn.push([a, b, o]), textBox = (s, x, y, size, o = {}) => kit.textBox(s, x, y, size, o), free = (b) => !boxes.some((q) => meets(q, b));
+    const line = (a, b, o) => drawn.push([a, b, o]), textBox = (s, x, y, size, o = {}) => kit.textBox(s, x, y, size, o), free = (b) => !boxes.some((q) => meets(q, b)) && !leads.some(([p, q]) => within(p, q, b));
     const say = (s, x, y, size, o = {}) => { S.T(s, x, y, size, o); boxes.push(textBox(s, x, y, size, o)); };
     /** A line of the wall, in mm of it, no farther than this part goes. */
     const inPart = (s0, z0, s1, z1, o) => { const a = [X(s0), Y(z0)], b = [X(s1), Y(z1)], c = within(a, b, box); if (c) line(on(a, b, c[0]), on(a, b, c[1]), o); };
@@ -152,7 +155,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
       if (c.z1 < T.z0 + E || c.z0 > T.z1 - E) continue; const P = [...c.pieces].sort((a, b) => a.x0 - b.x0 || a.z0 - b.z0), foot = (z) => (z <= c.z0 + w.joint + E ? c.z0 : z);
       for (const p of P) {
         const nextTo = P.filter((q) => q !== p && q.x0 > p.x1 - E && q.x0 < p.x1 + reach && q.z0 < p.z1 && p.z0 < q.z1);
-        if (nextTo.length) { const x = (p.x1 + nextTo[0].x0) / 2; inPart(x, foot(Math.min(p.z0, ...nextTo.map((q) => q.z0))), x, Math.max(p.z1, ...nextTo.map((q) => q.z1)), JOINT); }
+        for (const q of nextTo) { const x = (p.x1 + q.x0) / 2; inPart(x, foot(Math.max(p.z0, q.z0)), x, Math.min(p.z1, q.z1), JOINT); }
         if (p.z1 < c.z1 - E && !sill(p.z1)) inPart(p.x0, p.z1, p.x1, p.z1, JOINT);
         if (foot(p.z0) !== c.z0 && !sill(p.z0)) inPart(p.x0, p.z0, p.x1, p.z0, JOINT);
       }
@@ -190,23 +193,25 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     }
 
     function openings() {
+      const named = new Set(lay.fill.map((f) => f.over ?? f.under));   // a note speaks of them by their number
       open.forEach((o, k) => {
-        const B2 = { x0: Math.max(ox, X(o.at)) + 0.8, x1: Math.min(x1, X(o.at + o.w)) - 0.8, y0: Math.max(oy, Y(o.sill)) + 0.8, y1: Math.min(y1, Y(o.sill + o.h)) - 0.8 }, bw = B2.x1 - B2.x0, bh = B2.y1 - B2.y0; if (bw < 0.5 || bh < 0.5) return;
+        const R = { x0: Math.max(ox, X(o.at)), x1: Math.min(x1, X(o.at + o.w)), y0: Math.max(oy, Y(o.sill)), y1: Math.min(y1, Y(o.sill + o.h)) }; if (R.x1 - R.x0 < 0.05 || R.y1 - R.y0 < 0.05) return;   // not in this part
+        const B2 = { x0: R.x0 + 0.8, x1: R.x1 - 0.8, y0: R.y0 + 0.8, y1: R.y1 - 0.8 }, bw = B2.x1 - B2.x0, bh = B2.y1 - B2.y0, tiny = bw < 0.5 || bh < 0.5;
         const at = (v) => { const c = Math.floor((v + E) / C), over = v - c * C; return c < 1 ? '' : over < E ? t('mas.dwg.at', { n: c }) : t('mas.dwg.at.over', { d: lenText(over), n: c }); }, height = (key, v) => t('mas.dwg.' + key, { z: lenText(v) }) + (at(v) ? ', ' + at(v) : '');
-        const head = height('head', o.sill + o.h), foot = o.sill > E ? height('sill', o.sill) : '', kind = t('rc.draw.' + o.kind), size = lenText(o.w) + ' x ' + lenText(o.h), cutUp = (s) => (s ? wrap(kit, s, bw - 0.9, H) : []), groups = [cutUp(head), [...cutUp(kind), ...cutUp(size)], cutUp(foot)], rows = groups.flat(), cx = (B2.x0 + B2.x1) / 2, up = 3;
-        if (rows.every((s) => textWidth(s, H) + 0.9 <= bw) && rows.length * up + 3 <= bh) {
+        const head = height('head', o.sill + o.h), foot = o.sill > E ? height('sill', o.sill) : '', kind = t('rc.draw.' + o.kind), size = lenText(o.w) + ' x ' + lenText(o.h), cutUp = (s) => (s ? wrap(kit, s, bw - 0.9, H) : []), groups = tiny ? [] : [cutUp(head), [...cutUp(named.has(k) ? kind + ' ' + (k + 1) : kind), ...cutUp(size)], cutUp(foot)], rows = groups.flat(), cx = (R.x0 + R.x1) / 2, up = 3;
+        if (!tiny && rows.every((s) => textWidth(s, H) + 0.9 <= bw) && rows.length * up + 3 <= bh) {
           groups[0].forEach((s, j) => say(s, cx, B2.y1 - 2.3 - j * up, H, { align: 'center' })); groups[2].forEach((s, j) => say(s, cx, B2.y0 + 0.9 + (groups[2].length - 1 - j) * up, H, { align: 'center' }));
           const top = B2.y1 - groups[0].length * up, low = B2.y0 + groups[2].length * up, mid = (top + low) / 2 + groups[1].length * up / 2; groups[1].forEach((s, j) => say(s, cx, mid - 2.2 - j * up, H, { align: 'center' })); return;
         }
         tags.set(k, t('mas.dwg.opening', { n: k + 1, text: [kind + ' ' + size, foot, head].filter(Boolean).join('; ') })); T.tags.add(k);
-        const s = String(k + 1), y = (B2.y0 + B2.y1) / 2 - 0.9, b = textBox(s, cx, y, 2.5, { align: 'center', bold: true }); if (holds({ x0: B2.x0 - 0.6, x1: B2.x1 + 0.6, y0: B2.y0 - 0.6, y1: B2.y1 + 0.6 }, b) && free(b)) say(s, cx, y, 2.5, { align: 'center', bold: true }); else if (!near(s, [cx, (B2.y0 + B2.y1) / 2], B2, 2.5)) lost.push(t('mas.dwg.opening', { n: s, text: size }));
+        const s = String(k + 1), y = (B2.y0 + B2.y1) / 2 - 0.9, b = textBox(s, cx, y, 2.5, { align: 'center', bold: true }); if (!tiny && holds({ x0: B2.x0 - 0.6, x1: B2.x1 + 0.6, y0: B2.y0 - 0.6, y1: B2.y1 + 0.6 }, b) && free(b)) say(s, cx, y, 2.5, { align: 'center', bold: true }); else if (!near(s, [cx, (B2.y0 + B2.y1) / 2], tiny ? R : B2, 2.5)) lost.push(t('mas.dwg.opening', { n: s, text: size }));
       });
     }
     /** A word beside what it names, with a line to it: the nearest free place in the wall. */
     function near(s, c, R, size) {
       const tw = textWidth(s, size, true), sides2 = [];
       for (const out2 of [1.2, 3.5, 6, 9]) for (const d of steps(6, 2)) sides2.push([R.x1 + out2 + tw / 2, c[1] + d], [R.x0 - out2 - tw / 2, c[1] + d], [c[0] + d, R.y1 + out2 + size / 2], [c[0] + d, R.y0 - out2 - size / 2]);
-      for (const p of sides2) { const b = textBox(s, p[0], p[1] - size * 0.36, size, { align: 'center', bold: true }); if (!holds(box, b) || !free(b)) continue; const e = [Math.max(b.x0, Math.min(b.x1, c[0])), Math.max(b.y0, Math.min(b.y1, c[1]))]; if (boxes.some((q) => within(c, e, q))) continue; say(s, p[0], p[1] - size * 0.36, size, { align: 'center', bold: true }); S.P([c, e], THIN); return true; }
+      for (const p of sides2) { const b = textBox(s, p[0], p[1] - size * 0.36, size, { align: 'center', bold: true }); if (!holds(box, b) || !free(b)) continue; const e = [Math.max(b.x0, Math.min(b.x1, c[0])), Math.max(b.y0, Math.min(b.y1, c[1]))]; if (boxes.some((q) => within(c, e, q)) || leads.some(([q, r]) => crosses(c, e, q, r))) continue; say(s, p[0], p[1] - size * 0.36, size, { align: 'center', bold: true }); S.P([c, e], THIN); leads.push([c, e]); return true; }
       return false;
     }
 
@@ -215,10 +220,13 @@ export function masonrySheets(kit, state, built, w, i = 0) {
       const R = [], by = new Map(), turned = { align: 'center', rot: Math.PI / 2 }, level = { align: 'center' };
       for (const c of lay.courses) for (const p of c.pieces) if (p.kind === 'cut') { const r = { x0: Math.max(ox, X(p.x0)), x1: Math.min(x1, X(p.x1)), y0: Math.max(oy, Y(p.z0)), y1: Math.min(y1, Y(p.z1)) }; if (r.x1 - r.x0 < 0.05 || r.y1 - r.y0 < 0.05) continue; R.push(r); const q = lettered.get(keyOf(p)); (by.get(q) || by.set(q, []).get(q)).push(r); }
       const into = (s, r) => { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2; for (const [o, x, y] of [[level, cx, cy - NUM * 0.36], [turned, cx + NUM * 0.36, cy]]) { const b = textBox(s, x, y, NUM, o); if (holds({ x0: r.x0 - 0.3, x1: r.x1 + 0.3, y0: r.y0 - 0.3, y1: r.y1 + 0.3 }, b) && free(b)) { say(s, x, y, NUM, o); return true; } } return false; };
-      for (const q of sum.cuts) {
-        const L2 = by.get(q); if (!L2) continue; const size = Math.abs(q.h - h) <= 1 ? lenText(q.l) : lenText(q.l) + ' x ' + lenText(q.h), full = L2.findIndex((r) => into(q.letter + '  ' + size, r)); let any = full >= 0;
+      const rest2 = sum.cuts.filter((q) => {   // first those with room in their own piece, then a place beside for the others
+        const L2 = by.get(q); if (!L2) return false; const size = Math.abs(q.h - h) <= 1 ? lenText(q.l) : lenText(q.l) + ' x ' + lenText(q.h), full = L2.findIndex((r) => into(q.letter + '  ' + size, r)); let any = full >= 0;
         L2.forEach((r, k) => { if (k !== full && into(q.letter, r)) any = true; });
-        if (!any && !L2.slice(0, 8).some((r) => near(q.letter, [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], r, NUM))) lost.push(q.letter);
+        return !any;
+      });
+      for (const q of rest2) {
+        if (!by.get(q).slice(0, 8).some((r) => near(q.letter, [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], r, NUM))) lost.push(q.letter);
       }
       return R;
     }
