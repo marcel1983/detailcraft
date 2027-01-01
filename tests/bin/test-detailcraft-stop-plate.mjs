@@ -14,7 +14,7 @@ let pass = 0, fail = 0;
 const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 700), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b)), near = (a, b, m, tol = 0.02) => ok([a].flat(9).length === [b].flat(9).length && [a].flat(9).every((v, i) => Math.abs(v - [b].flat(9)[i]) <= tol), m, `${say(a)} vs ${say(b)}`);
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 5).join(' | ')); } };
-const Md = await load('model.js'), Bu = await load('build.js'), Cb = await load('cover/cover-build.js'), Ds = await load('cover/deck-supports.js'), Sp = await load('cover/stop-plate.js'), Bd = await load('bend.js'), Gm = await load('geom.js');
+const Md = await load('model.js'), Bu = await load('build.js'), Cb = await load('cover/cover-build.js'), Ds = await load('cover/deck-supports.js'), Sp = await load('cover/stop-plate.js'), Bd = await load('bend.js'), Gm = await load('geom.js'), Xf = await load('transform.js');
 
 const Z = 4000, T = 165.1, W = 3048, H = 6096, copy = (v) => JSON.parse(JSON.stringify(v));
 function floor(stops = [{ edge: 'c1', kind: 'plate' }], slab = {}) {
@@ -32,6 +32,10 @@ await part('the plate', () => {
 await part('the slab changes', () => {
   const F = floor(); make(F); const was = copy(plates(F)); F.m.change('t', (tx) => tx.updateRc(F.id.s, { t: 180, z: Z + 180 })); eq([said(F), plates(F)], [{ n: 1, edges: ['c1'] }, was], 'it is said, and they have not changed'); const ids = make(F, 'c1'); eq([said(F), plates(F).map((m) => m.id), ids.length], [null, ids, 2], 'made again: the old ones are gone'); F.m.change('e', (tx) => tx.updateRc(F.id.s, { L: W + 700 })); eq(said(F)?.n, 1, 'farther out'); F.m.undo(); eq(said(F), null, 'and back');
   F.m.change('w', (tx) => tx.updateMember(ids[0], { profile: 'PL6.35x2900' })); eq(said(F)?.n, 1, 'one that was made narrower'); F.m.undo(); F.m.change('x', (tx) => tx.removeMembers([ids[0]])); eq([rec(F)[0].ids, said(F)?.n], [[ids[1]], 1], 'one that was deleted is not named any more');
+});
+await part('the floor goes as a whole', () => {
+  const all = (m, id) => [{ kind: 'rc', id: id.s }, ...m.state.members.map((q) => ({ kind: 'member', id: q.id }))]; for (const [name, xf] of [['moved', Xf.moveXf(100, 200, 0)], ['turned', Xf.rotateXf([0, 0], 33)], ['mirrored', Xf.mirrorXf([0, 0], [0, 1000])], ['mirrored the other way', Xf.mirrorXf([0, 0], [1000, 0])]]) {
+    const F = floor([{ edge: 'all', kind: 'plate' }], { B: 6700 }); make(F); eq(said(F), null, 'made'); F.m.change('go', (tx) => Xf.transformRefs(tx, F.m.state, all(F.m, F.id), xf)); eq(said(F), null, name + ': the odd piece may be at the other end, and they close the edge as before'); const id = plates(F).find((p) => +p.profile.split('x')[1] > 3000).id; F.m.change('cut', (tx) => tx.removeMembers([id])); eq(said(F)?.n, 1, name + ': one that is gone is still told'); }
 });
 await part('others', () => {
   const F = floor([{ edge: 'all', kind: 'plate' }]); const ids = make(F, null, { t: 9.525, max: 4000 }); eq([rec(F).map((q) => q.edge), ids.length, said(F)], [['all', 'c0', 'c1', 'c2', 'c3'], 6, null], 'every edge has its own record; 4000 and 2096, and one of 3648'); eq(new Set(plates(F).map((p) => p.profile)).size, 3, 'of 9.525'); const G = made(F); let n; F.m.change('d', (tx) => { n = Sp.dropPlates(tx, G, 'c1'); }); eq([n, plates(F).length, said(F)?.edges], [2, 4, ['c1']], 'taken away');

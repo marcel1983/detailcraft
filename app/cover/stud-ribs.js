@@ -11,15 +11,15 @@
  *       way      solid: a slab and no deck       t   the least depth of slab over it with its deck        ribs   the places that can have studs: x where the line of the beam crosses the middle of a low rib, or of what the low ribs of both sides have in common; w how wide that is, null: nobody gave it; k how far it leans, mm along for 1 mm across
  *                c  the cosine of askew        split   those where the two sides are not in line        lost   crossings with no low rib on both sides, and how far they are apart
  *       along    the decks whose ribs run with the beam: off, the middle of the flange from the nearest middle of a low rib, in the deck's u       cantilever   one end has a connection and the other has none
- *       bare     how much of the beam has a slab and no deck        over(x, u, r) → 'high' when a stud of radius r stands on a high rib, else null
+ *       bare     how much of the beam has a slab and no deck        over(x, u, r, decks = all) → 'high' when a stud of radius r stands on a high rib of one of them, else null
  *   floorOf(state, covers) → the decks and slabs of a model, made ready
  *   ribChoices(ctx, { ftin }) → what is proposed for a beam with no studs: a record without `at`
- *   ribStuds(ctx, spec) → { studs: a whole record | null, made, ribs, want, fit }        ribs: that can have studs, after `every`        fit: false when fewer were made than asked
+ *   ribStuds(ctx, spec) → { studs: a whole record | null, made, ribs, left, want, fit }        ribs: that can have studs, after `every`        left: that can not, for a stud there would not be wholly in concrete, or on a high rib of another deck        fit: false when fewer were made than asked
  *   placesOf(studs, L, from) → [{ x, n, k, u }] of any layout, from the member's start
- *   diffOf(now, next, rows, pitch) → { same, moved, gone, more } in studs
- *   studState(state, built, id, ctx) → { ctx, now, next, diff, problems }       next: the record that the same choices give today, and diff, for mode 'ribs' on a deck that crosses; else null. problems: stud-rules.js
- *   misfits(state, built) → [ids] of the beams whose studs in ribs are no longer where the ribs are
- *   adjustStuds(tx, ids, built) → { done, same, none, locked }: [ids] each       putStuds(tx, ids, built, { choices, ftin }) → { done, none, locked, ctx: Map }: each beam gets its own places by the same choices. Both inside one model.change
+ *   diffOf(now, next, rows, pitch, gage) → { same, moved, gone, more } in studs; one that leans another way, or is farther to one side, moved
+ *   studState(state, built, id, ctx) → { ctx, now, next, diff, left, problems }       next: the record that the same choices give today, and diff, for mode 'ribs' on a deck that crosses; else null. problems: stud-rules.js
+ *   misfits(state, built) → [ids] of the beams whose studs in ribs are no longer where the ribs are, and of those that no rib crosses now
+ *   adjustStuds(tx, ids, built) → { done, same, none, locked }: [ids] each       putStuds(tx, ids, built, { choices, ftin }) → { done, none, room, locked, ctx: Map }: room: ribs cross it and no place is good. Each beam gets its own places by the same choices. Both inside one model.change
  *   shiftFor(state, built, id) → { ids, by, start: { deck id: number }, others } | null: what puts a low rib over a beam along the ribs. others: how many more beams along them would then have a high rib over them
  */
 import { toWorld, dot, sub, cross } from '../geom.js';
@@ -27,9 +27,9 @@ import { STUD_KINDS, STUD_RIBS, STUD_HEADS, upOf, cleanStuds, studPlaces, studGr
 import { endsOf } from '../conn-kinds.js';
 import { lockedIds } from '../lock.js';
 import { shapeOf, shapeWith, shapeProfile } from './shapes.js';
-import { DECK, slabFace, lowOf, placeOfDeck, alikeDecks, offLine, gapOf } from './deck.js';
+import { DECK, slabFace, lowOf, placeOfDeck, alikeDecks, offLine, lineIn, gapOf } from './deck.js';
 import { spansOf, joinSpans, both, lessSpans, long, has } from './spans.js';
-import { studRules } from './stud-rules.js';
+import { studRules, inConcrete } from './stud-rules.js';
 
 const LEVEL = 5, LONG = 300, ASKEW = 80, PART = 50, NEAR = 10, E = 1e-6;   // LEVEL and LONG as in deck-supports.js. PART: the least average width of a rib with studs (stud-rules.js NARROW), so the least that two sides must have in common
 const BESIDE = 32, WIDE = 120, ASIDE = 38;   // proposals: beside a stiffener in the middle of a wide low rib, and beside a butt joint
@@ -77,7 +77,7 @@ export function deckOver(state, part, { covers = null, floor = null } = {}) {
   if (!S.length) return null; const cover = joinSpans(S.flatMap((e) => e.spans.flat()), DECK.level), slabs = S.flatMap((e) => both(joinSpans(e.spans.flat()), steel).map(([x0, x1]) => ({ id: e.id, t: e.t, x0: r3(x0), x1: r3(x1) })));
   const perp = D.filter((d) => d.askew <= ASKEW), par = D.filter((d) => d.askew > ASKEW), held = heldOf(state, F).get(m.id), free = ['start', 'end'].map((e) => !held?.has(e)), least = (l) => (l.some((v) => v === null) ? null : Math.min(...l));
   const block = joinSpans(D.flatMap((d) => d.holes).concat(S.flatMap((e) => e.holes)).flatMap((h) => [-NEAR, 0, NEAR].flatMap((c) => spansOf(h, c)))), main = perp.length ? perp : par, G = { S, D, perp, par, cover, block };
-  const ctx = { way: perp.length ? 'perp' : par.length ? 'parallel' : 'solid', askew: r3(main[0]?.askew ?? 0), L, from, w, slabs, t: main.length ? Math.min(...main.map((d) => d.slab.t)) : S.length ? Math.min(...S.map((e) => e.t)) : null, ribs: [], along: [], split: [], lost: { n: 0, d: 0 }, line: null, joints: [], ends: ends.map((x, i) => ({ x: r3(x), free: free[i] })), cantilever: free[0] !== free[1], low: main.length ? least(main.map((d) => d.low)) : null, depth: main.length ? Math.max(...main.map((d) => d.depth)) : null, pitch: main[0]?.pitch ?? null, loose: main.some((d) => d.loose), bare: 0, holes: block, over: (x, u, r) => standsOn(G, x, u, r), geo: G };
+  const ctx = { way: perp.length ? 'perp' : par.length ? 'parallel' : 'solid', askew: r3(main[0]?.askew ?? 0), L, from, w, slabs, t: main.length ? Math.min(...main.map((d) => d.slab.t)) : S.length ? Math.min(...S.map((e) => e.t)) : null, ribs: [], along: [], split: [], lost: { n: 0, d: 0 }, line: null, joints: [], ends: ends.map((x, i) => ({ x: r3(x), free: free[i] })), cantilever: free[0] !== free[1], low: main.length ? least(main.map((d) => d.low)) : null, depth: main.length ? Math.max(...main.map((d) => d.depth)) : null, pitch: main[0]?.pitch ?? null, loose: main.some((d) => d.loose), bare: 0, holes: block, over: (x, u, r, of = G.D) => standsOn(of, x, u, r), geo: G };
   if (!D.length) return ctx;
   ctx.bare = r3(long(lessSpans(both(cover, steel), joinSpans(D.flatMap((d) => d.plain.flat())))));
   for (const d of par) { const c = d.A + d.cu * (from + L / 2) - d.P.start, at = nearest(d, c); ctx.along.push({ deck: d.id, off: r3(c - at), low: d.low, pitch: d.pitch }); }
@@ -88,7 +88,7 @@ export function deckOver(state, part, { covers = null, floor = null } = {}) {
 /** The middle of a low rib that is nearest to c, both from the start line. */
 function nearest(d, c) { const k = Math.floor(c / d.cover) * d.cover; let best = null; for (const j of [-d.cover, 0, d.cover]) for (const q of d.mid) { const v = k + j + q; if (best === null || Math.abs(v - c) < Math.abs(best - c)) best = v; } return best; }
 /** Is a stud at (x, u) with its side on a high rib of any deck under it? Of a deck whose low rib nobody gave the width of, nothing is known. */
-function standsOn({ D }, x, u, r) {
+function standsOn(D, x, u, r) {
   for (const d of D) { if (d.low === null || !d.spans.some((l, k) => (k ? u > -r : u < r) && has(l, x))) continue; const c = d.A + d.cu * x + d.cU * u - d.P.start; if (Math.abs(c - nearest(d, c)) + r > d.low / 2 + 0.05) return 'high'; }
   return null;
 }
@@ -121,22 +121,23 @@ function shareOf(R, want, rows) {
   let left = Math.min(want, R * rows); for (let lap = 1; lap <= rows; lap++) for (let i = 0; i < Math.ceil(R / 2) && left; i++) for (const j of new Set([i, R - 1 - i])) if (left) { n[j]++; left--; } return n;
 }
 export function ribStuds(ctx, spec) {
-  const s = { ...ribChoices(ctx), ...spec, mode: STUD_RIBS }, rows = Number(s.rows) || 1, d = Number(s.d), gage = rows > 1 ? Number(s.gage) || Math.max(76, 4 * d) : 0, off = Number(s.off) || 0, aside = Number(s.aside) || 0, want = Number(s.want) || 0, mid = ctx.from + ctx.L / 2, none = { studs: null, made: 0, ribs: 0, want, fit: !want };
-  const lo = ctx.from + Number(s.e1) - E, hi = ctx.from + ctx.L - Number(s.e2) + E, P = ctx.ribs.map((q) => {
+  const s = { ...ribChoices(ctx), ...spec, mode: STUD_RIBS }, rows = Number(s.rows) || 1, d = Number(s.d), gage = rows > 1 ? Number(s.gage) || Math.max(76, 4 * d) : 0, off = Number(s.off) || 0, aside = Number(s.aside) || 0, want = Number(s.want) || 0, mid = ctx.from + ctx.L / 2;
+  const good = (q, n, u) => studGroup({ gage }, { n, k: q.k, u }).every((g) => { const p = { x: q.x + q.k * u + g.dx, u: g.u }; return inConcrete(ctx.geo, p, d / 2) && ctx.over(p.x, p.u, d / 2) === null; }), sides = aside ? [aside, -aside, 0] : [0];
+  const lo = ctx.from + Number(s.e1) - E, hi = ctx.from + ctx.L - Number(s.e2) + E, all = ctx.ribs.map((q) => {
     const way = s.toward === 'start' ? -1 : s.toward === 'end' ? 1 : q.x > mid + 0.01 ? 1 : -1, by = q.w === null ? off : Math.min(off, Math.max(0, (q.w / 2 - d / 2) / q.c));   // beside the middle, and never out of the low rib
     return { x: q.x + way * by, k: q.k, half: (rows - 1) / 2 * gage * Math.abs(q.k) };
-  }).filter((q) => q.x - q.half >= lo && q.x + q.half <= hi).filter((_, i) => i % (Number(s.every) || 1) === 0); if (!P.length) return none;
+  }).filter((q) => q.x - q.half >= lo && q.x + q.half <= hi), safe = all.filter((q) => (rows > 1 ? good(q, rows, 0) : sides.some((u) => good(q, 1, u)))), left = all.length - safe.length, P = safe.filter((_, i) => i % (Number(s.every) || 1) === 0); if (!P.length) return { studs: null, made: 0, ribs: 0, left, want, fit: !want };
   const n = want ? shareOf(P.length, want, rows) : P.map(() => rows); let turn = 0;
-  const at = P.flatMap((q, i) => { if (!n[i]) return []; const u = n[i] === 1 && aside ? (turn++ % 2 ? -aside : aside) : 0; return [{ x: q.x + q.k * u, n: n[i], k: q.k, u }]; }), studs = cleanStuds({ ...s, rows, gage, want: want || undefined, at }), made = studs ? n.reduce((a, b) => a + b, 0) : 0;
-  return { studs, made, ribs: P.length, want, fit: !want || made === want };
+  const at = P.flatMap((q, i) => { if (!n[i]) return []; const by = turn % 2 ? -aside : aside, u = n[i] === 1 && aside ? (turn++, [by, -by, 0].find((v) => good(q, 1, v)) ?? 0) : 0; return [{ x: q.x + q.k * u, n: n[i], k: q.k, u }]; }), studs = cleanStuds({ ...s, rows, gage, want: want || undefined, at }), made = studs ? n.reduce((a, b) => a + b, 0) : 0;
+  return { studs, made, ribs: P.length, left, want, fit: !want || made === want };
 }
 
 // ---- comparing ----
 
 export function placesOf(s, L, from = 0) { const { xs, more } = studPlaces(s, L, from); return xs.map((x, i) => ({ n: s.rows, k: 0, u: 0, ...more?.[i], x: r3(x + from) })); }
-export function diffOf(now, next, rows, pitch) {
-  const out = { same: 0, moved: 0, gone: 0, more: 0 }, N = (q) => q.n || rows, used = new Set(), left = [], pair = (a, b, as) => { const n = Math.min(N(a), N(b)); out[as] += n; out.gone += N(a) - n; out.more += N(b) - n; used.add(b); };
-  let j = 0; for (const a of now) { while (j < next.length && next[j].x < a.x - NEAR) j++; const b = next[j]; if (b && Math.abs(b.x - a.x) <= NEAR && !used.has(b)) pair(a, b, 'same'); else left.push(a); }
+export function diffOf(now, next, rows, pitch, gage = 0) {
+  const out = { same: 0, moved: 0, gone: 0, more: 0 }, N = (q) => q.n || rows, tip = (q) => (N(q) - 1) / 2 * gage + Math.abs(q.u || 0), stays = (a, b) => Math.abs(b.x - a.x) <= NEAR && Math.abs((b.u || 0) - (a.u || 0)) <= NEAR && Math.abs((b.k || 0) - (a.k || 0)) * Math.max(tip(a), tip(b)) <= NEAR, used = new Set(), left = [], pair = (a, b, as) => { const n = Math.min(N(a), N(b)); out[as] += n; out.gone += N(a) - n; out.more += N(b) - n; used.add(b); };
+  let j = 0; for (const a of now) { while (j < next.length && next[j].x < a.x - NEAR) j++; const b = next[j]; if (b && stays(a, b) && !used.has(b)) pair(a, b, 'same'); else left.push(a); }
   const pairs = []; let k = 0; for (const a of left) { while (k < next.length && next[k].x < a.x - pitch / 2 - 1) k++; for (let i = k; i < next.length && next[i].x <= a.x + pitch / 2 + 1; i++) if (!used.has(next[i])) pairs.push({ a, b: next[i], d: Math.abs(next[i].x - a.x) }); }
   const done = new Set(); for (const q of pairs.sort((p, v) => p.d - v.d)) if (!done.has(q.a) && !used.has(q.b)) { done.add(q.a); pair(q.a, q.b, 'moved'); }
   for (const a of left) if (!done.has(a)) out.gone += N(a); for (const b of next) if (!used.has(b)) out.more += N(b); return out;
@@ -148,10 +149,10 @@ const kept = new WeakMap();
 function notesOf(state, built) { const key = built.covers || built; let q = kept.get(key); if (!q || q.covers !== state.covers || q.parts !== built.parts) kept.set(key, q = { covers: state.covers, parts: built.parts, floor: floorOf(state, built.covers), by: new Map() }); return q; }
 export function studState(state, built, id, ctx = undefined) {
   const part = built.byId.get(id), m = state.members.find((q) => q.id === id), s = m?.studs || null, K = ctx === undefined && notesOf(state, built), had = K && K.by.get(id); if (had && had.s === s) return had.q;
-  const C = ctx === undefined ? (part ? deckOver(state, part, { floor: K.floor }) : null) : ctx, now = s && part ? placesOf(s, part.length, C?.from ?? r3(dot(sub(part.frame.o, m.start), part.frame.x))) : [], ribs = s?.mode === STUD_RIBS && C?.way === 'perp', next = ribs ? ribStuds(C, s).studs : null;
-  const diff = ribs ? diffOf(now, next?.at || [], s.rows, C.pitch / Math.max(0.17, ...C.ribs.slice(0, 1).map((r) => r.c))) : null, q = { ctx: C, now, next, diff, problems: s && part ? studRules(C, part, s, now, state, diff) : [] }; K?.by.set(id, { s, q }); return q;
+  const C = ctx === undefined ? (part ? deckOver(state, part, { floor: K.floor }) : null) : ctx, now = s && part ? placesOf(s, part.length, C?.from ?? r3(dot(sub(part.frame.o, m.start), part.frame.x))) : [], ribs = s?.mode === STUD_RIBS && C?.way === 'perp', set = ribs ? ribStuds(C, s) : null, next = set && set.studs;
+  const diff = ribs ? diffOf(now, next?.at || [], s.rows, C.pitch / Math.max(0.17, ...C.ribs.slice(0, 1).map((r) => r.c)), s.gage) : null, q = { ctx: C, now, next, diff, left: set ? set.left : 0, problems: s && part ? studRules(C, part, s, now, state, diff) : [] }; K?.by.set(id, { s, q }); return q;
 }
-export const misfits = (state, built) => state.members.filter((m) => m.studs?.mode === STUD_RIBS && built.byId.has(m.id) && differs(studState(state, built, m.id).diff)).map((m) => m.id);
+export const misfits = (state, built) => state.members.filter((m) => { if (m.studs?.mode !== STUD_RIBS || !built.byId.has(m.id)) return false; const { diff } = studState(state, built, m.id); return !diff || differs(diff); }).map((m) => m.id);
 
 const beamsOf = (tx, ids, out) => { const locked = lockedIds(tx.s); return [...new Set(ids)].map((id) => tx.s.members.find((m) => m.id === id)).filter((m) => { if (m && locked.has(m.id)) { out.locked.push(m.id); return false; } return !!m; }); };
 /** Where no rib is left for them the studs stay: nothing is taken off without somebody asking for that. */
@@ -162,20 +163,22 @@ export function adjustStuds(tx, ids, built) {
 }
 /** choices: of the record of another beam, or a part of it; what it does not say is proposed. Of a beam with studs of another mode the diameter, height and where are kept. */
 export function putStuds(tx, ids, built, { choices = null, ftin = false } = {}) {
-  const out = { done: [], none: [], locked: [], ctx: new Map() }, { at: _, ...rest } = choices || {}, floor = notesOf(tx.s, built).floor;
+  const out = { done: [], none: [], room: [], locked: [], ctx: new Map() }, { at: _, ...rest } = choices || {}, floor = notesOf(tx.s, built).floor;
   for (const m of beamsOf(tx, ids, out)) {
     const part = built.byId.get(m.id), C = m.type === 'beam' && !m.curve && part ? deckOver(tx.s, part, { floor }) : null; out.ctx.set(m.id, C); if (C?.way !== 'perp') { out.none.push(m.id); continue; }
-    const { d, length, where, clear } = m.studs || {}, was = m.studs ? { d, length, where, ...(clear ? { clear } : {}) } : {}, r = ribStuds(C, { ...ribChoices(C, { ftin }), ...was, ...rest }); if (!r.studs) { out.none.push(m.id); continue; } tx.updateMember(m.id, { studs: r.studs }); out.done.push(m.id);
+    const { d, length, where, clear } = m.studs || {}, was = m.studs ? { d, length, where, ...(clear ? { clear } : {}) } : {}, r = ribStuds(C, { ...ribChoices(C, { ftin }), ...was, ...rest }); if (!r.studs) { out.room.push(m.id); continue; } tx.updateMember(m.id, { studs: r.studs }); out.done.push(m.id);
   }
   return out;
 }
 
 // ---- a beam along the ribs ----
 
+/** Are their ribs in line? The sheets may begin some ribs on: those of one cover are all alike. */
+function inLine(a, b) { const n = Math.round(a.cover / a.pitch); if (!(n >= 1) || Math.abs(n * a.pitch - a.cover) > 1) return offLine(a, b) <= DECK.line; const P = a.cover / n, d = (((lineIn(a, b) - a.start) % P) + P) % P; return Math.min(d, P - d) <= DECK.line; }
 export function shiftFor(state, built, id) {
   const part = built.byId.get(id), floor = floorOf(state, built.covers), C = part ? deckOver(state, part, { floor }) : null, A = C?.along.filter((q) => Math.abs(q.off) > DECK.line) || []; if (!A.length) return null;
   const all = floor.decks, start = {}, go = new Map(A.map((q) => [all.find((d) => d.id === q.deck), q.off])), todo = [...go.keys()];
-  while (todo.length) { const a = todo.pop(), by = go.get(a); for (const b of all) if (!go.has(b) && alikeDecks(a.P, b.P) && gapOf(a.P, b.P) <= DECK.near && offLine(a.P, b.P) <= DECK.line) { go.set(b, by * Math.sign(dot(a.P.plane.u, b.P.plane.u))); todo.push(b); } }   // what is on one line with it stays on one line
+  while (todo.length) { const a = todo.pop(), by = go.get(a); for (const b of all) if (!go.has(b) && alikeDecks(a.P, b.P) && gapOf(a.P, b.P) <= DECK.near && inLine(a.P, b.P)) { go.set(b, by * Math.sign(dot(a.P.plane.u, b.P.plane.u))); todo.push(b); } }   // what is on one line with it stays on one line
   for (const [d, by] of go) start[d.id] = r3(d.P.start + by); const then = floorOf({ ...state, covers: state.covers.map((w) => (w.id in start ? { ...w, start: start[w.id] } : w)) }, built.covers); let others = 0;
   for (const p of built.parts) { if (!p.member || p.member === id || p.type !== 'beam' || !STUD_KINDS.includes(p.profile?.kind)) continue; const q = deckOver(state, p, { floor: then }); if (!q?.along.some((a) => a.deck in start)) continue; const m = state.members.find((x) => x.id === p.member), s = m.studs || { d: 19, rows: 1, gage: 0 }, r = s.d / 2, us = s.mode ? studGroup(s, { n: s.rows }).map((g) => g.u) : [0]; if (q.along.some((a) => a.deck in start && a.low !== null && us.some((u) => Math.abs(a.off) + Math.abs(u) + r > a.low / 2 + 0.05))) others++; }
   return { ids: Object.keys(start), by: A[0].off, start, others };

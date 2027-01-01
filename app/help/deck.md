@@ -67,7 +67,7 @@ Shear studs under a steel deck can stand only in its low ribs. Select the beams 
 
 **Studs never move by themselves.** When you change the deck, they stay where they are. The panel of the beam, the panel of the deck and the list of problems say how many no longer stand in a low rib. Press {{ui:Adjust studs}} to set them out again with the same choices. One undo takes it back.
 
-Where the ribs run along the beam, a high rib may be right over it. The panel says so and offers to shift the start line of the deck, so that a low rib is there. The other decks on that line go with it. The panel also tells you when a stud stands on a high rib, is too close to the side of the rib, is too short over the deck or has too little concrete over it. These are rules of size and place, not a check of strength.
+Where the ribs run along the beam, a high rib may be right over it. The panel says so and offers to shift the start line of the deck, so that a low rib is there. The other decks on that line go with it. The panel also tells you when a stud stands on a high rib, is not wholly in the concrete, is too short over the deck or has too little concrete over it. These are rules of size and place, not a check of strength.
 
 ## Pour stops
 
@@ -82,7 +82,7 @@ The leg on the beam, the lip, the length of a piece and the welds are proposals 
 
 Concrete volumes leave out the ribs of the deck, so you order what goes in. The panel shows both numbers, with and without the ribs. The sheets are in the tab {{ui:Sheets}} of the lists, with the sheets of roofs and walls.
 
-Each floor with a deck has a **deck plan** in the drawings: sheets with their marks and lengths, the direction of the ribs, the openings with their place, the fasteners and a section. It also has the number of studs on each beam, [40], and the mark, gauge and overhang of each pour stop, PS1, with a section through the edge. The stops have a list of their own. A deck on a slope of 1 % or more has a drawing of its own, seen square to it, with the same notes.
+Each floor with a deck has a **deck plan** in the drawings: sheets with their marks and lengths, the direction of the ribs, the openings with their place, the fasteners and a section. It also has the number of studs on each beam, [40], their size and how far they stand from the middle of the rib, and the mark, gauge and overhang of each pour stop, PS1, with a section through the edge. When the beams do not all have the same studs, a letter after the number says which: [40] B. The stops have a list of their own. A deck on a slope of 1 % or more has a drawing of its own, seen square to it, with the same notes.
 
 ## What it does not do yet
 

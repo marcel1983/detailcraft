@@ -72,7 +72,7 @@ import { rbsFromLoop } from './rbs-cut.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
 import { faceReader, prismOf } from './ifc-prism.js';   // FX.1358
 import { cleanBuiltup } from './builtup.js';
-import { cleanStuds } from './studs.js';
+import { STUD_RIBS, cleanStuds, seatStuds } from './studs.js';
 import { bare, seat } from './hand-welds.js';
 import { rolledIn, endsIn, seatOn, copeOn, openingCorners, saidOf } from './ifc-curve-in.js';   // rolled members
 
@@ -678,6 +678,9 @@ function convert(W, api, mid, fallbackName) {
     kids.get(parent).push(...(r.RelatedObjects || []).map(ref));
   }
   const studsOf = (src) => { let o = null; try { o = JSON.parse(String(ownProps.get(src)?.ShearStuds || 'null')); } catch { /* not ours */ } const s = cleanStuds(o); return s ? { spec: s, tag: String(o.id || '') } : null; };
+  let feetOf = null; const studFeet = () => { if (feetOf) return feetOf; feetOf = new Map(); for (const id of fastenerIds) { const fe = line(id); if (fe?.ObjectPlacement && /STUDSHEAR/i.test(String(val(fe.PredefinedType) || ''))) { const k = String(val(fe.Tag) || ''); if (!feetOf.has(k)) feetOf.set(k, []); feetOf.get(k).push(mul(placement(ref(fe.ObjectPlacement)).O, toMm)); } } return feetOf; };
+  /** In the ribs of a deck they are counted from the start of a beam, and one that is read starts where its steel does. */
+  const studsOn = (m) => { const q = studsOf(m.src); if (q?.spec.mode !== STUD_RIBS) return q?.spec; const d = norm(sub(m.end, m.start)); return seatStuds(q.spec, (studFeet().get(q.tag) || []).map((p) => dot(sub(p, m.start), d))); };
   const studded = new Set();   // the tags of the studs that come with their beam: made again from its definition, not read one by one
   const REASON = {
     IfcFooting: 'ifcimp.why.footings',
@@ -773,7 +776,7 @@ function convert(W, api, mid, fallbackName) {
     const memberOf = new Map();
     for (const m of members) {
       try {
-        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, finish: ownProps.get(m.src)?.Finish, studs: studsOf(m.src)?.spec }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
+        const nid = tx.addMember({ ...m, cuts: undefined, material: m.material || undefined, phase: Number(ownProps.get(m.src)?.Phase) || undefined, camber: ownProps.get(m.src)?.Camber, finish: ownProps.get(m.src)?.Finish, studs: studsOn(m) }); if (tx.s.members[tx.s.members.length - 1].studs) studded.add(studsOf(m.src).tag); memberOf.set(m.src, nid); if (!m.material) { noMaterial++; given.add(tx.s.members[tx.s.members.length - 1].material); } converted[m.cls] = (converted[m.cls] || 0) + 1; for (const c of m.cuts || []) tx.addCut(nid, c); if (m.clipped && (m.lost !== false)) { if (m.cuts?.length) cutPartN++; else clippedN++; }
         for (const h of m.faceHoles || []) tx.addHole(nid, h);
       } catch (e) { skip(m.cls, e.message); }
     }

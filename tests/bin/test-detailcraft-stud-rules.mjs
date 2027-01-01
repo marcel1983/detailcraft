@@ -39,6 +39,10 @@ await part('how far apart', () => {
 await part('the edge of the slab', () => {
   const S = put(floor({ B: 29 * P + 150 })); eq(one(S, 'free'), { is: 150, min: 200, n: 1 }, 'the slab ends 150 after the last stud'); S.m.change('light', (tx) => tx.setRcSettings({ lambda: 0.85 })); eq(one(S, 'free').min, 250, 'lightweight: 250'); eq(one(put(floor({ B: 29 * P + 205 })), 'free'), undefined, '205');
 });
+await part('not in the concrete', () => {
+  const S = put(floor({ ...ends, slabs: [[0, 6096]] }), { rows: 2, gage: 76 }); eq(one(S, 'air'), undefined, 'inside'); const el = S.m.state.rc.elements[0].id; S.m.change('less', (tx) => tx.updateRc(el, { x: 1524, L: 3048 })); eq(rules(S).find((p) => p.why === 'air'), { why: 'air', vars: { n: 58 - 29 }, do: 'adjust' }, 'the slab ends on the middle of the beam now: one of each pair is out'); S.m.change('less', (tx) => tx.updateRc(el, { x: 1507, L: 3014 })); eq(one(S, 'air'), { n: 58 }, 'and then all of them: those at 3010 are 9.5 wide to each side');
+  const O = floor({ ...ends, slab: { open: [{ x: 12 + 500, y: 0, w: 1000, h: 2000 }] } }); O.m.change('studs', (tx) => tx.updateMember(O.id.b, { studs: { ...S0, mode: 'ribs', rows: 2, gage: 76, at: Array.from({ length: 29 }, (_, i) => ({ x: (i + 1) * P })) } })); eq(one(O, 'air'), { n: 7 }, 'an opening 12 from the middle: 7 stand in it'); const G = floor({ y0: 10 * P - 20, B: 3000, along: 0 }); old(G, { slab: 'parallel', rows: 2, gage: 76, e1: 250, e2: 250 }, G.id.g); eq(one(G, 'air', G.id.g), { n: 9 }, 'of a beam along the ribs too');
+});
 await part('an old layout on a deck', () => {
   const S = old(floor(ends)), was = JSON.stringify(S.m.state.members), text = S.m.toJSON(); eq(one(S, 'high'), { n: 18 }, '30 studs at 300 from 150: 12 are in a low rib'); eq(rules(S).find((p) => p.why === 'high').do, 'ribs', 'and can be put in the ribs'); eq([JSON.stringify(S.m.state.members), S.m.toJSON()], [was, text], 'nothing of it changed'); eq(built(S.m).studs.get(S.id.b).at.length, 30, 'and all 30 are there');
   eq(one(old(floor(ends), { slab: 'solid' }), 'way'), { slab: 'perp' }, 'solid is not what is there');

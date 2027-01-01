@@ -2,7 +2,7 @@
 title: Losacero bajo una losa o lámina en un techo
 summary: Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, cortada en los bordes y aberturas de la losa, y contada. Se toma en cuenta el concreto de los valles, y cada piso tiene su plano de losacero.
 keywords: losacero, LOSACERO, lámina para losa, lámina para techo, entrepiso metálico, losa compuesta, crestas, valles, valle, concreto sobre la losacero, STUDRIBS, POURSTOP, pernos de cortante, frontera de colado, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, traslape lateral, plano de losacero
-from: 3bbe75e7
+from: 3b1853b6
 ---
 
 {{ui:Losacero}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Losacero bajo esta losa}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LOSACERO`, `STUDRIBS` y `POURSTOP`.
@@ -66,7 +66,7 @@ Los pernos de cortante bajo una losacero solo caben en sus valles. Seleccione la
 
 **Los pernos nunca se mueven solos.** Cuando usted cambia la losacero, se quedan donde están. El panel de la viga, el de la losacero y la lista de problemas dicen cuántos ya no están en un valle. Oprima {{ui:Ajustar los pernos}} para distribuirlos de nuevo con las mismas opciones. Un solo deshacer lo regresa.
 
-Donde las crestas van a lo largo de la viga, puede quedar una cresta justo encima. El panel lo dice y ofrece mover la línea de arranque de la losacero para que ahí quede un valle. Las otras losaceros de esa línea se mueven con ella. El panel también avisa cuando un perno está sobre una cresta, muy cerca del costado del valle, sale muy poco de la lámina o tiene poco concreto encima. Son reglas de medida y lugar, no una revisión de resistencia.
+Donde las crestas van a lo largo de la viga, puede quedar una cresta justo encima. El panel lo dice y ofrece mover la línea de arranque de la losacero para que ahí quede un valle. Las otras losaceros de esa línea se mueven con ella. El panel también avisa cuando un perno está sobre una cresta, no queda completo dentro del concreto, sale muy poco de la lámina o tiene poco concreto encima. Son reglas de medida y lugar, no una revisión de resistencia.
 
 ## Fronteras de colado
 
@@ -75,13 +75,13 @@ La frontera de colado es la lámina doblada que detiene el concreto en el borde 
 - {{ui:Frontera de lámina}}: el calibre sale de una tabla, según el espesor de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no toma en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el calibre.
 - {{ui:Placa doblada}}: oprima {{ui:Hacer las placas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, oprima {{ui:Hacerlas de nuevo}}.
 
-El ala sobre la viga, la pestaña, el largo de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo. Un borde junto a otra losa no lleva nada.
+El ala sobre la viga, el labio, el largo de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo. Un borde junto a otra losa no lleva nada.
 
 ## Concreto, listas y plano de losacero
 
 Los volúmenes de concreto descuentan las crestas, así que pide lo que en verdad entra. El panel muestra los dos números, con crestas descontadas y macizo. Las láminas están en la pestaña {{ui:Láminas}} de las listas, junto con las de techos y muros.
 
-Cada piso con losacero tiene su **plano de losacero** en los dibujos: láminas con marcas y largos, el sentido de las crestas, las aberturas con su lugar, las fijaciones y un corte. También lleva el número de pernos de cada viga, [40], y la marca, el calibre y el vuelo de cada frontera de colado, PS1, con un corte por el borde. Las fronteras tienen su propia lista. Una lámina con pendiente de 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
+Cada piso con losacero tiene su **plano de losacero** en los dibujos: láminas con marcas y largos, el sentido de las crestas, las aberturas con su lugar, las fijaciones y un corte. También lleva el número de pernos de cada viga, [40], su medida y qué tan lejos van del centro del valle, y la marca, el calibre y el vuelo de cada frontera de colado, PS1, con un corte por el borde. Cuando no todas las vigas llevan los mismos pernos, una letra después del número dice cuáles: [40] B. Las fronteras tienen su propia lista. Una lámina con pendiente de 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
 
 ## Lo que todavía no hace
 

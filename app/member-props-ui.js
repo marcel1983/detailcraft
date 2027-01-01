@@ -276,7 +276,7 @@ export function mountMemberProps(ctx) {
     const box = el('div', { className: 'dc-block', dataset: { studs: '' } }, el('p', { className: 'dc-sub' }, tr('studs.title')));
     if (!s && !STUD_KINDS.includes(prof?.kind)) { box.append(el('p', { className: 'dc-note' }, tr('studs.none.kind', { profile: m.profile }))); return [box]; }
     if (!s) {
-      box.append(el('p', { className: 'dc-note' }, tr('studs.none')), ...(ST.studUi?.before(m) || []), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsAdd: '' }, onclick: () => upd(tr('studs.undo'), { studs: { ...STUD_DEFAULTS } }) }, tr('studs.add')));
+      box.append(el('p', { className: 'dc-note' }, tr('studs.none')), ...(ST.studUi?.before(m) || []), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsAdd: '' }, onclick: () => upd(tr('studs.undo'), { studs: { ...STUD_DEFAULTS, ...ST.studUi?.first(m) } }) }, tr('studs.add')));
       return [box];
     }
     const gone = () => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsRemove: '' }, onclick: () => upd(tr('studs.undo.remove'), { studs: null }) }, tr('studs.remove'));

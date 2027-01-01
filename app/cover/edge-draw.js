@@ -5,7 +5,8 @@
  *   edgePlan(kit, state, built, list) → E | null: nothing of it on this floor, and then the plan is as it always was       list: the decks of the plan (deck-sheet.js areaOf1)
  *     E.draw(P, areas) → { studs, stops }     on a plan, with the tools of view(): P = { M, n, put, lead, draw, crossed(box) }. What found no room there: names of beams, and true when a stop has none
  *     E.said(areas)     what makes the sheet another one        E.marks(areas)   of their pour stops
- *     E.sections(areas, say) → [{ draw(S, x, y, w, h) }]       one for each kind of edge, FOUR at the most        E.stud(area) → { d, l, length } | null: the stud of its beams, for the section through the slab
+ *     E.sections(areas, say) → [{ draw(S, x, y, w, h) }]       one for each kind of edge, FOUR at the most        E.stud(area) → { spec, text, draw } | null: the stud that most of its beams have, for the section through the slab
+ *     E.kinds(areas) → [line]    when the beams do not all have the same studs: what A, B … after the number of a beam stand for
  *     E.beams(areas)    the beams with studs that are counted        E.studs(areas)   are there any
  *     E.stopsList(areas)  E.studsList(ids) → a block of the sheet or null
  *
@@ -15,7 +16,7 @@ import { t } from '../i18n.js';
 import { textWidth } from '../pdf.js';
 import { dot, sub } from '../geom.js';
 import { lenText, tenthText, metersText, headText } from '../dim-style.js';
-import { STUD_RIBS, STUD_HEADS } from '../studs.js';
+import { STUD_RIBS, STUD_HEADS, studGroup, studRows } from '../studs.js';
 import { sheetScale } from '../sheet-context.js';
 import { within, foldsOf } from './body.js';
 import { coverMarks, pieceId } from './marks.js';
@@ -25,15 +26,25 @@ import { stopSection } from './stop-body.js';
 import { countStops, stopNotes, edgeText, overText, gaugeText } from './stop-list.js';
 
 const FOUR = 4, THIN = { w: 0.13 }, FINE = { w: 0.18 }, BESIDE = 0.8, H = 2.2, byWord = new Intl.Collator('en', { numeric: true }).compare, readable = (a) => { let v = a % Math.PI; if (v > Math.PI / 2 + 1e-6) v -= Math.PI; if (v <= -Math.PI / 2 + 1e-6) v += Math.PI; return Math.abs(v) < 1e-9 ? 0 : v; };
-const FR = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
+const r0 = Math.round, FR = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88];
 
 export function edgePlan(kit, state, built, list) {
   const slabs = new Set(list.map((a) => a.slab?.id).filter(Boolean)), edged = list.some((a) => a.made.stops?.length), beams = new Map(); let ribs = false;
-  if (built.studs?.size && slabs.size && state.members.some((m) => m.studs?.mode === STUD_RIBS)) { const floor = floorOf(state, built.covers); for (const [id, q] of built.studs) { const part = q.member && built.byId.get(id), C = part && q.at.length ? deckOver(state, part, { floor }) : null, on = C?.slabs.filter((e) => slabs.has(e.id)).map((e) => e.id) || []; if (!on.length) continue; const m = state.members.find((x) => x.id === q.member); ribs ||= m.studs?.mode === STUD_RIBS; beams.set(id, { id, part, q, m, slabs: on }); } } if (!ribs) beams.clear();
+  if (built.studs?.size && slabs.size && state.members.some((m) => m.studs?.mode === STUD_RIBS)) { const floor = floorOf(state, built.covers); for (const [id, q] of built.studs) { const part = q.member && built.byId.get(id), C = part && q.at.length ? deckOver(state, part, { floor }) : null, on = C?.slabs.filter((e) => slabs.has(e.id)).map((e) => e.id) || []; if (!on.length) continue; const m = state.members.find((x) => x.id === q.member); ribs ||= m.studs?.mode === STUD_RIBS; beams.set(id, { id, part, q, m, slabs: on, C }); } } if (!ribs) beams.clear();
   if (!edged && !beams.size) return null; const { of } = coverMarks(state, built), markOf = (a, q) => of.get(pieceId(a.made, { key: q.key + '.1' })) || '', has = (a) => [...beams.values()].filter((b) => b.slabs.includes(a.slab?.id));
 
-  /** "[40]", and "[40] 11x2, 18x1" when the ribs do not all have as many. */
-  function countOf({ q, m }) { const all = `[${q.at.length}]`; if (m.studs?.mode !== STUD_RIBS) return [all]; const by = new Map(); for (const p of m.studs.at) { const k = p.n || m.studs.rows; by.set(k, (by.get(k) || 0) + 1); } return by.size > 1 ? [all + ' ' + [...by].sort((a, b) => b[0] - a[0]).map(([k, n]) => n + 'x' + k).join(', '), all] : [all]; }
+  /** What is welded, and where in the rib: the field has only this sheet. Two beams are alike when all of it is. The side is that of the plan, for nobody on site knows where a beam starts. */
+  function sortOf({ q: { spec: s }, m, part, C }) {
+    const base = [s.d, s.length, s.rows > 1 ? s.gage : 0], one = { d: s.d, l: s.length, gage: base[2] }; if (m.studs?.mode !== STUD_RIBS) return { k: [...base, 'far'].join('|'), ...one, far: true };
+    const way = s.toward === 'start' ? -1 : 1, [x, y] = part.frame.x.map((v) => v * way), off = C.low ? Math.min(s.off, Math.max(0, (C.low - s.d) / 2)) : s.off, side = s.toward === 'ends' ? 'ends' : Math.abs(x) >= Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'up' : 'down', aside = Math.max(0, ...s.at.map((p) => Math.abs(p.u || 0)));
+    return { k: [...base, r0(off), off > 0.5 ? side : '', r0(aside)].join('|'), ...one, off, side, aside };
+  }
+  const sorts = new Map(); for (const b of beams.values()) { b.sort = sortOf(b); const q = sorts.get(b.sort.k) || { ...b.sort, n: 0 }; q.n++; sorts.set(b.sort.k, q); } const inOrder = [...sorts.values()].sort((a, b) => b.n - a.n || byWord(a.k, b.k)); inOrder.forEach((q, i) => { q.letter = inOrder.length < 2 ? '' : i < 26 ? String.fromCharCode(65 + i) : 'Z' + (i - 25); });
+  const sortText = (q) => (q.letter ? '[n] ' + q.letter + ': ' : '') + [t('deck.plan.stud', { d: lenText(q.d), l: lenText(q.l) }), q.far ? t('deck.plan.stud.far') : q.off > 0.5 ? t('deck.plan.stud.' + q.side, { d: lenText(q.off) }) : t('deck.plan.stud.mid'), ...(q.gage ? [t('deck.plan.stud.gage', { d: lenText(q.gage) })] : []), ...(q.aside ? [t('deck.plan.stud.aside', { d: lenText(q.aside) })] : [])].join(', ');
+  const sortsSaid = (ids) => (sorts.size < 2 ? [] : inOrder.filter((q) => ids.some((id) => beams.get(id)?.sort.k === q.k)).map(sortText));
+
+  /** "[40]", "[40] B" when not all beams have the same studs, and "[40] 11x2, 18x1" when the ribs do not all have as many. */
+  function countOf({ q, m, sort }) { const { letter } = sorts.get(sort.k), all = `[${q.at.length}]` + (letter && ' ' + letter); if (m.studs?.mode !== STUD_RIBS) return [all]; const by = new Map(); for (const p of m.studs.at) { const k = p.n || m.studs.rows; by.set(k, (by.get(k) || 0) + 1); } return by.size > 1 ? [all + ' ' + [...by].sort((a, b) => b[0] - a[0]).map(([k, n]) => n + 'x' + k).join(', '), all] : [all]; }
   const gaugeSays = (q) => (q.kind === 'plate' ? t('stop.kind.plate') : q.gauge ? gaugeText(q.gauge) : t('stop.engineer')), stopSays = (a, q) => [markOf(a, q), gaugeSays(q), ...(q.over && q.over[1] > 0.5 ? [overText(q.over)] : [])].filter(Boolean).join('  '), weldSays = (q) => t('stop.weld', { len: lenText(q.weld.len), every: lenText(q.weld.every) });
 
   function draw({ M, n, put, lead, draw: line, crossed }, areas) {
@@ -50,15 +61,17 @@ export function edgePlan(kit, state, built, list) {
     } for (const { L, tip } of holes.values()) if (!lead(L.slice(0, 1), tip, 45, clear)) out.stops = true; }
     return out;
   }
-  const r0 = Math.round, said = (areas) => areas.map((a) => [(a.made.stops || []).map((q) => [q.key, markOf(a, q), stopSays(a, q), q.kind === 'plate' ? '' : weldSays(q), r0(q.len), q.leg, q.lip, r0(q.high)]), has(a).map((b) => [b.id, ...countOf(b).slice(0, 1), b.q.spec.d, b.q.spec.length])]), marks = (areas) => [...new Set(areas.flatMap((a) => (a.made.stops || []).filter((q) => q.kind !== 'plate').map((q) => markOf(a, q))))].filter(Boolean).sort(byWord);
+  const said = (areas) => areas.map((a) => [(a.made.stops || []).map((q) => [q.key, markOf(a, q), stopSays(a, q), q.kind === 'plate' ? '' : weldSays(q), r0(q.len), q.leg, q.lip, r0(q.high)]), has(a).map((b) => [b.id, ...countOf(b).slice(0, 1), b.sort.k])]), marks = (areas) => [...new Set(areas.flatMap((a) => (a.made.stops || []).filter((q) => q.kind !== 'plate').map((q) => markOf(a, q))))].filter(Boolean).sort(byWord);
 
   // ---------------------------------------------------------------- the sections
   /** What stands under an edge, out from the steel: how far its deck stays back, whether its ribs run into it, and the beam there. */
   function under(a, q) {
     const m = q.a.map((v, i) => (v + q.b[i]) / 2), P = a.made.plane, flat = (v) => [dot(sub(v, P.o), P.u), dot(sub(v, P.o), P.s)]; let back = null; for (let x = 0; x <= 600 && back === null; x += 2) if (within(a.E, ...flat(m.map((v, i) => v + (q.in[i] || 0) * x + (i < 2 ? 0.01 : 0) * (i ? 1 : -1))))) back = x;
-    const b = (q.beams || []).map((id) => built.byId.get(id)).find(Boolean), f = b?.profile, st = b && beams.get(b.id)?.q.spec; return { back, into: Math.abs(dot(q.in, P.s)) > 0.7, beam: f ? { w: f.width, tf: f.tf || f.t || 12, tw: f.tw || f.t || 8, open: f.kind === 'C' } : null, stud: st || null };
+    const b = (q.beams || []).map((id) => built.byId.get(id)).find(Boolean), f = b?.profile, own = b && beams.get(b.id), st = own ? { ...own.q.spec, us: acrossOf(own).map((v) => v * (dot(b.frame.u, q.in) < 0 ? -1 : 1)) } : null; return { back, into: Math.abs(dot(q.in, P.s)) > 0.7, beam: f ? { w: f.width, tf: f.tf || f.t || 12, tw: f.tw || f.t || 8, open: f.kind === 'C' } : null, stud: st || null };
   }
-  function kinds(areas) { const K = new Map(); for (const a of areas) for (const q of a.made.stops || []) { const u = under(a, q), k = JSON.stringify([q.kind, q.gauge, q.over && q.over.map(r0), r0(q.high || 0), q.leg, q.lip, u.beam, u.into, u.back === null ? null : r0(u.back / 5)]); if (K.has(k)) K.get(k).marks.add(markOf(a, q)); else K.set(k, { a, q, u, marks: new Set([markOf(a, q)]) }); } return [...K.values()]; }
+  /** Where the studs of its fullest rib stand across the flange. */
+  function acrossOf({ q: { spec: s }, m }) { if (m.studs?.mode !== STUD_RIBS) return studRows(s); const p = [...s.at].sort((a, b) => (b.n || s.rows) - (a.n || s.rows))[0]; return studGroup(s, { ...p, k: 0 }).map((g) => g.u); }
+  function kinds(areas) { const K = new Map(); for (const a of areas) for (const q of a.made.stops || []) { const u = under(a, q), k = JSON.stringify([q.kind, q.gauge, q.over && q.over.map(r0), r0(q.high || 0), q.leg, q.lip, u.beam, u.into, u.back === null ? null : r0(u.back / 5), ...(u.stud ? [u.stud.d, u.stud.length, u.stud.us.map((v) => r0(Math.abs(v)))] : [])]); if (K.has(k)) K.get(k).marks.add(markOf(a, q)); else K.set(k, { a, q, u, marks: new Set([markOf(a, q)]) }); } return [...K.values()]; }
   function sections(areas, say) { const K = kinds(areas); return K.slice(0, FOUR).map((k, i) => section(k, say, i === FOUR - 1 || i === K.length - 1 ? K.length - Math.min(FOUR, K.length) : 0)); }
   function section({ a, q, u, marks: names }, say, more) {
     return { draw(Q, x, y, w, h) {
@@ -68,7 +81,7 @@ export function edgePlan(kit, state, built, list) {
       // the concrete, and the deck in it
       L([[in1, 0], [in1, T]], THIN); L([[in1, T], [0, T]], { w: 0.35 }); L([[0, T], [0, 0]], THIN); const b = Math.min(u.back ?? in1, in1);
       if (b < in1) { if (u.into) { L([[b, 0], [in1, 0]], { w: 0.4 }); L([[b, D], [in1, D]], THIN); L([[b, 0], [b, D]], THIN); } else for (const [p, v, p2, v2] of foldsOf(s, 0, in1 - b)) L([[in1 - p, v], [in1 - p2, v2]], { w: 0.4 }); }
-      if (u.beam) { const e = over, { tf, tw, open } = u.beam, c = open ? e + tw / 2 : e + W / 2; Q.P([[e, 0], [e + W, 0], [e + W, -tf], [e, -tf]].map(([p, v]) => [X(p), Y(v) - 0.3]), { w: 0.25, closed: true }); for (const d of [-tw / 2, tw / 2]) L([[c + d, -tf], [c + d, -low]], { w: 0.25 }); if (u.stud) stud(Q, X, Y, e + W / 2, u.stud); }
+      if (u.beam) { const e = over, { tf, tw, open } = u.beam, c = open ? e + tw / 2 : e + W / 2; Q.P([[e, 0], [e + W, 0], [e + W, -tf], [e, -tf]].map(([p, v]) => [X(p), Y(v) - 0.3]), { w: 0.25, closed: true }); for (const d of [-tw / 2, tw / 2]) L([[c + d, -tf], [c + d, -low]], { w: 0.25 }); for (const v of u.stud?.us || []) stud(Q, X, Y, e + W / 2 + v, u.stud); }
       // what closes it
       const P = q.kind === 'plate' ? [[leg, 0], [0, 0], [0, T]] : stopSection(q).map(([p, v]) => [p, v]); if (P.length) { Q.P(P.map(([p, v]) => [X(p) + (p < 1 ? 0.15 : 0), Y(v) - (v < 1 ? 0.05 : 0)]), { w: 0.6 }); const [p] = P[0]; if (u.beam && p > over) Q.P([[X(p), Y(0) - 0.05], [X(p) - 1.1, Y(0) - 0.05], [X(p), Y(0) + 1.05]], { w: 0.1, closed: true, fill: true }); }
       if (out / k >= textWidth(lenText(out), 2.5) + 3) Q.chainH([-out, 0], (v) => X(-v), Y(T) + 4, Y(T) + 1, 5, view); else if (out > 0.5) { for (const v of [out, 0]) Q.P([[X(v), Y(T) + 1], [X(v), Y(T) + 4.5]], THIN); Q.P([[X(out) - 1.2, Y(T) + 3.5], [X(0) + 1.2, Y(T) + 3.5]], THIN); Q.T(lenText(out), X(0) + 1.8, Y(T) + 2.7, H); } Q.chainV([0, T], Y, X(in1) - 4, X(in1) - 1, -5, view); say(Q, x, y, w, h, t('deck.plan.d.edge'), k, text);
@@ -76,7 +89,8 @@ export function edgePlan(kit, state, built, list) {
   }
   /** A headed stud from the steel up, its middle at v. */
   function stud(Q, X, Y, v, { d, length }) { const { D: hd, T: ht } = STUD_HEADS[d] || { D: d * 1.6, T: d / 2 }, q = [[-d / 2, 0], [-d / 2, length - ht], [-hd / 2, length - ht], [-hd / 2, length], [hd / 2, length], [hd / 2, length - ht], [d / 2, length - ht], [d / 2, 0]]; Q.P(q.map(([a, b]) => [X(v + a), Y(b)]), { w: 0.25, closed: true }); }
-  function studOf(a) { const l = has(a).filter((b) => b.m.studs?.mode === STUD_RIBS), b = l[0]; return b ? { spec: b.q.spec, text: t('deck.plan.stud', { d: lenText(b.q.spec.d), l: lenText(b.q.spec.length) }), draw: (Q, X, Y, v) => stud(Q, X, Y, v, b.q.spec) } : null; }
+  /** The one that most beams of this deck have, as far beside the middle of the rib as it stands: to the right here, whichever way it is on a beam, and the words say that. */
+  function studOf(a) { const l = has(a).filter((b) => b.m.studs?.mode === STUD_RIBS), b = inOrder.map((q) => l.find((x) => x.sort.k === q.k)).find(Boolean); return b ? { spec: b.q.spec, text: sortText(sorts.get(b.sort.k)), draw: (Q, X, Y, v) => stud(Q, X, Y, v + b.sort.off, b.q.spec) } : null; }
 
   // ---------------------------------------------------------------- the lists
   const words = (s, bold = false, h = bold ? 2.6 : H) => ({ high: (w) => kit.wrapped(s, w, h * (bold ? 1.06 : 1)).length * h * 1.5 + (bold ? 0.6 : 0.4), draw(S, x, y, w) { for (const l of kit.wrapped(s, w, h * (bold ? 1.06 : 1))) { y -= h * 1.2; S.T(l, x, y, h, { bold }); y -= h * 0.3; } } });
@@ -85,6 +99,6 @@ export function edgePlan(kit, state, built, list) {
     const cells = (L, bold, tail = '') => ({ high: (w) => Math.max(...L.map((s, k) => kit.wrapped(s, w * wide[k], 2.3).length)) * 3.3 + (tail ? kit.wrapped(tail, w - 6, 2).length * 3 : 0) + 0.5, draw(S, x, y, w) { const n = Math.max(...L.map((s, k) => { const q = kit.wrapped(s, w * wide[k], 2.3); q.forEach((l, j) => S.T(l.trim(), x + at[k] * w, y - 2.6 - j * 3.3, H, { align: align[k], bold })); return q.length; })); if (tail) kit.wrapped(tail, w - 6, 2).forEach((l, j) => S.T(l, x + 4, y - n * 3.3 - 2.2 - j * 3, 2)); if (bold) S.P([[x, y - n * 3.3 - 0.3], [x + w, y - n * 3.3 - 0.3]], THIN); } });
     return { head: [words(t('clist.stops'), true), ...(C.rows.length ? [cells(['mark', 'gauge', 'overhang', 'need', 'n'].map((k) => headText(t('clist.c.' + k))), true)] : [])], rows: [...C.rows.map((r) => cells([r.k.mark, r.k.gauge || t('cover.none'), overText(r.over), metersText(r.need, 1), String(r.n)], false, [r.why ? t('stop.engineer') : r.typed ? t('stop.typed') : t('stop.table'), r.edges.map(edgeText).join(', ')].join('; '))), ...stopNotes(C).map((s) => words(s, false, 2))] };
   }
-  function studsList(ids) { const L = [...new Set(ids)].map((id) => beams.get(id)).filter(Boolean); if (!L.length) return null; const by = new Map(); for (const b of L) { const k = (b.m.name || b.part.profile.name) + '  ' + countOf(b)[0]; by.set(k, (by.get(k) || 0) + 1); } return { head: [words(t('deck.plan.studs'), true)], rows: [...[...by].sort((a, b) => byWord(a[0], b[0])).map(([s, n]) => words(n > 1 ? s + '  (' + n + ')' : s)), words(t('deck.plan.studs.how'), false, 2)] }; }
-  return { draw, said, marks, sections, stud: studOf, stopsList, studsList, beams: (areas) => areas.flatMap((a) => has(a).map((b) => b.id)), studs: (areas) => areas.some((a) => has(a).length) };
+  function studsList(ids) { const L = [...new Set(ids)].map((id) => beams.get(id)).filter(Boolean); if (!L.length) return null; const by = new Map(); for (const b of L) { const k = (b.m.name || b.part.profile.name) + '  ' + countOf(b)[0]; by.set(k, (by.get(k) || 0) + 1); } return { head: [words(t('deck.plan.studs'), true)], rows: [...[...by].sort((a, b) => byWord(a[0], b[0])).map(([s, n]) => words(n > 1 ? s + '  (' + n + ')' : s)), words(t('deck.plan.studs.how'), false, 2), ...sortsSaid(L.map((b) => b.id)).map((s) => words(s, false, 2))] }; }
+  return { draw, said, marks, sections, kinds: (areas) => sortsSaid(areas.flatMap((a) => has(a).map((b) => b.id))), stud: studOf, stopsList, studsList, beams: (areas) => areas.flatMap((a) => has(a).map((b) => b.id)), studs: (areas) => areas.some((a) => has(a).length) };
 }

@@ -40,6 +40,8 @@ export const STUD_MODES = ['uniform', 'count', 'zones'], STUD_WHERE = ['shop', '
 export const STUD_RIBS = 'ribs', STUD_TOWARD = ['ends', 'start', 'end'];   // not in STUD_MODES: whoever offers those gives numbers, and these places come from the deck
 export const STUD_KINDS = ['I', 'C', 'RHS'];   // sections with a flat top
 export const CAMBER_MAX = 500, MAX_ZONES = 20;
+/** The most that somebody can ask for, and how far from the middle of a rib or of the flange a stud can be said to stand. */
+export const STUD_WANT_MAX = 5000, STUD_OFF_MAX = 200;
 const MAX_PLACES = 2000, CROSS = 1e-6;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 
@@ -71,7 +73,7 @@ export function cleanStuds(s) {
 }
 
 function cleanRibs(s, { rows, ...out }, num) {
-  const or = (v, d, lo, hi) => (v === undefined || v === null || v === '' ? d : num(v, lo, hi)), every = or(s.every, 1, 1, 3), want = or(s.want, 0, 1, 5000), off = or(s.off, 0, 0, 200), aside = or(s.aside, 0, 0, 200), e1 = or(s.e1, 75, 0, 1e5), e2 = or(s.e2, 75, 0, 1e5);
+  const or = (v, d, lo, hi) => (v === undefined || v === null || v === '' ? d : num(v, lo, hi)), every = or(s.every, 1, 1, 3), want = or(s.want, 0, 1, STUD_WANT_MAX), off = or(s.off, 0, 0, STUD_OFF_MAX), aside = or(s.aside, 0, 0, STUD_OFF_MAX), e1 = or(s.e1, 75, 0, 1e5), e2 = or(s.e2, 75, 0, 1e5);
   if (rows > 3 || [every, want, off, aside, e1, e2].includes(null) || !Number.isInteger(every) || !Number.isInteger(want) || !Array.isArray(s.at) || !s.at.length || s.at.length > MAX_PLACES) return null;
   const at = s.at.map((q) => {
     const x = num(q?.x ?? NaN, -1e5, 1e5), n = or(q?.n, rows, 1, rows), k = Number(q?.k ?? 0), u = or(q?.u, 0, -200, 200);   // before the start: a beam whose start was moved in
@@ -83,6 +85,11 @@ function cleanRibs(s, { rows, ...out }, num) {
 }
 /** The studs of one place { n, k, u } of a layout: [{ dx (along, from the place), u (across) }]. */
 export const studGroup = (s, { n = s.rows, k = 0, u = 0 } = {}) => Array.from({ length: n }, (_, i) => { const a = (i - (n - 1) / 2) * s.gage; return { dx: a * k, u: a + u }; });
+/** Studs in ribs of a beam that begins elsewhere than the one they were counted from, as a beam read from a file begins where its steel did. xs: where studs of it stand along this one. The same record with its places counted from here; as it was when they say nothing. */
+export function seatStuds(s, xs) {
+  if (s?.mode !== STUD_RIBS || !xs.length) return s; const P = s.at.flatMap((q) => studGroup(s, q).map((g) => q.x + g.dx)), all = (d) => xs.every((x) => P.some((p) => Math.abs(p - d - x) < 0.6)), by = P.map((p) => p - xs[0]).sort((a, b) => Math.abs(a) - Math.abs(b)).find(all);
+  return by === undefined || Math.abs(by) < 0.01 ? s : cleanStuds({ ...s, at: s.at.map((q) => ({ ...q, x: q.x - by })) }) || s;
+}
 /** How many studs stand at the places of studPlaces. */
 export const studSum = (s, { xs, more }) => (more ? more.reduce((t, q) => t + (q.n || s.rows), 0) : xs.length * s.rows);
 /** A place seen from a section whose u runs su of this one's, and its line sx. */

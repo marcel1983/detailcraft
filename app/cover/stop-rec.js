@@ -8,7 +8,7 @@
  *     x, y     an opening: the one that holds this place, in the slab's own axes, as `treats`        side   0 … 3 of it: its low y, high x, high y, low x. Absent: all four
  *     kind     'sheet' (absent: this) · 'plate' a bent plate of the shop · 'none'
  *     gauge    '20' … '10'; absent: from the table (stop-table.js). One that was typed is never changed        over   the overhang for the table, where no beam is found
- *     leg      on the flange        lip   0: none        stock   how long a piece is        weld   { size?, len?, every? }        finish        each absent: as STOP says, and the size of the weld by the engineer
+ *     leg      on the flange        lip   0: none, and no more than goes into a slab        stock   how long a piece is        weld   { size?, len?, every? }, no longer than its spacing        finish        each absent: as STOP says, and the size of the weld by the engineer
  *     ids      the members of a plate edge (stop-plate.js); only of one line or one side, and of a plate
  *
  *   cleanStop(raw, { edgeOk, num, one, text }) → record | null      the checks are those of cover-rec.js
@@ -24,11 +24,12 @@ export const SIDES = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 const MOST_IDS = 400, FAR = 1e7, isNum = (v) => typeof v === 'number' && Number.isFinite(v), isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 const isLine = (e) => /^c\d/.test(e || ''), single = (q) => isLine(q.edge) || q.side !== undefined;
 
-export function cleanStop(q, { edgeOk, num, one, text }) {
+export function cleanStop(q, { edgeOk, num, one, text, wrong }) {
   if (!isObj(q)) return null; const spot = q.edge === undefined && isNum(q.x) && isNum(q.y) && Math.abs(q.x) <= FAR && Math.abs(q.y) <= FAR; if (!spot && !edgeOk(q.edge)) return null;
   const at = spot ? { x: r3(q.x), y: r3(q.y), ...one(q, 'side', [0, 1, 2, 3]) } : { edge: q.edge }, w = isObj(q.weld) ? { ...num(q.weld, 'size', 'weldSize', 'weldSize'), ...num(q.weld, 'len', 'weldLen', 'weldLen'), ...num(q.weld, 'every', 'weldEvery', 'weldEvery') } : {};
+  if ((w.len ?? STOP.weldLen) > (w.every ?? STOP.weldEvery) + 1e-6) w.len === undefined ? wrong('weldEvery', w.len ?? STOP.weldLen, 5000) : wrong('weldLen', 5, w.every ?? STOP.weldEvery);
   const ids = q.kind === 'plate' && single(at) && Array.isArray(q.ids) ? [...new Set(q.ids.slice(0, MOST_IDS).filter((id) => typeof id === 'string' && /^m\d{1,16}$/.test(id)))] : [];
-  return { ...at, ...one(q, 'kind', STOP_KINDS), ...num(q, 'over', 'stop'), ...text(q, 'gauge', 12), ...num(q, 'lip', 'stop'), ...num(q, 'leg', 'leg'), ...num(q, 'stock', 'stopStock', 'stopStock'), ...(Object.keys(w).length ? { weld: w } : {}), ...text(q, 'finish', 40), ...(ids.length ? { ids } : {}) };
+  return { ...at, ...one(q, 'kind', STOP_KINDS), ...num(q, 'over', 'stop'), ...text(q, 'gauge', 12), ...num(q, 'lip'), ...num(q, 'leg', 'leg'), ...num(q, 'stock', 'stopStock', 'stopStock'), ...(Object.keys(w).length ? { weld: w } : {}), ...text(q, 'finish', 40), ...(ids.length ? { ids } : {}) };
 }
 export const usesStops = (s) => !!s?.covers?.some((w) => w.kind === 'deck' && w.on?.slab && w.deck?.stops?.length);
 

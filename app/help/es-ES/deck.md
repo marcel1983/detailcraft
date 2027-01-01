@@ -2,7 +2,7 @@
 title: Chapa colaborante bajo una losa o chapa en una cubierta
 summary: Pulse una losa de hormigón y su chapa colaborante se coloca sobre las vigas que tiene debajo, cortada en los bordes y huecos de la losa, y contada. Se tiene en cuenta el hormigón de los valles, y cada planta tiene su plano de chapa.
 keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STUDRIBS, POURSTOP, conectores, remate de borde, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
-from: 3bbe75e7
+from: 3b1853b6
 ---
 
 {{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`, `STUDRIBS` y `POURSTOP`.
@@ -66,7 +66,7 @@ Los conectores bajo una chapa colaborante solo caben en sus valles. Seleccione l
 
 **Los conectores nunca se mueven solos.** Cuando usted cambia la chapa, se quedan donde están. El panel de la viga, el de la chapa y la lista de problemas dicen cuántos ya no están en un valle. Pulse {{ui:Ajustar los conectores}} para distribuirlos de nuevo con las mismas opciones. Un solo deshacer lo devuelve.
 
-Donde los nervios van a lo largo de la viga, puede quedar un nervio justo encima. El panel lo dice y ofrece mover la línea de arranque de la chapa para que ahí quede un valle. Las otras chapas de esa línea se mueven con ella. El panel también avisa cuando un conector está sobre un nervio, muy cerca del costado del valle, sobresale muy poco de la chapa o tiene poco hormigón encima. Son reglas de medida y lugar, no una comprobación de resistencia.
+Donde los nervios van a lo largo de la viga, puede quedar un nervio justo encima. El panel lo dice y ofrece mover la línea de arranque de la chapa para que ahí quede un valle. Las otras chapas de esa línea se mueven con ella. El panel también avisa cuando un conector está sobre un nervio, no queda entero dentro del hormigón, sobresale muy poco de la chapa o tiene poco hormigón encima. Son reglas de medida y lugar, no una comprobación de resistencia.
 
 ## Remates de borde
 
@@ -75,13 +75,13 @@ El remate de borde es la chapa plegada que retiene el hormigón en el borde de l
 - {{ui:Remate de chapa fina}}: el espesor sale de una tabla, según el canto de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no tiene en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el espesor.
 - {{ui:Chapa gruesa plegada}}: pulse {{ui:Hacer las chapas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, pulse {{ui:Hacerlas de nuevo}}.
 
-El ala sobre la viga, la pestaña, la longitud de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo. Un borde junto a otra losa no lleva nada.
+El ala sobre la viga, el labio, la longitud de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo. Un borde junto a otra losa no lleva nada.
 
 ## Hormigón, listas y plano de chapa
 
 Los volúmenes de hormigón descuentan los nervios, así que pide lo que de verdad entra. El panel muestra los dos números, con nervios descontados y macizo. Las chapas están en la pestaña {{ui:Chapas}} de las listas, junto con las de cubiertas y fachadas.
 
-Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con marcas y longitudes, el sentido de los nervios, los huecos con su posición, las fijaciones y una sección. También lleva el número de conectores de cada viga, [40], y la marca, el espesor y el vuelo de cada remate de borde, PS1, con una sección por el borde. Los remates tienen su propia lista. Una chapa con pendiente del 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
+Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con marcas y longitudes, el sentido de los nervios, los huecos con su posición, las fijaciones y una sección. También lleva el número de conectores de cada viga, [40], su medida y a qué distancia van del centro del valle, y la marca, el espesor y el vuelo de cada remate de borde, PS1, con una sección por el borde. Cuando no todas las vigas llevan los mismos conectores, una letra después del número dice cuáles: [40] B. Los remates tienen su propia lista. Una chapa con pendiente del 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
 
 ## Lo que todavía no hace
 
