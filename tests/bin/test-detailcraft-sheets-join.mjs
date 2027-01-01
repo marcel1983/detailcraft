@@ -101,6 +101,10 @@ await part('mesh as it is, in 3D and in the plan', async () => {
   const V = it.res.info.frame.V, lines = [...root.querySelector('[data-rc-mesh-plan]').walk()].filter((n) => n.tagName === 'LINE').map((n) => ['x1', 'y1', 'x2', 'y2'].map((k) => Math.round(Number(n.getAttribute(k))))); eq(lines, L.pieces.map((p) => G.diagonalOf(p).flatMap(([u, v]) => [Math.round(u), Math.round(V - v)])), 'the line across a piece ends at its cut'); ok(L.pieces.some((p) => { const [a, b] = G.diagonalOf(p); return Math.hypot(b[0] - a[0], b[1] - a[1]) < Math.hypot(p.length, p.width) - 100; }), 'one of them is shorter for it');
 });
 
+await part('the program hands on that a line is shown whole', () => {
+  const src = fs.readFileSync(path.join(APP, 'detailcraft.js'), 'utf8'), from = src.indexOf('print: ', src.indexOf('} = mountExports({')) + 7, to = src.indexOf(', safeName,', from), said = [], heard = [], f = new Function('print', 'ST', 'return ' + src.slice(from, to))((...a) => said.push(a), { takeOut: { heard: (s) => heard.push(s) } });   // detailcraft.js needs a page: its own line, run
+  f('a', true); f('b'); eq(said, [['a', true], ['b']], 'the line and whether it is shown whole'); eq(heard, ['a', 'b'], 'and who listens hears it');
+});
 await part('what is new says one thing', () => { for (const l of ['', 'es-MX/', 'es-ES/']) { const s = fs.readFileSync(path.join(APP, 'help', l + 'whats-new.md'), 'utf8'); ok(!/IFC file does not have them yet|archivo IFC todavía no las tiene/.test(s), (l || 'en') + ': nothing of an IFC file without sheets'); } });
 
 await part('words', () => {

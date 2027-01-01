@@ -1796,7 +1796,7 @@ async function start(root) {
     keepMarks(on) { if (edit(tr(on ? 'marks.kept.undo.keep' : 'marks.kept.undo.release'), (tx) => (on ? tx.keepMarks(keptFrom(ST.marks, ST.model.state.footings)) : tx.releaseMarks()))) print(tr(on ? 'marks.kept.done.keep' : 'marks.kept.done.release')); },
   });
   const { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportCovers, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf } = mountExports({
-    print: (s) => { print(s); ST.takeOut?.heard(s); }, safeName, download, nestResult, ask, drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets, fileHost: { openFile: (o) => fileHost.openFile(o) },
+    print: (s, ...o) => { print(s, ...o); ST.takeOut?.heard(s); }, safeName, download, nestResult, ask, drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets, fileHost: { openFile: (o) => fileHost.openFile(o) },
     get built() { return ST.built; },
     get model() { return ST.model; },
     get rcb() { return ST.rcb; },

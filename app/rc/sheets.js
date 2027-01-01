@@ -198,8 +198,9 @@ function drawn(item, o) {
       if (!doneH && du > 1 && dv > Math.min(a[3] - a[1], b[3] - b[1]) * 0.9) { dimH(rx(Math.max(a[0], b[0])), rx(Math.min(a[2], b[2])), Y0 + V * sE + 14, Y0 + V * sE + 1, du, o.w('rc.sheet.mesh.lap', { len: fmt(du) })); doneH = true; }
       else if (!doneV && dv > 1 && du > Math.min(a[2] - a[0], b[2] - b[0]) * 0.9) { dimV(ry(Math.max(a[1], b[1])), ry(Math.min(a[3], b[3])), X0 - 20, X0 - 1, dv, o.w('rc.sheet.mesh.lap', { len: fmt(dv) })); doneV = true; }
     }
-    meshNotes.push(o.w('rc.sheet.mesh.layer', { layer: o.w('rc.mesh.layer.' + L.key), dl: fmt(T.dL), pl: fmt(T.pL), dc: fmt(T.dC), pc: fmt(T.pC), len: fmt(T.length), wid: fmt(T.width), end: fmt(L.lapEnd), side: fmt(L.lapSide), cover: fmt(L.cover) }));
-    meshNotes.push(o.w('rc.sheet.mesh.heights', { outer: fmt(L.heights.outer), inner: fmt(L.heights.inner) }));
+    const fine = L.cells ? (v, k = 100) => String(Math.round(v * k) / k) : (v) => fmt(v);   // a wire of 6.35 is not one of 6; a slab by size says it as it always did
+    meshNotes.push(o.w('rc.sheet.mesh.layer', { layer: o.w('rc.mesh.layer.' + L.key), dl: fine(T.dL), pl: fmt(T.pL), dc: fine(T.dC), pc: fmt(T.pC), len: fmt(T.length), wid: fmt(T.width), end: fmt(L.lapEnd), side: fmt(L.lapSide), cover: fmt(L.cover) }));
+    meshNotes.push(o.w('rc.sheet.mesh.heights', { outer: fine(L.heights.outer, 10), inner: fine(L.heights.inner, 10) }));
   }
   // dimensions: overall, zones of stirrups / ties, laps
   if (el.kind !== 'column' && !joined && !o.at) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
