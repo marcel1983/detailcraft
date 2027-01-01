@@ -280,7 +280,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     }
     const tall = dimStyle().h * 0.36 + 0.4, chains = busy ? [['v', ROOM.L, oy, X(u0) - 6], ['v', ROOM.all, oy, ROOM.L.length ? X(u0) - ROOM.total : X(u0) - 6], ['v', ROOM.R, oy, X(u1) + 6], ...(holes.length ? [['h', ROOM.T, ox, Y(s1) + 5 + wt], ['v', ROOM.O, oy, X(u1) + ROOM.next]] : [])] : [], figs = chains.flatMap(([dir, L, o, line], i) => L.map((r) => figureAt(dir, r, o, line, i < 2 ? -1 : 1).box.map((z, k) => z + (k % 2 ? 0.1 : -0.1)))),
       by = busy ? ROOM.L.filter((q) => !q.fits).map((q) => [X(u0) - 6.5 - LEAD - q.tw, X(u0) - 5.5 - LEAD, oy + q.c - tall, oy + q.c + tall]) : [];   // the figures of the chains, and those to the left
-    if (WET.any) LOST.push(...drawWet(kit, S, WET, { X, Y, k, foot: Y(s0), boxes, view: V }));
+    if (WET.any) LOST.push(...drawWet(kit, S, WET, { X, Y, k, foot: Y(s0), boxes, view: V, start: fx }));
     const trims = S.items.length; if (ON.length) BARE.push(...edgeMarks(kit, S, ON, { X, Y, E, shut, boxes, inner: inner.map((q) => ({ lines: q.lines, texts: q.fits ? [q.at] : [] })) }));
     if (busy) led.push(...S.items.slice(trims).filter((i) => i.k === 'path')); led.forEach((i) => loose.add(i)); inner.forEach((q, i) => { if (!q.fits) outs.push({ say: q.say + ' ' + q.size, h: 2.2, box: shut[i] }); }); if (outs.length) low = wl + ROW * outside(outs, { lo: x0 + 1, hi: X(u1) + 2, edge: Y(s0) - 1.1 - wl, y: Y(s0) - 4.2 - wl, rows: Math.round(ROOM.drop / ROW) - 1, P: E.map(([u, s]) => [X(u), Y(s)]), shut, boxes, by });
     if (busy) {   // the grid, the lines of the trims and the arrows once more, beside what is written

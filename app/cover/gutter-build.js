@@ -96,7 +96,7 @@ const uOf = (g, p) => { const [x, y, , l] = wayIn(g); return g.uv[0] + ((p[0] - 
 /** The nearest row of columns behind it. */
 function columnsOf(g, steel) {
   const [dx, dy] = wayIn(g), [lo, hi] = spanOf(g.uv), all = steel.flatMap(({ id, key, box }) => {
-    if (Math.abs(box.ax[0][2]) < 0.9903 || box.h[0] < 500 || /^D/.test(key)) return []; const x = dot(sub(box.c, g.a), g.h), up = box.h[0] * Math.abs(box.ax[0][2]), u = uOf(g, box.c); if (x > 1 || x < -BACK || box.c[2] + up < g.low - AWAY || box.c[2] - up > g.low || u < lo || u > hi) return [];   // 8 degrees of plumb
+    if (Math.abs(box.ax[0][2]) < 0.9903 || box.h[0] < 500 || /^D/.test(key)) return []; const x = dot(sub(box.c, g.a), g.h), up = box.h[0] * Math.abs(box.ax[0][2]), u = uOf(g, box.c); if (x > 1 || x < -BACK || box.c[2] + up < g.low - AWAY || box.c[2] - up > g.low || u < lo - END || u > hi + END) return [];   // 8 degrees of plumb
     return [{ id, u, x, foot: box.c[2] - up, half: box.ax.reduce((s, a, i) => s + Math.abs(a[0] * dx + a[1] * dy) * box.h[i], 0) }];
   }), first = Math.max(...all.map((q) => q.x)), out = [];
   for (const q of all.filter((p) => p.x > first - ROW).sort((a, b) => a.u - b.u)) { const l = out.at(-1); if (l && q.u - l.u < ROW) { if (q.half > l.half) out[out.length - 1] = { ...q, x: l.x, foot: Math.min(l.foot, q.foot) }; } else out.push(q); }   // the plates of one column
@@ -120,10 +120,11 @@ function fitAt(g, p, W, cols, steel, u, o = {}) {
 }
 /** Where a downspout could stand: at each column, beside what is open in the wall. */
 function placesOf(g, p, W, cols, steel) {
-  const [lo, hi] = spanOf(g.uv), mid = (lo + hi) / 2, holes = W.flatMap((w) => w.open.filter((o) => o.top > w.foot + p.up && W.find((q) => inner((o.u[0] + o.u[1]) / 2, q.u)) === w).map((o) => [o.u[0] - DOOR - p.a / 2, o.u[1] + DOOR + p.a / 2])), shut = (u) => holes.find((q) => inner(u, q));
+  const [lo, hi] = spanOf(g.uv), mid = (lo + hi) / 2, edge = END + p.a / 2 + 1, within = (u) => (hi - lo > 2 * edge ? Math.max(lo + edge, Math.min(hi - edge, u)) : u), holes = W.flatMap((w) => w.open.filter((o) => o.top > w.foot + p.up && W.find((q) => inner((o.u[0] + o.u[1]) / 2, q.u)) === w).map((o) => [o.u[0] - DOOR - p.a / 2, o.u[1] + DOOR + p.a / 2])), shut = (u) => holes.find((q) => inner(u, q));
   const free = (u, from, reach = AWAY) => { const q = shut(u); if (!q) return u; return q.filter((v) => !shut(v) && Math.abs(v - from) <= reach && inner(v, [lo, hi])).sort((a, b) => Math.abs(a - from) - Math.abs(b - from))[0]; };
   const list = cols.flatMap((c) => {
-    if (g.wall) { const u = free(c.u, c.u); return u === undefined ? [] : [{ u, col: c.u, moved: u - c.u }]; }
+    if (g.wall) { const u = free(within(c.u), c.u);   // a column at the very end of the gutter: as near to it as there is room
+      return u === undefined ? [] : [{ u, col: c.u, moved: u - c.u }]; }
     const way = Math.sign(mid - c.u) || 1, by = c.half + BESIDE + p.a / 2, two = [way, -way].flatMap((k) => { const u = free(c.u + k * by, c.u); return u === undefined || !inner(u, [lo, hi]) ? [] : [{ u, col: c.u, moved: Math.abs(u - c.u - k * by) < 1e-6 ? 0 : u - c.u }]; }); if (two.length < 2) return two;
     const hits = (q) => { const d = fitAt(g, p, W, cols, steel, q.u); return !d.legs.length || !!hitOf(pipeBoxes(g, d), steel); }; return [hits(two[0]) && !hits(two[1]) ? two[1] : two[0]];
   });

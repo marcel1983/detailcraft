@@ -6,7 +6,7 @@
  *       on a roof those of its edges, those that another surface holds too; on a wall the pipes that run down in front of it. Without any the drawing is what it was
  *       n    out of the surface there, along it        far    how far out of the edge the pipe stands, mm        col   where the column beside it is; null: none
  *   wetRoom(W, k) → { low, top }      mm of paper that they take at 1:k under and over the surface
- *   drawWet(kit, S, W, { X, Y, k, foot, boxes, view }) → [marks that have no room]      what is written goes to `boxes`, for the lines that are drawn later
+ *   drawWet(kit, S, W, { X, Y, k, foot, boxes, view, start }) → [marks that have no room]      what is written goes to `boxes`, for the lines that are drawn later        start: where the line to the first sheet comes down: a word stands beside it where it can
  *   wetBoxes(kit, W) → [{ key: 'gutter', mark, list, marks } | { key: 'drains', rows, notes, marks }]      one section for each mark of gutter, and the table, in as many parts as it needs        wetBox(kit, Q, d, x, y, w, h, no, built)   draws one in a room w × h
  *   fallText(mm for each metre) → '0.2 %'
  *
@@ -53,14 +53,14 @@ export function wetRoom(W, k) {
 }
 
 const steps = (to, by = 1) => { const L = [0]; for (let v = by; v <= to; v += by) L.push(v, -v); return L; };
-export function drawWet(kit, S, W, { X, Y, k, foot, boxes, view }) {
+export function drawWet(kit, S, W, { X, Y, k, foot, boxes, view, start = null }) {
   const lost = [], on = ([u, s]) => [X(u), Y(s)], go = (p, v, d) => [p[0] + v[0] * d, p[1] + v[1] * d];
   /** One word beside an edge: p is its place on the edge, n the way out, v along; the nearest free place within `reach`. extra: room after it. */
   const word = (say, p, n, v, off, reach, { extra = 0, bold = true } = {}) => {
     let rot = Math.atan2(v[1], v[0]); while (rot > Math.PI / 2 + 1e-6) rot -= Math.PI; while (rot <= -Math.PI / 2 + 1e-6) rot += Math.PI; const up = [-Math.sin(rot), Math.cos(rot)], along = [Math.cos(rot), Math.sin(rot)], tw = textWidth(say, H, bold), wide = tw + extra;
-    for (const d of steps(reach)) {
+    const byLine = (z) => start !== null && z.x0 < start + 0.2 && z.x1 > start - 0.2 && z.y0 < foot; for (const beside of start === null ? [false] : [true, false]) for (const d of steps(reach)) {
       const c = go(go(p, along, d), n, off + 0.9 + BIG / 2), e = go(go(c, up, -BIG / 2), along, -wide / 2), P = [e, go(e, along, wide), go(go(e, along, wide), up, BIG), go(e, up, BIG)], z = { x0: Math.min(...P.map((q) => q[0])) - 0.5, x1: Math.max(...P.map((q) => q[0])) + 0.5, y0: Math.min(...P.map((q) => q[1])) - 0.3, y1: Math.max(...P.map((q) => q[1])) + 0.3 };
-      if (!S.open(z)) continue; S.T(say, e[0], e[1], H, { rot, bold }); S.labels.push(say); S.taken.push(z); boxes.push([z.x0, z.x1, z.y0, z.y1]); return { d, c, along, end: go(go(e, along, tw + 1), up, BIG / 2) };
+      if (beside && byLine(z) || !S.open(z)) continue; S.T(say, e[0], e[1], H, { rot, bold }); S.labels.push(say); S.taken.push(z); boxes.push([z.x0, z.x1, z.y0, z.y1]); return { d, c, along, end: go(go(e, along, tw + 1), up, BIG / 2) };
     }
     lost.push(say); return null;
   };
