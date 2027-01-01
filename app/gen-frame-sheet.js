@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * gen-frame-sheet.js — the setting-out sheet of portal frames: across, the frame with the heights of its eaves and ridges, its girts and its purlins; from above,
- * the frames by their grid lines, the purlins, sag rods, crossed bays and doors; and in words what each distance is measured from. No DOM.
+ * the frames by their grid lines, the purlins, sag rods, crossed bays, doors (filled) and windows; and in words what each distance is measured from. No DOM.
  *   frameSheet(kit, S, r, g, { state }) → the scale(s) it drew at      r: what buildGen gave, its stats.layout from gen-portal-roof.js
  */
 import { t } from './i18n.js';
@@ -18,6 +18,7 @@ import { buildOpts } from './gen-opts.js';
 import { table, wrap, steps, warnings } from './gen-sheet-more.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
+const holeLook = (d) => ({ w: 0.35, closed: true, ...(d.sill === undefined ? { fill: true } : {}) });   // a door is filled, a window is not
 /** Where the rows of bridging are, by their kind: once where they are the same everywhere, else slope by slope (or span by span), else bay by bay, with the slope where a bay has more than one way. */
 export function bridgeWords(lay, bay) {
   const list = (lay.bridged || []).filter((q) => q.rows.length), of = (q) => [['level', 'level', false], ['level-bolt', 'level', true], ['cross', 'cross', true], ['cross-weld', 'cross', false], ['up', 'up']].flatMap(([k, kind, bolted]) => { const l = q.rows.filter((r) => r.kind === kind && (bolted === undefined || !!r.bolted === bolted)); return l.length ? [t('sheet.gen.portal.bridging.' + k, { list: l.map((r) => lenText(r.s)).join('; ') })] : []; }), same = (l) => new Set(l.map((q) => q.w.join('|'))).size === 1, by = (l, k) => [...new Set(l.map((q) => q[k]))].map((v) => l.filter((q) => q[k] === v)), slope = (q) => t('sheet.gen.portal.bridging.' + (q.b === undefined ? 'span' : 'slope'), { n: q.q + 1 });
@@ -55,10 +56,10 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   for (const y of lay.joists || []) S.P([[U(y), V(outer[0])], [U(y), V(outer[1])]], THIN); if (lay.joists) for (const x of l.x) S.P([[U(0), V(x)], [U(len), V(x)]], LINE);
   for (const q of lay.sag) if (!q.wall) S.P([[U(q.y), V(q.x0)], [U(q.y1 ?? q.y), V(q.x1)]], THIN);
   for (const b of lay.braced) for (const s of frames) { const c = Math.max(1, b.n); for (let i = 0; i < c; i++) { if (b.only && !b.only.includes(s[0][1] <= s[1][1] + 1e-6 ? i : c - 1 - i)) continue; const xa = s[0][0] + (s[1][0] - s[0][0]) * i / c, xb = s[0][0] + (s[1][0] - s[0][0]) * (i + 1) / c; S.P([[U(l.y[b.bay]), V(xa)], [U(l.y[b.bay + 1]), V(xb)]], { w: 0.25, dash: [2, 1] }); S.P([[U(l.y[b.bay]), V(xb)], [U(l.y[b.bay + 1]), V(xa)]], { w: 0.25, dash: [2, 1] }); } }
-  for (const d of lay.doors) { const x = d.wall === 'L' ? outer[0] : outer[1], k = d.wall === 'L' ? 1.2 : -1.2; S.P([[U(d.a), V(x)], [U(d.b), V(x)], [U(d.b), V(x) + k], [U(d.a), V(x) + k]], { w: 0.35, closed: true, fill: true }); }
+  for (const d of lay.doors) { const x = d.wall === 'L' ? outer[0] : outer[1], k = d.wall === 'L' ? 1.2 : -1.2; S.P([[U(d.a), V(x)], [U(d.b), V(x)], [U(d.b), V(x) + k], [U(d.a), V(x) + k]], holeLook(d)); }
   const E = r.stats.ends; if (E) for (const [w, y, s] of [['F', 0, -1], ['B', len, 1]]) if (rec.ends === 'both' || (rec.ends === 'front') === (w === 'F')) {
     for (const x of E.xs) S.P([[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6], [-0.6, 0.6]].map(([a, b]) => [U(y) + a, V(x) + b]), { w: 0.25, closed: true, fill: true });
-    for (const d of E.doors) if (d.wall === w) S.P([[U(y), V(d.a)], [U(y), V(d.b)], [U(y) + s * 1.2, V(d.b)], [U(y) + s * 1.2, V(d.a)]], { w: 0.35, closed: true, fill: true });
+    for (const d of E.doors) if (d.wall === w) S.P([[U(y), V(d.a)], [U(y), V(d.b)], [U(y) + s * 1.2, V(d.b)], [U(y) + s * 1.2, V(d.a)]], holeLook(d));
     S.T(w + ': ' + t('gen.wall.' + w), U(y) + s * 2.4, (V(outer[0]) + V(outer[1])) / 2 - 0.8, 2.2, { align: s < 0 ? 'right' : 'left' });
   }
   S.chainH(l.y, U, V(outer[1]) - 8, V(outer[1]), -7, 'above');
@@ -73,7 +74,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   part(t('sheet.gen.portal.girts'), ['L', 'R'].filter((w) => lay.girts[w].length).map((w) => t('sheet.gen.portal.wall', { wall: w, list: steps(lay.girts[w]) })));
   if (E) part(t('sheet.gen.portal.ends'), [t('sheet.gen.portal.ends.posts', { list: E.xs.map((x) => lenText(x - l.x[0])).join('; ') }), ...(E.heights?.length ? [t('sheet.gen.portal.ends.girts', { list: steps(E.heights) })] : []), t('sheet.gen.portal.ends.note')]);
   if (lay.sag.length) part(t('sheet.gen.portal.sag'), [...(lay.sag.some((q) => !q.wall && !q.diag) ? [t('sheet.gen.portal.sag.roof', { n: rec.sag + 1 })] : []), ...(lay.sag.some((q) => q.wall) ? [t('sheet.gen.portal.sag.walls', { n: rec.sagW + 1 })] : []), ...(lay.sag.some((q) => q.diag) ? [t('sheet.gen.portal.sag.diag', { n: lay.sag.filter((q) => q.diag).length })] : []), t('sheet.gen.portal.sag.side')]);
-  const doors = [...lay.doors, ...(E?.doors || [])]; if (doors.length) { S.T(t('sheet.gen.portal.doors'), nx, y, 2.6, { bold: true }); y = table(S, nx, y - 4.6, [t('sheet.gen.portal.door.wall'), t('sheet.gen.portal.door.from'), t('sheet.gen.portal.door.at'), t('sheet.gen.portal.door.size')], doors.map((d) => 'FB'.includes(d.wall) ? [d.wall, d.wall + (d.bay + 1), lenText(Math.round((d.a - E.line[d.bay]) * 10) / 10), lenText(d.b - d.a) + ' x ' + lenText(d.h)] : [d.wall, named ? frameName(d.bay) + '–' + frameName(d.bay + 1) : (d.bay + 1) + '–' + (d.bay + 2), lenText(d.a - l.y[d.bay]), lenText(d.b - d.a) + ' x ' + lenText(d.h)]), [0, 34, 58, 96]) - 2; }
+  const doors = [...lay.doors, ...(E?.doors || [])]; if (doors.length) { const win = doors.some((d) => d.sill !== undefined), size = (d) => [lenText(d.b - d.a) + ' x ' + lenText(Math.round((d.h - (d.sill || 0)) * 1000) / 1000), ...(win ? [d.sill === undefined ? '–' : lenText(d.sill)] : [])]; S.T(t('sheet.gen.portal.' + (win ? 'openings' : 'doors')), nx, y, 2.6, { bold: true }); y = table(S, nx, y - 4.6, [t('sheet.gen.portal.door.wall'), t('sheet.gen.portal.door.from'), t('sheet.gen.portal.door.at'), t('sheet.gen.portal.door.size'), ...(win ? [t('sheet.gen.portal.door.sill')] : [])], doors.map((d) => 'FB'.includes(d.wall) ? [d.wall, d.wall + (d.bay + 1), lenText(Math.round((d.a - E.line[d.bay]) * 10) / 10), ...size(d)] : [d.wall, named ? frameName(d.bay) + '–' + frameName(d.bay + 1) : (d.bay + 1) + '–' + (d.bay + 2), lenText(d.a - l.y[d.bay]), ...size(d)]), win ? [0, 26, 47, 82, 96] : [0, 34, 58, 96]) - 2; }
   part(t('sheet.notes'), [strength, ...say, ...(named ? [] : [t('sheet.gen.portal.unnamed')]), ...warnings(r)]);
   S.says('notes', [lay, rec.origin], from);
   return ratio(n) + (m !== n ? ' / ' + ratio(m) : '');

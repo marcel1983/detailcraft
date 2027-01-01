@@ -3,9 +3,10 @@
 /**
  * cover/lay.js — how the sheets lie on one plane surface: where each begins and ends, how long it is ordered, and what does not work. Pure: no DOM, no model. Millimetres.
  *
- *   layCover({ ring, holes, supports, shape, rules }) → { pieces, joints, problems, columns, area: { covered, bought, waste } }
+ *   layCover({ ring, holes, lights, supports, shape, rules }) → { pieces, joints, problems, columns, area: { covered, bought, waste } }
  *     u runs across the sheets, s along their ribs, uphill
  *     ring      [[u, s], …] the edge of the surface, either way round            holes      [[[u, s], …], …] doors, windows and other openings in it
+ *     lights    [{ u, s, w, h, n }] skylight sheets, n: what each is called by. Which piece is meant: in every column whose middle is in the box, the one from the support nearest to s to the one nearest to s + h. It is a sheet like the others, with a joint at each end, and has `sky: n`; its joints have `sky: true`
  *     supports  [{ s, u0, u1, width?, id? }] purlins, girts or beams that cross the ribs, by the line of their screws
  *     shape     { cover, pitch } (shapes.js)
  *     rules     { start: 'left' | 'right' | 'middle' | u, way: 1 | -1, last: 'cut' | 'lap', ends: 'lap' | 'butt', lap, bearing, max, min, step, over: { eave, ridge, left, right }, joints: { column: [s] }, siteHole, spans3, one }
@@ -17,6 +18,8 @@
  *     why: 'what' the edge is no edge · 'reach' no support near enough, so this sheet is longer than the longest · 'joint-off' a joint moved by hand is on no support or makes a sheet too long: the calculated one is used
  *          'short' under the shortest · 'narrow' the flange is less than two bearings wide at a butt joint · 'bare' no support under it · 'check' the areas do not add up (a fault of this program)
  *          'seam' one piece (`one`) is longer than the longest, and it cannot be lapped
+ *          of a light (n), each once: 'sky-off' not between two supports, or an opening is in its way · 'sky-twice' it lies over an earlier one · 'sky-long' with it some sheet would be longer than the longest · 'sky-seam' a standing seam has no end laps: those four are not made · 'sky-edge' the sheet beside it is left on one support
+ *   linesOf(supports), supportsAcross(lines, run, free) → what holds a strip, for who looks for a place for a light (sky.js)
  *   outlineWith(ring, over) → the ring with its edges moved out      areaOf(ring)
  *
  * Joints are only on supports. Of all the ways to divide a column the one is taken with the fewest sheets, then the fewest different lengths, then (a deck) the fewest sheets over less than three spans, then the
@@ -99,13 +102,13 @@ function widthAt(run, s) {
   return out;
 }
 /** The lines of support, from below: what lies at one height is one line. */
-function linesOf(supports) {
+export function linesOf(supports) {
   const lines = []; for (const p of [...supports].sort((a, b) => a.s - b.s)) { const l = lines.at(-1); if (l && p.s - l.s <= SAME_S) l.parts.push(p); else lines.push({ s: p.s, parts: [p] }); }
   for (const l of lines) l.parts.sort((a, b) => a.u0 - b.u0); return lines;
 }
 /** Those that go across a run where they meet it: pieces of one line with a joint between them count as one. On a side a girt may end before the sheet does, at the jamb of a door, and at the sides of the surface
  *  the purlins end where the overhang begins: free = { lo, hi, left, right }, the sides and how far the sheets go past them. */
-function supportsAcross(lines, run, free) {
+export function supportsAcross(lines, run, free) {
   return lines.flatMap(({ s, parts }) => {
     const W = widthAt(run, s); if (!W.length) return [];
     for (const [a, b] of W) {
@@ -115,11 +118,12 @@ function supportsAcross(lines, run, free) {
     const lo = Math.min(...W.map((q) => q[0])), hi = Math.max(...W.map((q) => q[1])), on = parts.filter((p) => p.u1 > lo && p.u0 < hi), wide = on.map((p) => p.width).filter((v) => Number.isFinite(v)); return [{ s, id: on[0]?.id, width: wide.length ? Math.min(...wide) : null }];
   });
 }
-/** The best joints between lo and hi, or null when no way keeps every sheet under the longest. at: [s] of the supports between, rising. */
-function divide(lo, hi, at, R, all) {
+/** The best joints between lo and hi, or null when no way keeps every sheet under the longest. at: [s] of the supports between, rising. sky: [{ a, b }] lights, with a joint at each end of theirs; the shortest length is not for them. */
+function divide(lo, hi, at, R, all, sky = []) {
   const pts = [lo, ...at, hi], n = pts.length - 1, half = R.ends === 'lap' ? R.lap / 2 : 0, long = (i, j) => pts[j] - pts[i] + (i ? half : 0) + (j < n ? half : 0), order = (l) => Math.ceil(l / R.step - 1e-9) * R.step;
+  const over = (i, j) => sky.some((q) => [q.a, q.b].some((s) => s > pts[i] + EPS && s < pts[j] - EPS)), light = (i, j) => sky.some((q) => Math.abs(q.a - pts[i]) < EPS && Math.abs(q.b - pts[j]) < EPS), fits = (i, j) => { const l = long(i, j); return l <= R.max + EPS && (!R.min || l >= R.min - EPS || light(i, j)) && !over(i, j); };
   const need = new Array(n + 1).fill(Infinity); need[n] = 0;   // how many sheets it takes from here to the end
-  for (let i = n - 1; i >= 0; i--) for (let j = i + 1; j <= n; j++) if (need[j] + 1 < need[i] && long(i, j) <= R.max + EPS && (!R.min || long(i, j) >= R.min - EPS)) need[i] = need[j] + 1;
+  for (let i = n - 1; i >= 0; i--) for (let j = i + 1; j <= n; j++) if (need[j] + 1 < need[i] && fits(i, j)) need[i] = need[j] + 1;
   if (!Number.isFinite(need[0])) return null;
   const spans = (i, j) => all.filter((s) => s > pts[i] - EPS && s < pts[j] + EPS).length - 1;
   let ways = [{ i: 0, joints: [], lens: [], weak: 0, longest: 0 }];
@@ -127,7 +131,7 @@ function divide(lo, hi, at, R, all) {
   for (let left = need[0]; left > 0; left--) {
     const next = new Map();
     for (const w of ways) for (let j = w.i + 1; j <= n; j++) {
-      const l = long(w.i, j); if (need[j] !== left - 1 || l > R.max + EPS || (R.min && l < R.min - EPS)) continue;
+      if (need[j] !== left - 1 || !fits(w.i, j)) continue; const l = long(w.i, j);
       const o = order(l), lens = w.lens.includes(o) ? w.lens : [...w.lens, o].sort((a, b) => a - b), q = { i: j, joints: j < n ? [...w.joints, pts[j]] : w.joints, lens, weak: w.weak + (R.spans3 && spans(w.i, j) < 3 ? 1 : 0), longest: Math.max(w.longest, l) }, k = j + '|' + lens.join(), had = next.get(k);
       if (!had || better(q, had) < 0) next.set(k, q);
     }
@@ -136,7 +140,7 @@ function divide(lo, hi, at, R, all) {
   return ways[0]?.joints || null;
 }
 
-export function layCover({ ring, holes = [], supports = [], shape, rules = {} }) {
+export function layCover({ ring, holes = [], lights = [], supports = [], shape, rules = {} }) {
   const none = (why) => ({ pieces: [], joints: [], problems: [{ why }], columns: 0, area: { covered: 0, bought: 0, waste: 0 } }), num = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
   if (!isRing(ring) || !(shape?.cover > 0)) return none('what');
   const R = { ends: rules.ends === 'butt' ? 'butt' : 'lap', lap: num(rules.lap, 0), bearing: num(rules.bearing, 0), max: num(rules.max, 12000), min: num(rules.min, 0), step: num(rules.step, 1), spans3: !!rules.spans3, siteHole: num(rules.siteHole, 0), one: !!rules.one };
@@ -144,41 +148,63 @@ export function layCover({ ring, holes = [], supports = [], shape, rules = {} })
   const box = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
   const all = (holes || []).filter(isRing).map((P) => ({ P, box: box(P) })), small = all.filter(({ box: b }) => R.siteHole && b[1] - b[0] <= R.siteHole + EPS && b[3] - b[2] <= R.siteHole + EPS), large = all.filter((h) => !small.includes(h));
   const lines = linesOf((supports || []).filter((p) => [p?.s, p?.u0, p?.u1].every(Number.isFinite))), pieces = [], joints = [], problems = [], known = new Map(); let covered = 0;
+  const told = new Set(), tell = (why, n, at = {}) => { const k = why + n; if (!told.has(k)) { told.add(k); problems.push({ why, ...at, n }); } }, met = new Set(), sky0 = R.one ? [] : lights; if (R.one) for (const L of lights) tell('sky-seam', L.n);
   cols.forEach((c, i) => {
     const col = i + 1, { u0, u1 } = c, near = large.filter(({ box: b }) => b[1] > u0 + EPS && b[0] < u1 - EPS), T = strip([edge, ...near.map((h) => h.P)], u0, u1), byHand = (rules.joints?.[col] || []).filter(Number.isFinite).sort((a, b) => a - b);
     // one that goes back over its neighbour is held under all of its width, also where what it covers of its own hangs over the side
     const wide = c.back ? [c.toward < 0 ? u0 - c.back : u0, c.toward < 0 ? u1 : u1 + c.back] : null, whole = wide ? runsOf(strip([edge, ...large.filter(({ box: b }) => b[1] > wide[0] + EPS && b[0] < wide[1] - EPS).map((h) => h.P)], ...wide)) : [];
-    covered += T.reduce((s, t) => s + size(t), 0); let row = 0;
-    for (const run of runsOf(T).sort((p, q) => Math.min(...p.flatMap((t) => t.lo)) - Math.min(...q.flatMap((t) => t.lo)))) {
+    covered += T.reduce((s, t) => s + size(t), 0); let row = 0; const runs = runsOf(T), lit = lightsOn(col, c, runs, near);
+    for (const run of runs.sort((p, q) => Math.min(...p.flatMap((t) => t.lo)) - Math.min(...q.flatMap((t) => t.lo)))) {
       const lo = Math.min(...run.flatMap((t) => t.lo)), hi = Math.max(...run.flatMap((t) => t.hi)), a0 = Math.min(...run.map((t) => t.a)), a1 = Math.max(...run.map((t) => t.b)), here = whole.filter((q) => q.some((t) => run.some((r) => t.a < r.b - EPS && t.b > r.a + EPS && Math.min(t.hi[0], r.hi[0]) > Math.max(t.lo[0], r.lo[0])))).flatMap((q) => supportsAcross(lines, q, free)).filter((l) => l.s > lo - EPS && l.s < hi + EPS).reduce((l, q) => (l.some((p) => p.s === q.s) ? l : [...l, q]), supportsAcross(lines, run, free)).sort((p, q) => p.s - q.s), between = here.filter((l) => l.s > lo + 1 && l.s < hi - 1);
       if (!here.length) problems.push({ why: 'bare', col, row: row + 1 });
-      let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = R.one ? [] : byHand.filter((s) => s > lo && s < hi); if (R.one) cuts = [];
+      let sky = []; for (const L of lit.get(run) || []) {
+        const by = (v) => between.reduce((q, l) => (q === null || Math.abs(l.s - v) < Math.abs(q - v) ? l.s : q), null), a = by(L.s), b = by(L.s + L.h);
+        if (a === null || b - a < 1 || near.some(({ box: q }) => q[2] < b - 1 && q[3] > a + 1)) tell('sky-off', L.n, { col }); else if (sky.some((q) => q.a < b - EPS && q.b > a + EPS)) tell('sky-twice', L.n, { col }); else sky.push({ n: L.n, a, b });
+      }
+      const inLight = (S, s) => S.some((q) => s > q.a + EPS && s < q.b - EPS), endsOf = (S) => S.flatMap((q) => [q.a, q.b]);
+      let cuts = null; const half = R.ends === 'lap' ? R.lap / 2 : 0, hand = R.one ? [] : byHand.filter((s) => s > lo && s < hi && !inLight(sky, s)); if (R.one) cuts = [];
       if (hand.length) {
-        const on = hand.map((s) => between.reduce((q, l) => (Math.abs(l.s - s) <= ON_SUPPORT && (!q || Math.abs(l.s - s) < Math.abs(q.s - s)) ? l : q), null)), ends = [lo, ...on.map((l) => l?.s), hi];
-        if (on.every(Boolean) && new Set(on).size === on.length && ends.slice(1).every((s, k) => s - ends[k] + (k ? half : 0) + (k < on.length ? half : 0) <= R.max + EPS)) cuts = on.map((l) => l.s); else problems.push({ why: 'joint-off', col, at: hand });
+        const on = hand.map((s) => between.reduce((q, l) => (Math.abs(l.s - s) <= ON_SUPPORT && (!q || Math.abs(l.s - s) < Math.abs(q.s - s)) ? l : q), null)), at = on.map((l) => l?.s), ends = [lo, ...(sky.length ? [...new Set([...at, ...endsOf(sky)])].sort((a, b) => a - b) : at), hi];
+        if (on.every(Boolean) && new Set(on).size === on.length && ends.slice(1).every((s, k) => s - ends[k] + (k ? half : 0) + (k < ends.length - 2 ? half : 0) <= R.max + EPS)) cuts = ends.slice(1, -1); else problems.push({ why: 'joint-off', col, at: hand });
       }
       if (!cuts) {
-        const key = [r3(lo), r3(hi), ...between.map((l) => r3(l.s)), ...here.map((l) => r3(l.s))].join(); if (known.has(key)) cuts = known.get(key); else { const at = between.map((l) => l.s), on = here.map((l) => l.s); cuts = hi - lo <= R.max + EPS ? [] : divide(lo, hi, at, R, on) || divide(lo, hi, at, { ...R, min: 0 }, on); known.set(key, cuts); }
+        const key = [r3(lo), r3(hi), ...between.map((l) => r3(l.s)), ...here.map((l) => r3(l.s)), ...sky.map((q) => r3(q.a) + '+' + r3(q.b))].join(); let had = known.get(key);
+        if (!had) {
+          const on = here.map((l) => l.s), go = (S) => { const at = between.map((l) => l.s).filter((s) => !inLight(S, s)); return !S.length && hi - lo <= R.max + EPS ? [] : divide(lo, hi, at, R, on, S) || divide(lo, hi, at, { ...R, min: 0 }, on, S); };
+          let kept = sky, best = go(sky); if (!best && sky.length) { kept = []; for (const q of sky) if (go([...kept, q])) kept.push(q); best = go(kept); } known.set(key, had = { cuts: best, off: sky.map((q) => !kept.includes(q)) });   // those that leave no way are not made, and the rest of the column is
+        }
+        cuts = had.cuts; for (const [i, q] of sky.entries()) if (had.off[i]) tell('sky-long', q.n, { col }); sky = sky.filter((q, i) => !had.off[i]);
       }
       if (!cuts) cuts = reachOn(lo, hi, between.map((l) => l.s), R, half);
-      const marks = [lo, ...cuts, hi];
-      for (const s of cuts) { const l = between.find((q) => q.s === s); joints.push({ col, s: r3(s), id: l?.id, kind: R.ends }); if (R.ends === 'butt' && R.bearing && l && l.width !== null && l.width < 2 * R.bearing - EPS) problems.push({ why: 'narrow', col, s: r3(s), id: l.id, width: l.width, need: 2 * R.bearing }); }
+      const marks = [lo, ...cuts, hi], lightAt = (k) => sky.find((q) => Math.abs(q.a - marks[k - 1]) < EPS && Math.abs(q.b - marks[k]) < EPS);
+      for (const s of cuts) { const l = between.find((q) => q.s === s); joints.push({ col, s: r3(s), id: l?.id, kind: R.ends, ...(endsOf(sky).includes(s) ? { sky: true } : {}) }); if (R.ends === 'butt' && R.bearing && l && l.width !== null && l.width < 2 * R.bearing - EPS) problems.push({ why: 'narrow', col, s: r3(s), id: l.id, width: l.width, need: 2 * R.bearing }); }
       for (let k = 1; k < marks.length; k++) {
         row++; const s0 = marks[k - 1] - (k > 1 ? half : 0), s1 = marks[k] + (k < marks.length - 1 ? half : 0), len = s1 - s0, own = run.map((t) => areaBetween(t, marks[k - 1], marks[k])), area = own.reduce((p, q) => p + q, 0);
         const cutIn = [...near, ...small.filter(({ box: b }) => b[1] > u0 + EPS && b[0] < u1 - EPS)].filter(({ box: b }) => b[3] > s0 + EPS && b[2] < s1 - EPS && !(b[0] <= a0 + EPS && b[1] >= a1 - EPS && !small.some((h) => h.box === b)));
         const slanted = (side, v) => run.some((t) => { const y = t[side]; return y.some((q) => (side === 'lo' ? q > v + 0.5 && q < s1 - 0.5 : q < v - 0.5 && q > s0 + 0.5)) && !onHole(near, t, side); });
         const p = { col, row, key: col + '.' + row, u0: r3(Math.max(u0, a0)), u1: r3(Math.min(u1, a1)), s0: r3(s0), s1: r3(s1), len: r3(len), order: r3(Math.ceil(len / R.step - 1e-9) * R.step), wide: c.wide, back: c.back * c.toward + 0, kind: c.kind, site: (k === 1 && slanted('lo', lo)) || (k === marks.length - 1 && slanted('hi', hi)) || a0 > u0 + 0.5 || a1 < u1 - 0.5,
-          notches: cutIn.map((h) => ({ u0: r3(Math.max(u0, h.box[0])), u1: r3(Math.min(u1, h.box[1])), s0: r3(Math.max(s0, h.box[2])), s1: r3(Math.min(s1, h.box[3])), site: small.includes(h) })), ends: [k > 1 ? 'joint' : 'edge', k < marks.length - 1 ? 'joint' : 'edge'], ...spansOf(here.filter((l) => l.s > marks[k - 1] - EPS && l.s < marks[k] + EPS)), area: r3(area) };
-        if (len > R.max + EPS) { p.long = true; problems.push({ why: R.one ? 'seam' : 'reach', col, row, len: p.len, max: R.max }); } else if (R.min && len < R.min - EPS) problems.push({ why: 'short', col, row, len: p.len, min: R.min });
-        pieces.push(p);
+          notches: cutIn.map((h) => ({ u0: r3(Math.max(u0, h.box[0])), u1: r3(Math.min(u1, h.box[1])), s0: r3(Math.max(s0, h.box[2])), s1: r3(Math.min(s1, h.box[3])), site: small.includes(h) })), ends: [k > 1 ? 'joint' : 'edge', k < marks.length - 1 ? 'joint' : 'edge'], ...spansOf(here.filter((l) => l.s > marks[k - 1] - EPS && l.s < marks[k] + EPS)), area: r3(area) }, light = lightAt(k); if (light) p.sky = light.n;
+        if (len > R.max + EPS) { p.long = true; problems.push({ why: R.one ? 'seam' : 'reach', col, row, len: p.len, max: R.max }); } else if (R.min && len < R.min - EPS && !light) problems.push({ why: 'short', col, row, len: p.len, min: R.min });
+        pieces.push(p); if (!light && p.spans < 1) for (const q of [lightAt(k - 1), lightAt(k + 1)]) if (q) tell('sky-edge', q.n, { col, row });
       }
     }
   });
+  for (const L of sky0) if (!met.has(L.n)) tell('sky-off', L.n);   // beside the surface
   // the program checks itself: what the sheets cover is the surface less its holes
   const sum = pieces.reduce((s, p) => s + p.area, 0), inside = large.every(({ P }, i) => P.every((q) => within(edge, q)) && large.every((h, k) => k <= i || h.box[0] >= large[i].box[1] || h.box[1] <= large[i].box[0] || h.box[2] >= large[i].box[3] || h.box[3] <= large[i].box[2])), want = inside ? areaOf(edge) - large.reduce((s, h) => s + areaOf(h.P), 0) : covered;
   if (Math.abs(sum - want) > Math.max(10, want * 1e-6)) problems.push({ why: 'check', sum: r3(sum), want: r3(want) });
   const bought = pieces.reduce((s, p) => s + p.order * shape.cover, 0);
   return { pieces, joints, problems, columns: cols.length, area: { covered: r3(sum), bought: r3(bought), waste: bought > 0 ? r3((bought - sum) / bought) : 0 } };
+
+  /** The lights of a column by the run each is in, the one with the most of it: Map run → [light]. An opening that reaches into one leaves no room for it. */
+  function lightsOn(col, { u0, u1 }, runs, near) {
+    const out = new Map(), mid = (u0 + u1) / 2;
+    for (const L of sky0) {
+      if (mid < L.u || mid >= L.u + L.w) continue; met.add(L.n); const top = L.s + L.h, part = (run) => Math.min(top, Math.max(...run.flatMap((t) => t.hi))) - Math.max(L.s, Math.min(...run.flatMap((t) => t.lo))), run = runs.reduce((b, q) => (!b || part(q) > part(b) ? q : b), null);
+      if (!run || part(run) < EPS || near.some(({ box: b }) => b[2] < top - ON_SUPPORT && b[3] > L.s + ON_SUPPORT)) tell('sky-off', L.n, { col }); else (out.get(run) || out.set(run, []).get(run)).push(L);
+    }
+    return out;
+  }
 }
 const spansOf = (L) => ({ spans: Math.max(0, L.length - 1), gap: r3(L.reduce((m, l, i) => (i ? Math.max(m, l.s - L[i - 1].s) : 0), 0)) });
 /** Is this end of the trapezoid the edge of a hole and not of the surface: then the notch says it. */

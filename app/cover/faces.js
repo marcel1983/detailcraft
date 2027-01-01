@@ -8,7 +8,7 @@
  *       plane   the outer face of the purlins, joists or girts as they are now, not the rafter. u × s looks out. u = 0 is the first frame (for an end wall the left column line) and s = 0 the eave of the steel
  *               (for a wall the foot), so a bay added at the far end moves nothing that was typed
  *       ring    [[u, s], …]    edges: what each side of it is, in the same order: 'eave' | 'valley' | 'ridge' | 'high' (the upper end of a single slope) | 'left' | 'right' | 'base' | 'top'
- *       holes   the clear openings of its doors
+ *       holes   the clear openings of its doors and windows: a door from the foot of the wall, a window from its sill
  *     The surface goes along the purlins from end to end. A slope goes down to the outside of the girts of its wall, or over a canopy; a wall goes up to the underside of the roof sheets.
  *     Of a slope or a wall without purlins or girts there is no face: nothing would hold the sheets.
  *   steelFaces(built, { skip }) → [{ kind, plane, ring, holes, edges, steel: [ids] }]      planes of two or more bars that lie side by side and level, with a flat side in one plane. skip: Set of member ids
@@ -24,7 +24,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000 + 0, SAME = 3, RIDGE_GAP = 50, KIN
 
 // ---------------------------------------------------------------- what a form says of itself
 
-const forms = new Map();   // the text of a form → its frames and doors: a colour that is changed does not build the frame again
+const forms = new Map();   // the text of a form → its frames, doors and windows: a colour that is changed does not build the frame again
 function formOf(state, gen) {
   const opts = buildOpts(state, gen.rec), key = JSON.stringify([gen.rec, aroundOf(opts), state.profiles?.length || 0]); if (forms.has(key)) return forms.get(key);
   const r = buildGen(gen.rec, opts), f = r.problems.some((p) => p.hard) || !r.stats?.work ? null : { at: r.at || { origin: gen.rec.origin, angle: gen.rec.angle }, work: r.stats.work, doors: r.stats.layout?.doors || [], ends: r.stats.ends?.doors || [] };
@@ -43,7 +43,7 @@ function planeOf(list) {
   for (const l of S) l.L = l.list.reduce((t, q) => t + q.L, 0); const most = Math.max(...S.map((l) => l.L)), l = S.filter((q) => q.L >= 0.4 * most).at(-1);
   return l ? { h: l.list.reduce((t, q) => t + q.h * q.L, 0) / l.L, on: l.list } : null;
 }
-const mid = (q) => mul(add(q.a, q.b), 0.5);
+const mid = (q) => mul(add(q.a, q.b), 0.5), holeOf = (d, U) => { const [p, r] = [U(d.a), U(d.b)].sort((i, j) => i - j), z = d.sill || 0; return [[p, z], [r, z], [r, d.h], [p, d.h]]; };
 
 export function facesOf(state, gen, built) {
   if (!gen || !KINDS.includes(gen.kind)) return [];
@@ -79,12 +79,12 @@ export function facesOf(state, gen, built) {
   const top = (x) => { const i = meet.findIndex((m) => x <= m), l = line[i < 0 ? line.length - 1 : i]; return l ? l.z(x) : null; };
   for (const w of ['L', 'R']) {
     const q = wall[w]; if (!q) continue; const z = top(q.x) ?? Math.max(...bars.filter((b) => b.key.startsWith('G' + w)).map((b) => b.a[2])), U = (y) => q.k * y, [u0, u1] = q.y.map(U).sort((i, j) => i - j);
-    out.push({ face: w, kind: 'wall', plane: { o: W([q.x, 0, 0]), u: D([0, q.k, 0]), s: [0, 0, 1] }, ring: [[u0, 0], [u1, 0], [u1, z], [u0, z]], holes: F.doors.filter((d) => d.wall === w).map((d) => { const [p, r] = [U(d.a), U(d.b)].sort((i, j) => i - j); return [[p, 0], [r, 0], [r, d.h], [p, d.h]]; }), edges: ['base', 'right', 'top', 'left'], h: 0 });
+    out.push({ face: w, kind: 'wall', plane: { o: W([q.x, 0, 0]), u: D([0, q.k, 0]), s: [0, 0, 1] }, ring: [[u0, 0], [u1, 0], [u1, z], [u0, z]], holes: F.doors.filter((d) => d.wall === w).map((d) => holeOf(d, U)), edges: ['base', 'right', 'top', 'left'], h: 0 });
   }
   // the end walls: up to the roof, peaks and valleys too
   for (const [w, k] of [['F', -1], ['B', 1]]) {
     const P = planeOf(along(new RegExp('^(G' + w + '\\d|D' + w + '\\d+\\.h)'), 0, [0, k, 0], [0, 0, 0])); if (!P || !line.length) continue; const [x0, x1] = range(P.on), U = (x) => -k * x, at = [x0, ...meet.filter((m) => m > x0 + 1 && m < x1 - 1), x1], roof = at.map((x) => [U(x), top(x)]); if (k < 0) roof.reverse();
-    const [u0, u1] = [U(x0), U(x1)].sort((i, j) => i - j); out.push({ face: w, kind: 'wall', plane: { o: W([0, k * P.h, 0]), u: D([-k, 0, 0]), s: [0, 0, 1] }, ring: [[u0, 0], [u1, 0], ...roof], holes: F.ends.filter((d) => d.wall === w).map((d) => { const [p, r] = [U(d.a), U(d.b)].sort((i, j) => i - j); return [[p, 0], [r, 0], [r, d.h], [p, d.h]]; }), edges: ['base', 'right', ...roof.slice(1).map(() => 'top'), 'left'], h: 0 });
+    const [u0, u1] = [U(x0), U(x1)].sort((i, j) => i - j); out.push({ face: w, kind: 'wall', plane: { o: W([0, k * P.h, 0]), u: D([-k, 0, 0]), s: [0, 0, 1] }, ring: [[u0, 0], [u1, 0], ...roof], holes: F.ends.filter((d) => d.wall === w).map((d) => holeOf(d, U)), edges: ['base', 'right', ...roof.slice(1).map(() => 'top'), 'left'], h: 0 });
   }
   const tidy = (l) => l.map(([u, v]) => [r3(u), r3(v)]); return out.map((f) => ({ ...f, ring: tidy(f.ring), holes: f.holes.map(tidy), gen: gen.id }));
 }

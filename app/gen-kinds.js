@@ -45,6 +45,8 @@ export const usesTrussFrames = (state) => (state.gens || []).some((g) => g.kind 
 export const usesLongFrames = (state) => (state.gens || []).some((g) => usesLong(g.rec));
 /** Has the model joists on beams over the columns, or bought joists? A build before version 60 would make rafters of the ones and draw only the top chord of the others. */
 export const usesJoists = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.build === 'joist') || (state.members || []).some((m) => m.joist);
+/** Has a form windows, or more doors than it could hold? A build before them cannot read their sills, and would cut the text. */
+export const usesWindows = (state) => (state.gens || []).some(({ kind, rec }) => ['portal', 'purlins'].includes(kind) && (/\+/.test(rec.doors) || rec.doors.length > 400 || rec.doors.split(/[;\n]+/).filter((q) => q.trim()).length > 40));
 export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
 
 const rows = (raw, ok, most = MOST) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, most).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));

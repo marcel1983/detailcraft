@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * gen-portal-ends.js — the end walls of a building of portal frames (gen-portal.js): wind posts under the first and the last frame, girts outside them and doors. No DOM. Millimeters.
+ * gen-portal-ends.js — the end walls of a building of portal frames (gen-portal.js): wind posts under the first and the last frame, girts outside them, doors and windows. No DOM. Millimeters.
  *
  * Seen as gen-portal.js sets out: F is the wall at the first frame, B that at the last. Bays of both are counted from the left column line. The outer faces of
  * the posts lie on the plane of the flange tips of that frame's columns, so one line of girts goes past them all.
@@ -24,7 +24,7 @@ export function cleanEnds(raw) {
   const ends = pick(raw.ends, ENDS, 'none'); if (ends === 'none') return {};
   return { ends, epos: txt(raw.epos, END_DEFAULTS.epos, 200), post: txt(raw.post, END_DEFAULTS.post), pbt: num(raw.pbt, 6, 120, END_DEFAULTS.pbt) };
 }
-/** The doors of the side walls and those of the end walls. */
+/** The doors and windows of the side walls and those of the end walls. */
 export function splitDoors(text) {
   const all = String(text || '').split(/[;\n]+/).map((q) => q.trim()).filter(Boolean), end = (q) => /^[FB]/i.test(q);
   return { sides: all.filter((q) => !end(q)).join('; '), ends: all.filter(end).join('; ') };
@@ -88,7 +88,7 @@ export function endWalls(B, girt) {
   if (rec.check) K.say('post-unchecked', {});
 
   // ---- the girts and doors, in axes turned a quarter: [along the wall → y, out of F → x] ----
-  const doors = splitDoors(rec.doors).ends; if (!girt) { if (doors) K.say('door-wall', {}, true); return out; }
+  const doors = splitDoors(rec.doors).ends; if (!girt) { if (doors) K.say(doors.split(';').every((q) => q.includes('+')) ? 'win-wall' : 'door-wall', {}, true); return out; }
   const line = [...cols.map((C, i) => ({ x: mid[i], C, i, top: B.joist ? B.joist.low(C) : Math.min(B.Z(mid[i] - deep(C) / 2 + 1), B.Z(mid[i] + deep(C) / 2 - 1)) })), ...at.xs.map((x, i) => ({ x, i, top: tops[i] }))].sort((p, q) => p.x - q.x), highest = Math.max(...line.map((q) => q.top));
   K.oneWall ||= new Set(); const to = (p) => [p[1], -p[0], p[2]], T = Object.create(K, { D: { value: (p) => K.D(to(p)) }, W: { value: (p) => K.W(to(p)) }, drill: { value: (k, p, axis, dia) => K.drill(k, to(p), to(axis), dia) } });
   const colAt = (f, w) => {

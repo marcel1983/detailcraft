@@ -10,6 +10,8 @@
  *
  * The trims of its edges (trim-sheet.js) are on it too: a heavy line and a mark on each edge, the section of each mark in the room of a detail, and in the details the trim that is there. Without trims not a line of the drawing is another.
  *
+ * A skylight sheet is drawn as a sheet, hatched, and each sheet of a surface that has one says not to step on it. Without one not a line is another.
+ *
  * The sizes of the ribs are drawn as they are on file; where no two papers print them the detail says "indicative". Nothing here says that the screws resist the wind, and the drawing says so.
  */
 import { t } from '../i18n.js';
@@ -21,7 +23,7 @@ import { gridsOf, linesOf } from '../grids.js';
 import { edgeOf, pieceLines, foldsOf, fromOf, within } from './body.js';
 import { shapeOf, shapeProfile, topAt, isBare } from './shapes.js';
 import { seamEdges } from './shape-draw.js';
-import { numberOf } from './cover-rec.js';
+import { numberOf, holesOf, kindAt } from './cover-rec.js';
 import { coverName, edgeName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
 import { trimsOn, edgeMarks, heavyEdges, trimBox, byMark, trimLine } from './trim-sheet.js';
@@ -42,8 +44,10 @@ export function layoutOf(made, of) {
 /** Where along a sheet its mark may stand, the best first; the finer steps are for one beside a door. */
 const PLACES = [0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72, 0.8, 0.2, ...Array.from({ length: 40 }, (_, i) => 0.5 + (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 1) * 0.02)];
 const doorOf = (made, H) => span(H, 1)[0] <= span(made.ring, 1)[0] + 1;
-/** What an opening is called: as the person said, and a door when it came with the building. */
-const calledOf = (made, H) => { const own = made.w.open || [], k = made.clear.indexOf(H) - (made.clear.length - own.length); return 'cover.v.open.' + (k >= 0 ? own[k].kind : 'door'); };
+/** What an opening is called: as the person said, and a door or a window when it came with the building. */
+const calledOf = (made, H) => { const own = holesOf(made.w), k = made.clear.indexOf(H) - (made.clear.length - own.length); return 'cover.v.open.' + (k >= 0 ? own[k].kind : kindAt(span(H, 1)[0], span(made.ring, 1)[0])); };
+/** What a skylight sheet is, in words. */
+const skySays = (w) => [t('cover.v.open.skylight'), w.sky?.made].filter(Boolean).join(', ');
 /** What this surface has details of. Each says where it is cut. */
 export function detailsOf(made) {
   const { w, laid, shape, rules, ring } = made, out = [], P = laid.pieces; if (!P.length) return out;
@@ -51,7 +55,7 @@ export function detailsOf(made) {
   const seam = shape.form === 'seam'; if (seam) out.push({ key: 'seam' });
   if (laid.columns > 1 && !seam) out.push({ key: 'side', stitch: made.kind === 'deck' ? w.deck?.sideEvery : fix.stitch });
   if (fix.ends > 0 || fix.field > 0) out.push({ key: 'screws', ends: fix.ends || 0, field: fix.field || 0 });
-  const j = laid.joints[0]; if (j) { const q = P.find((p) => p.col === j.col) || P[0]; out.push({ key: rules.ends === 'lap' && rules.lap > 0 ? 'endlap' : 'butt', at: j.s, u: (q.u0 + q.u1) / 2, lap: rules.ends === 'lap' ? rules.lap : 0 }); }
+  const j = laid.joints.find((q) => !q.sky) || laid.joints[0]; if (j) { const q = P.find((p) => p.col === j.col) || P[0]; out.push({ key: rules.ends === 'lap' && rules.lap > 0 ? 'endlap' : 'butt', at: j.s, u: (q.u0 + q.u1) / 2, lap: rules.ends === 'lap' ? rules.lap : 0 }); }
   // the lower and the upper end, where the most sheets end square
   const near = (end) => { const all = P.filter((p) => p.ends[end ? 1 : 0] === 'edge' && !p.notches.some((h) => !h.site && (end ? h.s1 >= p.s1 - 1 : h.s0 <= p.s0 + 1))), want = end ? b1 : b0, q = all.find((p) => Math.abs((end ? p.s1 : p.s0) - want) < 1 + Math.abs((end ? rules.over.ridge : rules.over.eave) || 0)) || all[0]; return q && { u: (q.u0 + q.u1) / 2, s: end ? q.s1 : q.s0, site: q.site }; };
   const hold = (u, s, up) => S.filter((q) => q.u0 < u && q.u1 > u && (up ? q.s >= s - 1 : q.s <= s + 1)).sort((a, b) => (up ? a.s - b.s : b.s - a.s))[0] || null;
@@ -67,7 +71,8 @@ export function detailsOf(made) {
 export function coverSheets(kit, state, built, w, i = 0) {
   const made = built.covers?.get(w.id); if (!made?.laid.pieces.length) return null;
   const { of } = coverMarks(state, built), all = state.covers || [], name = coverName(w, all), own = shapeOf(w.shape, state.coverShapes), wall = made.kind === 'wall', G = layoutOf(made, of), marks = new Map(), A = kit.area(), S = kit.sheetBuilder(), E = edgeOf(made), n3 = cross(made.plane.u, made.plane.s);
-  for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, ripped: p.wide < made.shape.cover - 0.5, notch: p.notches.some((h) => !h.site), site: p.site }); }
+  for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, ripped: p.wide < made.shape.cover - 0.5, notch: p.notches.some((h) => !h.site), site: p.site, ...(p.sky ? { sky: skySays(w) } : {}) }); }
+  const SKY = made.laid.pieces.filter((p) => p.sky), skyMarks = [...marks.values()].filter((q) => q.sky).map((q) => q.mark);
   const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), BARE = [], bent = byMark(ON), D = [...detailsOf(made), ...bent], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
   const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.clear.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
   const left = 26, right = holes.length ? 22 : 14, top = holes.length ? 24 : 16, foot = 25, one = tall > 130 && D.length ? line : 0, n = sheetScale('views', Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - left - right), kit.pickScale(es1 - es0, tall - one - 4 - top - foot)));
@@ -76,14 +81,14 @@ export function coverSheets(kit, state, built, w, i = 0) {
   kit.frameOfSheet(S);
   S.T(t('cdwg.title', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true });
   S.T([own?.name, made.t ? lenThin(made.t) : t('cdwg.no-t'), w.label ? t('clist.c.label') + ' ' + w.label : '', [w.finish, w.colour].filter(Boolean).join(', '), made.slope === null ? t('cdwg.seen') : t('cdwg.seen.slope', { p: made.slope })].filter(Boolean).join('.  '), A.x0 + 2, A.y1 + 3.5, 2.2);
-  const from = S.items.length; view(A.x0, A.y0 + band + (band ? 4 : 0), vx1, A.y1); const upTo = S.items.length; S.says('cover.view', [G.groups.map((g) => [g.mark, g.n, g.u0, g.u1, g.s0, g.s1].map((v) => (typeof v === 'number' ? Math.round(v) : v))), made.clear.map((h) => h.map((p) => p.map(Math.round))), made.supports.map((q) => Math.round(q.s)), ...(ON.length ? [ON.map((z) => [z.mark, z.edge, z.segs.map((g) => g.map((p) => p.map(Math.round)))])] : [])], from);
-  table(A.x1 - side, A.y1 - 2, side); S.says('cover.list', [rows, made.given || null, made.t ?? null, w.finish || '', w.colour || ''], upTo);
+  const from = S.items.length; view(A.x0, A.y0 + band + (band ? 4 : 0), vx1, A.y1); const upTo = S.items.length; S.says('cover.view', [G.groups.map((g) => [g.mark, g.n, g.u0, g.u1, g.s0, g.s1].map((v) => (typeof v === 'number' ? Math.round(v) : v))), made.clear.map((h) => h.map((p) => p.map(Math.round))), made.supports.map((q) => Math.round(q.s)), ...(ON.length ? [ON.map((z) => [z.mark, z.edge, z.segs.map((g) => g.map((p) => p.map(Math.round)))])] : []), ...(SKY.length ? [['sky', skyMarks]] : [])], from);
+  table(A.x1 - side, A.y1 - 2, side); S.says('cover.list', [rows, made.given || null, made.t ?? null, w.finish || '', w.colour || '', ...(SKY.length ? [w.sky || {}] : [])], upTo);
   const here = D.slice(0, fits), more = D.slice(fits); if (here.length) { S.P([[A.x0, A.y0 + band], [vx1, A.y0 + band]], THIN); const wide = (vx1 - A.x0) / row; here.forEach((d, k) => detail(S, d, A.x0 + (k % row) * wide + 2, A.y0 + band - 2 - Math.floor(k / row) * line, Math.min(wide, 90) - 4, line - 3)); }
   S.toView(null);
   out.push({ id, kind: 'cover', number: no, title: t('cdwg.title', { name }), subtitle: sub2, scale: kit.ratio(n), S, sortKey: i, coverMarks: [...rows.map((r) => r.mark), ...bent.map((d) => d.mark)] });
   const cols = Math.max(1, Math.floor((A.x1 - A.x0) / big)), lines = Math.max(1, Math.floor(tall / 70)), per = cols * lines, cw = (A.x1 - A.x0) / cols, ch = tall / lines;
   for (let k = 0; k * per < more.length; k++) {
-    const Q = kit.sheetBuilder(); kit.frameOfSheet(Q); Q.T(t('cdwg.title.details', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true });
+    const Q = kit.sheetBuilder(); kit.frameOfSheet(Q); Q.T(t('cdwg.title.details', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true }); if (SKY.length) Q.T(t('sky.step'), A.x0 + 2, A.y1 + 3.5, 2.2);
     more.slice(k * per, (k + 1) * per).forEach((d, m) => detail(Q, d, A.x0 + (m % cols) * cw + 2, A.y1 - 2 - Math.floor(m / cols) * ch, cw - 6, ch - 6)); Q.toView(null);
     out.push({ id: id + ':' + (k + 2), kind: 'cover', number: no + '.' + (k + 2), title: t('cdwg.title.details', { name }), subtitle: sub2, scale: t('sheet.field.scales'), S: Q, sortKey: i, coverMarks: more.slice(k * per, (k + 1) * per).filter((d) => d.key === 'trim').map((d) => d.mark) });   // issued alone, it keeps the marks it shows
   }
@@ -106,6 +111,14 @@ export function coverSheets(kit, state, built, w, i = 0) {
     const v = Math.abs(a[0] - b[0]) < 1e-6 ? 1 : Math.abs(a[1] - b[1]) < 1e-6 ? 0 : -1; if (v < 0) return [[a, b]]; const c = a[1 - v]; let L = [[Math.min(a[v], b[v]), Math.max(a[v], b[v])]];
     for (const q of boxes) { const [lo, hi] = v ? [q[2], q[3]] : [q[0], q[1]], [p, r] = v ? [q[0], q[1]] : [q[2], q[3]]; if (c > p && c < r) L = L.flatMap(([s, e]) => [[s, Math.min(e, lo)], [Math.max(s, hi), e]].filter(([y, z]) => z - y > 0.2)); }
     return L.map((q) => q.map((z) => (v ? [c, z] : [z, c])));
+  }
+
+  /** Thin lines at 45 degrees in the box [x0, x1, y0, y1], and none through these others. */
+  function hatch(Q, [x0, x1, y0, y1], boxes = [], step = 2.5) {
+    for (let c = Math.ceil((y0 - x1) / step) * step; c < y1 - x0; c += step) {
+      let L = [[Math.max(x0, y0 - c), Math.min(x1, y1 - c)]]; for (const [a, b, d, e] of boxes) { const lo = Math.max(a, d - c), hi = Math.min(b, e - c); if (hi > lo) L = L.flatMap(([p, q]) => [[p, Math.min(q, lo)], [Math.max(p, hi), q]]); }
+      for (const [p, q] of L) if (q - p > 0.3) Q.P([[p, p + c], [q, q + c]], { w: 0.09 });
+    }
   }
 
   /** What is written in an opening, at [x0, x1, y0, y1] on paper: its name and its size, when they fit in it. */
@@ -146,6 +159,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
       const key = [a, b].map((q) => q.map(Math.round).join()).sort().join('|'); if (seen.has(key)) continue; seen.add(key);
       const hid = Math.abs(a[1] - b[1]) < 0.5 && Math.abs(a[1] - p.s1) < 0.5 && under.has([p.u0, p.u1, p.s1].map(Math.round).join()); put([X(a[0]), Y(a[1])], [X(b[0]), Y(b[1])], hid ? HID : LINE);
     }
+    for (const p of SKY) hatch(S, [X(p.u0), X(p.u1), Y(p.s0), Y(p.s1)], boxes);
     S.P(E.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true });
     for (const h of holes) {
       const [a, b] = span(h, 0), [c, d] = span(h, 1), { size, say, fits, x, y } = inOpening(h, [X(a), X(b), Y(c), Y(d)]); S.P(h.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true }); S.P([[X(a), Y(c)], [X(b), Y(d)]], THIN); S.P([[X(a), Y(d)], [X(b), Y(c)]], THIN);
@@ -158,7 +172,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     // across: the columns, the start when it is inside, the whole width; the openings above. Along: sheets and laps, supports, openings
     const fromY = Y(s0) - 6, B = Y(s0) - 12, avoid = []; if (G.columns.length > 1 || G.columns[0].n > 1) for (const c of G.columns) S.dimH(X(c.u0), X(c.u1), B, fromY, c.u1 - c.u0, V, c.u0 < (u0 + u1) / 2 ? -1 : 1, avoid, equal(c.n, c.wide, c.u1 - c.u0, X(c.u1) - X(c.u0)));
     if (Math.abs(start - u0) > 1 && Math.abs(start - u1) > 1) { S.chainH([u0, start, u1], X, B - 5, fromY, -5, V); } else S.dimH(X(u0), X(u1), B - 5, fromY, u1 - u0, V);
-    const col = [...new Map(made.laid.pieces.filter((p) => !p.site).map((p) => [p.col, 0])).keys()].map((c) => made.laid.pieces.filter((p) => p.col === c)).sort((a, b) => b.length - a.length)[0] || [], corner = E.map((p) => p[1]).filter((s) => s > s0 + 1 && s < s1 - 1), L = X(u0) - 6; S.chainV(uniq([s0, s1, ...corner, ...(made.laid.joints.length ? col.flatMap((p) => [p.s0, p.s1]) : [])]), Y, L, X(u0) - 1.5, -5, V);
+    const col = [...new Map(made.laid.pieces.filter((p) => !p.site).map((p) => [p.col, 0])).keys()].map((c) => made.laid.pieces.filter((p) => p.col === c)).sort((a, b) => b.length - a.length)[0] || [], corner = E.map((p) => p[1]).filter((s) => s > s0 + 1 && s < s1 - 1), L = X(u0) - 6; S.chainV(uniq([s0, s1, ...corner, ...(made.laid.joints.length ? col.flatMap((p) => [p.s0, p.s1]) : [])]), Y, L, X(u0) - 1.5, SKY.length ? -9 : -5, V);
     const sup = uniq(made.supports.map((q) => q.s)).filter((s) => s > s0 + 1 && s < s1 - 1); if (sup.length) chain('dimV', uniq([s0, ...sup, s1]), Y, X(u1) + 6, X(u1) + 1.5, V);
     if (holes.length) { chain('dimH', uniq([u0, u1, ...holes.flatMap((h) => span(h, 0))].filter((u) => u >= u0 && u <= u1)), X, Y(s1) + 5, Y(s1) + 1.5, V); chain('dimV', uniq([s0, ...holes.flatMap((h) => span(h, 1)), s1].filter((s) => s >= s0 && s <= s1)), Y, X(u1) + 14, X(u1) + 8, V); }
     S.toView(null);
@@ -167,17 +181,17 @@ export function coverSheets(kit, state, built, w, i = 0) {
   /** The sheets of this surface, the rule of its screws and what it does not say. */
   function table(x, y, wide) {
     S.toView('cover:list'); S.T(t('cdwg.table'), x, y - 2.5, 2.8, { bold: true }); y -= 8; const head = ['mark', 'len', 'wide', 'n', 'cuts'].map((k) => t('cdwg.h.' + k)), at = [0, 0.32, 0.51, 0.69, 0.73].map((f) => x + f * wide), align = ['left', 'right', 'right', 'right', 'left'];
-    const notes = notesOf(), room = y - A.y0 - 9 - notes.reduce((q, [s, o]) => q + kit.wrapped(s, wide, o ? 2.6 : 2.2).length * 3.3 + 1.4, 0), cuts = rows.map((r) => kit.wrapped([r.ripped ? t('clist.cut.ripped') : '', r.notch ? t('clist.cut.notch') : '', r.site ? t('clist.cut.site') : ''].filter(Boolean).join(', '), x + wide - at[4], 2.2)), high = cuts.map((c) => 4 + Math.max(0, c.length - 1) * 3), sum = (n) => high.slice(0, n).reduce((a, b) => a + b, 0), put = (r, bold) => { r.forEach((s, k) => { if (s) S.T(s, at[k], y, 2.2, { align: align[k], bold }); }); };
+    const notes = notesOf(), room = y - A.y0 - 9 - notes.reduce((q, [s, o, sky]) => q + kit.wrapped(s, wide - (sky ? 9 : 0), o ? 2.6 : 2.2).length * 3.3 + 1.4, 0), cuts = rows.map((r) => kit.wrapped([r.sky || '', r.ripped ? t('clist.cut.ripped') : '', r.notch ? t('clist.cut.notch') : '', r.site ? t('clist.cut.site') : ''].filter(Boolean).join(', '), x + wide - at[4], 2.2)), high = cuts.map((c) => 4 + Math.max(0, c.length - 1) * 3), sum = (n) => high.slice(0, n).reduce((a, b) => a + b, 0), put = (r, bold) => { r.forEach((s, k) => { if (s) S.T(s, at[k], y, 2.2, { align: align[k], bold }); }); };
     let n = rows.length; if (sum(n) > Math.max(12, room)) do n--; while (n > 1 && sum(n) + 4 > Math.max(12, room)); const list = rows.slice(0, n);
     put(head, true); S.P([[x, y - 1.3], [x + wide, y - 1.3]], THIN); y -= 4.4;
     list.forEach((r, i) => { put([r.mark, lenText(r.len), lenText(r.wide), String(r.n), cuts[i][0]]); cuts[i].slice(1).forEach((s, k) => S.T(s, at[4], y - (k + 1) * 3, 2.2)); y -= high[i]; });
     if (list.length < rows.length) { S.T(t('cdwg.more', { n: rows.length - list.length }), x, y, 2.2); y -= 4; }
     S.P([[x, y + 2.6], [x + wide, y + 2.6]], THIN); y -= 0.6; put([t('rep.total'), '', '', String(made.laid.pieces.length), headText(t('cdwg.m2', { a: areaText(made.laid.area.covered / 1e6, 1) }))], true); y -= 7;
-    for (const [s, bold] of notes) { for (const q of kit.wrapped(s, wide, bold ? 2.6 : 2.2)) { S.T(q, x, y, bold ? 2.6 : 2.2, { bold }); y -= 3.3; } y -= 1.4; }
+    for (const [s, bold, sky] of notes) { if (sky) { const b = [x, x + 7, y - 0.6, y + 2.4]; hatch(S, b, [], 1.5); S.P([[b[0], b[2]], [b[1], b[2]], [b[1], b[3]], [b[0], b[3]]], { ...THIN, closed: true }); } for (const q of kit.wrapped(s, wide - (sky ? 9 : 0), bold ? 2.6 : 2.2)) { S.T(q, x + (sky ? 9 : 0), y, bold ? 2.6 : 2.2, { bold }); y -= 3.3; } y -= 1.4; }
     S.toView(null);
   }
   function notesOf() {
-    const deck = made.kind === 'deck', fix = deck ? {} : made.given || {}, seam = made.shape.form === 'seam', out1 = [[t(seam ? 'clist.fixing' : 'clist.screws'), true]], put = (k, v) => out1.push([t('cdwg.fix.' + k, v), false]);
+    const deck = made.kind === 'deck', fix = deck ? {} : made.given || {}, seam = made.shape.form === 'seam', out1 = [...(SKY.length ? [[t('sky.step'), true, true]] : []), [t(seam ? 'clist.fixing' : 'clist.screws'), true]], put = (k, v) => out1.push([t('cdwg.fix.' + k, v), false]);
     if (isBare(made.shape)) { put('one.bare', {}); put('theirs', {}); } else if (seam) { out1.push([t('cdwg.fix.one'), false]); const c = made.shape.clips; if (c) out1.push([clipSays(c), false]); if (fix.screw) put('clipscrew', { s: fix.screw }); } else if (deck) { if (w.deck?.pattern) put('pattern', { p: Array.isArray(w.deck.pattern) ? w.deck.pattern.map(lenText).join(', ') : w.deck.pattern }); } else { if (fix.ends > 0) put('ends', { n: fix.ends }); if (fix.field > 0) put('field', { n: fix.field }); if (fix.strip > 0 && fix.edge > 0) put('edge', { n: fix.edge, d: lenText(fix.strip) }); }
     const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
     if (!made.fix?.theirs && (!made.fix?.support || (!made.fix.side && made.laid.columns > 1))) put(seam ? 'clip.none' : 'none', {});

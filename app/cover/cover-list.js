@@ -8,10 +8,11 @@
  *     rows       [{ k: a mark of marks.js, n, metres, covered, bought, kg }]       marks are those of the whole job, the counts only of `list`. metres in m, areas in m², kg null: not given
  *     screws     [{ size: '' = not given, use: 'support' | 'side' | 'clip': in the clips of a standing seam, n, more }]      more: the spares, worked out once on all of a size, as for the bolts (site-bolts.js sparePercent)
  *     clips      [{ kind: 'fixed' | 'sliding', n, more }]       of standing seams
- *     sum        { n, metres, covered, bought, waste, kg }        waste: a part of 1; kg null as soon as the weight of one of them is not given
+ *     sum        { n, metres, covered, bought, waste, kg, noSky? }        waste: a part of 1; kg null as soon as the weight of a steel sheet is not given. noSky: how many skylight sheets are not in it, because theirs is not given
  *     bare       [made] with no sheets        blank: … whose weight is not given        uncounted: … with screws that nobody gave a number for        theirs: … of a standing seam without clips: its fixing is its supplier's, and the lists say that it is not counted
  *   countTrims(X, list) → { rows, widths, close, screws, silent, rib, sum } | null: none        the trims that the surfaces of `list` hold. rows [{ k: of coverMarks().trims, edges, n, need, metres, kg }] need: how long the edges are, metres: what is bought, both in m        widths [{ flat, t, label, finish, colour, marks, metres, kg }] of the strips they are bent from
  *                close   { in, out } m of foam        silent   marks whose screws are not counted        rib   marks with the ribs of the sheet
+ *   shapeText(k) → the shape of a mark in words: of a skylight sheet with what it is and its material
  *   coverTables(X, { by, dims }) → [{ key, title, trims, widths: only when there are trims, sheets: [[text]] header first, screws with the clips before them, clips: is there any, sum: one line, notes: [text] }]      numeric: NUMERIC      in the units of the drawings
  *   coverCsv(X, o) → text
  *
@@ -44,15 +45,15 @@ export function coverGroups(X, by = 'all') {
 export function countCovers(X, list = madeOf(X)) {
   const J = whole(X), { rows: marks, of } = coverMarks(J.state, J.built), by = new Map(), screws = new Map(), spare = sparePercent(J.state), sum = { n: 0, metres: 0, covered: 0, bought: 0, waste: 0, kg: 0 };
   for (const m of list) for (const p of m.laid.pieces) {
-    const mark = of.get(pieceId(m, p)), q = by.get(mark) || by.set(mark, { n: 0, metres: 0, covered: 0, bought: 0, kg: 0 }).get(mark), l = p.order / 1000, buy = l * m.shape.cover / 1000, own = { n: 1, metres: l, covered: p.area / 1e6, bought: buy };
-    for (const k of Object.keys(own)) { q[k] += own[k]; sum[k] += own[k]; } for (const o of [q, sum]) o.kg = o.kg === null || m.metre === null ? null : o.kg + l * m.metre;
+    const mark = of.get(pieceId(m, p)), q = by.get(mark) || by.set(mark, { n: 0, metres: 0, covered: 0, bought: 0, kg: 0 }).get(mark), l = p.order / 1000, buy = l * m.shape.cover / 1000, metre = p.sky ? m.sky.metre : m.metre, own = { n: 1, metres: l, covered: p.area / 1e6, bought: buy };
+    for (const k of Object.keys(own)) { q[k] += own[k]; sum[k] += own[k]; } q.kg = q.kg === null || metre === null ? null : q.kg + l * metre; if (p.sky && metre === null) sum.noSky = (sum.noSky || 0) + 1; else sum.kg = sum.kg === null || metre === null ? null : sum.kg + l * metre;
   }
   const put = (size, use, n) => { const k = use + '|' + size, q = screws.get(k); if (q) q.n += n; else screws.set(k, { size, use, n }); }, name = (m, k) => (m.kind === 'deck' ? m.w.deck?.[k === 'screw' ? 'support' : 'side'] : m.given?.[k]) || '';
   const clips = {}; for (const { fix, ...m } of list) { if (fix?.clips) clips[fix.clips.kind] = (clips[fix.clips.kind] || 0) + fix.clips.n; if (fix?.support) put(fix.clips ? m.given?.screw || '' : name(m, 'screw'), fix.clips ? 'clip' : 'support', fix.support.n); if (fix?.side) put(name(m, 'stitchScrew'), 'side', fix.side.n); }
   for (const m of list) for (const q of m.trims || []) if (q.n && q.screws) put(q.screws.screw, 'trim', q.screws.n);
   const extra = (n) => Math.ceil(n * spare / 100 - 1e-9); sum.waste = sum.bought > 0 ? (sum.bought - sum.covered) / sum.bought : 0;
   return { rows: marks.filter((k) => by.has(k.mark)).map((k) => ({ k, ...by.get(k.mark) })), screws: [...screws.values()].filter((q) => q.n).sort((a, b) => USES.indexOf(a.use) - USES.indexOf(b.use) || byWord(a.size, b.size)).map((q) => ({ ...q, more: extra(q.n) })), clips: CLIPS.filter((k) => clips[k]).map((kind) => ({ kind, n: clips[kind], more: extra(clips[kind]) })), sum, spare,
-    bare: list.filter((m) => !m.laid.pieces.length), blank: list.filter((m) => m.laid.pieces.length && m.metre === null), theirs: list.filter((m) => m.laid.pieces.length && m.fix?.theirs), uncounted: list.filter((m) => m.laid.pieces.length && !m.fix?.theirs && (!m.fix?.support || (!m.fix.side && m.laid.columns > 1))) };
+    bare: list.filter((m) => !m.laid.pieces.length), blank: list.filter((m) => m.laid.pieces.some((p) => !p.sky) && m.metre === null), theirs: list.filter((m) => m.laid.pieces.length && m.fix?.theirs), uncounted: list.filter((m) => m.laid.pieces.length && !m.fix?.theirs && (!m.fix?.support || (!m.fix.side && m.laid.columns > 1))) };
 }
 
 /** The trims of these surfaces. An edge of two surfaces is on the one that holds it, so the parts of a job add up to the whole. */
@@ -69,6 +70,7 @@ export function countTrims(X, list = madeOf(X)) {
 
 /** What is done to a sheet besides cutting it to length. */
 export const cutsText = (k) => [k.ripped ? t('clist.cut.ripped') : '', k.cuts.length ? t('clist.cut.notch') : '', k.site ? t('clist.cut.site') : ''].filter(Boolean).join(', ');
+export const shapeText = (k) => (k.sky ? t('sky.row', { shape: k.shape }) + (k.made ? ', ' + k.made : '') : k.shape);
 /** A sheet is thinner than the sixteenth of an inch that lengths are written to. */
 const thin = (v) => (v === null ? t('cover.none') : dimStyle().units === 'ftin' ? (v / 25.4).toFixed(4) : String(v)), unit = () => (dimStyle().units === 'ftin' ? 'in' : 'mm');
 const kgText = (v) => (v === null ? t('cover.none') : weightText(v, 1)), colourText = (k) => [k.finish, k.colour].filter(Boolean).join(', ');
@@ -86,10 +88,10 @@ function tablesOf(X, g) {
   const C = countCovers(X, g.list), B = countTrims(X, g.list), all = whole(X).state.covers || [], names = (l) => l.map((m) => coverName(m.w, all)).join(', '), { sum } = C, held = C.clips.length > 0 || C.theirs.length > 0, off = t('clist.not-counted');
   const line = (a, q) => [...a, String(q.n), metersText(q.metres, 1), areaText(q.covered, 1), areaText(q.bought, 1), kgText(q.kg)];
   const sheets = [['mark', 'shape', 't', 'label', 'colour', 'len', 'wide', 'n', 'metres', 'covered', 'bought', 'kg', 'cuts'].map((k) => headText(t('clist.c.' + k, { u: unit() }))),
-    ...C.rows.map((r) => [...line([r.k.mark, r.k.shape, thin(r.k.t), r.k.label, [r.k.finish, r.k.colour].filter(Boolean).join(', '), lenText(r.k.len), lenText(r.k.wide)], r), cutsText(r.k)]),
+    ...C.rows.map((r) => [...line([r.k.mark, shapeText(r.k), thin(r.k.t), r.k.label, [r.k.finish, r.k.colour].filter(Boolean).join(', '), lenText(r.k.len), lenText(r.k.wide)], r), cutsText(r.k)]),
     ...(C.rows.length ? [[...line([t('rep.total'), '', '', '', '', '', ''], sum), '']] : [])];
   const screws = [['size', 'use', 'n', 'spare', 'total'].map((k) => t('clist.s.' + (k === 'size' && held ? 'piece' : k))), ...C.clips.map((q) => [t('clist.clip.' + q.kind), t('clist.use.support'), String(q.n), String(q.more), String(q.n + q.more)]), ...(C.theirs.length ? [[t('clist.theirs'), t('clist.use.support'), off, off, off]] : []), ...C.screws.map((q) => [q.size || t('cover.none'), t('clist.use.' + q.use), String(q.n), String(q.more), String(q.n + q.more)])];
-  const notes = [...(C.bare.length ? [t('clist.note.bare', { list: names(C.bare) })] : []), ...(C.blank.length ? [t('clist.note.blank', { list: names(C.blank) })] : []), ...(C.uncounted.length ? [t('clist.note.uncounted', { list: names(C.uncounted) })] : []), ...(C.theirs.length ? [t('clist.note.theirs', { list: names(C.theirs) })] : []), ...(C.screws.length ? [t('clist.note.spare', { p: C.spare })] : []), ...(C.clips.length ? [t('clist.note.clips')] : []), t('clist.note.steel'), ...(B ? trimNotes(B) : []), t('cover.note')];
+  const sky = C.rows.some((r) => r.k.sky), notes = [...(sky ? [t('sky.step')] : []), ...(sum.noSky ? [t('sky.noweight')] : []), ...(sky ? [t('sky.screws')] : []), ...(C.bare.length ? [t('clist.note.bare', { list: names(C.bare) })] : []), ...(C.blank.length ? [t('clist.note.blank', { list: names(C.blank) })] : []), ...(C.uncounted.length ? [t('clist.note.uncounted', { list: names(C.uncounted) })] : []), ...(C.theirs.length ? [t('clist.note.theirs', { list: names(C.theirs) })] : []), ...(C.screws.length ? [t('clist.note.spare', { p: C.spare })] : []), ...(C.clips.length ? [t('clist.note.clips')] : []), t('clist.note.steel'), ...(B ? trimNotes(B) : []), t('cover.note')];
   return { key: g.key, title: g.title, sheets, ...(B ? trimTables(B, whole(X).state.trimShapes) : {}), screws, clips: held, notes, sum: headText(t('clist.sum', { covered: areaText(sum.covered, 1), bought: areaText(sum.bought, 1), waste: (sum.waste * 100).toFixed(1) })) + ' ' + (sum.kg === null ? t('clist.sum.noweight') : headText(t('clist.sum.weight', { kg: kgText(sum.kg) }))) };
 }
 export const coverTables = (X, { by = 'all', dims = null } = {}) => withUnits(dims || dimStyle(), () => coverGroups(X, by).map((g) => tablesOf(X, g)));

@@ -3,7 +3,7 @@
  * gen-names.js — what is written in the picture of portal frames: the number of each bay, the letters of the two walls, and the grid lines the frames and walls
  * (with F and B at the end walls) stand on, so that a door or a brace can be told by its bay; and where each door lands, in words. No DOM.
  *   namesOf(state, rec, made) → [{ at: [x, y, z], text, kind: 'bay' | 'wall' | 'grid' }]      made: what putGen gave (its `lines`), state: the model it was made in
- *   doorsAt(state, rec, made) → [{ wall: 'L' | 'R', bay, from, to, line }]                    from, to: the grid lines of the bay's two frames; line: the wall's
+ *   doorsAt(state, rec, made) → [{ wall: 'L' | 'R', bay, from, to, line, sill? }]             from, to: the grid lines of the bay's two frames; line: the wall's; sill: of a window
  */
 import { t } from './i18n.js';
 import { gridNames } from './gen-grid.js';
@@ -24,5 +24,5 @@ export function namesOf(state, rec, made) {
 export function doorsAt(state, rec, made) {
   const l = made.lines; if (!NAMED.has(rec.kind) || !l || !rec.doors) return []; rec = { ...rec, ...made.at };
   const g = gridNames(state, rec, l), bays = l.y.slice(1).map((y, i) => y - l.y[i]);
-  return (readDoors(rec.ends ? splitDoors(rec.doors).sides : rec.doors, bays) || []).map((d) => ({ wall: d.wall, bay: d.bay + 1, from: g?.frames[d.bay] || '', to: g?.frames[d.bay + 1] || '', line: g?.sides[d.wall === 'L' ? 0 : 1] || '' }));
+  return (readDoors(rec.ends ? splitDoors(rec.doors).sides : rec.doors, bays) || []).map((d) => ({ wall: d.wall, bay: d.bay + 1, from: g?.frames[d.bay] || '', to: g?.frames[d.bay + 1] || '', line: g?.sides[d.wall === 'L' ? 0 : 1] || '', ...(d.sill === undefined ? {} : { sill: d.sill }) }));
 }

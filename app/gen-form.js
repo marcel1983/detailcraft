@@ -21,7 +21,7 @@ import { MAKERS, SEATS, RUNS as JOIST_RUNS } from './gen-portal-joist.js';
 import { COUNTS, TYPES, JOINTS } from './gen-joist-bridge.js';
 import { KINDS } from './gen-sec-ui.js';
 
-const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
+const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}], openings = ['doors', 'x', { max: 1200 }];   // doors and windows: as many letters as cleanPortal keeps
 /** Inside columns: the width of the building in equal spans, under one ridge unless there is one slope. */
 function divide(r, count) {
   const l = spacings(r.spans, 10); if (!l || count === l.length - 1) return; const w = l.reduce((a, d) => a + d, 0), one = r3(w / (count + 1));
@@ -48,7 +48,7 @@ export const FORMS = Object.freeze({
     { group: 'base', fields: [b('base'), ...[n('bt', 6, 120), n('bl', 100, 3000), n('bw', 80, 2000), n('rod', 8, 80), n('sx', 0, 2900), n('sy', 0, 1900), n('embed', 50, 3000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
     { group: 'purlins', fields: [s('purlin', { kinds: KINDS.cold, blank: true, when: noJoist }), l('pstep', (r) => noJoist(r) && !(trussed(r) && r.tnode)), n('pe', 0, 5000, noJoist), n('pr', 0, 5000, (r) => noJoist(r) || (r.jrun !== 'across' && r.roof !== 'mono')), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap' || joisted(r)), n('lap', 200, 4000, (r) => r.run === 'lap'), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld' || (joisted(r) && bridged(r)))] },
     { group: 'endwalls', fields: [c('ends', ENDS), l('epos', walled), s('post', { kinds: KINDS.I, when: walled }), n('pbt', 6, 120, (r) => walled(r) && r.base)] },
-    { group: 'doors', fields: [x('doors'), s('jamb', { kinds: KINDS.jamb, when: (r) => !!r.doors })] },
+    { group: 'doors', fields: [openings, s('jamb', { kinds: KINDS.jamb, when: (r) => !!r.doors })] },
     { group: 'steady', fields: [n('sag', 0, 3, noJoist), b('sagRidge', (r) => noJoist(r) && r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', rods), n('sagD', 8, 40, rods), x('fly', noTruss), s('flySec', { kinds: KINDS.angle, when: (r) => !!r.fly && noTruss(r) })] },
     { group: 'along', fields: [n('rs', 0, 12, noJoist), s('rsec', { kinds: KINDS.roofStrut, when: (r) => split(r) && noJoist(r) }), b('rsb', (r) => split(r) && trussed(r)), x('rb'), n('rbn', 1, 6, (r) => !!r.rb && !split(r)), x('rbp', (r) => !!r.rb && split(r)), c('rbk', CROSSES, (r) => !!r.rb), s('strut', { blank: true, kinds: KINDS.strut }), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), c('wbk', CROSSES, (r) => !!r.wb), n('rbd', 8, 50, (r) => (!!r.rb && r.rbk === 'rod') || (!!r.wb && r.wbk === 'rod')), ...[s('brace', { kinds: KINDS.angle }), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => (!!r.rb && r.rbk !== 'rod') || (!!r.wb && r.wbk !== 'rod') }]), x('wm'), s('wmsec', { kinds: KINDS.I, when: (r) => !!r.wm }), n('wmz', 0, 40000, (r) => !!r.wm)] },
     { group: 'canopy', fields: [n('can', 0, 4000), c('cans', CANOPIES, (r) => r.can > 0), s('cansec', { kinds: KINDS.I, when: (r) => r.can > 0 && noJoist(r) }), n('over', 0, 2000)] },
@@ -56,7 +56,7 @@ export const FORMS = Object.freeze({
   purlins: [   // what stands on is chosen above them (gen-stand-ui.js)
     { group: 'purlins', open: true, fields: [n('oz'), s('purlin', { kinds: KINDS.cold, blank: true }), l('pstep'), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld'), n('weld', 3, 30, (r) => r.clip !== 'bolt' || r.hold === 'weld' || !!r.fly)] },
     { group: 'rods', fields: [n('sag', 0, 3), b('sagRidge', (r) => r.sag > 0), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly'), s('flySec', { kinds: KINDS.angle, when: (r) => !!r.fly })] },
-    { group: 'doors', fields: [x('doors'), s('jamb', { kinds: KINDS.jamb, when: (r) => !!r.doors }), b('base', (r) => !!r.doors)] },
+    { group: 'doors', fields: [openings, s('jamb', { kinds: KINDS.jamb, when: (r) => !!r.doors }), b('base', (r) => !!r.doors)] },
   ],
   spiral: [
     { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360)] },

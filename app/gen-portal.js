@@ -9,7 +9,7 @@
  *   build 'tapered'  every member is a web and two flange plates; inside columns stay rolled
  *   build 'truss'    a truss from column to column in place of each rafter (gen-portal-truss.js)
  *   build 'joist'    a beam of rolled section over the columns, and joists on it in place of the purlins (gen-portal-joist.js, gen-portal-cross.js)
- * What stands on the frames is in gen-portal-roof.js: purlins, girts, doors, sag rods, fly braces, eave struts, bracing. The end walls are in gen-portal-ends.js; struts on the slopes, moment frames along the walls and canopies in gen-portal-long.js.
+ * What stands on the frames is in gen-portal-roof.js: purlins, girts, doors and windows, sag rods, fly braces, eave struts, bracing. The end walls are in gen-portal-ends.js; struts on the slopes, moment frames along the walls and canopies in gen-portal-long.js.
  * No size is worked out here: they are the user's or the engineer's.
  *
  *   PORTAL_DEFAULTS, cleanPortal(raw) → record or null, buildPortal(rec, { profileOf }) → what gen-kit.js done() gives, with `lines` { x, y } for a grid
@@ -49,7 +49,7 @@ export function cleanPortal(raw) {
     base: b('base'), bt: f('bt', 6, 120), bl: f('bl', 100, 3000), bw: f('bw', 80, 2000), rod: f('rod', 8, 80), sx: f('sx', 0, 2900), sy: f('sy', 0, 1900), embed: f('embed', 50, 3000),
     purlin: s('purlin'), girt: s('girt'), coldMat: s('coldMat', 30), pstep: s('pstep', 200), pe: f('pe', 0, 5000), pr: f('pr', 0, 5000), run: pick(raw.run, PURLIN_RUNS, D.run), pgap: f('pgap', 0, 100), lap: f('lap', 200, 4000), over: f('over', 0, 2000), clip: pick(raw.clip, CLIPS, D.clip), clipSec: s('clipSec'), hold: pick(raw.hold, HOLDS, D.hold), ct: f('ct', 3, 30), cb: f('cb', 6, 24),
     sag: w('sag', 0, 3), sagW: w('sagW', 0, 3), sagRidge: b('sagRidge'), sagDiag: b('sagDiag'), sagD: f('sagD', 8, 40), girts: s('girts', 200), walls: pick(raw.walls, GIRT_WALLS, D.walls), strut: s('strut'), fly: s('fly', 80), flySec: s('flySec'),
-    rb: s('rb', 80), rbn: w('rbn', 1, 6), wb: s('wb', 80), wbn: w('wbn', 1, 6), brace: s('brace'), brt: f('brt', 4, 40), brb: w('brb', 1, 6), brd: f('brd', 8, 30), doors: s('doors', 400), jamb: s('jamb'), ...cleanEnds(raw), ...cleanTrussFrame(raw), ...cleanJoistFrame(raw), ...cleanLong(raw), ...(raw.check && typeof raw.check === 'object' ? { check: cleanPortalCheck(raw.check) } : {}),   // only where strength is asked for
+    rb: s('rb', 80), rbn: w('rbn', 1, 6), wb: s('wb', 80), wbn: w('wbn', 1, 6), brace: s('brace'), brt: f('brt', 4, 40), brb: w('brb', 1, 6), brd: f('brd', 8, 30), doors: s('doors', 1200), jamb: s('jamb'), ...cleanEnds(raw), ...cleanTrussFrame(raw), ...cleanJoistFrame(raw), ...cleanLong(raw), ...(raw.check && typeof raw.check === 'object' ? { check: cleanPortalCheck(raw.check) } : {}),   // only where strength is asked for
   };
 }
 

@@ -13,7 +13,7 @@ export const cleanLook = (v) => (LOOKS.includes(v) ? v : 'fill');
 const GLASS = { transparent: true, depthWrite: false, forceSinglePass: true }, NONE = { visible: false };
 const STEEL = { xray: { ...GLASS, opacity: 0.24 }, wire: { ...GLASS, opacity: 0.07 } }, SMALL = { xray: { ...GLASS, opacity: 0.35 }, wire: { ...GLASS, opacity: 0.35 } };
 const HOLE = { xray: NONE, wire: NONE }, CONCRETE = { xray: { ...GLASS, opacity: 0.08 }, wire: { ...GLASS, opacity: 0.03 } };
-const rule = (k) => (k === 'concrete' ? CONCRETE : k === 'hole' ? HOLE : k === 'bolt' ? SMALL : ['column', 'beam', 'brace', 'plate', 'cover'].includes(k) || k.startsWith('paint') ? STEEL : null);
+const rule = (k) => (k === 'concrete' ? CONCRETE : k === 'hole' ? HOLE : k === 'bolt' ? SMALL : ['column', 'beam', 'brace', 'plate', 'cover', 'sky'].includes(k) || k.startsWith('paint') ? STEEL : null);
 
 export function applyLook(mats, { steel = 'fill', concrete = 'fill' } = {}, only = Object.keys(mats)) {
   for (const k of only) {
