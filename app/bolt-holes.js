@@ -33,6 +33,8 @@ function index(state, members) {
     return false;
   };
 }
+/** Of these bolts, those that go through a member that is not one of `ids`. */
+export function boltsHeld(state, ids, bolts) { return bolts.length ? bolts.filter(index(state, state.members.filter((m) => !ids.has(m.id)))) : []; }
 export function boltsWith(state, ids) {
   if (!state.bolts?.length || !ids.size) return [];
   const through = index(state, state.members.filter((m) => ids.has(m.id))), mine = state.bolts.filter(through); if (!mine.length) return [];

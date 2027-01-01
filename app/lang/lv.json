@@ -666,10 +666,10 @@
   "rebar.err.width": "Platumam jābūt {lo}–{hi} mm.",
   "rebar.err.depth": "Dziļumam jābūt {lo}–{hi} mm.",
   "rebar.err.position": "Pozīcija \"{name}\" nav skaitlis.",
-  "rebar.err.bar-size": "Stieņu izmēri ir no #3 līdz #11.",
+  "rebar.err.bar-size": "Stieņu izmēri ir no #3 līdz #11 un no H8 līdz H40.",
   "rebar.err.spacing": "Stieņu solim jābūt 50–1000 mm.",
   "rebar.err.cover": "Aizsargslānim jābūt 20–300 mm.",
-  "rebar.err.starter-size": "Sākuma stieņu izmēri ir no #3 līdz #11.",
+  "rebar.err.starter-size": "Sākuma stieņu izmēri ir no #3 līdz #11 un no H8 līdz H40.",
   "rebar.err.starters": "Sākuma stieņi: katrā virzienā 1–20, solis 50–5000 mm, izvirze 0–5000 mm.",
   "rebar.err.shape": "Nezināma forma {shape}",
   "rebar.warn.no-room": "Aizsargslānis šajā pamatā neatstāj vietas stieņiem.",
@@ -950,7 +950,10 @@
     "one": "{n} caurums Ø{d} elementā {mark}.",
     "other": "{n} caurumi Ø{d} elementā {mark}."
   },
-  "sheet.holes.each": "{n} caurumi Ø{d} katrā elementā {mark}.",
+  "sheet.holes.each": {
+    "one": "{n} caurums Ø{d} katrā elementā {mark}.",
+    "other": "{n} caurumi Ø{d} katrā elementā {mark}."
+  },
   "sheet.dims-from": "Izmēri no mezgla sākuma (priekšskata kreisais gals).",
   "prof.source.param": "Parametriskais (pēc tā izmēriem)",
   "prof.source.custom": "Pielāgots profils",
@@ -4042,8 +4045,12 @@
   "rc.chk.dap-deep": "Izgriezums ({dn} mm) ir tikpat dziļš kā sija ({h} mm) vai dziļāks.",
   "rc.chk.dap-long": "Izcilnis ({ln} mm) ir pārāk garš sijas atstatumam ({span} mm).",
   "rc.chk.corbel-range": "Konsole ar balstu {z} mm atrodas ārpus kolonnas augstuma ({zfrom} līdz {zto} mm).",
-  "rc.chk.dap-check": "Izgriezts gals {name}: {n} no tā pārbaudēm neizpildās. Atveriet cilni Izgriezti gali.",
-  "rc.chk.corbel-check": "Konsole {name}: {n} no tās pārbaudēm neizpildās. Atveriet cilni Konsoles.",
+  "rc.chk.dap-check": {
+    "other": "{name}: {n} no tā pārbaudēm neizpildās. Atveriet cilni Izgriezti gali."
+  },
+  "rc.chk.corbel-check": {
+    "other": "{name}: {n} no tās pārbaudēm neizpildās. Atveriet cilni Konsoles."
+  },
   "rc.chk.placed-hit": "{n} novietotās detaļas stieņi(-s) ietriecas paša elementa stieņos. Tie nav pārvietoti.",
   "rc.chk.placed-clear": "Stieņi {name} ir {found} mm brīvā attālumā; paredzēti vismaz {min} mm.",
   "rc.chk.seat-width": "Sija šajā konsolē ir {bw} mm plata; balsta paliktnis ir tikai {bb} mm plats.",
@@ -4190,12 +4197,18 @@
   "rc.lapdrag.layer.done": "{layer}: visi stieņi tagad pārklājas, pārklājums pārvietots uz {at} mm.",
   "rc.chk.setout-no-fit": "{role}{zone}: {n} stieņi ar soli {s} mm nesaiet {length} mm (ietilpst tikai {fit}); tā vietā tiek izmantots ievadītais solis",
   "rc.chk.setout-no-gap": "{role}{zone}: brīvais attālums {g} mm neatstāj vietas diviem {db} mm stieņiem {length} mm; tā vietā tiek izmantots ievadītais solis",
-  "rc.chk.setout-few": "{role}{zone}: {n} stieņi ir mazāk nekā nepieciešamie {min}; tā vietā tiek izmantots ievadītais solis",
+  "rc.chk.setout-few": {
+    "one": "{role}{zone}: {n} stienis ir mazāk nekā nepieciešamie {min}; tā vietā tiek izmantots ievadītais solis",
+    "other": "{role}{zone}: {n} stieņi ir mazāk nekā nepieciešamie {min}; tā vietā tiek izmantots ievadītais solis"
+  },
   "rc.chk.setout-rule": "{role}{zone}: izvietošanas noteikumu nevarēja nolasīt; tā vietā tiek izmantots ievadītais solis",
   "rc.chk.setout-length": "{role}{zone}: stieņiem nav vietas; tā vietā tiek izmantots ievadītais solis",
   "rc.chk.setout-beam-no-fit": "{role}: {n} stieņi ar soli {s} mm neietilpst {length} mm (ietilpst tikai {fit}); ierakstītais stieņu skaits saglabāts.",
   "rc.chk.setout-beam-no-gap": "{role}: brīvs atstatums {g} mm neatstāj vietu diviem {db} mm stieņiem {length} mm; ierakstītais stieņu skaits saglabāts.",
-  "rc.chk.setout-beam-few": "{role}: {n} stieņi ir mazāk nekā nepieciešamie {min}; ierakstītais stieņu skaits saglabāts.",
+  "rc.chk.setout-beam-few": {
+    "one": "{role}: {n} stienis ir mazāk nekā nepieciešamie {min}; ierakstītais stieņu skaits saglabāts.",
+    "other": "{role}: {n} stieņi ir mazāk nekā nepieciešamie {min}; ierakstītais stieņu skaits saglabāts."
+  },
   "rc.chk.setout-beam-length": "{role}: starp saitēm nav vietas līnijai; ierakstītais stieņu skaits saglabāts.",
   "rc.chk.mesh-many": "Tīkls, {layer}: loksņu ir vairāk, nekā izkārtojums var ietvert; pārējās netiek izklātas",
   "rc.chk.mesh-replaces": "Tīkls, {layer}: tīkls aizstāj šī slāņa stieņus, tāpēc tur stieņi netiek veidoti",
@@ -5300,7 +5313,10 @@
   "shopdwg.points": "Kontūra punkti",
   "shopdwg.points.no": "Nr.",
   "shopdwg.points.r": "Rādiuss",
-  "shopdwg.points.more": "Vēl {n} punkti: skatiet NC vai DXF failu.",
+  "shopdwg.points.more": {
+    "one": "Vēl {n} punkts: skatiet NC vai DXF failu.",
+    "other": "Vēl {n} punkti: skatiet NC vai DXF failu."
+  },
   "shopdwg.hole.at": "Ø{d} pie X {x}, Y {y}",
   "shopdwg.area": "Virsmas laukums {area} m², griezuma mala {cut} mm",
   "shopdwg.origin": "X un Y no plāksnes apvedņa apakšējā kreisā stūra.",

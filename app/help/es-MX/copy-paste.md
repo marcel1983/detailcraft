@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y conexiones, y péguelas en una intersección de ejes, con desfase, en el mismo lugar o en otra pestaña. Cortar, duplicar, eliminar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, clic con Shift, varios, repetir un tramo, copiar un marco, desfase, eliminar varios, menú edición, menú más
-from: 071e23c7
+from: dfc5fbb4
 ---
 
 El grupo {{ui:Edición}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Eliminar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no puede actuar en ese momento aparece atenuado; pase el puntero sobre él para leer el motivo (por ejemplo, "todavía no se ha copiado nada").
@@ -27,6 +27,7 @@ Con varios elementos seleccionados, el panel {{ui:Propiedades}} muestra el encab
 Lo que se copia:
 
 - Cada miembro completo: perfil, material, extremos, posición, rotación, nombre, agujeros y recortes. También se copia el perfil personalizado que use.
+- Lo que está fijo a una placa copiada: los pernos colocados a través de ella, sus soldaduras de punto y las soldaduras en sus bordes. Lo traen todos los comandos que hacen una copia: {{ui:Pegar}}, {{ui:Duplicar}}, un arreglo y el movimiento, giro o simetría que conservan el original. Un perno suelto que no está fijo a una placa copiada se queda donde está. Las soldaduras de punto en una placa creada por una conexión o una escalera no se copian; la barra de estado indica cuántas se omitieron.
 - Cada cimentación completa: tamaño, concreto, malla inferior y barras de arranque.
 - Cada elemento de concreto completo: varillas, aberturas, ménsulas, extremos rebajados y las varillas colocadas a mano en él.
 - Placas de extremo y placas base, pero solo cuando se copian todos los miembros que une una conexión: la placa de extremo de una viga necesita la viga y su columna. La barra de estado indica cuántas conexiones se dejaron fuera. Para dejar conexiones fuera a propósito, desactive **Copiar placas de extremo y placas base con sus miembros** en la [configuración de DetailCraft](topic:settings).
@@ -65,13 +66,13 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Cortar y eliminar
 
-- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego elimina lo copiado: acero, zapatas, escaleras, muros genéricos, varillas sueltas y concreto, con sus ménsulas, sus extremos rebajados y las varillas colocadas a mano en él, seleccionadas o no. Pegue la copia donde corresponda.
+- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego elimina lo copiado: acero, zapatas, escaleras, muros genéricos, varillas sueltas y concreto, con sus ménsulas, sus extremos rebajados y las varillas colocadas a mano en él, y los pernos y las soldaduras fijos a las placas, seleccionados o no. Pegue la copia donde corresponda.
     - Un grupo completo sigue siendo un grupo y conserva su nombre; si lo pega otra vez, recibe uno nuevo. Una pieza que se corta de un grupo sale de él, igual que al eliminarla.
     - Las imágenes se quedan, seleccionadas, y también una conexión sin sus miembros. Una conexión, soldadura o perno con una pieza que se queda se quita y no está en la copia. La barra de estado dice cada uno de estos casos.
     - Al pegar en el mismo lugar, las piezas se vuelven a unir a lo que se quedó: una varilla a su elemento de concreto, una placa base a su zapata, una escalera a los miembros que la sostienen. Pegadas en otro lugar, no.
     - Pegadas en la misma ventana y el mismo proyecto son las mismas piezas de antes, así que un problema que usted aceptó en una de ellas sigue aceptado. Pegadas por segunda vez, o en otra pestaña, son piezas nuevas.
     - Si algo no se puede eliminar (está bloqueado, enviado o reservado, o usted solo puede ver), no se corta nada y la barra de estado dice por qué.
-- {{ui:Eliminar}} ({{key:Delete}} o {{key:Backspace}}) elimina la selección. Al eliminar un miembro, también se eliminan sus conexiones. Las ménsulas y los extremos rebajados del concreto eliminado siguen en la lista de sus pestañas; {{ui:Cortar}} se los lleva.
+- {{ui:Eliminar}} ({{key:Delete}} o {{key:Backspace}}) elimina la selección. Al eliminar un miembro, también se eliminan sus conexiones. Los pernos colocados a través de una placa eliminada y las soldaduras de punto en ella se quedan en el modelo. Las ménsulas y los extremos rebajados del concreto eliminado siguen en la lista de sus pestañas; {{ui:Cortar}} se los lleva.
 
 ## Marcas después de pegar
 
@@ -80,7 +81,7 @@ Las marcas de pieza y de ensamble nunca se guardan; DetailCraft las vuelve a num
 - Una copia que es la misma pieza que su original (mismo perfil, grado, longitud de corte, agujeros y recortes) comparte la marca del original, y el conteo en {{ui:Marcas de pieza}} y en la lista de materiales aumenta.
 - Una copia que resulta diferente recibe una marca propia. Una viga pegada sin sus placas de extremo, por ejemplo, no se recorta, así que es otra pieza. Las marcas se vuelven a numerar en todo el modelo, de modo que los números de otras piezas también pueden cambiar.
 
-A cada miembro, agujero, recorte, conexión y cimentación pegados se le asigna un identificador nuevo, así que nada del modelo se comparte entre una copia y su original.
+A cada miembro, agujero, recorte, perno, soldadura, conexión y cimentación pegados se le asigna un identificador nuevo, así que nada del modelo se comparte entre una copia y su original.
 
 ## Si el portapapeles se rechaza
 

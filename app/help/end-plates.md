@@ -15,7 +15,7 @@ DetailCraft does not design connections. The settings are starting values for yo
 ## What it can connect
 
 - An upright I-shape beam (rotation 0), level or sloping up to 30°. The plate stands plumb on the column, its bolts are level, and a sloped beam is cut plumb on it.
-- Into the **flange** or the **web** of a **vertical** I-shape column. A beam at an angle in plan also works: the plate and its bolts are centered where the beam lands on the column.
+- Into the **flange** or the **web** of a **vertical** I-shape column. A beam at an angle in plan also works: the plate lies flat on the flange or the web, whichever the beam is nearer to square to, with its bolts centered where the beam lands, and the beam's end is cut to it.
 - The beam end must sit on the column's line, between the column's bottom and top.
 
 A beam may slope and also meet the column at an angle in plan. The plate stands plumb and flat on the column, the beam's end is cut to it both ways, and the flanges are welded with fillets, not groove welds. A square or rectangular tube column takes [a plate on the beam's web](topic:end-plates#to-a-tube-column). Beams that are not I-shapes are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.

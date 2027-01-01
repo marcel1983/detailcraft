@@ -571,7 +571,7 @@ export function mountRc(app) {
     const lapped = only ? [] : [...new Set((rb.hand || []).filter((g) => g.part).map((g) => g.recId))].map((id) => rb.hand.filter((g) => g.recId === id));
     // one element alone: the bending schedule counts that element's bars only (rowsOf)
     const rows = !only ? sch.rows : items[0] ? rowsOf(sch, items[0]) : sch.rcRows.filter((r) => r.elements.includes(only)), fittings = fittingsOf(sch, only);
-    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], before = items.length + tables + kinds.length, total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes).length;
+    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], before = items.length + tables + kinds.length, more = newer(sch, only), total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes, true, null, !!more.names).length;
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
@@ -584,7 +584,7 @@ export function mountRc(app) {
       out.push(placedSheet({ name: (sch.byElement.get('placed') || []).find((m) => m.group === groups[0])?.mark.replace(/[a-z]+$/, '') || groups[0].mark, info, groups, marks: sch.byElement.get('placed') || [], n: before + i + 1, total,
         notes: [t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), t('rc.hand.lap.sheet', { len: a.L, d: s.lapClear ?? 5, n: groups[0].info.n }), ...(info.bars[0].line.bends.some((b) => b.wide) ? [t('rc.sheet.arc', { d: s.lapArc ?? 20 })] : [])] }, base));
     });
-    out.push(...bendingSheets(rows, { ...base, first: before + lapped.length, total, codesName: '', fittings, listNotes, ...newer(sch, only), ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
+    out.push(...bendingSheets(rows, { ...base, first: before + lapped.length, total, codesName: '', fittings, listNotes, ...more, ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
     return out;
   }
   let dlg = null, list = [], off = null;

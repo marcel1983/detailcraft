@@ -90,6 +90,8 @@ A warning. The connections leave some of the member, but less than they need alo
 
 What the two ends need on the same face of the member is added together. The message speaks of the "shortest side" when an end is cut at an angle, because the weld runs all round it.
 
+The joints that have no room are not passed by the check to EN 1993-1-8: they read "not checked" ([What is not checked](topic:connection-checks#what-is-not-checked)).
+
 Check the member's {{ui:Ends (x, y, z mm)}} first: one wrong number there is the usual cause. Otherwise use a smaller plate, weld or bolt group, or another connection.
 
 Not looked at: plates of the two ends that run into each other ([Check for clashes](topic:clash-check) finds them), room for a wrench or a torch ([Constructability checks](topic:constructability)), anchor rods, a miter without plates, a purlin's cleat, what the connections of other members need of this one, and strength. A member without this message has not been checked for any of these.
@@ -124,6 +126,16 @@ Whatever the design code, DetailCraft also lists what no shop can make: a bolt o
 | Bar spacing must be 50–1000 mm. | Type a spacing in that range |
 | Length must be 300–50000 mm. | Footing sizes have limits: length and width 300 to 50000, depth 150 to 10000 |
 | Rotation (°): enter a number from -360 to 360. | The message starts with the name of the box and gives its range. {{ui:Center x}} and {{ui:Center y}} take -10000000 to 10000000 mm, {{ui:Top z}} -1000000 to 1000000 mm |
+
+## A stair, a custom profile or a cover is refused
+
+Nothing is changed or added. The message names the box you typed in.
+
+| Message | What to do |
+|---|---|
+| Highest riser allowed: enter a number from 100 to 300. | Every number of a stair has its range: the message starts with the name of the box and gives it. The steel stair generator has its own ranges |
+| Size "Depth d (mm)" must be a positive number of millimeters. / Depth d (mm): enter a number above 0, up to 5000. | A dimension of a custom profile is empty, 0 or more than 5000 mm. Only a fillet radius can be 0 |
+| Cover, bottom (mm): enter a number from 5 to 150. | Concrete slabs and walls take a cover of 5 to 150 mm, beams and columns 10 to 150 mm |
 
 ## Grids and levels are refused
 
@@ -199,7 +211,7 @@ If you are offline and the button does not read {{ui:Offline ready}}, do not rel
 
 ## Unsaved work
 
-If the browser asks whether to leave the page, DetailCraft has unsaved changes. Choose to stay, then press {{key:Mod+S}}. If the tab or the browser stopped before you saved, open DetailCraft again in the same browser: it asks **Recover your work?** and gives back the copy it kept. See [Recover your work](common:recover).
+If the browser asks whether to leave the page, DetailCraft has unsaved changes. Choose to stay, then press {{key:Mod+S}}. While the model has changes you have not saved, DetailCraft keeps a copy in this browser. If the tab or the browser stops before you save, the next time you open DetailCraft it asks **Recover your work?**: recover the copy, or let it go. See [Recover your work](common:recover).
 
 ## Still stuck
 

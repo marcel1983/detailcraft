@@ -48,6 +48,7 @@ import { shellForm } from './shell-part.js';   // a plate rolled, conical or twi
 import { shopStuds, studList, camberText } from './studs.js';
 import { pinned, freeOf } from './sent-marks.js';   // the marks of what was sent to production
 import { shopBoltsOf, settle, drawnClass } from './bolt-alike.js';   // pieces alike in steel with other bolts put in at the shop
+import { sizesSaid } from './profiles.js';
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
 /** The mark family of a part: its `markAs` when that is one of the families above (guard rails, ladders), else its type. */
@@ -192,14 +193,14 @@ function shapeOf(p, tol) {
 const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.start?.saddle || p.endCuts?.end?.saddle || slotsOf(p).length);
 /** The part's own signature in variant v. */
 function partSig(p, v, tol) {
-  if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : []), ...finishForm(p)]);
+  if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : []), ...finishForm(p), ...sizesSaid(p.profile)]);
   if (p.outline) return JSON.stringify(['plate', p.shell ? 'formed' : 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig, ...finishForm(p)]);
   const q = straight(p), L = q.length;   // a rolled part as it is cut and drilled: two with one developed length can have their arcs' middles at different places
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
   const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
   const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(p.curve?.kind ? p : q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(p.threads ? [{ th: threadForm(p, v) }] : []), ...(p.joist ? [{ joist: joistForm(p, v, L, tol) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(p.threads ? [{ th: threadForm(p, v) }] : []), ...(p.joist ? [{ joist: joistForm(p, v, L, tol) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p), ...sizesSaid(p.profile)]);
 }
 /** A piece that is painted or galvanized is not a bare one (a member's `finish`); nothing where none is said (older marks unchanged). */
 const finishForm = (p) => (p.finish ? [{ finish: p.finish.toUpperCase().replace(/\s+/g, ' ') }] : []);
@@ -381,7 +382,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) return had.best;
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.joist ? [p.joist] : []), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.threads ? [{ th: p.threads }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.joist ? [p.joist] : []), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.threads ? [{ th: p.threads }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : []), ...sizesSaid(p.profile)]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;

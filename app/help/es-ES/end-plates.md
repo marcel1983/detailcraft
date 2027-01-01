@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: ff820683
+from: b8841917
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -14,7 +14,7 @@ DetailCraft no calcula uniones. Los ajustes son valores de partida para que los 
 ## Qué puede unir
 
 - Una viga de perfil doble T **en posición vertical** (rotación 0), horizontal o con pendiente de hasta 30°. La placa queda a plomo sobre el pilar, sus tornillos son horizontales y una viga con pendiente se corta a plomo contra ella.
-- Al **ala** o al **alma** de un pilar de perfil doble T **vertical**. También sirve una viga en ángulo en planta: la chapa y sus tornillos se centran donde la viga llega al pilar.
+- Al **ala** o al **alma** de un pilar de perfil doble T **vertical**. También sirve una viga en ángulo en planta: la placa se apoya plana en el ala o en el alma, la cara respecto a la que la viga esté más cerca de la escuadra, con sus tornillos centrados donde llega la viga, y el extremo de la viga se corta según la placa.
 - El extremo de la viga debe situarse sobre la línea del pilar, entre la base y la cabeza del pilar.
 
 Una viga puede tener pendiente y además llegar al pilar en ángulo en planta. La chapa queda a plomo y plana sobre el pilar, el extremo de la viga se corta contra ella en los dos sentidos, y las alas se sueldan en ángulo, no a tope. Un pilar de tubo cuadrado o rectangular recibe [una chapa en el alma de la viga](topic:end-plates#to-a-tube-column). Las vigas que no son doble T se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.

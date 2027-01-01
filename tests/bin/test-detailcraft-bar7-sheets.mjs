@@ -22,9 +22,9 @@ const cuts = (b, s) => { let t0 = 0, t1 = 1; for (const k of [0, 1]) { const d =
 const segs = (s) => s.items.filter((i) => i.k === 'path').flatMap((i) => i.pts.slice(1).map((p, n) => [i.pts[n], p]).concat(i.closed ? [[i.pts.at(-1), i.pts[0]]] : []));
 const crossed = (s, pick = () => true) => s.items.filter((i) => i.k === 'text' && pick(i)).filter((t) => { const b = box(t); return segs(s).some((g) => cuts(b, g)); }).map((t) => t.s), over = (s) => { const l = s.items.filter((i) => i.k === 'text').map((t) => [t.s, box(t)]), out = []; l.forEach(([a, x], i) => l.slice(i + 1).forEach(([b, y]) => { if (x[0] < y[2] && y[0] < x[2] && x[1] < y[3] && y[1] < x[3]) out.push(a + ' / ' + b); })); return out; };
 const elevation = (s) => s.items.find((i) => i.k === 'text' && /^Elevation/.test(i.s)), section = (s) => s.items.find((i) => i.k === 'text' && /^Section/.test(i.s));
-{ // 1. the column to start with, on A3: what was wrong stays where nobody asked for more, and is right where it was asked for
+{ // 1. the column to start with, on A3: the older way the words that stood on the bars or on each other move out of the way (rc/sheet-clear.js) and the views stay apart; where more was asked for they stand together
   const was = sheet(model({}), 'A3'), now = sheet(model({}, { sheet: 2 }), 'A3');
-  ok(crossed(was, (t) => t === elevation(was)).length === 1 && elevation(was).x === 30 && section(was).x === 350, 'as it was: the bars through the name', [elevation(was).x, section(was).x]); eq(crossed(was, (t) => t.s === '50').length, 2, 'and both 50 on a tick');
+  ok(!crossed(was, (t) => t === elevation(was)).length && elevation(was).x === 30 && section(was).x === 350, 'the older way: where they were, and the bars not through the name', [elevation(was).x, section(was).x]); eq(crossed(was, (t) => t.s === '50').length, 2, 'and both 50 on a tick');
   eq(crossed(now), [], 'now nothing is crossed'); eq(over(now), [], 'nor one word over another'); ok(section(now).x - elevation(now).x < 100, 'the two views together', [elevation(now).x, section(now).x]);
   const dims = (s) => s.dims.map((d) => d.value).sort(); eq(dims(now), dims(was), 'the same dimensions'); eq(now.labels, was.labels, 'and marks');
 }

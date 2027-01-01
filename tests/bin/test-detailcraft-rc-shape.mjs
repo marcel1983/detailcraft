@@ -10,6 +10,8 @@
  *   walls, plans, bars by hand, sent — the same outputs, of the walls with a door and a window (the 2nd and the 3rd; in sent the 2nd): the four trimmers under the window ran into the door and stop at its cover now. In sent also the file, for the list it keeps
  * And only where a face with two or more openings was cut into triangles wrongly (ifc/geo-tri.js):
  *   walls, walls ec2, plans, bars by hand, sent — clash bodies: the triangles of the slab rcr2, whose two faces were covered more than once. Its points, box and volume are the same
+ * And only where words of a sheet stood on other words, on a line or on the title block (rc/sheet-clear.js):
+ *   every model but special frame, bars by hand and sent — element sheets: the words in the way move, or the view is drawn higher up or smaller. The sheets with nothing in the way are the same, and no word is lost
  *   node bin/test-detailcraft-rc-shape.mjs [--build dev]
  *   node bin/test-detailcraft-rc-shape.mjs --dump <folder>    also writes every output of the level models as text, every digit: dump two checkouts and compare the folders to see what changed
  *   node bin/test-detailcraft-rc-shape.mjs --write <file>     records the digests: only when a change of level walls is meant (then copy it over rc-level.json)

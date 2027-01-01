@@ -61,4 +61,4 @@ A rectangular tube needs a wall square to the gusset: turned otherwise, it is no
 - The gusset belongs to the support's assembly (shop-welded). The brace ships with its holes drilled, and goes to its own NC file.
 - The [clash check](topic:clash-check) leaves a brace and its own gusset alone.
 - This gusset is not welded to a beam it touches. For one plate on both beam and column, for the braces of a chevron, or for a layout from a work point, use a [bracing gusset](topic:bracing-gussets); a button in the panel converts this one.
-- DetailCraft does not design the gusset or the bolts (no strength checks); the warnings are spacing and fit.
+- DetailCraft does not design the gusset or the bolts; the warnings are spacing and fit. Their strength is checked when you ask for it, to [AISC 360-22](topic:connection-checks-aisc) or [EN 1993-1-8](topic:connection-checks).

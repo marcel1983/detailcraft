@@ -362,7 +362,7 @@ export function build(state, opts = {}) {
       if (end === 'start') a = pl.both ? farX(d.profile, F, end) : Math.min(...xs); else b = pl.both ? farX(d.profile, F, end) : Math.max(...xs);
       faces[end] = pl.square ? undefined : F;   // square: it is a plain end, not a cut of 0 degrees
     }
-    if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true }); continue; }
+    if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true, misfit: 'memberShort', joints: state.connections.filter((c) => membersOf(c).includes(id)).map((c) => c.id) }); continue; }   // joints: what joint-check.js does not pass
     if (d.profile.kind === '2L') {
       const two = anglesMade(id, d, faces, a, b, problems, drafts), more = d.m.joist ? boughtJoist(id, d, two, b - a, state.profiles) : null;
       two.forEach(finish); more?.forEach(finish);

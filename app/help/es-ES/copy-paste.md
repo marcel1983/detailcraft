@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y uniones, y péguelas en una intersección de rejilla, con desplazamiento, en el mismo lugar o en otra pestaña. Cortar, duplicar, borrar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, Mayús clic, varios, repetir una crujía, copiar un pórtico, desplazamiento, borrar varios, menú editar, menú más
-from: 071e23c7
+from: dfc5fbb4
 ---
 
 El grupo {{ui:Editar}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Borrar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no pueda actuar en ese momento aparece atenuado; sitúe el puntero encima para leer el motivo (por ejemplo, "todavía no hay nada copiado").
@@ -27,6 +27,7 @@ Con varios elementos seleccionados, el panel {{ui:Propiedades}} se titula "4 sel
 Lo que se copia:
 
 - Cada miembro completo: perfil, material, extremos, posición, rotación, nombre, agujeros y recortes. También se copia cualquier perfil personalizado que use.
+- Lo que está fijado a una chapa copiada: los tornillos colocados a través de ella, sus soldaduras puntuales y las soldaduras en sus bordes. Lo traen todas las órdenes que hacen una copia: {{ui:Pegar}}, {{ui:Duplicar}}, una matriz y el movimiento, el giro o la simetría que conservan el original. Un tornillo suelto que no está fijado a una chapa copiada se queda donde está. Las soldaduras puntuales en una chapa creada por una unión o una escalera no se copian; la barra de estado indica cuántas se han dejado fuera.
 - Cada zapata completa: dimensiones, hormigón, armadura inferior y barras de arranque.
 - Cada elemento de hormigón completo: barras, huecos, ménsulas, extremos rebajados y las barras colocadas a mano en él.
 - Chapas de testa y placas base, pero solo cuando se copian todos los miembros que une una unión: la chapa de testa de una viga necesita la viga y su pilar. La barra de estado indica cuántas uniones se han dejado fuera. Para dejar uniones fuera a propósito, desmarque **Copiar chapas de testa y placas base con sus miembros** en los [ajustes de DetailCraft](topic:settings).
@@ -65,13 +66,13 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Cortar y borrar
 
-- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego borra lo copiado: acero, zapatas, escaleras, muros genéricos, barras sueltas y hormigón, con sus ménsulas, sus extremos rebajados y las barras colocadas a mano en él, seleccionadas o no. Pegue la copia donde corresponda.
+- {{ui:Cortar}} ({{key:Mod+X}}) copia la selección y luego borra lo copiado: acero, zapatas, escaleras, muros genéricos, barras sueltas y hormigón, con sus ménsulas, sus extremos rebajados y las barras colocadas a mano en él, y los tornillos y las soldaduras fijados a las chapas, seleccionados o no. Pegue la copia donde corresponda.
     - Un grupo completo sigue siendo un grupo y conserva su nombre; si lo pega otra vez, recibe uno nuevo. Una pieza que se corta de un grupo sale de él, igual que al borrarla.
     - Las imágenes se quedan, seleccionadas, y también una conexión sin sus elementos. Una conexión, soldadura o tornillo con una pieza que se queda se quita y no está en la copia. La barra de estado indica cada uno de estos casos.
     - Al pegar en el mismo lugar, las piezas se vuelven a unir a lo que se quedó: una barra a su elemento de hormigón, una placa base a su zapata, una escalera a los miembros que la sostienen. Pegadas en otro sitio, no.
     - Pegadas en la misma ventana y el mismo proyecto son las mismas piezas de antes, así que un problema que usted haya aceptado en una de ellas sigue aceptado. Pegadas por segunda vez, o en otra pestaña, son piezas nuevas.
     - Si algo no se puede borrar (está bloqueado, enviado o reservado, o usted solo puede ver), no se corta nada y la barra de estado indica por qué.
-- {{ui:Borrar}} ({{key:Delete}} o {{key:Backspace}}) borra la selección. Borrar un miembro borra también sus uniones. Las ménsulas y los extremos rebajados del hormigón borrado siguen en la lista de sus pestañas; {{ui:Cortar}} se los lleva.
+- {{ui:Borrar}} ({{key:Delete}} o {{key:Backspace}}) borra la selección. Borrar un miembro borra también sus uniones. Los tornillos colocados a través de una chapa borrada y las soldaduras puntuales en ella se quedan en el modelo. Las ménsulas y los extremos rebajados del hormigón borrado siguen en la lista de sus pestañas; {{ui:Cortar}} se los lleva.
 
 ## Marcas después de pegar
 
@@ -80,7 +81,7 @@ Las marcas de pieza y de conjunto nunca se guardan; DetailCraft las vuelve a num
 - Una copia que es la misma pieza que su original (mismo perfil, calidad, longitud de corte, agujeros y recortes) comparte la marca del original, y el recuento en {{ui:Marcas de pieza}} y en la lista de materiales aumenta.
 - Una copia que resulta distinta recibe una marca propia. Una viga pegada sin sus chapas de testa, por ejemplo, no se corta, así que es una pieza diferente. Las marcas se vuelven a numerar en todo el modelo, de modo que también pueden cambiar los números de otras piezas.
 
-Cada miembro, agujero, recorte, unión y zapata pegados recibe un nuevo identificador, de modo que nada del modelo se comparte nunca entre una copia y su original.
+Cada miembro, agujero, recorte, tornillo, soldadura, unión y zapata pegados recibe un nuevo identificador, de modo que nada del modelo se comparte nunca entre una copia y su original.
 
 ## Si se rechaza el portapapeles
 

@@ -90,5 +90,6 @@ What it does not do yet:
 ## Good to know
 
 - This is a starting point, not a design. The rule set only limits the shape. Strength and deflection are checked only in a stair with turns, landings and storeys, and only when you ask: see [Check the strength of a stair](topic:stair-strength).
-- Stringer ends are cut level at the floor and plumb at its edge, unless you choose square ends; the joint to the floor is not detailed, except in stairs with turns, landings and storeys.
+- {{ui:Stringer ends cut to the floors}}, ticked to start, cuts a stringer's foot level on the lower floor and its top plumb at the edge of the upper one; not ticked, the ends are square. A stringer with cut ends gets no NC file: send its shop drawing. How a stringer is fixed to the floors is not detailed, except in stairs with turns, landings and storeys.
+- Landing posts stand to the floor below. {{ui:Base plates under the landing posts}}, ticked to start, puts a plate with four anchor holes under each; the anchors, the plate's thickness and the floor are not checked.
 - Placing the stair as one element in BimCraft is not wired yet.

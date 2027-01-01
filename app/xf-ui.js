@@ -9,7 +9,7 @@ import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
 import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, mirrorPlaneXf, transformRefs, plantMoves, whoGoes } from './transform.js';
 import { pointAt } from './model.js';
-import { copyClip, readClip, pasteInto, copiesOver } from './clipboard.js';
+import { copyClip, readClip, pasteInto, copiesOver, spotsLeftText } from './clipboard.js';
 import { sameSpotText } from './samespot.js';
 import { looseLeft } from './rc-move.js';
 import { straightLines, gridsOf } from './grids.js';
@@ -176,7 +176,7 @@ export function mountXf(ctx) {
       if (!r) return;
       setSelection(r.refs);
       const what = whatText(Object.fromEntries(['members', 'footings', 'stairs', 'rc', 'hand', 'loose', 'generic', 'covers'].map((k) => [k, (r[k] || 0) / xfs.length])));
-      const more = notesText(r.notes) + left + overSaid(ctx, r.refs); print(said(what) + more + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'), !!more);
+      const more = notesText(r.notes) + left + overSaid(ctx, r.refs); print(said(what) + more + (c.counts.spotsLeft ? ' ' + spotsLeftText(c.counts) : '') + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'), !!more);
     }
     return f;
   }
@@ -192,7 +192,7 @@ export function mountXf(ctx) {
       const c = copyClip(s, go, { connections: ctx.settings.conns, onThem: true });   // what would lean is not copied onto itself
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
-      if (c.counts.plant) alone = ' ' + tr('app.copy.plant');
+      alone = (c.counts.spotsLeft ? ' ' + spotsLeftText(c.counts) : '') + (c.counts.plant ? ' ' + tr('app.copy.plant') : '');
       r = edit(tr('xf.undo.' + how.kind + '.copy'), (tx) => { const p = pasteInto(tx, clip, [0, 0, 0]); const x = transformRefs(tx, tx.s, p.refs, xf); return { ...x, refs: p.refs }; });
     } else {
       r = edit(tr('xf.undo.' + how.kind), (tx) => ({ ...transformRefs(tx, tx.s, go, xf), refs }));
