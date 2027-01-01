@@ -11,7 +11,7 @@
  *     joint   lies under each course; head stands between two pieces
  *     start   the end at which course 1 begins with a whole piece; a number: how far from a one of its whole pieces begins
  *     waste   percent, of the pieces and of the mortar. Not there: nothing is added        mortar   litres for 1 m²; only when somebody typed it
- *     way     what the wall is detailed by besides its pieces. WAYS has who reads each: a wall with another is refused, and the file with it (model.js)
+ *     way     what the wall is detailed by besides its pieces: 'confined', with conf (confined-rec.js). WAYS has who reads each: a wall with another is refused, and the file with it (model.js)
  *
  *   checkMasonry(x) → { ok, w } | { why, vars }     untrusted; w without id and phase        cleanMasonry(x) → w | null        patchMasonry(w, patch) → as checkMasonry; null takes a field away
  *   usesMasonry(state)          must the file say so: there is such a wall, or a rule of the clash check that is written names them
@@ -21,12 +21,13 @@
  */
 import { checkGeneric, moveGeneric, numberedGeneric } from '../gwall.js';
 import { sameSizes, jointOf } from './mas-pieces.js';
+import { checkConfined } from './confined-rec.js';   // castillos and dalas
 
 export const LIMITS = Object.freeze({ walls: 1000, pieces: 200000, l0: 50, l1: 1000, h0: 30, h1: 500, t0: 50, t1: 600, joint0: 3, joint1: 30, cells: 4, waste: 50, mortar: 200, from: 120 });
-/** The letter of the marks of bars in such a wall: none of KIND_LETTER (rc/schedule.js), nor that of the footings. */
+/** The letter of the marks of bars in such a wall: that of no other kind in KIND_LETTER (rc/schedule.js), nor that of the footings. */
 export const MASONRY_LETTER = 'M';
-/** way → { check(x) → { ok, more: fields of the record } | { why, vars } }. Empty: this build reads none. */
-export const WAYS = {};
+/** way → { check(x) → { ok, more: fields of the record } | { why, vars } }. Bars in the cells ('cells') are not read yet. */
+export const WAYS = { confined: { check: checkConfined } };
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, no = (why, vars = {}) => ({ why, vars }), isNum = (v) => typeof v === 'number' && Number.isFinite(v), within = (v, lo, hi) => isNum(v) && v >= lo - 1e-9 && v <= hi + 1e-9, given = (v) => v !== undefined && v !== null;
 
 function cleanPiece(p) {

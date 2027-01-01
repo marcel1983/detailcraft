@@ -57,7 +57,8 @@
  *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, qty?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
- *   masonry: [{ id 'i<n>', phase, no, a, b, z0, z1, piece, joint, head, bond, start, … }]   walls laid by pieces, of block or brick (mas/mas-rec.js): their courses and cuts are worked out, not stored; optional, file version 76
+ *   masonry: [{ id 'i<n>', phase, no, a, b, z0, z1, piece, joint, head, bond, start, … }]   walls laid by pieces, of block or brick (mas/mas-rec.js): their courses and cuts are worked out, not stored; optional, file version 76, and 78 when one is confined (way, conf: mas/confined-rec.js): its castillos, dalas and bars are worked out too
+ *   codes: { masonry }   the masonry code of the project as its file writes it (codes/codes.js); optional, file version 78. That of the steel is in analysis, that of the concrete in rc.settings
  *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant, and 68 when one is a standing seam, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness
  *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley. A steel deck, and a slab without bottom bars, which is made for one: file version 73 (cover/deck.js). Its pour stops (cover/stop-rec.js), and the studs of a beam in its ribs: file version 74
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
@@ -179,7 +180,8 @@ import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, nu
 import { sayWhy } from './gwall-edit.js';
 import { usesMasonry, checkMasonry, patchMasonry, numberedMasonry, fromGeneric, LIMITS as MASONRY } from './mas/mas-rec.js';   // walls of block or brick
 import { sayWhy as masonryWhy } from './mas/mas-words.js';
-import { usesUnknownCode, cleanCode, codesOf } from './codes/codes.js';
+import { usesUnknownCode, cleanCode, cleanCodes, codesOf } from './codes/codes.js';
+import { usesConfined } from './mas/confined-rec.js';   // with castillos and dalas
 import { usesCovers, usesSkylights, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
@@ -303,7 +305,8 @@ export const VERSION_DECK = 73;   // written only when a surface of sheets is a 
 export const VERSION_EDGE = 74;   // written only when a beam has studs in the ribs of a deck (studs.js usesRibStuds), a deck has pour stops (cover/stop-rec.js usesStops), or a report format lists those (orep-rec.js usesStopFormats): an older build would drop such studs, and make a stop of an edge that says it has none. It says it cannot read the file
 export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file
 export const VERSION_MASONRY = 76;   // written only when the project has walls of block or brick, or a rule of the clash check that is written names them (mas/mas-rec.js usesMasonry), or its concrete code is one that is not known here (codes/codes.js usesUnknownCode): an older build would drop the walls, and put ACI 318-19 in place of that code, without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_MASONRY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_CONFINED = 78;   // written only when a wall of block or brick is confined, the project has a masonry code, or a list of bars that was sent has ties of 1/4 in. (mas/confined-rec.js usesConfined): an older build would refuse the wall, and drop the other two without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_CONFINED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 77];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -671,7 +674,8 @@ export class Model {
     if (usesDecks(this.state)) out.version = VERSION_DECK;
     if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;
     if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;
-    if (usesMasonry(out) || usesUnknownCode(this.state)) out.version = VERSION_MASONRY;   // the highest last
+    if (usesMasonry(out) || usesUnknownCode(this.state)) out.version = VERSION_MASONRY;
+    if (usesConfined(out)) out.version = VERSION_CONFINED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1018,6 +1022,8 @@ class Tx {
     const c = x && cleanSheetSetup({ ...this._s.sheetSetup, ...x });
     if (c) this._s.sheetSetup = c; else delete this._s.sheetSetup;
   }
+  /** The masonry code of the project (codes/codes.js); null takes it out. */
+  setMasonryCode(id) { const c = cleanCodes({ masonry: id }); if (c) this._s.codes = c; else delete this._s.codes; }
   /** Adds drawing issues (issues.js planIssue records). */
   addIssues(list) {
     if (!Array.isArray(this._s.issues)) this._s.issues = [];
@@ -2414,6 +2420,7 @@ export function readModel(text) {
     for (const x of first(j[k], L.max)) { const c = L.clean(x); if (!c) { badSheets++; continue; } const id = L.prefix ? uid(x.id, L.prefix) : c.id; got.set(id, L.prefix ? { id, ...c } : c); }
     if (got.size) s[k] = [...got.values()];
   }
+  const codes = cleanCodes(j.codes); if (codes) s.codes = codes;   // one that is not known here stays as it is
   const setup = cleanSheetSetup(j.sheetSetup);
   if (setup) s.sheetSetup = setup;
   if (badSheets) warnings.push(t('model.warn.sheets', { n: badSheets }));

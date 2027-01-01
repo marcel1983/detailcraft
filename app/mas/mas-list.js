@@ -4,19 +4,20 @@
  *
  *   wallsOf(X) → [w]                       X: { state, built? } of the job, or of a part of it (scope.js): the walls that are in it
  *   masonryGroups(X, by) → [{ key, title, list: [w] }]      by: BY 'all' | 'wall' | 'phase'
- *   countWalls(list) → { rows, cuts, buy, m2, mortar, unsaid }
+ *   countWalls(list, walls) → {            walls: those of the whole job, which the places of castillos hang on (confined.js)
+ *        { rows, cuts, buy, m2, mortar, unsaid }
  *     rows     [{ w, whole, half, cut, m2, cuts }] one for each wall        cuts     [{ piece, l, h, n }]
  *     buy      [{ piece, whole, half, cut, n: how many are laid, waste: has one of its walls some, order }]     a half counts as a piece of its own, a cut one takes a whole piece, and nothing is used twice
  *     mortar   m³ with its waste, of the walls that say how much they take, or null: none does             unsaid   [w] those that do not
- *   masonryTables(X, { by, dims }) → [{ key, title, walls, cuts, buy: [[text]] header first, notes: [text] }]      numeric: NUMERIC      in the units of the drawings
+ *   masonryTables(X, { by, dims }) → [{ key, title, walls, cuts, buy, concrete?: of confined walls: [[text]] header first, notes: [text] }]      numeric: NUMERIC      in the units of the drawings
  *   masonryCsv(X, o) → text
- *   cornersIn(walls) → [[w, v]]            those that stand in one another, or NEAR at most apart in plan, over a common height: their corner is not worked out, and the pieces of it are in both counts
- *   masonryProblems(state) → [{ code: 'mas-corner' | 'mas-fill' | 'mas-small', ids, text }]       all of them are notes
+ *   cornersIn(walls) → [[w, v]]            those that stand in one another, or NEAR at most apart in plan, over a common height: their corner is not worked out, and the pieces of it are in both counts; but for two confined ones (confined.js solved)
+ *   masonryProblems(state) → [{ code: 'mas-corner' | 'mas-fill' | 'mas-small' | those of confined.js confinedProblems, ids, text }]       all of them are notes
  *
  * Counted for buying, and not in any weight. Each list begins with what is not checked.
  */
 import { t } from '../i18n.js';
-import { withUnits, dimStyle, lenText, areaText, headText, unitText } from '../dim-style.js';
+import { withUnits, dimStyle, lenText, tenthText, areaText, headText, unitText } from '../dim-style.js';
 import { sectionsCsv } from '../csv.js';
 import { phaseTitle } from '../report.js';
 import { footprint } from '../gwall.js';
@@ -24,9 +25,11 @@ import { bodyOf } from './mas-rec.js';
 import { countOf, layOf, smallOf } from './mas-lay.js';
 import { toVerify } from './mas-pieces.js';
 import { masName, pieceText } from './mas-words.js';
+import { confinedCount, confinedSmall, confinedFill, confinedQty, confinedProblems, solved } from './confined.js';   // with castillos and dalas
+import { codeNotes } from './confined-words.js';
 
-export const BY = Object.freeze(['all', 'wall', 'phase']), NUMERIC = Object.freeze({ walls: [2, 3, 4, 5], cuts: [1, 2, 3], buy: [1, 2, 3, 4, 6] }), NEAR = 20;
-const all = (X) => (X.built?.whole?.state || X.state).masonry || [], FT3 = 0.028316846592;
+export const BY = Object.freeze(['all', 'wall', 'phase']), NUMERIC = Object.freeze({ walls: [2, 3, 4, 5], cuts: [1, 2, 3], buy: [1, 2, 3, 4, 6], concrete: [1, 3, 4, 5, 6] }), NEAR = 20;
+const all = (X) => (X.built?.whole?.state || X.state).masonry || [], FT3 = 0.028316846592, YD3 = 0.764554857984, isConf = (w) => w.way === 'confined', open = (walls) => cornersIn(walls).filter(([a, b]) => !solved(a, b, walls));
 export const wallsOf = (X) => X.state.masonry || [];
 
 export function masonryGroups(X, by = 'all') {
@@ -37,10 +40,10 @@ export function masonryGroups(X, by = 'all') {
 }
 
 const pieceKey = ({ l, h, t: d, key }) => JSON.stringify([key || '', d, h, l]);
-export function countWalls(list) {
+export function countWalls(list, walls = list) {
   const buy = new Map(), cuts = new Map(), unsaid = []; let m2 = 0, mortar = null;
   const rows = list.map((w) => {
-    const c = countOf(w), cut = c.cuts.reduce((s, q) => s + q.n, 0), k = pieceKey(w.piece), waste = (w.waste?.pieces || 0) / 100, b = buy.get(k) || buy.set(k, { piece: w.piece, whole: 0, half: 0, cut: 0, n: 0, waste: false, order: 0 }).get(k);
+    const c = isConf(w) ? confinedCount(w, walls) : countOf(w), cut = c.cuts.reduce((s, q) => s + q.n, 0), k = pieceKey(w.piece), waste = (w.waste?.pieces || 0) / 100, b = buy.get(k) || buy.set(k, { piece: w.piece, whole: 0, half: 0, cut: 0, n: 0, waste: false, order: 0 }).get(k);
     b.whole += c.whole; b.half += c.half; b.cut += cut; b.n += c.pieces; b.order += c.pieces * (1 + waste); if (waste) b.waste = true; m2 += c.m2;
     for (const q of c.cuts) { const key = k + q.l + 'x' + q.h, r = cuts.get(key); if (r) r.n += q.n; else cuts.set(key, { piece: w.piece, ...q }); }
     if (c.mortar === null) unsaid.push(w); else mortar = (mortar || 0) + c.mortar * (1 + (w.waste?.mortar || 0) / 100);
@@ -51,19 +54,25 @@ export function countWalls(list) {
 
 const head = (l) => l.map((k) => headText(t('mas.c.' + k)));
 function tablesOf(X, g) {
-  const C = countWalls(g.list), names = (l) => l.map((w) => masName(w, all(X))).join(', '), sum = (k) => C.rows.reduce((s, r) => s + r[k], 0), ft = dimStyle().units === 'ftin', meet = cornersIn(all(X)).filter((p) => p.some((w) => g.list.some((q) => q.id === w.id)));
+  const C = countWalls(g.list, all(X)), conf = g.list.filter(isConf), names = (l) => l.map((w) => masName(w, all(X))).join(', '), sum = (k) => C.rows.reduce((s, r) => s + r[k], 0), ft = dimStyle().units === 'ftin', meet = open(all(X)).filter((p) => p.some((w) => g.list.some((q) => q.id === w.id)));
   const mortar = C.mortar === null ? t('mas.mortar.none') : t('mas.mortar.sum', { v: (ft ? C.mortar / FT3 : C.mortar).toFixed(ft ? 1 : 3), u: ft ? 'ft³' : 'm³' }) + (C.unsaid.length ? ' ' + t('mas.mortar.some', { list: names(C.unsaid) }) : '');
   return { key: g.key, title: g.title,
     walls: [head(['wall', 'piece', 'whole', 'half', 'cut', 'net']), ...C.rows.map((r) => [masName(r.w, all(X)), pieceText(r.w.piece), String(r.whole), String(r.half), String(r.cut), areaText(r.m2)]), ...(C.rows.length > 1 ? [[t('rep.total'), '', String(sum('whole')), String(sum('half')), String(sum('cut')), areaText(C.m2)]] : [])],
     cuts: [head(['piece', 'length', 'height', 'n']), ...C.cuts.map((q) => [pieceText(q.piece), lenText(q.l), lenText(q.h), String(q.n)])],
-    buy: [head(['piece', 'whole', 'half', 'cut', 'laid', 'waste', 'order']), ...C.buy.map((b) => [pieceText(b.piece), String(b.whole), String(b.half), String(b.cut), String(b.n), t(b.waste ? 'mas.waste.in' : 'mas.waste.none'), String(b.order)])],
-    notes: [t('mas.limits'), t('mas.list.once'), mortar, ...(meet.length ? [t('mas.list.corner', { list: meet.map((p) => names(p)).join('; ') })] : []), ...(g.list.some((w) => toVerify(w.piece)) ? [t('mas.verify')] : []), t('mas.list.weight')] };
+    buy: [head(['piece', 'whole', 'half', 'cut', 'laid', 'waste', 'order']), ...C.buy.map((b) => [pieceText(b.piece), String(b.whole), String(b.half), String(b.cut), String(b.n), t(b.waste ? 'mas.waste.in' : 'mas.waste.none'), String(b.order)])], ...(conf.length ? { concrete: concreteOf(conf, all(X), ft) } : {}),
+    notes: [t('mas.limits'), t('mas.list.once'), mortar, ...(meet.length ? [t('mas.list.corner', { list: meet.map((p) => names(p)).join('; ') })] : []), ...(g.list.some((w) => toVerify(w.piece)) ? [t('mas.verify')] : []), t('mas.list.weight'), ...(conf.length ? [t('mas.list.bars'), t('mas.list.teeth'), ...codeNotes(X.built?.whole?.state || X.state)] : [])] };
+}
+/** Castillos and dalas by type: their number, sides, length, concrete and forms. */
+function concreteOf(list, walls, ft) {
+  const by = new Map(), sum = (k) => [...by.values()].reduce((s, r) => s + r[k], 0), v = (m3) => (ft ? m3 / YD3 : m3).toFixed(3); for (const w of list) { const q = confinedQty(w, walls); for (const r of q.rows) { const had = by.get(r.type); if (had) for (const k of ['n', 'len', 'm3', 'form']) had[k] += r[k]; else by.set(r.type, { ...r, fc: q.fc }); } }
+  const rows = [...by.values()].sort((a, b) => b.type.localeCompare(a.type, 'en', { numeric: true }) * (a.type[0] === b.type[0] ? -1 : 1));   // castillos first
+  return [head(['type', 'n', 'size', 'run', 'm3', 'fc', 'form']).map((h) => (ft ? h.replace('m³', 'yd³') : h)), ...rows.map((r) => [r.type, String(r.n), r.size.map(tenthText).join(' × '), lenText(r.len), v(r.m3), String(r.fc), areaText(r.form)]), [t('rep.total'), '', '', '', v(sum('m3')), '', areaText(sum('form'))]];
 }
 export const masonryTables = (X, { by = 'all', dims = null } = {}) => withUnits(dims || dimStyle(), () => masonryGroups(X, by).map((g) => tablesOf(X, g)));
 
 export function masonryCsv(X, o = {}) {
   const T = masonryTables(X, o), many = T.length > 1, title = (g, k) => (many ? g.title + ': ' : '') + t('mas.list.' + k);
-  return sectionsCsv([[t('mas.limits'), []], ...T.flatMap((g) => ['walls', 'cuts', 'buy'].filter((k) => g[k].length > 1).map((k) => [title(g, k), g[k]])), [t('xlsx.notes'), [...new Set(T.flatMap((g) => g.notes.slice(1)))].map((s) => [s])]]);
+  return sectionsCsv([[t('mas.limits'), []], ...T.flatMap((g) => ['walls', 'cuts', 'buy', 'concrete'].filter((k) => g[k]?.length > 1).map((k) => [title(g, k), g[k]])), [t('xlsx.notes'), [...new Set(T.flatMap((g) => g.notes.slice(1)))].map((s) => [s])]]);
 }
 
 // ---------------------------------------------------------------- where two of them meet
@@ -84,10 +93,10 @@ export function cornersIn(walls) {
 }
 
 export function masonryProblems(state) {
-  const walls = state.masonry || [], name = (w) => masName(w, walls), out = cornersIn(walls).map(([a, b]) => ({ code: 'mas-corner', ids: [a.id, b.id], text: t('mas.prob.corner', { a: name(a), b: name(b) }) }));
+  const walls = state.masonry || [], name = (w) => masName(w, walls), out = open(walls).map(([a, b]) => ({ code: 'mas-corner', ids: [a.id, b.id], text: t('mas.prob.corner', { a: name(a), b: name(b) }) }));
   for (const w of walls) {
-    for (const f of layOf(w).fill) { const i = f.over ?? f.under; out.push({ code: 'mas-fill', ids: [w.id], text: unitText(t('mas.prob.fill' + (f.over !== undefined ? '-over' : f.under !== undefined ? '-under' : ''), { wall: name(w), h: lenText(f.h), n: i === undefined ? f.n : i + 1 })) }); }
-    for (const l of smallOf(w)) out.push({ code: 'mas-small', ids: [w.id], text: unitText(t('mas.prob.small', { wall: name(w), l: lenText(l) })) });
+    for (const f of isConf(w) ? confinedFill(w, walls) : layOf(w).fill) { const i = f.over ?? f.under; out.push({ code: 'mas-fill', ids: [w.id], text: unitText(t('mas.prob.fill' + (f.over !== undefined ? '-over' : f.under !== undefined ? '-under' : ''), { wall: name(w), h: lenText(f.h), n: i === undefined ? f.n : i + 1 })) }); }
+    for (const l of isConf(w) ? confinedSmall(w, walls) : smallOf(w)) out.push({ code: 'mas-small', ids: [w.id], text: unitText(t('mas.prob.small', { wall: name(w), l: lenText(l) })) });
   }
-  return out;
+  if (walls.some(isConf)) out.push(...confinedProblems(walls)); return out;
 }

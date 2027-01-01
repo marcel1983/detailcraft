@@ -66,7 +66,7 @@ export function scopeOf(w, scope) {
   // a generic wall is counted nowhere: one goes along, for the views and the IFC file, only when it is picked or in the phase asked for
   if (S.genericWalls) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'gwall').map((r) => r.id)), l = S.genericWalls.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.genericWalls = l; else delete P.state.genericWalls; }
   if (S.covers) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'cover').map((r) => r.id)), l = S.covers.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.covers = l; else delete P.state.covers; }   // the same for a surface of sheets
-  if (S.masonry) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'masonry').map((r) => r.id)), l = S.masonry.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.masonry = l; else delete P.state.masonry; }   // and for a wall of block or brick
+  if (S.masonry) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'masonry').map((r) => r.id)), l = S.masonry.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.masonry = l; else delete P.state.masonry; if (rcb?.masonry) { const on = new Set(l.map((x) => x.id)), m = rcb.masonry.filter((i) => on.has(i.el.id)); if (m.length) rcb.masonry = m; else delete rcb.masonry; } }   // and for a wall of block or brick
   P.built.rc = rcb; P.built.whole = { state: S, built: B, marks: w.marks };
   const stairs = new Set(P.built.parts.map((p) => p.stair).filter(Boolean)); if (S.stairs) P.state.stairs = S.stairs.filter((s) => stairs.has(s.id));
   const used = new Set([...P.built.parts, ...P.state.footings, ...(P.state.rc ? [...P.state.rc.elements, ...(P.state.rc.placed || [])] : []), ...(P.state.genericWalls || []), ...(P.state.masonry || []), ...(P.state.covers || [])].map((x) => x.phase || 1).concat((P.state.rc?.loose || []).map((b) => b.phase).filter(Boolean)));
@@ -76,14 +76,14 @@ export function scopeOf(w, scope) {
 
 /** The bars that are in, with the marks of the whole job and counts of their own. */
 function scheduleOf(w, state, picks, cut) {
-  const S = w.schedule; if (!S?.rows?.length) return NO_BARS;
+  const S = w.schedule; if (!S?.rows?.length) return NO_BARS; const masonry = new Set((state.masonry || []).map((x) => x.id));   // the confined walls that are in
   const byFooting = new Map([...(S.byFooting || [])].filter(([id]) => picks.feet.has(id))), byElement = new Map();
   for (const [id, list] of S.byElement || []) {
-    const l = id === 'placed' ? list.filter((q) => picks.hand.has(q.group.recId)) : id === 'loose' ? list.filter((q) => cut.has(q.group)).map((q) => ({ ...q, group: cut.get(q.group) })) : picks.rc.has(id) ? list : [];
+    const l = id === 'placed' ? list.filter((q) => picks.hand.has(q.group.recId)) : id === 'loose' ? list.filter((q) => cut.has(q.group)).map((q) => ({ ...q, group: cut.get(q.group) })) : picks.rc.has(id) || masonry.has(id) ? list : [];
     if (l.length) byElement.set(id, l);
   }
   const key = (r) => r.mark + '|' + (r.kind === 'footing'), order = new Map(S.rows.map((r, i) => [key(r), i])), here = { byFooting, byElement, footRows: S.footRows || S.rows, rcRows: S.rcRows || [] };
-  const rows = placeRows(barPlaces(state, here, { footingMark: w.marks.footingMark, labels: w.rcb?.labels })).map((r) => ({ ...r, roles: S.rows[order.get(key(r))]?.roles || r.roles, elements: r.elements?.filter?.((id) => picks.feet.has(id) || picks.rc.has(id) || id === 'placed' || id === 'loose') || r.elements })).sort((a, b) => order.get(key(a)) - order.get(key(b)));
+  const rows = placeRows(barPlaces(state, here, { footingMark: w.marks.footingMark, labels: w.rcb?.labels })).map((r) => ({ ...r, roles: S.rows[order.get(key(r))]?.roles || r.roles, elements: r.elements?.filter?.((id) => picks.feet.has(id) || picks.rc.has(id) || masonry.has(id) || id === 'placed' || id === 'loose') || r.elements })).sort((a, b) => order.get(key(a)) - order.get(key(b)));
   const fits = new Map();
   for (const [id, list] of byElement) for (const { group: g, mark } of list) for (const f of g.fits || []) {
     const k = [f.kind, g.bar, f.length, f.dia, f.side, f.thick].join('|'), q = fits.get(k) || fits.set(k, { kind: f.kind, bar: g.bar, length: f.length, dia: f.dia, side: f.side, thick: f.thick, count: 0, marks: [], elements: [] }).get(k);

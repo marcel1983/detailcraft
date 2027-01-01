@@ -4,7 +4,7 @@
  *
  *   phaseBars(state, schedule, phaseOf, first) → { kg: Map(phase → kg), concrete: Set(phase), loose }
  *     phaseOf(n) → the report's phase a number belongs to, or null when the project has no such phase (its footings and elements then go in `first`)
- *     kg         the bars of footings and of concrete beams, columns, slabs and walls, each in the phase of its element; those placed by hand, in their own
+ *     kg         the bars of footings and of concrete beams, columns, slabs and walls, each in the phase of its element, and those of confined walls of block in that of the wall; those placed by hand, in their own
  *     concrete   the phases that have bars of such an element, or bars placed by hand, not only of footings
  *     loose      kg of the bars read from a file that are in no phase of the project: they are told apart, never put in the first one
  *
@@ -25,6 +25,7 @@ export function phaseBars(state, schedule, phaseOf, first = phaseOf(1)) {
   const sum = (list, unit) => (list || []).reduce((s, { group, mark }) => s + (unit.get(mark) || 0) * group.count, 0);
   for (const f of state.footings) add(at(f.phase), sum(schedule?.byFooting?.get(f.id), feet));
   for (const e of state.rc?.elements || []) { const v = sum(schedule?.byElement?.get(e.id), rest); if (v) { add(at(e.phase), v); concrete.add(at(e.phase)); } }
+  for (const w of state.masonry || []) { const v = sum(schedule?.byElement?.get(w.id), rest); if (v) { add(at(w.phase), v); concrete.add(at(w.phase)); } }
   for (const { group, mark } of schedule?.byElement?.get('placed') || []) { const ph = at(group.phase); add(ph, (rest.get(mark) || 0) * group.count); concrete.add(ph); }
   let loose = 0;
   const phase = new Map((state.rc?.loose || []).map((b) => [b.id, b.phase]));

@@ -81,7 +81,8 @@ export const CLIP_DECK = 10;   // … with steel deck, or a slab without bottom 
 export const CLIP_EDGE = 11;   // … with studs in the ribs of a deck, or with pour stops, the same
 export const CLIP_LAY = 12;   // … with a slab by points whose mesh is laid (rc/mesh-ring.js usesMeshPoints), which a build before it would paste with bars, the same
 export const CLIP_MASONRY = 13;   // with walls of block or brick (mas/mas-rec.js), which a build before it would leave out without a word
-const versionOf = (rc, walls, covers, shapes, gens, members, masonry) => (masonry?.length ? CLIP_MASONRY : usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
+export const CLIP_CONFINED = 15, NOT_HERE = [14];   // … that are confined (mas/confined-rec.js), which a build before it would refuse; and numbers of other work, which this build does not read
+const versionOf = (rc, walls, covers, shapes, gens, members, masonry) => (masonry?.some((w) => w.way === 'confined') ? CLIP_CONFINED : masonry?.length ? CLIP_MASONRY : usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
 const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: MAX_EDGE_WELDS, spotWelds: MAX_SPOTS, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, genericWalls: GWALL.walls, masonry: MASONRY.walls, covers: COVER.covers, coverShapes: OWN_SHAPES.most, trimShapes: TRIM.most, bolts: 200000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
@@ -154,7 +155,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_MASONRY) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_CONFINED || NOT_HERE.includes(j.version)) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));

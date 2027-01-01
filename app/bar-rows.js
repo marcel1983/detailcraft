@@ -3,7 +3,7 @@
  * bar-rows.js — the bars of the whole structure told by where they go: by element, by phase, by size and steel to buy. No DOM. mm, kg.
  *
  *   barPlaces(state, schedule, { footingMark, labels }) → [{ label, kind, phase, pieces, bars: [{ row, n }] }]
- *       in the model's order: the footings (pedestals, starters and top mats with them; those of one mark and one phase together, `pieces` of them), each beam, column, slab and wall, the bars
+ *       in the model's order: the footings (pedestals, starters and top mats with them; those of one mark and one phase together, `pieces` of them), each beam, column, slab and wall, each confined wall of block, the bars
  *       placed by hand, and the bars read from a file by the element their file names. phase: null for a bar from a file that is in no phase. Every bar of the schedule is in one place and only one: the sum of n is each row's count.
  *   placeNames(places) → (row) → [label], ' × 3' after the mark of a footing that stands three times        barNames({ state, marks, built }, schedule) → the same from what the window holds
  *   fewNames(list, most) → 'C1, C2 and 14 more'
@@ -15,6 +15,7 @@
 import { t } from './i18n.js';
 import { barLabel, shapeCode } from './rebar.js';
 import { barOf } from './rc-detail.js';
+import { masName } from './mas/mas-words.js';
 
 const inSizes = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
@@ -29,6 +30,11 @@ export function barPlaces(state, schedule, { footingMark = null, labels = null }
   for (const e of state.rc?.elements || []) {
     const p = { label: labels?.get(e.id) || e.name || e.id, kind: e.kind, phase: e.phase || 1, pieces: 1, bars: [] };
     for (const { group, mark } of schedule.byElement?.get(e.id) || []) put(p, rest.get(mark), group.count);
+    if (p.bars.length) out.push(p);
+  }
+  for (const w of state.masonry || []) {
+    const p = { label: masName(w, state.masonry), kind: 'masonry', phase: w.phase || 1, pieces: 1, bars: [] };
+    for (const { group, mark } of schedule.byElement?.get(w.id) || []) put(p, rest.get(mark), group.count);
     if (p.bars.length) out.push(p);
   }
   const hand = new Map();   // the bars placed by hand of one phase together
