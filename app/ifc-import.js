@@ -446,7 +446,7 @@ function convert(W, api, mid, fallbackName) {
       continue;
     }
     { const w = genericOf(def); if (w) { for (const o of r.RelatedObjects || []) gwDefs.set(ref(o), w); continue; } }
-    if (!def || (def.format !== 'detailcraft-rc' && def.format !== 'detailcraft-rc-shape') || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points (ifc.js)
+    if (!def || !/^detailcraft-rc(-shape|-arc)?$/.test(def.format) || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points; -arc: a wall on an arc (ifc.js)
     for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.placed) rcPlaced.set(ref(o), def.placed); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
   if (coverSets.size) for (const rid of ids(W.IFCRELASSIGNSTOGROUP)) { const r = line(rid), g = ref(r?.RelatingGroup); if (coverSets.has(g)) for (const o of r.RelatedObjects || []) if (!coverOf.has(ref(o)) && /^Ifc(Covering|Plate|PipeSegment)$/.test(clsName(line(ref(o))))) coverOf.set(ref(o), g); }

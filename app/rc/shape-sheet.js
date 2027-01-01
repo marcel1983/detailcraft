@@ -264,7 +264,7 @@ const ringIn = (R, x, y) => { let on = false; R.forEach((a, i) => { const b = R[
 /** The line at a from p to q, up (k 0) or level (k 1), left open where it crosses a figure: [[from, to]], from its lower end. */
 const opened = (a, p, q, figures, k) => figures.filter((b) => a > b[k] - 0.2 && a < b[k + 2] + 0.2).reduce((l, b) => l.flatMap(([c, d]) => [[c, Math.min(d, b[1 - k] - 0.4)], [Math.max(c, b[3 - k] + 0.4), d]].filter(([e, f]) => f > e)), [[Math.min(p, q), Math.max(p, q)]]);
 /** Does the line from p to q pass through a box. */
-function crosses(p, q, b) {
+export function crosses(p, q, b) {
   let t0 = 0, t1 = 1;
   for (const k of [0, 1]) { const d = q[k] - p[k]; if (Math.abs(d) < 1e-9) { if (p[k] <= b[k] || p[k] >= b[k + 2]) return false; continue; } const s = [(b[k] - p[k]) / d, (b[k + 2] - p[k]) / d].sort((x, y) => x - y); t0 = Math.max(t0, s[0]); t1 = Math.min(t1, s[1]); }
   return t0 < t1;

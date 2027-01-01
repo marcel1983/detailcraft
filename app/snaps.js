@@ -25,6 +25,7 @@ import { onPlane } from './work-plane.js';
 import { shellCenter, shellLines } from './shell-part.js';   // a plate rolled, conical or twisted
 import { worldMesh } from './shell-mesh.js';
 import { panelFrame } from './rc/elements.js';   // a concrete wall or slab
+import { isArc } from './rc/wall-arc.js';   // one on an arc is caught as a curved generic wall
 import { boxSegs, ringSegs } from './winsel.js';
 import { geoOf, pointAt, topOf } from './gwall.js';
 
@@ -80,17 +81,20 @@ export function sourcesOf(state, built, { hidden = new Set(), off = null, concre
     lines.push({ id: m.id, a: m.start, b: m.end, mid: p.curve ? rolledPoint(p, p.length / 2, 0, 0) : mul(add(m.start, m.end), 0.5), bent: !!p.curve });
   }
   const rc = new Set();
+  const addGeneric = (w) => {
+    const G = geoOf(w), on = G.of(w.a).off, at = (s, z) => pointAt(w, s, on, z), row = (z) => ({ id: w.id, a: at(0, z(0)), b: at(G.L, z(G.L)), mid: at(G.L / 2, z(G.L / 2)), bent: !!w.rise }); rc.add(w.id);
+    solids.push({ part: { rc: w.id, generic: w }, c: pointAt(w, G.L / 2, 0, (w.z0 + w.z1) / 2), r: Math.hypot(G.L, w.t, w.z1 - w.z0) / 2 + 1, e: null });
+    lines.push(row(() => w.z0), { ...row((s) => topOf(w, s)), ...(w.tops?.length === 4 ? { bent: true } : {}) });   // bent: only its ends and its middle are caught
+  };
   for (const e of (concrete && state.rc?.elements) || []) {
     if ((e.kind !== 'wall' && e.kind !== 'slab') || hidden.has(e.phase || 1) || off?.('rc:' + e.id)) continue;
+    if (isArc(e)) { addGeneric(e); continue; }
     const F = panelFrame(e); rc.add(e.id);
     solids.push({ part: { rc: e.id, panel: F }, c: add(add(add(F.O, mul(F.eu, F.U / 2)), mul(F.ev, F.V / 2)), mul(F.en, F.t / 2)), r: Math.hypot(F.U, F.V, F.t) / 2 + 1, e: null });
     if (e.kind === 'wall') for (const [a, b] of wallLines(e, F)) lines.push({ id: e.id, a, b, mid: mul(add(a, b), 0.5), bent: false });
   }
   for (const w of (generic && state.genericWalls) || []) {
-    if (hidden.has(w.phase || 1) || off?.('gwall:' + w.id)) continue;
-    const G = geoOf(w), on = G.of(w.a).off, at = (s, z) => pointAt(w, s, on, z), row = (z) => ({ id: w.id, a: at(0, z(0)), b: at(G.L, z(G.L)), mid: at(G.L / 2, z(G.L / 2)), bent: !!w.rise }); rc.add(w.id);
-    solids.push({ part: { rc: w.id, generic: w }, c: pointAt(w, G.L / 2, 0, (w.z0 + w.z1) / 2), r: Math.hypot(G.L, w.t, w.z1 - w.z0) / 2 + 1, e: null });
-    lines.push(row(() => w.z0), { ...row((s) => topOf(w, s)), ...(w.tops?.length === 4 ? { bent: true } : {}) });   // bent: only its ends and its middle are caught
+    if (!hidden.has(w.phase || 1) && !off?.('gwall:' + w.id)) addGeneric(w);
   }
   return { lines, solids, rc };
 }

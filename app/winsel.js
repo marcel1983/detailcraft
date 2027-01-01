@@ -20,6 +20,7 @@ import { rolledPoint, stations } from './curve.js';
 import { formed, breaks } from './bend.js';
 import { toWorld } from './geom.js';
 import { edgesOf } from './gwall.js';
+import { isArc } from './rc/wall-arc.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
 import { edgeOf } from './cover/body.js';
 import { pointAt } from './cover/cover-rec.js';
@@ -77,7 +78,8 @@ export function selectionItems(state, built, hiddenPhases = null, off = null) {
   for (const { el, res } of built.rc?.items || []) {
     if (!shown(el.phase) || off?.('rc:' + el.id)) continue;
     const B = res.body, segs = (B.solids || []).flatMap(prismSegs);
-    if (B.ring) segs.push(...ringSegs(B.o, B.ex, B.ey, B.ez, B.ring, B.size[2]));
+    if (isArc(el)) segs.push(...edgesOf(el));
+    else if (B.ring) segs.push(...ringSegs(B.o, B.ex, B.ey, B.ez, B.ring, B.size[2]));
     else if (!B.profile) segs.push(...boxSegs(B.o, B.ex, B.ey, B.ez, ...B.size.map((s) => [0, s])));
     push({ kind: 'rc', id: el.id }, segs);
   }

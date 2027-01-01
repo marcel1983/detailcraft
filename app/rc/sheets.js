@@ -32,6 +32,8 @@ import { topAt, ringSpans, shaped } from './outline.js';
 import { beamSheet, overBeam, noteLines, wrapped } from './beam-sheet.js';
 import { dressed, gapped } from './shape-sheet.js';
 import { leftPlan, drawLeft, ownSize, withHeight } from './column-sheet.js';
+import { arcSheet } from './arc-sheet.js';   // a wall on an arc
+import { isArc } from './wall-arc.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -94,6 +96,7 @@ const fewRows = (all, under) => (x, w) => { const rows = all(), a = x - w / 2 - 
 
 /** One element's shop drawing. */
 export function elementSheet(item, o) {
+  if (isArc(item.el)) return arcSheet(item, o, { sheetKit, drawn, finished });
   if (shaped(item.el)) {   // a sloped wall, a slab by points: both views as large as they can be with all that is written round them, whatever the settings of the sheets
     const F = panelFrame(item.el), its = item.res.info?.slope?.slopes > 1 ? { ...item, notes: [...(item.notes || []), o.w('rc.sheet.peak')] } : item, slab = item.el.kind === 'slab', q = { ...o, clear: true, round: new Map(), least: !!item.res.info?.mesh?.some((L) => L.cells) };   // round: what is written round the view at each scale, once for all the scales of the section that are tried with it. least: a section too long for every scale is drawn at the smallest
     const sheetOf = (q, notes = []) => beamSheet({ ...q, size: [F.U, F.V], section: slab ? [F.U, F.t] : [F.t, F.V] }, { notes, draw: (at) => drawn(its, { ...q, at }) }); let r = sheetOf(q, its.notes);
