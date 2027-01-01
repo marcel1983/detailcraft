@@ -66,6 +66,7 @@ import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { showsGeneric, genericLines } from './gwall-plan.js';
 import { showsMasonry, masonryLines } from './mas/mas-plan.js';   // walls of block and brick
 import { masonrySheets } from './mas/mas-sheet.js';
+import { confinedSheets, confinedRef } from './mas/confined-sheet.js';   // with castillos and dalas
 import { phaseCount } from './phase-use.js';
 import { onFace } from './sheet-anchor.js';
 import { gridsOn, layGrids, bayDiagonals } from './grid-draw.js';
@@ -2900,7 +2901,7 @@ export function anchorSheet(state, built, marks, i) {
 
 /** The same model without its generic walls (gwall.js), its walls of block and brick (mas/mas-rec.js) and its surfaces of sheets (cover/cover-rec.js), its groups without them, and without the phases that came with them: those with no name and nothing else in them. */
 function withoutGeneric(s) {
-  const { genericWalls = [], masonry = [], covers = [], coverShapes, trimShapes, ...rest } = s, walls = [...genericWalls, ...masonry, ...covers], gone = new Set(walls.map((w) => w.id)), { genericWalls: _, ...setup } = s.sheetSetup || {};
+  const { genericWalls = [], masonry = [], codes, covers = [], coverShapes, trimShapes, ...rest } = s, walls = [...genericWalls, ...masonry, ...covers], gone = new Set(walls.map((w) => w.id)), { genericWalls: _, ...setup } = s.sheetSetup || {};
   if (s.sheetSetup?.genericWalls !== undefined) { if (Object.keys(setup).some((k) => k !== 'v')) rest.sheetSetup = setup; else delete rest.sheetSetup; }
   if (s.groups && gone.size) { const l = s.groups.map((g) => (g.of.some((q) => gone.has(q.p)) ? { ...g, of: g.of.filter((q) => !gone.has(q.p)) } : g)).filter((g) => g.of.length); if (l.length) rest.groups = l; else delete rest.groups; }
   if (walls.some((w) => w.phase > 1)) { const mine = new Set(walls.map((w) => w.phase)); rest.phases = (s.phases || []).filter((p) => p.n === 1 || p.name || !mine.has(p.n) || phaseCount(rest, p.n)); }
@@ -2916,7 +2917,7 @@ export function modelRef(state) {
   if (s.sendings) return modelRef({ ...s, sendings: undefined });   // nor what was sent to production
   if (s.barLists || barListOn(s)) return modelRef({ ...s, barLists: undefined, ...(barListOn(s) ? { sheetSetup: { ...s.sheetSetup, sheetGen: 2 } } : {}) });   // nor the lists of bars, sent or not: they are no sheets of the steel
   if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
-  if (s.genericWalls || s.masonry || s.covers || s.coverShapes || s.trimShapes || s.sheetSetup?.genericWalls !== undefined) return modelRef(withoutGeneric(s));   // nor the walls that only stand for what is not detailed: a faint line behind what the sheet is about; nor the sheets of its roofs, walls and decks, which no sheet of the steel shows
+  if (s.genericWalls || s.masonry || s.codes || s.covers || s.coverShapes || s.trimShapes || s.sheetSetup?.genericWalls !== undefined) return modelRef(withoutGeneric(s));   // nor the walls that only stand for what is not detailed: a faint line behind what the sheet is about; nor the sheets of its roofs, walls and decks, which no sheet of the steel shows
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');
@@ -3217,7 +3218,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   const coverRef = state.covers?.length ? crc32(new TextEncoder().encode(ref + JSON.stringify([state.covers, state.coverShapes || [], ...(state.trimShapes ? [state.trimShapes] : [])]))).toString(16).toUpperCase().padStart(8, '0') : '', floors = floorsOf(state, built), level = new Set(floors.flatMap((f) => f.ids));
   for (const w of state.covers || []) if (!level.has(w.id)) raw.push(...make('cover:' + w.id, { kind: 'cover' }, () => coverSheets(KIT, state, built, w, raw.length)).map((s) => ({ ...s, ref: coverRef })));
   floors.forEach((f, i) => raw.push(...make(f.id, { kind: 'cover' }, () => deckSheets(KIT, state, built, f, i)).map((s) => ({ ...s, ref: coverRef }))));   // the decks of a floor are on a plan of their own; the slabs over them are in `ref`
-  (state.masonry || []).forEach((w, i) => raw.push(...make('mas:' + w.id, { kind: 'masonry' }, () => masonrySheets(KIT, state, built, w, i)).map((s) => ({ ...s, ref: crc32(new TextEncoder().encode(ref + JSON.stringify(w))).toString(16).toUpperCase().padStart(8, '0') }))));   // the walls of block and brick, last, in the same way
+  (state.masonry || []).forEach((w, i) => raw.push(...make('mas:' + w.id, { kind: 'masonry' }, () => (w.way === 'confined' ? confinedSheets : masonrySheets)(KIT, state, built, w, i)).map((s) => ({ ...s, ref: crc32(new TextEncoder().encode(ref + (w.way === 'confined' ? confinedRef(state, built, w) : JSON.stringify(w)))).toString(16).toUpperCase().padStart(8, '0') }))));   // the walls of block and brick, last, in the same way
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
   const blockK = new Map();
   if (OFFICE) for (const r of raw) withSheet(r.opts, () => {

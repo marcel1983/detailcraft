@@ -61,6 +61,7 @@ import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { TYPES as GWALL_TYPES, meshOf as gwallMesh } from './gwall.js';   // generic walls
 import { piecesOf as masonryPieces } from './mas/mas-body.js';   // walls of block and brick
+import { confinedPieces } from './mas/confined-body.js';   // with castillos and dalas
 import { snapOffset } from './transform.js';
 import { PieceBatch, sightOf } from './view-batch.js';   // the parts of one color, only those in sight
 import { BoltZones, PlugZones, cellSize, plainBar } from './view-zones.js';   // bolts and hole plugs by cells
@@ -481,7 +482,7 @@ export class View3D {
     // (lines past 3000 bars, so a big slab stays quick); loose bars read from a file pick as themselves
     const rcb = built.rc;
     if (rcb) {
-      const nBars = rcb.items.reduce((s, it) => s + it.res.groups.reduce((t2, g) => t2 + g.polys.length, 0), 0) + rcb.loose.reduce((s, g) => s + g.polys.length, 0) + (rcb.hand || []).reduce((s, g) => s + g.polys.length, 0);
+      const nBars = rcb.items.reduce((s, it) => s + it.res.groups.reduce((t2, g) => t2 + g.polys.length, 0), 0) + rcb.loose.reduce((s, g) => s + g.polys.length, 0) + (rcb.hand || []).reduce((s, g) => s + g.polys.length, 0) + (rcb.masonry || []).reduce((s, it) => s + it.res.groups.reduce((t2, g) => t2 + g.polys.length, 0), 0);
       const tubes = nBars <= 3000;
       const drawBar = (pts, r, ref, fine = false) => {
         if (this.barsMode === 'hide') return;
@@ -581,6 +582,7 @@ export class View3D {
           this.root.add(ls);
         }
       }
+      for (const it of rcb.masonry || []) if (shown(it.el.phase) && !this.off?.('masonry:' + it.el.id)) for (const g of it.res.groups) for (const pts of g.polys) drawBar(tessellate(pts, g.rc, 4), rcBarOf(g.bar).db / 2, { kind: 'masonry', id: it.el.id }, true);   // castillos and dalas
       for (const g of rcb.loose) {
         const bar = rcBarOf(g.bar);
         const seen = this.off ? g.polys.map((_, i) => !this.off('rcbar:' + g.ids[i])) : null;
@@ -686,9 +688,13 @@ export class View3D {
     const edges = [], lines = [], most = 20000, lineSet = (l, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(l.flat(2), 3)); this.root.add(new THREE.LineSegments(geo, mat)); };
     for (const w of walls) {
       if (!shown(w.phase) || this.off?.('masonry:' + w.id)) continue;
-      const { mesh: m, edges: e, lines: l } = masonryPieces(w), geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(m.idx.flatMap((i) => m.pos.slice(3 * i, 3 * i + 3)), 3)); geo.computeVertexNormals(); geo.computeBoundingBox(); this.box.union(geo.boundingBox);
-      addPick(new THREE.Mesh(geo, this.mats.masonry), { kind: 'masonry', id: w.id }, 'masonry');
+      const { mesh: m0, edges: e, lines: l, parts = [] } = w.way === 'confined' ? confinedPieces(w, walls) : masonryPieces(w);
+      for (const [m, mat] of [[m0, 'masonry'], ...parts.map((p) => [p.mesh, 'concrete'])]) {
+        if (!m.idx.length) continue; const geo = new THREE.BufferGeometry(), body = new THREE.Mesh(geo, this.mats[mat]); if (mat === 'concrete') body.renderOrder = 2;
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(m.idx.flatMap((i) => m.pos.slice(3 * i, 3 * i + 3)), 3)); geo.computeVertexNormals(); geo.computeBoundingBox(); this.box.union(geo.boundingBox);
+        addPick(body, { kind: 'masonry', id: w.id }, mat);
+      }
+      for (const p of parts) for (const q of p.edges) edges.push(q);
       for (const q of e) edges.push(q); for (const q of l) lines.push(q);
     }
     if (edges.length) lineSet(edges, this.mats.masonryEdge); if (lines.length && lines.length <= most) lineSet(lines, this.mats.masonryLine);
@@ -972,7 +978,7 @@ export class View3D {
       if (!m.userData.ref) continue;
       const on = sel.has(key(m.userData.ref));
       if (m.userData.mat === 'picture') { m.userData.outline.material = on ? this.mats.pickLine : this.mats.gridFaint; continue; }   // the picture stays itself; its outline shows it is picked
-      m.material = on ? (m.userData.mat === 'concrete' || m.userData.ref.kind === 'gwall' || m.userData.ref.kind === 'masonry' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
+      m.material = on ? (m.userData.mat === 'concrete' || m.userData.ref.kind === 'gwall' || (m.userData.ref.kind === 'masonry' && m.userData.mat !== 'bar') ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
     }
     this.coverLayer?.lit();
     this.trueCuts.resume();
