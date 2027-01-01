@@ -2,7 +2,7 @@
 title: Paneles de entramado de madera y de acero conformado en frío
 summary: Enmarcar paneles de muro, forjado y cubierta en madera o acero conformado en frío, con cada pieza, una lista de cortes, un plano de taller y el material que hay que comprar.
 keywords: entramado, madera, madera aserrada, acero conformado en frío, perfil, pie derecho, vigueta, par, dintel, pie derecho principal, pie derecho secundario, pie derecho corto, lista de cortes, plano de taller, panel
-from: b76a7343
+from: 6b5541f7
 ---
 
 La pestaña {{ui:Entramado}} enmarca los paneles que describa y le da lo que piden una cuadrilla de carpintería y un almacén de madera. Los paneles se guardan en el archivo del modelo.
@@ -34,6 +34,8 @@ Bajo cada panel, indique dónde va (x, y, z en milímetros y el ángulo) y pulse
 ## Hojas PDF
 
 {{ui:Hojas PDF}} guarda una página A3 por cada panel: el panel a escala con cada pieza marcada, las dimensiones totales, la lista de cortes y una franja de título. Una lista de cortes larga sigue en más páginas.
+
+La lista de cortes está arriba, en hasta tres columnas una al lado de otra, y el panel se dibuja debajo tan grande como permite el espacio. Las soleras y la cumbrera llevan su marca al lado; las demás piezas la llevan dentro, cuando cabe a esa escala. Los pies derechos cortos y los pares solo tienen su marca en la lista.
 
 Problemas en el panel {{ui:Problemas}}: un hueco demasiado cerca del extremo de un muro o de otro hueco, un dintel que no cabe bajo las soleras superiores, una pieza más larga que el material más largo disponible.
 

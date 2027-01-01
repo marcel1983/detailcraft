@@ -576,7 +576,7 @@
         </select>
         <div class="span dc-props" data-pdims></div>
         <div class="span dc-row"><label class="dc-row"><input type="checkbox" data-pkeep checked> Keep in My profiles (offered in every new model)</label></div>
-        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc" data-padd>Add profile</button><button type="button" class="btn-line btn-sm-dc" data-pcancel hidden>Cancel</button></div>
+        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc" data-padd>Add profile</button></div>
       </form>
       <ul class="dc-list" data-custom-list></ul>
       <h3 class="dc-h">My profiles</h3>
@@ -1086,6 +1086,18 @@
 <fieldset data-sec-group="output" class="shell-set">
   <legend>Your office</legend>
   <div class="shell-row">
+    <span id="dc-set-logo">Logo</span>
+    <span class="dc-set-lines" role="group" aria-labelledby="dc-set-logo" data-office-logo>
+      <img class="dc-set-logo" alt="" data-logo-shown hidden>
+      <span class="shell-env-row">
+        <button type="button" class="btn-line btn-sm-cc" data-logo-pick><i class="bi bi-image" aria-hidden="true"></i> Choose a logo…</button>
+        <button type="button" class="btn-line btn-sm-cc" data-logo-remove hidden>Remove the logo</button>
+        <input type="file" accept="image/png,image/jpeg" data-logo-file hidden>
+      </span>
+      <span class="shell-hint-text" data-logo-says role="status" aria-live="polite"></span>
+    </span>
+  </div>
+  <div class="shell-row">
     <label for="dc-set-office">Office name</label>
     <input type="text" id="dc-set-office" class="field-cc dc-set-text" name="dcOfficeFirm" maxlength="80" autocomplete="off">
   </div>
@@ -1102,6 +1114,7 @@
     <input type="text" id="dc-set-drawn" class="field-cc dc-set-text" name="dcOfficeDrawn" maxlength="40" autocomplete="off">
   </div>
   <p class="shell-hint-text">Printed in the title block of the sheets that Drawings and Shop drawing make. Kept in this browser, not in the model.</p>
+  <p class="shell-hint-text">The logo is a PNG or JPEG picture of at most 5 MB and 6000 pixels a side. It prints in its own proportions, in PDF files and in the previews; beside a DWG it is a picture file, and a DXF file has none. It is kept in this browser: not in the sheet set-up file, and in the model only on the sheets you issue, as they were printed.</p>
 </fieldset>
 <fieldset data-sec-group="output" class="shell-set">
   <legend>Sheet set-up file</legend>

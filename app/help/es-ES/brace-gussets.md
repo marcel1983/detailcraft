@@ -2,7 +2,7 @@
 title: Cartelas de diagonal
 summary: Una el extremo de una diagonal a un pilar o una viga con una cartela: angulares y pletinas atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la cartela.
 keywords: cartela, placa de cartela, diagonal, arriostramiento, arriostramiento vertical, diagonal de angular, pletina, fleje, diagonal HSS, placa de cuchillo, tubo ranurado, conectar
-from: 774a09ab
+from: d554efd1
 ---
 
 Una cartela de diagonal es una placa soldada en taller al pilar (o a la viga) donde llega la diagonal, en el plano de esta. DetailCraft recorta la diagonal en ese extremo para dejar libres todos los elementos de la unión, sitúa y dimensiona la cartela, y une la diagonal a ella: un **angular** o una **pletina** con una línea de tornillos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la cartela y soldado, o con una placa en su extremo que se atornilla a la cartela.
@@ -60,4 +60,4 @@ Un tubo rectangular necesita una pared a escuadra con la cartela: si está girad
 - La cartela pertenece al conjunto del apoyo (soldada en taller). La diagonal se suministra con sus agujeros taladrados y va a su propio archivo NC.
 - La [comprobación de interferencias](topic:clash-check) deja sin tocar una diagonal y su propia cartela.
 - Esta cartela no se suelda a una viga con la que toque. Para una sola cartela en la viga y el pilar, para las diagonales de una V invertida o para trazarla desde un punto de trabajo, use una [cartela de arriostramiento](topic:bracing-gussets); un botón del panel convierte esta.
-- DetailCraft no diseña la cartela ni los tornillos (sin comprobaciones de resistencia); los avisos son de separación y ajuste.
+- DetailCraft no diseña la cartela ni los tornillos; los avisos son de separación y ajuste. Su resistencia se comprueba cuando se pide, según [AISC 360-22](topic:connection-checks-aisc) o [EN 1993-1-8](topic:connection-checks).

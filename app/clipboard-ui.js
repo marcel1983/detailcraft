@@ -4,7 +4,7 @@
  * mountClipboard(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
-import { CLIP_KEY, readClip, copyClip, pasteInto, notHeld, heldRefs, tiesOf, tiesLost, leaveHome, isBack } from './clipboard.js';
+import { CLIP_KEY, readClip, copyClip, pasteInto, notHeld, heldRefs, tiesOf, tiesLost, leaveHome, isBack, spotsLeftText } from './clipboard.js';
 import { kindsOf } from './groups.js';
 import { looseLeft } from './rc-move.js';
 import { overSaid } from './xf-ui.js';
@@ -29,6 +29,8 @@ export function mountClipboard(ctx) {
   function countText(c) {
     const out = [];
     if (c.members) out.push(tr('app.count.members', { n: c.members }));
+    if (c.bolts) out.push(tr('app.count.bolts', { n: c.bolts }));
+    if (c.welds) out.push(tr('app.count.welds', { n: c.welds }));
     if (c.connections) out.push(tr('app.count.connections', { n: c.connections }));
     if (c.footings) out.push(tr('app.count.footings', { n: c.footings }));
     if (c.stairs) out.push(tr('app.count.stairs', { n: c.stairs }));
@@ -49,7 +51,7 @@ export function mountClipboard(ctx) {
     return r;
   }
   function leftOutText(c) {
-    const alone = c.plant ? ' ' + tr('app.copy.plant') : '';
+    const alone = (c.spotsLeft ? ' ' + spotsLeftText(c) : '') + (c.plant ? ' ' + tr('app.copy.plant') : '');
     if (!c.leftOut) return alone;
     return alone + ' ' + (ctx.settings.conns ? tr('app.copy.left-out', { n: c.leftOut }) : tr('app.copy.left-out.off'));
   }
@@ -178,7 +180,7 @@ export function mountClipboard(ctx) {
     const r = takeCopy();
     if (!r) return;
     const o = ctx.settings.offset;
-    pasteClipAt(readClip(r.clip), o, 'duplicate', { x: String(o[0]), y: String(o[1]), z: String(o[2]) }, r.counts.plant ? ' ' + tr('app.copy.plant') : '');
+    pasteClipAt(readClip(r.clip), o, 'duplicate', { x: String(o[0]), y: String(o[1]), z: String(o[2]) }, (r.counts.spotsLeft ? ' ' + spotsLeftText(r.counts) : '') + (r.counts.plant ? ' ' + tr('app.copy.plant') : ''));
   }
   /** One undo step: the clip's contents at base + offset, selected afterwards. how: at | offset | in-place | duplicate
    * (the undo label and the message); fills: node (at) or x, y, z (offset, duplicate). */
@@ -189,7 +191,7 @@ export function mountClipboard(ctx) {
     if (c.cut) pasted.set(c.source, [...(pasted.get(c.source) || []), ...r.refs.filter((x) => x.kind === 'rcbar').map((x) => x.id)]);
     if (ctx.tool !== 'select') setTool('select');
     setSelection(r.refs);
-    const n = { members: c.members.length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length, rcbars: (c.loose || []).length, generic: (c.genericWalls || []).length, covers: (c.covers || []).length };
+    const n = { members: c.members.length, bolts: (c.bolts || []).length, welds: (c.welds || []).length + (c.spotWelds || []).length + (c.edgeWelds || []).length, connections: r.refs.filter((x) => x.kind === 'conn').length, footings: c.footings.length, stairs: (c.stairs || []).length, rc: (c.rc || []).length, hand: (c.hand || []).length, rcbars: (c.loose || []).length, generic: (c.genericWalls || []).length, covers: (c.covers || []).length };
     const over = overSaid(ctx, r.refs);
     print(tr('app.paste.done.' + how, { ...fills, what: countText(n) }) + over
       + (r.profilesKept ? ' ' + tr('app.paste.profiles-kept') : '')

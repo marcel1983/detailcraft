@@ -173,7 +173,7 @@ Select the element (in the view, or its name in the {{ui:Concrete}} tab). The {{
 | Slab | Thickness, size (or its corners, in a slab by points), top, covers; bottom mat and top mat each way (size and spacing) or welded mesh sheets in either layer; U-bars round the edges; trimmer bars; openings |
 | Wall | Heights at the start and at the end, higher point, thickness, cover, one or two layers, horizontal and vertical bars (or welded mesh sheets on the near or far face), U-bars at the ends, vertical bars lapped above or not, trimmer bars, openings |
 
-Each change is one undo step. A change that cannot be built is refused and the status bar says why, for example "The opening does not fit inside the element with its cover." For the rotation of a column, the top of a slab and the place and size of an opening, a number outside the range is refused with the name of its box and the range, for example "Width (mm): enter a number from 50 to 100000."
+Each change is one undo step. A change that cannot be built is refused and the status bar says why, for example "The opening does not fit inside the element with its cover." For the rotation of a column, the top of a slab, the cover of a slab or a wall and the place and size of an opening, a number outside the range is refused with the name of its box and the range, for example "Width (mm): enter a number from 50 to 100000."
 
 Stirrups and ties are closed, with both hooks at one corner; the closer spacing covers at least the end zone length you type. A beam's bars run into a concrete column at its ends to the column's far face less cover; where no column is there, give the {{ui:Support length at the start (mm)}} and at the end.
 
@@ -558,6 +558,8 @@ A wall with a sloped top and a slab by points have too many marks to write one o
 These sheets also dimension the size and the place of every opening. For a wall, the lines under it go from one end to the other, and those at its side go up from the foot, with the sill and the height of each opening. For a slab, the lines go from edge to edge both ways. Openings in one row share a line; where they overlap, each has a line of its own. These lines take room, so a sheet with many openings can come out at a smaller scale. Level walls and rectangular slabs keep the sheet they had, without these dimensions.
 
 The sheets are made from the model each time, and again after every change while the window is open: the title block carries the model ref. Save {{ui:This sheet as PDF}} or {{ui:All sheets as PDF}}.
+
+The title block and the lettering keep their size on every sheet, so a small one (A4, A3, ANSI B) has less room for the drawing. Where something would stand on the title block, the frame or other words, the figure, mark or heading moves, a long note goes on more lines beside the title block, and if that is not enough the view is drawn higher up or at a smaller standard scale. The heading over the view gives the scale used; choose a larger sheet for a larger scale. No words are left out. A very large or closely dimensioned element can still have words in the way on a small sheet. A bar mark stands on the bars it names, so bar lines can run through it. In the bar-bending sheets a long {{ui:Used for}} goes on more lines, and its row is higher where it needs more than three.
 
 ## Bars from an IFC file
 

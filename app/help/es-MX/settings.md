@@ -2,7 +2,7 @@
 title: Configuración de DetailCraft
 summary: Empiece nuevos miembros como perfiles estadounidenses o europeos, defina qué tanto se desplaza una copia con Duplicar, elija si las copias llevan sus conexiones, y muestre u oculte pernos en la vista 3D.
 keywords: configuración, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, grado, s355, a992, desfase de duplicado, desfase al pegar, copiar conexiones, pernos, barras de anclaje, ocultar pernos, restablecer, buscar ajustes, encontrar un ajuste, tamaño propio, vertical, cajetín, nombre de la oficina, dirección, dibujado por, configuración de hojas, guardar configuración, cargar configuración, exportar ajustes, importar ajustes, compartir ajustes, compañero, estándar de la oficina
-from: f3152b21
+from: 8fd1b603
 ---
 
 Abra {{ui:Configuración}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene la configuración propia de esta aplicación; {{ui:General}} contiene la que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). La configuración de DetailCraft existe solo en la aplicación: la cambia aquí, surte efecto de inmediato y este navegador la recuerda. No se guarda en el archivo de su modelo.
@@ -56,7 +56,7 @@ Lo que se muestra en la esquina de la vista 3D: **Cubo de vistas** (el inicial; 
 
 ## Restablecer
 
-{{ui:Restablecer la configuración de DetailCraft}} en la parte inferior del cuadro de diálogo devuelve estas opciones a sus valores iniciales (perfiles estadounidenses, desfase 6000, 0, 0, conexiones copiadas, pernos visibles, casillas de su oficina vacías), junto con las de {{ui:General}}.
+{{ui:Restablecer la configuración de DetailCraft}} en la parte inferior del cuadro de diálogo devuelve estas opciones a sus valores iniciales (perfiles estadounidenses, desfase 6000, 0, 0, conexiones copiadas, pernos visibles, casillas de su oficina vacías y su logotipo quitado), junto con las de {{ui:General}}.
 
 ## Planos
 
@@ -78,6 +78,13 @@ Lo que se muestra en la esquina de la vista 3D: **Cubo de vistas** (el inicial; 
 
 **Nombre de la oficina**, **Dirección** (tres líneas) y **Dibujado por**: se imprimen en el cajetín de los planos de disposición general, de ensamble y de taller. Rellene los que quiera; los demás se dejan fuera. Vea [Planos de disposición general y de ensamble](topic:drawings#put-your-office-on-the-title-block). Un número de obra, un cliente y otras palabras de una sola obra no son ajustes: van en el modelo ([Agregar un número de obra, un cliente o un campo propio](topic:drawings#add-a-job-number-a-client-or-a-field-of-your-own)).
 
+**Logotipo**: una imagen PNG o JPEG para los mismos cajetines. Elija {{ui:Elegir un logotipo…}} y mire la imagen que aparece: eso es lo que se imprime. {{ui:Quitar el logotipo}} la quita.
+
+- El archivo puede tener 5 MB, y la imagen 6000 pixeles por lado. Una imagen más grande de lo que necesita un cajetín (1000 pixeles por lado) se reduce, y una con mucho detalle todavía más, para que ocupe poco lugar en el navegador. Un SVG u otro tipo de archivo se rechaza con un mensaje, y se queda el logotipo que tenía.
+- Un PNG puede ser transparente: se ve el papel.
+- Se guarda en este navegador. Un colega que abra su modelo imprime su propio logotipo o ninguno. El modelo tiene el de usted solo en las hojas que usted emita, en las [copias que se guardan de ellas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): quien reciba el archivo puede ver esas hojas.
+- Es para los cajetines de DetailCraft. Un cajetín propio, elegido en {{ui:Cajetines…}}, lleva el logotipo que se carga ahí.
+
 ## Dar su configuración de hojas a un compañero {#give-your-sheet-set-up-to-a-colleague}
 
 {{ui:Archivo de configuración de hojas}} pone los ajustes de sus hojas en un archivo pequeño, para que una oficina no los escriba otra vez en cada computadora.
@@ -92,6 +99,7 @@ No van en el archivo:
 
 - **Dibujado por**. Cada persona escribe el suyo, y cargar un archivo no lo toca.
 - Un cajetín propio: su dibujo, su logotipo y los datos escritos para él. Dé también [su archivo](topic:drawings#use-your-offices-title-block).
+- El **logotipo**. Envíe la imagen aparte, y su colega la elige una vez.
 - Las [reglas por tipo de pieza](topic:drawings#rules-by-kind-of-part-and-sheet), la numeración de marcas, las barras de compra y los empalmes. Los lleva la {{ui:Plantilla de proyecto}}.
 - Nada del modelo abierto: su nombre, sus piezas, sus emisiones de hojas ni las cotas que movió en un plano.
 - Los demás ajustes de esta página, como el acero de los miembros nuevos, la vista 3D, los archivos KISS y NC, y las longitudes de compra de la lista de corte.

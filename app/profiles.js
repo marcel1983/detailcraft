@@ -108,6 +108,16 @@ export const CUSTOM_KINDS = {
 export const ZERO_OK = new Set(['r', 'c', 'ri']);
 /** The two open sections bent from one strip (a lipped channel and a Z). */
 export const isBent = (p) => p?.kind === 'LC' || p?.kind === 'Z';
+/** The box of each size in the Custom profile form (a language key), and the largest size (mm). */
+export const DIM_BOX = { d: 'app.dim.depth', bf: 'app.dim.flange-width', tw: 'app.dim.web', tf: 'app.dim.flange', r: 'app.dim.fillet', b: 'app.dim.width', t: 'app.dim.thickness', h: 'app.dim.height', D: 'app.dim.diameter', c: 'app.dim.lip', ri: 'app.dim.bend', lipA: 'app.dim.lip-angle' };
+const DIM_MAX = 5000;
+/** Why `v` cannot be size `k` of a custom profile, by the name of its box; null when it can. Those of ZERO_OK can be 0. */
+function dimError(k, v) {
+  const name = t(DIM_BOX[k]), hi = DIM_MAX;
+  if (ZERO_OK.has(k)) return v >= 0 && v <= hi ? null : t('rc.err.range', { name, lo: 0, hi });
+  if (!(v > 0)) return t('prof.err.size', { name });
+  return v <= hi ? null : t('prof.err.size-max', { name, hi });
+}
 
 /**
  * Checks a custom profile definition (untrusted: from a file or a form). Returns { ok, profile | error }.
@@ -123,7 +133,8 @@ export function cleanCustom(c, { saved = false } = {}) {
   const p = { name, kind, family: 'custom', source: 'custom' };
   for (const k of CUSTOM_KINDS[kind]) {
     const v = Number(c[k]);
-    if (!Number.isFinite(v) || v < 0 || v > 5000 || (!ZERO_OK.has(k) && v === 0)) return { ok: false, error: t('prof.err.size', { name: k }) };
+    const error = dimError(k, v);
+    if (error) return { ok: false, error };
     p[k] = v;
   }
   if (kind === 'T') {
@@ -146,6 +157,7 @@ export function cleanCustom(c, { saved = false } = {}) {
   }
   const dn = Number(c.density);   // 0.8 round 3: a profile of another material (a placed timber panel, EG.6) says its density in kg/m³
   if (c.density !== undefined && Number.isFinite(dn) && dn >= 100 && dn <= 8000) p.density = dn;
+  if (saved && Number.isInteger(c.rev) && c.rev > 0) p.rev = c.rev;   // sizesSaid, below
   if (kind === 'L' && p.t >= p.b) return { ok: false, error: t('prof.err.leg') };
   if (kind === 'RHS') { if (2 * p.t >= Math.min(p.h, p.b)) return { ok: false, error: t('prof.err.wall') }; p.ro = 2 * p.t; p.ri = p.t; }
   if (kind === 'CHS' && 2 * p.t >= p.D) return { ok: false, error: t('prof.err.wall') };
@@ -162,6 +174,20 @@ export function cleanLibrary(raw) {
   }
   return out;
 }
+
+const DIMS = ['d', 'bf', 'tw', 'tf', 'r', 'b', 't', 'h', 'D'];   // this order is in what was issued
+const sizesOf = (p) => [...DIMS, ...(isBent(p) ? ['c', 'lipA', 'ri'] : [])].map((k) => p[k] ?? 0);
+/** Two custom profiles of one shape and the same sizes, whatever they are called. */
+export const sameSizes = (a, b) => a.kind === b.kind && String(sizesOf(a)) === String(sizesOf(b));
+/** The same profile altogether: its name, its sizes and what it is made of. */
+export const sameProfile = (a, b) => a.name.toUpperCase() === b.name.toUpperCase() && sameSizes(a, b) && (a.density || 0) === (b.density || 0);
+/**
+ * What the print of a part (marks.js, drawings.js partPrints) says of its profile besides the name: nothing for a catalog size, a plate or a
+ * custom profile that is as it came, so what was issued stays as it was; the sizes of one that has a `rev`. The model counts there how often a
+ * profile was changed, and starts at 1 for one added once drawings were issued (Tx.updateProfile, Tx.addProfile): from then on the name alone does
+ * not tell which sizes were drawn.
+ */
+export const sizesSaid = (p) => (p.rev ? [{ sizes: sizesOf(p) }] : []);
 
 /** Resolves a profile name against the catalog, plates and the model's custom profiles. Null if unknown. */
 export function getProfile(name, custom = []) {

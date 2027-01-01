@@ -98,6 +98,12 @@ for (const [what, rec] of Object.entries({ 'as it starts': {}, 'step 27.5, three
   const x = make({ ...P, purlin: '8CS2.5x070', sag: 1, sagD: 17 }), { dropGen } = await load('gen-make.js'), has = () => x.m.state.profiles.map((p) => p.name).join(); ok(has() === 'ROD 17', 'its rods have a section'); x.m.change('g', (tx) => putGen(tx, { id: x.r.id, rec: { ...x.m.gen(x.r.id).rec, sagD: 19 }, tr, keep: true })); ok(has() === 'ROD 19', 'of another size, the first one goes: ' + has());
   x.m.change('d', (tx) => dropGen(tx, x.r.id)); ok(!has(), 'deleted, it goes with them: ' + has());
   { const y = make({ ...P, purlin: '8CS2.5x070', sag: 1, sagD: 17 }), { Model } = await load('model.js'), back = new Model(); back.load(y.m.toJSON()); ok(JSON.stringify(back.state.gens) === JSON.stringify(y.m.state.gens) && back.state.gens[0].sections?.join() === 'ROD 17', 'saved and opened, a form still knows the section it brought'); back.change('g', (tx) => dropGen(tx, back.state.gens[0].id, true)); ok(!back.state.profiles?.length, 'and it goes with the steel: ' + (back.state.profiles || []).map((p) => p.name)); }
+  {   // the section of a form's rods with another name and size: the form still knows its rods, and the section is the person's from then on
+    const y = make({ ...P, purlin: '8CS2.5x070', sag: 1, sagD: 17 }), { genLosses } = await load('gen-make.js'), gen = () => y.m.state.gens[0], rods = () => y.m.state.members.filter((q) => q.profile === 'Our rod').length;
+    y.m.change('p', (tx) => tx.updateProfile('ROD 17', { name: 'Our rod', kind: y.m.state.profiles[0].kind, D: 18, t: y.m.state.profiles[0].t })); const l = genLosses(y.m.state, gen());
+    ok(rods() > 0 && !l.changed.length && !l.gone.length && !gen().sections, 'renamed: its rods follow, and none counts as changed by hand: ' + JSON.stringify([rods(), l.changed.slice(0, 2), l.gone.length, gen().sections]));
+    let said = ''; try { y.m.change('r', (tx) => tx.removeProfile('Our rod')); } catch (e) { said = e.message; } ok(/used by \d+ members/.test(said), 'and it cannot be removed while they use it: ' + said);
+  }
   const X = await load('xch-in.js'), table = X.sectionTable([{ kind: 'member', section: 'ROD 16', start: [0, 0, 0], end: [1000, 0, 0] }, { kind: 'member', section: 'ROD 1x', start: [0, 0, 0], end: [1000, 0, 0] }], []), rod = table.find((r) => r.name === 'ROD 16'); ok(rod.to === 'ROD 16' && rod.own?.D === 16 && table.find((r) => r.name === 'ROD 1x').how === 'none', 'and a file that names one brings it back');
 }
 

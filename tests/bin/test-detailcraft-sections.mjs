@@ -74,7 +74,7 @@ section('Custom shapes');
   const flatOnly = Pr.getProfile('x', [c(C1, { name: 'x', c: 0, ri: 0 }).profile]);
   ok(near(flatOnly.width, 75, 1e-6) && flatOnly.loops[0].length < 40 && near(flatOnly.area, 2.5 * (197.5 + 2 * 73.75 - 4 * 1.25 + 2 * Math.PI / 2 * 1.25), 1e-6), 'no lip and a sharp inside corner are allowed');
   ok(near(Pr.getProfile('Z', [c(Z1, { name: 'Z', lipA: 90, c: 20 }).profile]).area, l.area, 1e-6), 'a Z with square lips has the area of the channel of the same sizes');
-  for (const [o, re, base] of [[{ c: 5 }, /lip is too short/, C1], [{ c: 110 }, /too long/, C1], [{ bf: 6 }, /bends do not fit/, C1], [{ lipA: 20 }, /30°/, Z1], [{ t: 0 }, /positive/, C1], [{ ri: undefined }, /positive/, C1], [{ tw: 250 }, /do not fit/, T1], [{ tf: 150 }, /do not fit/, T1], [{ r: 100 }, /fillet/, T1]]) {
+  for (const [o, re, base] of [[{ c: 5 }, /lip is too short/, C1], [{ c: 110 }, /too long/, C1], [{ bf: 6 }, /bends do not fit/, C1], [{ lipA: 20 }, /30°/, Z1], [{ t: 0 }, /positive/, C1], [{ ri: undefined }, /from 0 to 5000/, C1], [{ tw: 250 }, /do not fit/, T1], [{ tf: 150 }, /do not fit/, T1], [{ r: 100 }, /fillet/, T1]]) {
     const r = c(base, o); ok(!r.ok && re.test(r.error), base.kind + ' ' + JSON.stringify(o) + ' is refused with its reason', r.error);
   }
   for (const p of [t, l, z]) { const d = Pr.describe(p); ok(d.length >= 6 && d.every((r) => r[0] && !r[0].startsWith('prof.') && r[1] !== undefined && !/NaN|undefined/.test(r[1])), p.kind + ': its properties in words', JSON.stringify(d)); }
@@ -86,7 +86,8 @@ section('Changing and removing a custom profile');
 {
   const m = make((tx) => { tx.addProfile(T1); tx.addProfile(C1); beam(tx, 'C 200 cold'); });
   const names = () => m.state.profiles.map((p) => p.name).join();
-  ok(/in use/.test(says(() => m.change('r', (tx) => tx.removeProfile('c 200 COLD')))) && /in use/.test(says(() => m.change('e', (tx) => tx.updateProfile('C 200 cold', { ...C1, t: 3 })))) && names() === 'Tee 150,C 200 cold', 'one that a member uses is neither changed nor removed');
+  ok(/used by 1 member/.test(says(() => m.change('r', (tx) => tx.removeProfile('c 200 COLD')))) && names() === 'Tee 150,C 200 cold', 'one that a member uses is not removed', says(() => m.change('r', (tx) => tx.removeProfile('c 200 COLD'))));
+    m.change('e', (tx) => tx.updateProfile('C 200 cold', { ...C1, t: 3 })); ok(m.state.profiles[1].t === 3, 'its sizes can be changed: the member has them too'); m.undo(); ok(m.state.profiles[1].t === 2.5, 'and undone');
   m.change('e', (tx) => tx.updateProfile('Tee 150', { ...T1, name: 'Tee 160', d: 160 }));
   ok(names() === 'Tee 160,C 200 cold' && m.state.profiles[0].d === 160, 'an unused one takes new sizes and a new name, in its place');
   ok(/already a profile/.test(says(() => m.change('e', (tx) => tx.updateProfile('Tee 160', { ...T1, name: 'C 200 cold' })))) && /catalog name/.test(says(() => m.change('e', (tx) => tx.updateProfile('Tee 160', { ...T1, name: 'W12x26' })))), 'not the name of another, nor of the catalog');
@@ -94,7 +95,7 @@ section('Changing and removing a custom profile');
   m.undo(); ok(names() === 'Tee 150,C 200 cold' && m.state.profiles[0].d === 150, 'undo brings the old sizes back');
   m.redo(); m.change('r', (tx) => tx.removeProfile('Tee 160')); ok(names() === 'C 200 cold', 'removed');
   m.undo(); ok(names() === 'Tee 160,C 200 cold', 'and undone');
-  ok(/Unknown profile/.test(says(() => m.change('r', (tx) => tx.removeProfile('nothing')))), 'one that is not there is said');
+  ok(/no longer in the model/.test(says(() => m.change('r', (tx) => tx.removeProfile('nothing')))), 'one that is not there is said');
   m.change('d', (tx) => tx.removeMembers([m.state.members[0].id])); m.change('r', (tx) => tx.removeProfile('C 200 cold')); ok(names() === 'Tee 160', 'once its member is gone it can go');
   ok(Md.usedProfiles({ members: [], stairs: [{ gen: { stringer: 'My C' } }], connections: [{ params: { angle: 'L9' } }] }).has('MY C'), 'a profile a stair or a connection names is in use too');
   const wood = make((tx) => tx.addProfile({ name: 'P', kind: 'FLAT', b: 200, t: 40, density: 500 }));
@@ -106,12 +107,12 @@ section('Changing and removing a custom profile');
     const put = [{ o: 'put', path: ['profiles', '#Tee 150', 'd'], v: 160 }], del = [{ o: 'del', path: ['profiles'], id: 'Tee 150' }];
     const free = [L.validate(put), L.validate(del)];
     host.change('b', (tx) => beam(tx, 'Tee 150'));
-    ok(was.d === 150 && P(160).d === 160 && free.join() === ',' && L.validate(put) === 'invalid' && L.validate(del) === 'invalid', 'live: a change or removal is taken while the profile is free, and refused once a member uses it', JSON.stringify([free, L.validate(put), L.validate(del)]));
+    ok(was.d === 150 && P(160).d === 160 && free.join() === ',' && L.validate(put) === null && L.validate(del) === 'invalid', 'live: a change is taken, also of one that a member uses; a removal only while the profile is free', JSON.stringify([free, L.validate(put), L.validate(del)]));
   }
   {
     const { createLive } = await load('live.js');
     const host = make((tx) => { tx.addProfile(T1); beam(tx, 'Tee 150'); }), L = createLive(() => host);
-    ok(L.validate([{ o: 'put', path: ['profiles', '#Tee 150', 'name'], v: 'TEE 150' }, { o: 'put', path: ['profiles', '#TEE 150', 'd'], v: 300 }]) === 'invalid', 'live: nor under the same name in other letters: members find it in any case');
+    ok(L.validate([{ o: 'put', path: ['profiles', '#Tee 150', 'name'], v: 'TEE 150' }, { o: 'put', path: ['profiles', '#TEE 150', 'd'], v: 300 }]) === null && L.validate([{ o: 'put', path: ['profiles', '#Tee 150', 'name'], v: 'Tee 151' }]) === 'invalid', 'live: its name in other letters is the same name, members find it in any case; another name would leave them without it');
   }
   // saved and opened again
   const all = make((tx) => { for (const p of [T1, C1, Z1]) { tx.addProfile(p); beam(tx, p.name); } }), re = new Md.Model(Md.readModel ? Md.readModel(JSON.parse(JSON.stringify(all.state))).state : JSON.parse(JSON.stringify(all.state)));

@@ -28,6 +28,7 @@ With several things selected, the {{ui:Properties}} panel is headed "4 selected"
 What comes along:
 
 - Each member whole: profile, material, ends, position, rotation, name, holes and copes. A custom profile it uses is copied too.
+- What is fixed to a copied plate: bolts placed through it, spot welds on it and welds along its edges. Every command that makes a copy brings them: {{ui:Paste}}, {{ui:Duplicate}}, an array, and a move, rotation or mirror that keeps the original. A loose bolt that is not fixed to a copied plate stays where it is. Spot welds on a plate that a connection or a stair makes are not copied; the status bar says how many were left out.
 - Each footing whole: size, concrete, bottom mat and starter bars.
 - Each concrete element whole: bars, openings, corbels, dapped ends and the bars placed on it by hand.
 - End plates and base plates, but only when every member a connection joins is copied: a beam's end plate needs the beam and its column. The status bar says how many connections were left out. To leave connections out on purpose, clear **Copy end plates and base plates with their members** in [DetailCraft settings](topic:settings).
@@ -66,13 +67,13 @@ While pasting, the {{ui:Properties}} panel shows what is on the clipboard and tw
 
 ## Cut and delete
 
-- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied: steel, footings, stairs, generic walls, loose bars and concrete, with the corbels, the dapped ends and the bars placed on it by hand, selected or not. Paste the copy where it belongs.
+- {{ui:Cut}} ({{key:Mod+X}}) copies the selection, then deletes what was copied: steel, footings, stairs, generic walls, loose bars and concrete, with the corbels, the dapped ends and the bars placed on it by hand, and the bolts and welds fixed to the plates, selected or not. Paste the copy where it belongs.
     - A whole group stays a group and keeps its name; pasted a second time it gets a new one. A piece cut out of a group leaves it, as when you delete it.
     - Pictures stay, selected, and so does a connection without its members. A connection, weld or bolt to a piece that stays is removed and is not in the copy. The status bar says each of these.
     - Pasted in place, the pieces are tied again to what stayed: a bar to its concrete element, a base plate to its footing, a stair to the members that hold it. Pasted elsewhere they are not.
     - Pasted in the same window and project, they are the same pieces as before, so a problem you accepted on one of them stays accepted. Pasted a second time, or in another tab, they are new pieces.
     - If something may not be deleted (it is locked, sent or reserved, or you can only view), nothing is cut and the status bar says why.
-- {{ui:Delete}} ({{key:Delete}} or {{key:Backspace}}) deletes the selection. Deleting a member deletes its connections too. The corbels and dapped ends of deleted concrete stay listed in their tabs; {{ui:Cut}} takes them along.
+- {{ui:Delete}} ({{key:Delete}} or {{key:Backspace}}) deletes the selection. Deleting a member deletes its connections too. Bolts placed through a deleted plate and spot welds on it stay in the model. The corbels and dapped ends of deleted concrete stay listed in their tabs; {{ui:Cut}} takes them along.
 
 ## Marks after a paste
 
@@ -81,7 +82,7 @@ Part and assembly marks are never stored; DetailCraft numbers them again from th
 - A copy that is the same piece as its original (same profile, grade, cut length, holes and copes) shares the original's mark, and the count in {{ui:Part marks}} and the bill of materials goes up.
 - A copy that ends up different gets a mark of its own. A beam pasted without its end plates, for example, is not cut back, so it is a different piece. Marks are numbered again across the whole model, so other parts' numbers can change too.
 
-Every pasted member, hole, cope, connection and footing gets a new id, so nothing in the model is ever shared between a copy and its original.
+Every pasted member, hole, cope, bolt, weld, connection and footing gets a new id, so nothing in the model is ever shared between a copy and its original.
 
 ## If the clipboard is refused
 

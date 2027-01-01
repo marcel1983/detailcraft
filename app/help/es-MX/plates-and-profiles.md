@@ -2,7 +2,7 @@
 title: Colocar placas y agregar perfiles personalizados
 summary: Coloque placas sueltas por espesor y ancho, y defina sus propias secciones I, de canal, de ángulo, te, C o Z formada en frío, de tubo o de solera.
 keywords: placa, plana, perfil personalizado, perfil de usuario, paramétrico, sección, forma, sección transversal, pl
-from: 0a46bcee
+from: f958cfa8
 ---
 
 ## Colocar una placa
@@ -71,7 +71,19 @@ DetailCraft verifica que la forma pueda existir. Verá mensajes como "El alma y 
 
 ### Editar o quitar un perfil personalizado
 
-En la lista debajo del formulario, {{ui:Editar}} devuelve las dimensiones de un perfil al formulario: cámbielas, o cambie su nombre, y elija {{ui:Guardar perfil}}. {{ui:Quitar}} lo saca del modelo. Ambos funcionan solo mientras nada en el modelo use el perfil (ni miembro, ni escalera, ni conexión); si no, un mensaje dice que está en uso. Dé antes otro perfil a esos miembros. {{key:Mod+Z}} deshace cualquiera de los dos. Su copia en Mis perfiles no cambia.
+Los perfiles propios del modelo aparecen debajo del formulario, cada uno con sus botones.
+
+- {{ui:Editar}} devuelve el nombre y las medidas al formulario. Corríjalos y elija {{ui:Guardar cambios}}, o {{ui:Cancelar}} para dejar el perfil como estaba. Es un solo paso de deshacer.
+- Cada miembro, escalera, conexión y registro de acero de planta con ese perfil lo sigue al momento, y también las conexiones guardadas y los grupos hechos con un formulario, también si le da otro nombre. Los pesos, cortes y conexiones se calculan de nuevo, y {{ui:Problemas}} indica lo que ya no encaja.
+- Las medidas se revisan como en un perfil nuevo. La forma solo se puede cambiar mientras nada use el perfil; si no, agregue un perfil nuevo y asígnelo a los miembros.
+- Los planos ya emitidos aparecen como cambiados, con nubes de revisión alrededor de las piezas que tienen el perfil. Las marcas emitidas se quedan con sus piezas.
+- {{ui:Seleccionar}}, presente cuando algo usa el perfil, selecciona los miembros, las escaleras y las conexiones que lo usan. El acero de planta se nombra por su número (w5, por ejemplo): ábralo desde {{ui:Colocar}} › {{ui:Acero de planta}}.
+- {{ui:Quitar}} saca un perfil que nada usa. Con cualquier otro, la barra de estado indica qué lo usa y cuántos son, y se queda.
+- El perfil de un miembro bloqueado, o de una pieza soldada a uno, no cambia hasta que lo desbloquee.
+- Con {{ui:Guardar en Mis perfiles}} marcado al guardar, el perfil corregido ocupa también el lugar del anterior en Mis perfiles. Los demás modelos conservan el que tienen.
+- Los miembros copiados antes de dar otro nombre a su perfil traen consigo el perfil anterior al pegarlos.
+- Un panel de armazón hace perfiles propios (TIM… y LGS…). Si cambia las medidas de uno, el panel no se coloca de nuevo hasta que dé otro nombre a su perfil cambiado.
+- En una sesión en vivo, si dos personas cambian a la vez el mismo perfil, o una lo quita o le cambia el nombre mientras la otra coloca un miembro con él, la segunda edición se retira y se le avisa a esa persona.
 
 ## Guardar un perfil para modelos nuevos
 

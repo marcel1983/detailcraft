@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura de piso a piso, el recorrido y el ancho: desnivel y huella según un conjunto de reglas que usted elige, descansos, barandales y balaustres, planos de taller y una lista de corte con pesos. Cuando un descanso o un tramo tiene más notas o piezas de las que caben en su hoja de ensamble, van en hojas aparte (A-ST3 N, A-ST3 L), con la posición de cada pieza.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, placa antiderrapante, rejilla de piso, charola doblada, descanso, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descanso sobre postes, tensores, altura libre, hueco, charola con concreto
-from: c2d7a698
+from: ee08ede7
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos cuantos números: las zancas, los peldaños, los descansos cuando el tramo es demasiado alto, los pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (ver Escaleras), con un interruptor adicional.
@@ -89,5 +89,6 @@ Lo que todavía no hace:
 ## Conviene saber
 
 - Esto es un punto de partida, no un diseño. El conjunto de reglas solo limita la forma. La resistencia y la flecha se revisan solo en una escalera con giros, descansos y niveles, y solo cuando usted lo pide: vea [Revisar la resistencia de una escalera](topic:stair-strength).
-- Los extremos de las zancas se cortan a nivel en el piso y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el piso no se detalla, salvo en las escaleras con giros, descansos y niveles.
+- {{ui:Extremos de la zanca cortados a los pisos}}, marcado al empezar, corta el pie de la zanca a nivel sobre el piso inferior y su extremo superior a plomo en el borde del piso de arriba; sin marcar, los extremos van a escuadra. Una zanca con los extremos cortados no tiene archivo NC: envíe su plano de taller. La fijación de las zancas a los pisos no se detalla, salvo en las escaleras con giros, descansos y niveles.
+- Los postes de descanso llegan hasta el piso inferior. {{ui:Placas base bajo los postes del descanso}}, marcado al empezar, pone bajo cada uno una placa con cuatro perforaciones de anclaje; los anclajes, el espesor de la placa y el piso no se revisan.
 - Colocar la escalera como un solo elemento en BimCraft todavía no está conectado.

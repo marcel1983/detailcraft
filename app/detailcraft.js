@@ -12,7 +12,7 @@
  * Paste in place keeps the coordinates, Duplicate pastes at the Settings offset. Each is one undo step.
  * Settings › DetailCraft (settings.inc; localStorage "detailcraft.settings"): steel for new members (US / EN),
  * the duplicate/paste offset, copy connections with members, show bolts in 3D; the office's name, address lines and drawn by,
- * kept as { key, label, value } fields (office.js) and printed in the title block of drawings and shop drawings.
+ * kept as { key, label, value } fields (office.js) and printed in the title block of drawings and shop drawings, and its logo (logo.js).
  * Select and change (0.4 D1): a drag in Plan / Elevation (Shift+drag in 3D) draws a selection window (winsel.js: to the
  * right = wholly inside, to the left = touching; Shift adds); Properties of a selection has "Change on all of them" (one
  * property on many members, transform.js applyToMany) and "Move, rotate, mirror" (transform.js; by offset, by picking two
@@ -37,9 +37,9 @@ import { order, REPORTS } from './command-order.js';   // first: it looks at wha
 import { mountCommandOrder } from './command-order-ui.js';
 import { byName } from './conn-names.js';
 import { el, fillDl, afterTyping } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhases, connPhases, recoverText, overFile, usedProfiles } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhases, connPhases, recoverText, overFile } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
-import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
+import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary, DIM_BOX } from './profiles.js';
 import { build } from './build.js';
 import { markParts, bomTables, markFootings } from './marks.js';
 import { pocketForms } from './base-footing.js';
@@ -58,8 +58,12 @@ import { mountIds } from './ids-ui.js';   // 0.7.1 71.25: Output › Check again
 import { shopRefusal } from './shop.js';
 import { cleanFields, officeTyped, officeFill, OFFICE_BOXES } from './office.js';   // the office's name, address lines and drawn by (title blocks)
 import { cleanLabels } from './title-fields.js';   // the model's own title block fields
+import { LOGO_KEY, logoField } from './logo.js';   // and its logo
+import { mountLogo } from './logo-ui.js';
 import { mountTitleFields } from './title-fields-ui.js';
 import { officeFor } from './drawings.js';
+import { mountProfileEdit } from './profile-edit-ui.js';
+import { sameProfile } from './profiles.js';
 import { toPdf } from './pdf.js';
 import { sampleModel } from './sample.js';
 import { sampleTank } from './sample-tank.js';
@@ -221,7 +225,7 @@ async function start(root) {
     tools: $('.dc-tools'), file: $('[data-file]'), name: $('[data-model-name]'),
     gridForm: $('[data-grid-form]'), gx: $('[data-gx]'), gxs: $('[data-gxs]'), gy: $('[data-gy]'), gys: $('[data-gys]'),
     levelForm: $('[data-level-form]'), levels: $('[data-levels]'), levelAdd: $('[data-level-add]'),
-    profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), padd: $('[data-padd]'), pcancel: $('[data-pcancel]'), customList: $('[data-custom-list]'),
+    profileForm: $('[data-profile-form]'), pkeep: $('[data-pkeep]'), myList: $('[data-my-list]'), pname: $('[data-pname]'), pkind: $('[data-pkind]'), pdims: $('[data-pdims]'), padd: $('[data-padd]'), customList: $('[data-custom-list]'),
     marks: $('[data-marks]'), phases: $('[data-phases]'), groups: $('[data-groups]'), stage: $('[data-stage]'), canvas: $('[data-canvas]'), hint: $('[data-hint]'), drop: $('[data-drop]'), nogl: $('[data-nogl]'),
     wplane: $('[data-wplane]'), wplaneBox: $('[data-wplane-box]'), wplaneLook: $('[data-wplane-look]'), planes: $('[data-planes]'), moreGrids: $('[data-more-grids]'),
     vlevel: $('[data-vlevel]'), vgrid: $('[data-vgrid]'), vdepth: $('[data-vdepth]'), vdepthBox: $('[data-vdepth-box]'),   // DC.132
@@ -264,17 +268,18 @@ async function start(root) {
   ST.mine = readMine();
   const writeMine = () => { try { localStorage.setItem(MY_KEY, JSON.stringify(ST.mine)); return true; } catch { print(tr('app.mine.nosave')); return false; } };
   const freshState = () => { const s = starterState(tr('app.model.untitled')); s.profiles = ST.mine.map((p) => ({ ...p })); s.sheetSetup = newSetup(); return s; };
-  /** Keeps a profile in My profiles; false (and a message) when another one already has its name. */
-  function keepProfile(p) {
+  const isKept = (p) => ST.mine.some((x) => sameProfile(x, p));
+  /** Keeps a profile in My profiles, in the place of `was` when the list has that one; false (and a message) when another one already has its name. */
+  function keepProfile(p, was = null) {
     const r = cleanCustom(p);
     if (!r.ok) { print(r.error); return false; }
-    const old = ST.mine.find((x) => x.name.toUpperCase() === r.profile.name.toUpperCase());
+    const rest = was ? ST.mine.filter((x) => !sameProfile(x, was)) : ST.mine, old = rest.find((x) => x.name.toUpperCase() === r.profile.name.toUpperCase());
     if (old) {
       if (JSON.stringify(old) === JSON.stringify(r.profile)) return true;
       print(tr('app.mine.taken', { name: r.profile.name })); return false;
     }
-    if (ST.mine.length >= 200) { print(tr('app.mine.full')); return false; }
-    ST.mine = [...ST.mine, r.profile];
+    if (rest.length >= 200) { print(tr('app.mine.full')); return false; }
+    ST.mine = [...rest, r.profile];
     return writeMine();
   }
 
@@ -682,6 +687,7 @@ async function start(root) {
     if (q('dcPaperW')) q('dcPaperW').value = String(Math.round(sz.w));
     if (q('dcPaperH')) q('dcPaperH').value = String(Math.round(sz.h));
     officeFill(ST.settings.office, q, document.activeElement);
+    ST.logoForm?.refresh();
     ST.sheetSetup?.refresh();
   }
   /** The title blocks: the program's two and the templates (title-block-ui.js). One this browser does not have shows as the generic one. */
@@ -840,10 +846,11 @@ async function start(root) {
     settingsDlg.addEventListener('cc-settings-reset', () => { const prev = ST.settings; ST.settings = freshSettings(); persistSettings(); applySteel(); applyBolts(); syncLook(); syncCorner(); if (!prev.genericWalls) { gwall.applyShown(); renderBar(); } if (ST.tool !== 'select') renderProps(); syncSettingsForm(); listsFollow(prev); ST.titleForm?.render(); });
     // the shared dialog has no "open" event of its own: watch its open attribute and fill the fields each time
     new MutationObserver(() => { if (settingsDlg.open) reloadSettings(); }).observe(settingsDlg, { attributes: true, attributeFilter: ['open'] });
+    ST.logoForm = mountLogo({ dlg: settingsDlg, print: (s) => print(s) });
     ST.sheetSetup = mountSheetSetup({ dlg: settingsDlg, settings: () => ST.inForce, take: takeSettings, mine: () => !ST.setupIn || ST.setupIn === ST.model, blocks: () => ST.titles?.options() || [], download: (...a) => download(...a), print: (s) => print(s) });
   }
   window.addEventListener('storage', (e) => {
-    if (e.key === SET_KEY) reloadSettings();
+    if (e.key === SET_KEY || e.key === LOGO_KEY) reloadSettings();
     if (e.key === CLIP_KEY || e.key === null) renderBar();
   });
   applySteel();
@@ -1423,7 +1430,6 @@ async function start(root) {
   }
   /** What is said after a form was applied that others had changed meanwhile. */
   const formSaid = (key, r) => [tr(key), ...['kept', 'over'].filter((k) => r[k].length).map((k) => tr('app.form.' + k, { list: r[k].join(', ') }))].join(' ');
-  let editingProfile = null;   // the custom profile its form is changing
   function renderLeft() {
     const s = ST.model.state;
     const focused = ui.name.ownerDocument.activeElement;   // the panel's own document: it may be in the panels window
@@ -1436,15 +1442,10 @@ async function start(root) {
     if (!ui.phases.contains(focused)) renderPhases();
     planesUi.refresh(); gridsUi.render();
     syncViewSelects();
-    const kept = (p) => ST.mine.some((x) => x.name.toUpperCase() === p.name.toUpperCase());
-    if (editingProfile && !s.profiles.some((p) => p.name === editingProfile)) editProfile(null);   // undone, or removed by someone else
-    const used = s.profiles.length ? usedProfiles(s) : null;
-    const change = (p, key, run) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', disabled: used.has(p.name.toUpperCase()), title: used.has(p.name.toUpperCase()) ? tr('model.err.profile-used', { name: p.name }) : '', 'aria-label': tr(key) + ' ' + p.name, onclick: run }, tr(key));
+    ST.profileEdit?.render();
     ui.customList.replaceChildren(...s.profiles.map((p) => el('li', {}, el('span', { className: 'dc-ellip' }, p.name + ' · ' + kindName(p.kind)),
-      change(p, 'app.profile.edit', () => editProfile(p)),
-      change(p, 'app.profile.remove', () => { if (edit(tr('app.undo.remove-profile', { name: p.name }), (tx) => tx.removeProfile(p.name))) { print(tr('app.profile.removed', { name: p.name })); refresh(); } }),
-      kept(p) ? el('span', { className: 'dc-muted' }, tr('app.mine.kept'))
-        : el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (keepProfile(p)) { print(tr('app.mine.added', { name: p.name })); refresh(); } } }, tr('app.mine.keep')))));
+      isKept(p) ? el('span', { className: 'dc-muted' }, tr('app.mine.kept'))
+        : el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (keepProfile(p)) { print(tr('app.mine.added', { name: p.name })); refresh(); } } }, tr('app.mine.keep')), ST.profileEdit?.row(p))));
     ui.myList.replaceChildren(...ST.mine.map((p) => el('li', {}, el('span', { className: 'dc-ellip' }, p.name + ' · ' + kindName(p.kind)),
       el('span', { className: 'dc-row' },
         s.profiles.some((x) => x.name.toUpperCase() === p.name.toUpperCase()) ? '' : el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { if (edit(tr('app.undo.add-profile', { name: p.name }), (tx) => tx.addProfile(p))) print(tr('app.mine.used', { name: p.name })); } }, tr('app.mine.use')),
@@ -1593,42 +1594,28 @@ async function start(root) {
   ST.titleForm = mountTitleFields({ after: ui.name.closest('section'), model: () => ST.model, edit, labels: () => ST.settings.titleLabels, setLabels: (v) => setSetting('titleLabels', v) });
 
   // custom profiles
-  const DIM_LABEL = { d: 'depth', bf: 'flange-width', tw: 'web', tf: 'flange', r: 'fillet', b: 'width', t: 'thickness', h: 'height', D: 'diameter', c: 'lip', ri: 'bend', lipA: 'lip-angle' };   // app.dim.<name>
-  /** The custom profile the form is changing (its name), or null: it then adds a new one. */
-  function editProfile(p) {
-    editingProfile = p ? p.name : null;
-    ui.padd.textContent = tr(p ? 'app.profile.save' : 'page.left.profile.add');
-    ui.pcancel.hidden = !p; ui.pkeep.closest('.dc-row').hidden = !!p;   // My profiles keeps what it has
-    ui.pname.value = p ? p.name : '';
-    if (p) ui.pkind.value = p.kind;
-    renderProfileDims();
-    if (p) { for (const i of ui.pdims.querySelectorAll('[data-pdim]')) i.value = String(p[i.dataset.pdim]); ui.pname.focus(); }
-  }
   function renderProfileDims() {
     const kind = ui.pkind.value;
     ui.pdims.replaceChildren(...CUSTOM_KINDS[kind].flatMap((k) => {
       const id = 'dc-pd-' + k;
-      return [el('label', { for: id }, tr('app.dim.' + DIM_LABEL[k])), el('input', { type: 'number', id, className: 'dc-input', min: '0', step: 'any', dataset: { pdim: k }, ...(k === 'lipA' ? { value: '90' } : {}) })];
+      return [el('label', { for: id }, tr(DIM_BOX[k])), el('input', { type: 'number', id, className: 'dc-input', min: '0', step: 'any', dataset: { pdim: k }, ...(k === 'lipA' ? { value: '90' } : {}) })];
     }));
   }
   ui.pkind.addEventListener('change', renderProfileDims);
-  ui.pcancel.addEventListener('click', () => editProfile(null));
   renderProfileDims();
   ui.profileForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const p = { name: ui.pname.value, kind: ui.pkind.value };
     for (const i of ui.pdims.querySelectorAll('[data-pdim]')) p[i.dataset.pdim] = i.value === '' ? NaN : Number(i.value);
-    if (editingProfile) {
-      const was = editingProfile;
-      if (edit(tr('app.undo.edit-profile', { name: was }), (tx) => tx.updateProfile(was, p))) { editProfile(null); print(tr('app.profile.changed', { name: p.name.trim() })); refresh(); }
-      return;
-    }
+    if (ST.profileEdit.save(p)) return;
     if (edit(tr('app.undo.add-profile', { name: p.name }), (tx) => tx.addProfile(p))) {
       const name = p.name.trim();
       print(tr('app.profile.added', { name }) + (ui.pkeep.checked && keepProfile(p) ? ' ' + tr('app.mine.added', { name }) : ''));
       ui.pname.value = ''; refresh();
     }
   });
+  ST.profileEdit = mountProfileEdit({ ui, model: () => ST.model, edit, print, renderDims: renderProfileDims, redraw: () => renderLeft(), kept: isKept, keep: keepProfile, select: (refs) => { setTool('select'); setSelection(refs); },
+    tools: () => [...['beam', 'column', 'brace'].map((k) => [opts[k], { profile: STEEL[ST.settings.steel][k][0] }]), [opts.stair, STAIR_DEFAULTS], [opts.steelStair, genDefaults()]] });
 
   // ---- properties panel ----
 
@@ -2151,7 +2138,7 @@ async function start(root) {
   // ---- title block templates, the office's logo and the project's data: kept in this browser only ----
   ST.titles = mountTitleBlocks({ get settings() { return ST.inForce; }, setSetting, modelName: () => ST.model.state.name, print, download, fileHost: { openFile: (o) => fileHost.openFile(o) }, drawList: (c, l) => drawList(c, l), changed: () => { syncSettingsForm(); refreshDrawings(); } });
   /** What the sheets print of the office: its own title block when `block` is one, else its words for the program's (Settings). */
-  const officeOf = (block) => ST.titles.office(block) || ST.settings.office;   // officeFor (drawings.js) adds the model's own fields
+  const officeOf = (block) => ST.titles.office(block) || (ST.settings.office || []).concat(logoField());   // and the logo; officeFor (drawings.js) adds the model's own fields
   for (const b of document.querySelectorAll('[data-title-blocks-open]')) b.addEventListener('click', () => ST.titles.open());
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;

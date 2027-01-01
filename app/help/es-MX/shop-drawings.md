@@ -2,7 +2,7 @@
 title: Generar planos de taller
 summary: Un plano por marca de pieza, generados todos a la vez: vea cualquiera de ellos y descargue una hoja o el juego completo como PDF en A4 a A0, ANSI B a E o un tamaño personalizado, con agujeros, recortes, cotas y cajetín.
 keywords: piezas pequeñas, varias piezas en una hoja, agrupar, hoja de placas, plano de taller, planos de taller, todas las piezas, lote, juego completo, plano de pieza individual, plano de fabricación, pdf, plano de detalle, plano de pieza, imprimir
-from: bab31c8d
+from: 4c420cd4
 ---
 
 DetailCraft genera una hoja por marca de pieza, para cada viga, columna, contraviento y placa del modelo, todo de una vez: no necesita seleccionarlas una por una. Las piezas idénticas comparten marca y, por lo tanto, comparten hoja. Las hojas se generan al momento a partir del modelo; no se guardan ni se editan.
@@ -38,7 +38,7 @@ Para un perfil I:
 - **Soldadura**, cuando la pieza tiene placas soldadas. Cuando placas con una misma marca se sueldan de forma distinta, la hoja da la soldadura en cada ensamble; la hoja de un miembro, y la de una placa soldada de dos formas en una misma marca de ensamble, dice que no son iguales.
 - **Contraflecha**, en una [viga que la lleva](topic:place-members#camber-a-beam): la nota en mayúsculas, y un croquis pequeño si cabe en la hoja. Las vistas muestran la viga recta.
 - **Vista de la pieza rolada**, en un miembro rolado: su forma verdadera con radio, cuerda, flecha y distancias para revisarla, en la hoja o en una propia ([Miembros rolados en los planos](topic:drawings#rolled-members-on-the-drawings)). La elevación muestra la barra recta, como se corta.
-- **Cajetín:** marca de pieza, marca de ensamble, perfil, material, longitud, cantidad, peso unitario y total, nombre del modelo y fecha. Una pieza usada en varios ensambles nombra cada uno con cuántas lleva, por ejemplo "B1 ×6, B2 ×2"; si no caben todos, dice cuántos más hay. También lleva [el nombre y la dirección de su oficina y quién dibujó](topic:drawings#put-your-office-on-the-title-block), cuando los ha escrito.
+- **Cajetín:** marca de pieza, marca de ensamble, perfil, material, longitud, cantidad, peso unitario y total, nombre del modelo y fecha. Una pieza usada en varios ensambles nombra cada uno con cuántas lleva, por ejemplo "B1 ×6, B2 ×2"; si no caben todos, dice cuántos más hay. También lleva [el logotipo, el nombre y la dirección de su oficina y quién dibujó](topic:drawings#put-your-office-on-the-title-block), cuando los ha puesto.
 
 Para un canal, un ángulo o una sección hueca, la hoja es igual, vista desde el alma o desde el lado: las paredes de un tubo se muestran como líneas ocultas (discontinuas), y la sección indica el espesor de pared.
 
@@ -47,6 +47,8 @@ Para una placa: la cara de la placa con sus agujeros, y su borde como sección. 
 ## Escalas
 
 La escala se elige de una lista (de 1:1 hasta 1:200) para que la pieza quepa en la hoja. Una pieza larga y poco peraltada se vería demasiado delgada a una sola escala, así que cuando el peralte saldría en el papel con menos de 30 mm, se dibuja con una escala mayor que la longitud. El título de la vista lo indica, por ejemplo «longitud 1:20, peralte 1:5 (no a una sola escala; mandan las cotas)». Lea siempre las medidas de las cotas, no midiendo la hoja.
+
+En una hoja pequeña como A4, las vistas y notas de algunas piezas llegarían hasta el cajetín de la esquina. Entonces se dibujan más juntas: la planta del patín superior (o la lista de bordes de una placa biselada) sube, la planta toma una escala menor cuando hace falta, y las notas largas siguen al lado o debajo. El título de la vista dice la escala a la que está dibujada. Los planos sin nada en medio quedan como están, y también aquel en el que usted movió u ocultó la cota que estorbaba. Una pieza con muchísimas cotas puede necesitar más lugar del que tiene una hoja pequeña: elija para ella una hoja más grande, o revise su plano antes de emitirlo.
 
 Para elegir el papel o la escala de un solo plano de pieza, vea [Dar a una hoja su propio papel o escala](topic:drawings#give-one-sheet-its-own-paper-or-scale).
 
