@@ -53,10 +53,12 @@ export const spanText = (v) => (dimStyle().units === 'ftin' ? inches(v) : nf(v) 
 /** The fasteners of steel deck that the panel offers are kept as codes, so that they are said in the language of the page; any other is what somebody typed. */
 export const FASTENERS = Object.freeze({ support: ['weld', 'screw', 'pin'], side: ['screw', 'punch', 'weld'] });
 export const fastenerText = (v) => (['weld', 'screw', 'pin', 'punch'].includes(v) ? t('deck.fix.' + v) : v || '');
+/** What of a deck is a list, in words, for a comparison: its places, its joints moved by hand, what is done at its openings. */
+export const deckSays = (k, v) => (k === 'deck.places' ? (v || []).map(lenText).join('; ') : k === 'deck.cuts' ? Object.values(v || {}).flat().map(lenText).join('; ') : (v || []).map((q) => [q.treat ? t('deck.treat.' + q.treat) : '', q.note].filter(Boolean).join(', ')).join('; ')).slice(0, 300) || t('cover.none');
 const DECKS = { d: 1, is: 1, min: 1, len: 1, w: 1 };
 /** of: what a member or a slab is called. */
 function deckVars({ vars: v = {} }, covers, of) {
-  const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, DECKS[k] && typeof x === 'number' ? spanText(x) : x])); if (v.ids) out.list = v.ids.map((id) => of(id) || '?').join(', ') + (v.n > v.ids.length ? ', …' : '');
+  const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, DECKS[k] && typeof x === 'number' ? spanText(x) : x])); if (v.ids) out.list = [...new Set(v.ids.map((id) => of(id) || '?'))].join(', ') + (v.n > v.ids.length ? ', …' : '');
   if (v.other) out.name = coverName(covers.find((w) => w.id === v.other) || {}, covers); if (v.slab) out.name = of(v.slab) || t('rc.kind.slab'); return out;
 }
 /** The lengths of a problem, said as the project shows them. */

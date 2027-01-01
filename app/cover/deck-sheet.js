@@ -152,7 +152,7 @@ export function deckSheets(kit, state, built, floor, i = 0) {
     /** Away from it, with a line to one of these tips. */
     function lead(L, tips, most = 70) {
       const [w, h] = sizeOf(L); for (let r = 5; r < most; r += 3.5) for (let k = 0; k < 24; k++) { const a = Math.PI * (k * 7 % 24) / 12, d = [Math.cos(a), Math.sin(a)]; for (const p of tips) {
-        const c = [p[0] + d[0] * (r + w / 2), p[1] + d[1] * (r + h / 2)], q = boxAt(c, w, h, 0); if (!free(q) || shut.some((z) => meets(z, q)) && r < most / 2) continue; const e = [Math.max(c[0] - w / 2 + 1, Math.min(c[0] + w / 2 - 1, p[0])), Math.max(c[1] - h / 2, Math.min(c[1] + h / 2, p[1]))]; if (boxes.some((z) => passes(p, e, z)) || leads.some(([m, o]) => crossing(m, o, p, e))) continue;
+        const c = [p[0] + d[0] * (r + w / 2), p[1] + d[1] * (r + h / 2)], q = boxAt(c, w, h, 0); if (!free(q) || shut.some((z) => meets(z, q)) && r < most / 2) continue; const e = [Math.max(c[0] - w / 2, Math.min(c[0] + w / 2, p[0])), Math.max(c[1] - h / 2, Math.min(c[1] + h / 2, p[1]))]; if (boxes.some((z) => passes(p, e, z)) || leads.some(([m, o]) => crossing(m, o, p, e))) continue;
         write(L, c, 0, q); leads.push([p, e]); S.C(p, 0.4, { w: 0.18, fill: true }); S.P([p, e], { w: 0.18 }); return true;
       } } return false;
     }
