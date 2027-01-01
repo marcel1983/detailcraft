@@ -7,7 +7,8 @@
  *   key(e)                  Enter makes, Backspace takes the last point or face back → true when it was taken             back()   Escape → false when there is nothing to go back from
  *   how()                   what the tool waits for now, or ''             toolStarted(t)  started()  refreshed()          as in gwall-ui.js
  *   typed()                 is a point asked for (by points), so that one may be typed          free()       the plane of the first three points once they are there, for the points that follow
- *   picked(ref, key)        a click on a sheet: its data in the panel      show(p)        a problem: its surface, and the sheet it is about        showSheet({ id, key })   a mark of the lists: its first sheet
+ *   picked(ref, key)        a click on a sheet or a trim: its data in the panel      show(p)        a problem: its surface, and the sheet or the trim it is about        showSheet({ id, key })   a mark of the lists: its first sheet, or its trim
+ *   trims                   its edges and their trims (trim-ui.js)
  *   props(w)  many(ids)     the panel of one surface, and of several together                     describe(id)   what the status line says of it
  *   grips                   of the one selected surface: its start line and its end laps
  *   newProfile()            the assistant for a new sheet profile, from a command too (shape-ui.js)
@@ -16,8 +17,9 @@
 import { el } from '../ui-util.js';
 import { t as tr, locale } from '../i18n.js';
 import { SHAPES, shapeOf, proposed, lapFor, measuresOf, countOf, spanFor, pitchGap, isBare } from './shapes.js';
-import { coverName, shapeName, coverWhy, problemSays } from './cover-words.js';
+import { coverName, shapeName, coverWhy, problemSays, problemKind } from './cover-words.js';
 import { mountShapeUi } from './shape-ui.js';
+import { mountTrims } from './trim-ui.js';
 import { unitsOf } from './unit-box.js';
 import { pointAt, rulesOf, RANGE, LIMITS } from './cover-rec.js';
 import { makeCover, placeNow, LAP } from './cover-build.js';
@@ -35,6 +37,7 @@ export function mountCover(ctx) {
   let piece = null, next = null, hand = null, first = null, mine = null, held = null, longest = NaN, unfolded = false, shown = '';
 
   const profiles = mountShapeUi({ ST, print, edit, ask: ctx.ask, root: ctx.root, restoreFocus: ctx.restoreFocus, storage: ctx.storage, download: ctx.download, fileHost: ctx.fileHost, dims: ctx.dims });   // the profiles of sheets of one's own
+  const trims = mountTrims(ctx, { rec: (x) => rec(x), preview: (L) => preview(L, [], true) });   // the bent pieces at their edges
   const O = opts.cover, S = () => ST.model.state, covers = () => S().covers || [], rec = (id) => covers().find((w) => w.id === id) || null, madeOf = (id) => ST.built?.covers?.get(id) || null, layer = () => ST.view?.coverLayer;
   const nf = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDigits: d }), tell = (text) => { print(text); ST.workspace?.refresh(); }, points = () => ST.tool === 'cover' && O.how === 'points';
   const at3 = (plane, P, lift = 0) => { const { u, s } = plane, n = [u[1] * s[2] - u[2] * s[1], u[2] * s[0] - u[0] * s[2], u[0] * s[1] - u[1] * s[0]]; return P.map((p) => pointAt(plane, p).map((v, i) => v + n[i] * lift)); };
@@ -158,7 +161,7 @@ export function mountCover(ctx) {
     shown = ''; if (held && !heldNow()) held = null;
     if (ST.tool === 'cover' && (chosen.size || pts.length)) { const now = new Map(offered().map((f) => [faceKey(f), f])); for (const k of [...chosen.keys()]) if (now.has(k) && !taken(now.get(k), ST.built.covers?.values())) chosen.set(k, now.get(k)); else chosen.delete(k); lay(); }
     if (['coveropen', 'covercut'].includes(ST.tool) && !rec(hand)) { ctx.setTool('select'); print(tr('cover.err.gone')); }
-    if (piece && !madeOf(piece.id)?.laid.pieces.some((p) => p.key === piece.key)) piece = null;
+    if (piece && !madeOf(piece.id)?.laid.pieces.some((p) => p.key === piece.key) && !trims.find(madeOf(piece.id), piece.key)) piece = null;
   }
 
   // ---------------------------------------------------------------- the panel of the tools
@@ -181,7 +184,7 @@ export function mountCover(ctx) {
       ...(seam ? [] : [...F('fix.ends', ctx.numIn(O.ends, set('ends'), { ...id('ends'), ...count })), ...F('fix.field', ctx.numIn(O.field, set('field'), { ...id('field'), ...count })), ...F('stitch', ctx.numIn(O.stitch, set('stitch'), { ...id('stitch'), min: RANGE.stitch[0], max: RANGE.stitch[1], empty: true }))]), ...[...(isBare(s) ? [] : ['screw']), ...(seam ? [] : ['stitchScrew'])].flatMap((k) => F(k, ctx.textIn(O[k], set(k), { ...id(k), max: 60 }))))));
     const out = [how, main, ...shapeData(s, { t: O.t, label: s?.gauges ? O.label : undefined }), shapeActs(O.shape), more];
     out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-plot btn-sm-dc', disabled: !trial.length, dataset: { cvPut: '' }, onclick: put }, tr('cover.put')), ...(chosen.size || pts.length ? [go('cover.back', 'cvBack', stepBack)] : [])));   // over the numbers: it stays where it is while they grow
-    if (trial.length) out.push(sums(trial), ...said(trial)); out.push(note(tr('cover.note')));
+    if (trial.length) out.push(sums(trial), ...said(trial)); if (covers().length) out.push(note(tr('trim.where'))); out.push(note(tr('cover.note')));
     return out;
   }
   const count = { min: RANGE.count[0], max: RANGE.count[1], empty: true };
@@ -215,7 +218,7 @@ export function mountCover(ctx) {
   const words = (p) => unitsOf(ctx.dims()).run(() => problemSays(p, covers()));
   /** The problems of these surfaces, each kind once, with how many sheets; then what is only good to know. */
   function said(list, link = false) {
-    const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + p.why, q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
+    const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
     const out = [...by.values()].slice(0, 12).map((p) => el('p', { className: 'dc-note is-hard', dataset: { cvProb: p.why } }, words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), ...(link && p.key ? [' ', el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => show(p) }, tr('cover.prob.show'))] : [])));
     const site = list.reduce((t, m) => t + m.laid.pieces.filter((p) => !isPlain(p)).length, 0), note = (k, v) => out.push(el('p', { className: 'dc-note' }, tr(k, v))); if (site) note('cover.site', { n: site }); if (list.some((m) => m.shape?.rough)) note('cover.rough'); return out;
   }
@@ -251,7 +254,7 @@ export function mountCover(ctx) {
     out.push(el('p', { className: 'dc-note', dataset: { cvOn: '' } }, tr(w.on?.gen ? 'cover.on.gen' : w.on?.steel ? 'cover.on.steel' : w.on?.slab ? 'cover.on.slab' : 'cover.on.none', { gen: w.on?.gen || '' })),
       el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put), ...shapeData(m.shape, w), shapeActs(w.shape, true),
       el('div', { className: 'dc-actions' }, ...(w.joints ? [go('cover.joints.back', 'cvJoints', () => put({ joints: null }))] : []), ...(m.laid.columns > 1 ? [go('cover.divide', 'cvDivide', () => start('covercut', w.id))] : []), ...(w.on ? [go('cover.points', 'cvPoints', () => letLoose(w, m))] : [])),
-      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, put, corner(m))), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => start('coveropen', w.id))),
+      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, put, corner(m))), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => start('coveropen', w.id))), ...trims.section(w, m),
       el('div', { className: 'dc-props dc-block' }, ...ctx.phaseField([{ kind: 'cover', id: w.id }], w.phase || 1)), el('div', { className: 'dc-actions' }, go('app.btn.delete', 'cvDelete', () => ctx.deleteSelection(), 'btn-line btn-danger')), ...ctx.xfBlock([{ kind: 'cover', id: w.id }]), el('p', { className: 'dc-note' }, tr('cover.note')));
     return out;
   }
@@ -276,17 +279,18 @@ export function mountCover(ctx) {
   }
   function describe(id0) { const w = rec(id0), m = w && madeOf(id0); return !w ? '' : coverName(w, covers()) + ', ' + shapeName(w.shape, S().coverShapes) + (m ? '. ' + (m.lost ? tr('cover.prob.lost') : sumText(sumUp([m]))) : '.'); }
 
-  function picked(ref, k) { piece = ref?.kind === 'cover' && k && ST.sel?.kind === 'cover' && ST.sel.id === ref.id ? { id: ref.id, key: k } : null; layer()?.mark(piece?.id, piece?.key); if (piece) { ctx.renderProps(); const m = madeOf(piece.id), p = m?.laid.pieces.find((q) => q.key === piece.key); if (p) print(coverName(m.w, covers()) + '. ' + sheetText(m, p)); } }
+  function picked(ref, k) { piece = ref?.kind === 'cover' && k && ST.sel?.kind === 'cover' && ST.sel.id === ref.id ? { id: ref.id, key: k } : null; layer()?.mark(piece?.id, piece?.key); if (piece) { trims.pick(piece.id, piece.key); ctx.renderProps(); const m = madeOf(piece.id), p = m?.laid.pieces.find((q) => q.key === piece.key), b = trims.find(m, piece.key); if (b) { trims.reveal(); print(coverName(m.w, covers()) + '. ' + trims.says(m, b)); } if (p) print(coverName(m.w, covers()) + '. ' + sheetText(m, p)); } }
   function show(p, text = words(p)) {
-    const m = madeOf(p.id); if (!m) return; if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection([{ kind: 'cover', id: p.id }]); print(text); if (!p.key) return; piece = { id: p.id, key: p.key }; layer()?.mark(p.id, p.key); ctx.renderProps();
+    const m = madeOf(p.id); if (!m) return; if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection([{ kind: 'cover', id: p.id }]); print(text); if (!p.key) return; const at = trims.pick(p.id, p.key), b = trims.find(m, p.key); piece = at && !b ? null : { id: p.id, key: p.key }; layer()?.mark(p.id, piece?.key); ctx.renderProps();
+    if (at) { trims.reveal(); if (b) ST.view?.focusPoint(b.a.map((v, i) => (v + b.b[i]) / 2), Math.max(4000, b.len)); return; }   // one whose edge is gone has only its line in the panel
     const q = m.laid.pieces.find((x) => x.key === p.key); if (q) ST.view?.focusPoint(pointAt(m.plane, [(q.u0 + q.u1) / 2, (q.s0 + q.s1) / 2]), Math.max(4000, q.len));
   }
-  function showSheet({ id: id0, key: k }) { const m = madeOf(id0), p = m?.laid.pieces.find((q) => q.key === k); if (p) show({ id: id0, key: k }, coverName(m.w, covers()) + '. ' + sheetText(m, p)); }
+  function showSheet({ id: id0, key: k }) { const m = madeOf(id0), p = m?.laid.pieces.find((q) => q.key === k), b = trims.find(m, k); if (b) show({ id: id0, key: b.key }, coverName(m.w, covers()) + '. ' + trims.says(m, b)); if (p) show({ id: id0, key: k }, coverName(m.w, covers()) + '. ' + sheetText(m, p)); }
   /** One for each kind of problem of a surface: its first sheet, and how many. */
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
-      const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const q = by.get(p.why); if (q) q.n++; else by.set(p.why, { ...p, n: 1 }); }
-      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
+      const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const k = problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
+      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
     } return out;
   }
   const showProblem = (p) => { const [, id0, w, k] = String(p.id).split(':'), m = madeOf(id0), q = m?.problems.find((x) => x.why === w && (x.key || '') === k) || m?.problems.find((x) => x.why === w); if (q) show({ ...q, id: id0 }); return !!q; };
@@ -319,5 +323,5 @@ export function mountCover(ctx) {
   const standOn = (refs) => { const gone = new Set(refs.filter((r) => r.kind === 'member').map((r) => r.id)), out = new Set(refs.filter((r) => r.kind === 'cover').map((r) => r.id)), left = new Set(S().members.filter((m) => !gone.has(m.id)).map((m) => String(m.gen || '').split(':')[0])); return !gone.size ? [] : covers().filter((w) => !out.has(w.id) && (w.on?.gen ? !left.has(w.on.gen) : w.on?.steel ? w.on.steel.every((x) => gone.has(x)) : false)).map((w) => w.id); };
   const onGen = (g) => covers().filter((w) => w.on?.gen === g).map((w) => w.id);
 
-  return { newProfile: newShape, profiles, click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
+  return { newProfile: newShape, profiles, trims, click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
 }

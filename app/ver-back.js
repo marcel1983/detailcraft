@@ -21,7 +21,7 @@ import { tidyGroups, nextGroupName } from './groups.js';
 import { settleCovers } from './cover/cover-rec.js';
 import { t } from './i18n.js';
 
-const clone = (x) => structuredClone(x), COUNTED = ['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'profiles', 'ownConns', 'levels', 'moreGrids', 'workPlanes', 'groups', 'genericWalls', 'covers', 'coverShapes'];
+const clone = (x) => structuredClone(x), COUNTED = ['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'profiles', 'ownConns', 'levels', 'moreGrids', 'workPlanes', 'groups', 'genericWalls', 'covers', 'coverShapes', 'trimShapes'];
 export function planWhole(now, old) {
   const out = {}; for (const k of Object.keys(now)) if (STAY.includes(k) || k === 'format' || k === 'version') out[k] = clone(now[k]); for (const k of Object.keys(old)) if (!STAY.includes(k) && k !== 'format' && k !== 'version') out[k] = clone(old[k]); return out;
 }
@@ -62,8 +62,8 @@ export function planPicked(now, old, picked, match, newId) {
   if (next.welds) { const have = new Set([...next.members, ...next.connections, ...(next.stairs || []), ...(next.plant || [])].map((x) => x.id)), was = next.welds.length; next.welds = next.welds.filter((w) => w.on.every((id) => have.has(String(id).split('.')[0]))); for (let i = next.welds.length; i < was; i++) note('weld'); }
 
   // the other lists, one thing at a time; the groups last, for they name the generic walls and the surfaces of sheets; these after what they stand on
-  const walls = new Map((match.lists.genericWalls?.pairs || []).map((p) => [p.a.id, p.b.id])), twins = (k) => (match.lists[k]?.pairs || []).map((p) => [p.a.id, p.b.id]), slabs = new Map(twins('rc')), shapes = new Map(twins('coverShapes')), forms = new Map(twins('gens')), late = (r) => (r.list === 'groups' ? 2 : r.list === 'covers' ? 1 : 0);
-  const shapeBack = (id) => { const q = (old.coverShapes || []).find((x) => x.id === id), have = q && (next.coverShapes || []).some((x) => x.id === shapes.get(id)); if (q && !have) { const x = { ...clone(q), id: give(id, 'l') }; (next.coverShapes ||= []).push(x); shapes.set(id, x.id); } return shapes.get(id) || id; };
+  const walls = new Map((match.lists.genericWalls?.pairs || []).map((p) => [p.a.id, p.b.id])), twins = (k) => (match.lists[k]?.pairs || []).map((p) => [p.a.id, p.b.id]), slabs = new Map(twins('rc')), shapes = new Map(twins('coverShapes')), bent = new Map(twins('trimShapes')), forms = new Map(twins('gens')), late = (r) => (r.list === 'groups' ? 2 : r.list === 'covers' ? 1 : 0);
+  const madeBack = (k, ids) => (id) => { const q = (old[k] || []).find((x) => x.id === id), have = q && (next[k] || []).some((x) => x.id === ids.get(id)); if (q && !have) { const x = { ...clone(q), id: give(id, 'l') }; (next[k] ||= []).push(x); ids.set(id, x.id); } return ids.get(id) || id; }, shapeBack = madeBack('coverShapes', shapes), trimBack = madeBack('trimShapes', bent);
   for (const [was, now2] of twins('covers')) walls.set(was, now2);
   for (const r of [...want].sort((p, q) => late(p) - late(q))) {
     const k = r.list; if (k === 'members' || k === 'connections') continue; if (k === 'gens' || k === 'plant') { note('form'); continue; }
@@ -72,8 +72,8 @@ export function planPicked(now, old, picked, match, newId) {
     const box = k === 'rc' ? (next.rc ||= (({ placed, ...r }) => ({ ...clone(r), elements: [], loose: [] }))(old.rc || {})) : next, key = k === 'rc' ? 'elements' : k, l = (box[key] ||= []), same = (a, b) => (b.id !== undefined ? a.id === b.id : k === 'phases' ? a.n === b.n : a.name === b.name), i = r.b ? l.findIndex((x) => same(x, r.b)) : -1;
     if (!r.a) { if (k === 'phases' && [...next.members, ...next.footings].some((x) => x.phase === r.b.n)) continue; if (k === 'levels' && l.length < 2) continue; if (i >= 0) l.splice(i, 1); if (!l.length && box === next && !['footings', 'stairs', 'bolts', 'profiles'].includes(k)) delete next[key]; continue; }
     const x = clone(r.a); if (r.b?.id !== undefined) x.id = r.b.id; else if (x.id !== undefined) x.id = k === 'footings' ? feet.get(r.was) || give(x.id, 'f') : give(x.id, String(x.id)[0]); if (k === 'welds') { const on = x.on.map(part); if (!on.every(Boolean) || !on.every((id) => [...next.members, ...next.connections, ...(next.stairs || [])].some((q) => q.id === id.split('.')[0]))) { note('weld'); continue; } x.on = on; if (x.at?.part) x.at.part = part(x.at.part) || x.at.part; if (r.b) x.no = r.b.no; else if (!x.no || l.some((w) => w.no === x.no)) x.no = 1 + Math.max(0, ...l.map((w) => w.no || 0)); }
-    if (k === 'genericWalls') walls.set(r.was, x.id); if (k === 'rc') slabs.set(r.was, x.id); if (k === 'coverShapes') shapes.set(r.was, x.id);
-    if (k === 'covers') { walls.set(r.was, x.id); x.shape = shapeBack(x.shape); const { on } = x; if (on) x.on = on.gen ? { ...on, gen: forms.get(on.gen) || on.gen } : on.slab ? { slab: slabs.get(on.slab) || on.slab } : { steel: on.steel.map((id) => idOf.get(id) || id) }; }
+    if (k === 'genericWalls') walls.set(r.was, x.id); if (k === 'rc') slabs.set(r.was, x.id); if (k === 'coverShapes') shapes.set(r.was, x.id); if (k === 'trimShapes') bent.set(r.was, x.id);
+    if (k === 'covers') { walls.set(r.was, x.id); x.shape = shapeBack(x.shape); if (x.trims) x.trims = x.trims.map((q) => ({ ...q, trim: trimBack(q.trim) })); const { on } = x; if (on) x.on = on.gen ? { ...on, gen: forms.get(on.gen) || on.gen } : on.slab ? { slab: slabs.get(on.slab) || on.slab } : { steel: on.steel.map((id) => idOf.get(id) || id) }; }
     if (k === 'groups') { x.of = x.of.map((q) => ({ p: idOf.get(q.p) || feet.get(q.p) || walls.get(q.p) || q.p })); const mine = new Set(x.of.map((q) => q.p)); l.forEach((g, n) => { if (n !== i) l[n] = { ...g, of: g.of.filter((q) => !mine.has(q.p)) }; }); x.name = nextGroupName(l.filter((g, n) => n !== i), x.name); }
     if (x.phase) phase(x.phase); if (i >= 0) l[i] = x; else l.push(x); if (k === 'levels') l.sort((a, b) => a.z - b.z); if (k === 'phases') l.sort((a, b) => a.n - b.n);
   }

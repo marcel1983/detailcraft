@@ -4,16 +4,18 @@
  * cover/cover-view.js — the sheets of roofs and walls in the 3D view: a layer beside the steel, so that an edit of one makes nothing of the other again.
  * Sheets that are alike are one body put in many places (an instanced mesh), and neighbours are kept together, so what is out of sight is not drawn. Near, a sheet has its ribs; far, it is a flat plate,
  * and from still farther only the edge of the whole surface has a line. Only sheets cut askew or notched have a body of their own: those of one block are one mesh.
+ * The trims of a surface (trim-body.js) are one body beside its sheets, made again only when they are others; they are hidden, shown and selected with it.
  *
  *   view.coverLayer = new CoverLayer(view, MM)
  *     .sync()                  after the view's model: only a surface that was laid again, or is shown or hidden, is made again        .last → { made, kept } of the last time
  *     .show(list)              surfaces that are not in the model yet (cover-build.js makeCover), see-through; [] takes them away
- *     .mark(id, key)           one sheet of a surface stands out; without a key none does
+ *     .mark(id, key)           one sheet of a surface stands out, or one of its trims ('t.ridge.1'); without a key none does
  *     .lit()                   what is selected has its colour        .look(sight)   before a frame        .grow(box)
  *     .pick(ray, planes, only) → { ref, key, p: [mm], distance, soft? } | null      soft: only the edge of one that nothing holds, taken when there is nothing else. Worked out, not looked for among the bodies: the ray meets the plane of the surface, and there is a sheet or there is none
  */
 import * as THREE from 'three';
 import { foldsOf, fromOf, isPlain, pieceBody, pieceLines, pieceAt, within, blocksOf, edgeOf } from './body.js';
+import { trimBody, rayAt } from './trim-body.js';
 
 const RIBS = 2.2, LINES = 5, LIFT = 1.5, OFF = 5, LINE = 2;   // pixels from rib to rib from which the ribs are drawn, and across a sheet from which its edges are; mm that an upper sheet lies over the one it laps, that all are drawn off the steel, which lies in the same plane, and that the lines are over the ribs
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -25,6 +27,12 @@ function geometryOf(faces) {
     const [a, b, c, d] = Q, dx = b[0] - a[0], dh = b[2] - a[2], l = Math.hypot(dx, dh) || 1;
     Q.forEach((p, k) => { pos.set(p, i * 12 + k * 3); nor.set([-dh / l, 0, dx / l], i * 12 + k * 3); }); idx.set([0, 1, 2, 0, 2, 3].map((k) => k + i * 4), i * 6);
   });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+}
+/** Rectangles [x, y, z] anywhere, with flat shades. */
+function platesOf(faces) {
+  const pos = new Float32Array(faces.length * 12), nor = new Float32Array(faces.length * 12), idx = new Uint32Array(faces.length * 6);
+  faces.forEach((Q, i) => { const [a, b, , d] = Q, n = cross(b.map((v, k) => v - a[k]), d.map((v, k) => v - a[k])), l = Math.hypot(...n) || 1; Q.forEach((p, k) => { pos.set(p, i * 12 + k * 3); nor.set(n.map((v) => v / l), i * 12 + k * 3); }); idx.set([0, 1, 2, 0, 2, 3].map((k) => k + i * 4), i * 6); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
 }
 const linesOf = (segs) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(segs.flat(2), 3)); return g; };
@@ -40,14 +48,20 @@ export class CoverLayer {
     const v = this.view, now = v.built?.covers || new Map(), seen = new Set(); this.last = { made: 0, kept: 0 };
     for (const [id, made] of now) {
       if (v.hiddenPhases?.has(made.w.phase || 1) || v.off?.('cover:' + id)) continue;
-      seen.add(id); const was = this.items.get(id); if (was && was.made.laid === made.laid) { was.made = made; this.last.kept++; continue; }
-      if (was) this.drop(was); this.items.set(id, this.body(made)); this.last.made++;
+      seen.add(id); const was = this.items.get(id); if (was && was.made.laid === made.laid) { was.made = made; this.trim(was); this.last.kept++; continue; }
+      if (was) this.drop(was); const it = this.body(made); this.items.set(id, it); this.trim(it); this.last.made++;
     }
     for (const [id, it] of this.items) if (!seen.has(id)) { this.drop(it); this.items.delete(id); }
     if (this.marked) this.mark(this.marked.id, this.marked.key); this.lit();
   }
   show(list = []) { for (const it of this.shown) this.drop(it); this.shown = list.map((m) => this.body(m)); this.lit(); this.view.render(); }
-  drop(it) { this.group.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const b of it.blocks) for (const x of b.like) { x.ribs?.dispose(); x.flat.dispose(); } }
+  /** The trims that a surface holds: one body, and what of it belongs to which. How high the ribs of the surface beside it are counts too. */
+  trim(it) {
+    const list = it.made.trims || [], beside = (q) => this.view.built?.covers?.get(q.mate?.id)?.shape?.depth ?? null, text = list.length ? JSON.stringify(list.map((q) => [q.key, q.a, q.b, q.legs, q.turn, q.seat, q.bend, beside(q)])) : ''; if (text === (it.bent?.text || '')) return; this.untrim(it); if (!text) return;
+    const by = new Map(list.map((q) => [q.key, trimBody(q, it.D, beside(q))])), all = [...by.values()], g = new THREE.Group(), body = new THREE.Mesh(platesOf(all.flatMap((b) => b.faces))), edges = new THREE.LineSegments(linesOf(all.flatMap((b) => b.lines))); body.userData.k = 'trim'; edges.userData.k = 'edge'; g.add(body, edges); this.group.add(g); it.bent = { text, by, group: g };
+  }
+  untrim(it) { if (!it.bent) return; this.group.remove(it.bent.group); it.bent.group.traverse((o) => o.geometry?.dispose()); it.bent = null; }
+  drop(it) { this.untrim(it); this.group.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const b of it.blocks) for (const x of b.like) { x.ribs?.dispose(); x.flat.dispose(); } }
 
   body(made) {
     const { o, u, s } = made.plane, n = cross(u, s), g = new THREE.Group(), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...s), new THREE.Vector3(...n)).setPosition(...o.map((v, i) => v + n[i] * OFF)), D = made.shape?.depth || 0, W = made.shape?.cover || 1000;
@@ -73,8 +87,8 @@ export class CoverLayer {
   /** The colours: what is selected, what is only shown, and the rest. */
   lit() {
     if (this.marked && !(this.view.selection || []).some((r) => r.kind === 'cover' && r.id === this.marked.id)) this.unmark();   // its surface was let go
-    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line) => it.group.traverse((o) => { if (o.userData.k) o.material = o.userData.k === 'sheet' ? sheet : line; });
-    for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge);
+    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet) => { for (const g of [it.group, it.bent?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'trim' ? trim : line; }); };
+    for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover);
     for (const it of this.shown) paint(it, v.mats.pickGlass, v.mats.pickLine);
     if (this.spot) { this.spot.children[0].material = v.mats.markFill; this.spot.children[1].material = v.mats.markLine; }
   }
@@ -93,7 +107,8 @@ export class CoverLayer {
   unmark() { this.marked = null; if (this.spot) { this.spot.traverse((o) => o.geometry?.dispose()); this.spot.removeFromParent(); this.spot = null; } }
   mark(id, key) {
     this.unmark();
-    const it = this.items.get(id), p = key && it?.made.laid.pieces.find((q) => q.key === key); this.marked = p ? { id, key } : null;
+    const it = this.items.get(id), p = key && it?.made.laid.pieces.find((q) => q.key === key), b = key && !p ? it?.bent?.by.get(key) : null; this.marked = p || b ? { id, key } : null;
+    if (b) { const g = new THREE.Group(); g.add(new THREE.Mesh(platesOf(b.faces)), new THREE.LineSegments(linesOf(b.lines))); for (const o of g.children) o.renderOrder = 18; this.group.add(g); this.spot = g; }
     if (p) { const h = it.D + 5, faces = pieceBody(it.made, p, false).map((Q) => Q.map(([u, s]) => [u, s, h])), g = new THREE.Group(); g.add(new THREE.Mesh(geometryOf(faces)), new THREE.LineSegments(linesOf(pieceLines(it.made, p).map((q) => q.map((e) => [...e, h]))))); for (const o of g.children) o.renderOrder = 18; it.group.add(g); this.spot = g; }
     this.lit(); this.view.render();
   }
@@ -109,6 +124,11 @@ export class CoverLayer {
       const p = [w.x / MM, w.y / MM, w.z / MM], q = p.map((x, i) => x - o[i]), uq = q[0] * u[0] + q[1] * u[1] + q[2] * u[2], sq = q[0] * s[0] + q[1] * s[1] + q[2] * s[2];
       if (soft) { if (!best && within(edgeOf(it.made), uq, sq)) best = { ref, key: null, p, distance: t, n, soft }; continue; }
       const at = pieceAt(it.made, uq, sq); if (at) best = { ref, key: at.key, p, distance: t, n };
+    }
+    const o = [a.x / MM, a.y / MM, a.z / MM], v = [d.x, d.y, d.z];   // the trims lie over the sheets and go past them
+    for (const [id, it] of this.items) {
+      const ref = { kind: 'cover', id }; if (!it.bent || (only && !only(ref, 'cover'))) continue;
+      for (const [key, b] of it.bent.by) { const h = rayAt(b.faces, o, v), far = h && h.t * MM; if (!h || (best && !best.soft && far >= best.distance) || !planes.every((q) => q.distanceToPoint(a.clone().addScaledVector(d, far)) >= 0)) continue; best = { ref, key, p: o.map((c, i) => c + v[i] * h.t), distance: far, n: h.n }; }
     }
     return best;
   }

@@ -63,7 +63,7 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null, p
       const T = siteTables(siteBolts({ state, built, marks })); add('xlsx.site-bolts', T.rows, T.numeric.rows); add('xlsx.site-bolts-total', T.total, T.numeric.total); out.at(-1).rows.push([], ...T.notes.map((s) => [s]));
     }
     add('xlsx.plate-sheets', L.table, [0, 1, 4, 5]);
-    if (madeOf({ state, built }).length) { const [g] = coverTables({ state, built }); add('xlsx.sheeting', g.sheets, COVER_NUMBERS.sheets); add('xlsx.sheeting-screws', g.screws, COVER_NUMBERS.screws); if (g.sheets.length > 1) out.findLast((s) => s.name === t('xlsx.sheeting')).rows.push([], [g.sum], ...g.notes.map((s) => [s])); }
+    if (madeOf({ state, built }).length) { const [g] = coverTables({ state, built }); add('xlsx.sheeting', g.sheets, COVER_NUMBERS.sheets); add('xlsx.sheeting-screws', g.screws, COVER_NUMBERS.screws); if (g.trims) { add('xlsx.trims', g.trims, COVER_NUMBERS.trims); add('xlsx.trim-widths', g.widths, COVER_NUMBERS.widths); } if (g.sheets.length > 1) out.findLast((s) => s.name === t('xlsx.sheeting')).rows.push([], [g.sum], ...g.notes.map((s) => [s])); }
     out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : []), ...(L.tooBig.length ? [t('nest.sheet.too-big', { marks: L.tooBig.join(', ') })] : [])].map((n) => [n]) });
     return out;
   });

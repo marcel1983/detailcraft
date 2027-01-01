@@ -132,12 +132,13 @@ export function mountReportPanel(ctx) {
     const X = { state: ST.model.state, built: ST.built }, list = madeOf(X); if (!list.length) return [el('p', { className: 'dc-note', dataset: { sheetsNone: '' } }, tr('clist.none', { menu: tr('cover.menu') }))];
     const many = [...new Set(list.map((m) => m.w.phase || 1))].length > 1, can = BY.filter((k) => (k === 'surface' ? list.length > 1 : k === 'phase' ? many : true)); if (!can.includes(by)) by = 'all';
     const pick = el('select', { className: 'dc-select', 'aria-label': tr('clist.by'), dataset: { sheetsBy: '' }, onchange: () => { by = pick.value; renderReport(); ui.report.querySelector('[data-sheets-by]')?.focus(); } }, ...can.map((k) => el('option', { value: k }, tr('clist.by.' + k)))); pick.value = by;
-    const T = coverTables(X, { by, dims: ST.inForce.dims }), marks = coverMarks(X.state, X.built).rows, note = (s) => el('p', { className: 'dc-note' }, s), notes = [...new Set(T.flatMap((g) => g.notes))];
+    const T = coverTables(X, { by, dims: ST.inForce.dims }), K = coverMarks(X.state, X.built), marks = [...K.rows, ...K.trims], note = (s) => el('p', { className: 'dc-note' }, s), notes = [...new Set(T.flatMap((g) => g.notes))];
     const ref = (row) => { const k = marks.find((x) => x.mark === row[0]), id = k?.ids[0]; return id ? { kind: 'cover', id: id.split('.')[0], key: id.slice(id.indexOf('.') + 1) } : null; };
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clist.sheets')), ...(can.length > 1 ? [pick] : []), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { sheetsCsv: '' }, onclick: () => ctx.exportCovers(null, by) }, tr('app.rep.csv')), excel(), ownReports())];
     for (const g of T) {
       if (T.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, g.title)));
       if (g.sheets.length > 1) out.push(table(g.sheets, NUMERIC.sheets, ref, (r) => ST.coverUi.showSheet(r)), el('p', { className: 'dc-note', dataset: { sheetsSum: g.key } }, g.sum));
+      if (g.trims) out.push(el('div', { className: 'dc-rep-head', dataset: { sheetsTrims: '' } }, el('h3', {}, tr('clist.trims'))), table(g.trims, NUMERIC.trims, ref, (r) => ST.coverUi.showSheet(r)), ...(g.widths.length > 1 ? [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clist.widths'))), table(g.widths, NUMERIC.widths)] : []));
       if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr(g.clips ? 'clist.fixing' : 'clist.screws'))), table(g.screws, NUMERIC.screws));
     }
     return [...out, ...notes.map(note)];

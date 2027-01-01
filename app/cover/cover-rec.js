@@ -14,6 +14,7 @@
  *     start 'left' | 'right' | 'middle' | u, way 1 | -1, last 'cut' | 'lap', ends 'lap' | 'butt', lap, bearing, max, min, step, siteHole, over { eave, ridge, left, right }, joints { column: [s] }      rules of lay.js
  *     open      [{ kind: 'door' | 'window' | 'hole' | 'skylight', u, s, w, h, treat? }]     u, s: its corner nearest to the origin
  *     fix       { ends, field, edge, strip, stitch, screw, stitchScrew }     fix.js        edges   [{ edge, trim }]     edge: 'eave' | 'ridge' | 'left' | 'right' | 'base' | 'c<n>', the n-th line of the outline
+ *     trims     [{ edge, trim, … }]     the ridge caps, drips, rakes, corners … of its edges: trims.js. File version 69
  *     deck      { support, pattern, side, sideEvery, stops: [{ edge, kind, over, gauge, lip }] }
  *
  *   checkCover(raw) → { ok, w } | { why, vars }     untrusted; w has no id and no phase      cleanCover(raw) → w | null      patchCover(w, patch) → as checkCover; null takes a field away; over, fix and deck field by field
@@ -25,6 +26,7 @@
  *        usesCovers(state)      shapesUsed(covers, own) → those of state.coverShapes that they are made of
  */
 import { SHAPES, LAP, lineText, proposed, lapFor, isBare } from './shapes.js';
+import { checkTrims, mirrorEdge } from './trims.js';
 import { numberedGeneric, numberOf } from '../gwall.js';   // the same way of giving the next number
 
 export const LIMITS = Object.freeze({ covers: 1000, outline: 200, steel: 2000, open: 200, edges: 300, columns: 5000, joints: 50, name: 40, far: 1e7, side: 100 });
@@ -104,8 +106,9 @@ export function checkCover(x) {
   const fix = { ...count('ends'), ...count('field'), ...count('edge'), ...num(f, 'strip'), ...num(f, 'stitch'), ...text(f, 'screw', 60), ...text(f, 'stitchScrew', 60) };
   const d = isObj(x.deck) ? x.deck : {}, stops = (Array.isArray(d.stops) ? d.stops.slice(0, LIMITS.edges) : []).filter((q) => isObj(q) && edgeOk(q.edge)).map((q) => ({ edge: q.edge, ...one(q, 'kind', ['sheet', 'plate']), ...num(q, 'over', 'stop'), ...text(q, 'gauge', 12), ...num(q, 'lip', 'stop') }));
   const deck = x.kind === 'deck' ? { ...text(d, 'support', 40), ...text(d, 'pattern', 12), ...text(d, 'side', 40), ...num(d, 'sideEvery'), ...(stops.length ? { stops } : {}) } : {};
+  const trims = x.kind === 'deck' ? [] : checkTrims(x.trims);
   const w = { ...(Number.isInteger(x.no) && x.no > 0 && x.no < 1e6 ? { no: x.no } : {}), ...(name ? { name } : {}), kind: x.kind, ...(on ? { on } : {}), ...(plane ? { plane } : {}), ...(outline ? { outline } : {}), shape: x.shape, ...num(x, 'wide'), ...num(x, 't'), ...text(x, 'label', 12), ...num(x, 'kg'), ...text(x, 'finish', 40), ...text(x, 'colour', 40),
-    ...start, ...one(x, 'way', [1, -1]), ...one(x, 'last', ['cut', 'lap']), ...one(x, 'ends', ['lap', 'butt']), ...num(x, 'lap'), ...num(x, 'bearing'), ...num(x, 'max'), ...num(x, 'min'), ...num(x, 'step'), ...num(x, 'siteHole'), ...full('over', over), ...full('joints', joints), ...(open.length ? { open } : {}), ...full('fix', fix), ...(edges.length ? { edges } : {}), ...full('deck', deck), ...(was ? { was } : {}) };
+    ...start, ...one(x, 'way', [1, -1]), ...one(x, 'last', ['cut', 'lap']), ...one(x, 'ends', ['lap', 'butt']), ...num(x, 'lap'), ...num(x, 'bearing'), ...num(x, 'max'), ...num(x, 'min'), ...num(x, 'step'), ...num(x, 'siteHole'), ...full('over', over), ...full('joints', joints), ...(open.length ? { open } : {}), ...full('fix', fix), ...(edges.length ? { edges } : {}), ...(trims.length ? { trims } : {}), ...full('deck', deck), ...(was ? { was } : {}) };
   if (bad) return bad;
   return w.min !== undefined && w.max !== undefined && w.min >= w.max ? no('range', { field: 'min', min: 0, max: w.max }) : { ok: true, w };
 }
@@ -141,6 +144,7 @@ export function moveCover(w, p, mirror = false) {
   if (w.over) out.over = Object.fromEntries(Object.entries(w.over).map(([e, v]) => [swap(e), v]));
   if (w.open) out.open = w.open.map((o) => ({ ...o, u: -(o.u + o.w) + 0 }));
   if (w.edges) out.edges = w.edges.map((e) => ({ ...e, edge: swap(e.edge) }));
+  if (w.trims) out.trims = w.trims.map((e) => ({ ...e, edge: mirrorEdge(e.edge) }));
   if (w.deck?.stops) out.deck = { ...w.deck, stops: w.deck.stops.map((e) => ({ ...e, edge: swap(e.edge) })) };
   return out;
 }

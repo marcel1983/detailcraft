@@ -58,6 +58,7 @@
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
  *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant, and 68 when one is a standing seam, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness
+ *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -174,7 +175,8 @@ import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, nu
 import { sayWhy } from './gwall-edit.js';
 import { usesCovers, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
-import { coverWhy, shapeWhy } from './cover/cover-words.js';
+import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
+import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
 import { cleanJoist } from './joist-shape.js';
@@ -280,7 +282,8 @@ export const VERSION_RULED = 65;   // written only when the project has rules fo
 export const VERSION_COVER = 66;   // written only when the project has surfaces of sheets or a shape typed for them (cover/cover-rec.js usesCovers), or a report format that lists them (orep-rec.js usesSheetFormats): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_PROFILE = 67;   // written only when a shape of sheets has what the assistant gives it: legs, laps by slope, a table of gauges, screws (cover/shapes.js usesProfiles). An older build would drop the shape, or its data, without a word. It says it cannot read the file
 export const VERSION_SEAM = 68;   // written only when a shape of sheets is a standing seam with its clips, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness (cover/shapes.js usesSeams), the same
-export const VERSION_LAST = VERSION_SEAM, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_TRIM = 69;   // written only when a surface of sheets has trims on its edges, or the project has trims of its own (cover/trims.js usesTrims): an older build would drop them without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_TRIM, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -309,7 +312,7 @@ export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', genericWalls: 'id', covers: 'id', coverShapes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', genericWalls: 'id', covers: 'id', coverShapes: 'id', trimShapes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -640,7 +643,8 @@ export class Model {
     if (usesConnRules(this.state) || usesReact(this.state)) out.version = VERSION_RULED;
     if (usesCovers(this.state) || usesSheetFormats(out)) out.version = VERSION_COVER;
     if (usesProfiles(this.state)) out.version = VERSION_PROFILE;
-    if (usesSeams(this.state)) out.version = VERSION_SEAM;   // the highest last
+    if (usesSeams(this.state)) out.version = VERSION_SEAM;
+    if (usesTrims(this.state)) out.version = VERSION_TRIM;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1656,6 +1660,26 @@ class Tx {
     const n = (this._s.covers || []).filter((w) => w.shape === id).length; if (n) throw new Error(t('cover.shape.err.used', { n }));
     const left = (this._s.coverShapes || []).filter((q) => q.id !== id); if (left.length) this._s.coverShapes = left; else delete this._s.coverShapes;
   }
+  /** A trim of the project's own (cover/trims.js). → id */
+  addTrimShape(x) {
+    const r = checkTrimShape(x), list = this._s.trimShapes || [];
+    if (!r.ok) throw new Error(trimWhy(r));
+    if (list.length >= TRIM.most) throw new Error(t('trim.err.many', { n: TRIM.most }));
+    const id = this.nextId('l'); this._s.trimShapes = [...list, { id, ...r.s }];
+    return id;
+  }
+  /** Other values for one; null takes a field away. What is made of it follows. */
+  editTrimShape(id, patch) {
+    const list = this._s.trimShapes || [], i = list.findIndex((q) => q.id === id);
+    if (i < 0) throw new Error(t('trim.k.gone'));
+    const r = checkTrimShape({ ...list[i], ...patch }); if (!r.ok) throw new Error(trimWhy(r));
+    this._s.trimShapes = list.map((q, k) => (k === i ? { id, ...r.s } : q));
+  }
+  /** One that an edge has stays. */
+  removeTrimShape(id) {
+    const n = (this._s.covers || []).reduce((k, w) => k + (w.trims || []).filter((q) => q.trim === id).length, 0); if (n) throw new Error(t('trim.err.used', { n }));
+    const left = (this._s.trimShapes || []).filter((q) => q.id !== id); if (left.length) this._s.trimShapes = left; else delete this._s.trimShapes;
+  }
   /** MW.1506: a dapped end on a beam end, a corbel on a column face (or, with host null, taken off the model; the tab keeps its record). */
   placeDetail(kind, id, host) {
     const key = kind === 'dap' ? 'dappedEnds' : 'corbels', list = this._s[key] || [], rec = list.find((r) => r.id === id);
@@ -2253,13 +2277,15 @@ export function readModel(text) {
     if (got.length) s.genericWalls = got;
     if (got.length < from.length) warnings.push(t('model.warn.gwall', { n: from.length - got.length }));
   }
-  if (j.covers !== undefined || j.coverShapes !== undefined) {   // surfaces of sheets (cover/cover-rec.js) and the shapes typed for them. One whose host or shape is not there stays as it is: it says where it was
+  if (j.covers !== undefined || j.coverShapes !== undefined || j.trimShapes !== undefined) {   // surfaces of sheets (cover/cover-rec.js) and the shapes typed for them. One whose host or shape is not there stays as it is: it says where it was
     const typed = first(j.coverShapes, OWN_SHAPES.most), shapes = [], now = new Map();
     for (const x of typed) { const q = cleanShape(x); if (!q) continue; const id = uid(x.id, 'l'); if (typeof x.id === 'string' && !now.has(x.id)) now.set(x.id, id); shapes.push({ id, ...q }); }
-    const from = first(j.covers, COVER.covers), got = from.map((x) => [x, cleanCover(x)]).filter(([, w]) => w && (placeOfCover(w) || w.on)).map(([x, w]) => ({ id: uid(x.id, 'l'), phase: cleanPhase(x.phase) || 1, ...w, shape: now.get(w.shape) || w.shape }));
+    const bent = first(j.trimShapes, TRIM.most), trims = [], nowBent = new Map(); for (const x of bent) { const q = cleanTrimShape(x); if (!q) continue; const id = uid(x.id, 'l'); if (typeof x.id === 'string' && !nowBent.has(x.id)) nowBent.set(x.id, id); trims.push({ id, ...q }); }   // the trims of the project
+    const from = first(j.covers, COVER.covers), got = from.map((x) => [x, cleanCover(x)]).filter(([, w]) => w && (placeOfCover(w) || w.on)).map(([x, w]) => ({ id: uid(x.id, 'l'), phase: cleanPhase(x.phase) || 1, ...w, shape: now.get(w.shape) || w.shape, ...(w.trims ? { trims: w.trims.map((q) => ({ ...q, trim: nowBent.get(q.trim) || q.trim })) } : {}) }));
     for (const w of got) if (!w.no) Object.assign(w, numberedCover(w, got));
-    if (shapes.length) s.coverShapes = shapes; if (got.length) s.covers = got;
-    const bad = from.length - got.length + typed.length - shapes.length; if (bad) warnings.push(t('model.warn.cover', { n: bad }));
+    if (shapes.length) s.coverShapes = shapes; if (trims.length) s.trimShapes = trims; if (got.length) s.covers = got;
+    const bad = from.length - got.length + typed.length - shapes.length + bent.length - trims.length; if (bad) warnings.push(t('model.warn.cover', { n: bad }));
+    const lost = from.reduce((n, x) => n + (cleanCover(x) ? (x.kind === 'deck' ? [x.trims ?? []].flat().length : lostTrims(x.trims)) : 0), 0); if (lost) warnings.push(t('model.warn.trims', { n: lost }));   // what is left out of the trims of a surface that stays
   }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names
   const ph = [];

@@ -41,7 +41,7 @@ export class Names {
     for (const [id, mark] of this.marks) if (is(mark)) { const own = ownerOf(id), l = PART[own?.[0]]; if (l) out.add(l + '/#' + own); }
     for (const x of listAt(this.state, 'rc/elements') || []) { const k = (nth.get(x.kind) || 0) + 1; nth.set(x.kind, k); if (is(x.name || k)) out.add('rc/elements/#' + x.id); }
     for (const l of ['rc/loose', 'rc/placed']) for (const x of listAt(this.state, l) || []) if (is(x.mark)) out.add(l + '/#' + x.id);
-    for (const l of ['footings', 'stairs', 'plant', 'genericWalls', 'covers', 'coverShapes']) for (const x of this.state[l] || []) if (is(x.name || x.label)) out.add(l + '/#' + x.id);
+    for (const l of ['footings', 'stairs', 'plant', 'genericWalls', 'covers', 'coverShapes', 'trimShapes']) for (const x of this.state[l] || []) if (is(x.name || x.label)) out.add(l + '/#' + x.id);
     return out;
   }
   _place(a, b) { try { return point(a) && point(b) ? placeOf(this.state, a, b).slice(0, 60) : ''; } catch { return ''; } }

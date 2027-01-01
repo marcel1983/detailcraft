@@ -95,7 +95,10 @@ export function divide(made, at) {
     const [near, gone] = k < 0 ? ['left', 'right'] : ['right', 'left'], keeps = plain && (w.start === 'right') === (k > 0), from = keeps ? { start: w.start || 'left', way } : { start: u, way: k }, mine = made.laid.pieces.filter((p) => k * ((p.u0 + p.u1) / 2 - u) > 0);
     const cols = [...new Set(mine.map((p) => p.col))].map((c) => [c, mine.find((p) => p.col === c).u0]).sort((a, b) => from.way * (a[1] - b[1])).map(([c]) => c), joints = {}; cols.forEach((c, i) => { if (w.joints?.[c]) joints[i + 1] = w.joints[c]; });
     const over = { ...(w.over || {}) }; delete over[gone]; const open = (w.open || []).filter((o) => (k < 0 ? o.u < u : o.u + o.w > u)), edges = (w.edges || []).filter((e) => e.edge !== gone && !/^c\d/.test(e.edge));
-    return { outline: half(made.ring, u, k), ...from, over, joints, open, edges, near };
+    // at the cut there is no edge, and a half without the door has none of its edges. Of one that holds nothing nobody knows where it is, so both keep it
+    const there = ({ edge }) => { const runs = (made.trims || []).filter((q) => q.edge === edge), least = ['head', 'jamb', 'sill'].includes(edge) ? 1 : 100; return !runs.length || runs.some((q) => { const v = [q.a, q.b].map((p) => k * (flat(made.plane, p.map((c, i) => c - q.out[i] * 2))[0] - u)), [lo, hi] = [Math.min(...v), Math.max(...v)]; return hi > 0 && (hi - lo < 1 || hi - Math.max(0, lo) > Math.min(least, (hi - lo) / 2)); }); };   // 2 mm on the sheets: one jamb may stand on the line of the cut
+    const trims = (w.trims || []).filter((e) => e.edge !== gone && !e.edge.endsWith('.' + gone) && there(e));
+    return { outline: half(made.ring, u, k), ...from, over, joints, open, edges, ...(w.trims ? { trims } : {}), near };
   };
   const blank = (o) => (Array.isArray(o) ? !o.length : o && typeof o === 'object' && !Object.keys(o).length), { near: _l, ...left } = side(-1), { near: _r, ...right } = side(1), { id, no, name, phase, ...rest } = w;
   return { u, patch: Object.fromEntries(Object.entries(left).map(([k, v]) => [k, blank(v) ? null : v])), more: Object.fromEntries(Object.entries({ ...rest, ...right }).filter(([, v]) => !blank(v))) };
