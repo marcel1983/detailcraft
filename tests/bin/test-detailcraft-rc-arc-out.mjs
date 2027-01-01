@@ -12,17 +12,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), bi = process.argv.indexOf('--build');
 const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft', bi >= 0 ? process.argv[bi + 1] : 'dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href), I = await load('i18n.js');
-const WORDS = {   // what the sheet says of an arc, as long as the language file does not have it
-  'rc.arc.at.centre': 'Center line', 'rc.arc.at.outer': 'Outer face', 'rc.arc.at.inner': 'Inner face', 'rc.arc.angle': 'Angle (degrees)', 'rc.arc.size': '{l} mm along the center, chord {c}, rise {h}',
-  'rc.sheet.arc.unrolled': 'Unrolled elevation {scale}, lengths true at the center line', 'rc.sheet.arc.plan': 'Plan {scale}', 'rc.sheet.arc.set': 'Setting out from the chord', 'rc.sheet.arc.x': 'From the middle of the chord',
-  'rc.sheet.arc.not': 'Dowels, corner bars, ring tension and pressure are not in this drawing.', 'rc.sheet.arc.open': 'Opening {list}: {outer} wide at the outer face, {inner} at the inner face.', 'rc.sheet.arc.noroom': 'The table that sets the wall out has no room here. Use a larger paper to have it.', 'rc.sheet.arc.noplan': 'The plan that sets the wall out has no room here: radius {r}, chord {c}, rise {h}. Use a larger paper to have it.',
-};
-I.init({ strings: { ...WORDS, ...JSON.parse(fs.readFileSync(path.join(APP, 'lang', 'en.json'), 'utf8')) } });
+I.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang', 'en.json'), 'utf8')) });
 let pass = 0, fail = 0;
 const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 500), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b)), near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, m, `${a} vs ${b} (tol ${tol})`);
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 4).join(' | ')); } };
-const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), D = await load('drawings.js'), Rd = await load('rc-detail.js'), Rb = await load('rebar.js'), Sh = await load('rc/sheets.js'), P = await load('paper.js'), Pdf = await load('pdf.js'), Gw = await load('gwall.js'), A = await load('rc/wall-arc.js'), As = await load('rc/arc-sheet.js'), { rcPrints } = await load('rc-plan.js');
+const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), D = await load('drawings.js'), Rd = await load('rc-detail.js'), Rb = await load('rebar.js'), Sh = await load('rc/sheets.js'), P = await load('paper.js'), Pdf = await load('pdf.js'), Gw = await load('gwall.js'), A = await load('rc/wall-arc.js'), As = await load('rc/arc-sheet.js'), Ds = await load('rc/shape-sheet.js'), { rcPrints } = await load('rc-plan.js');
 
 const DOOR = { at: 2000, sill: 0, w: 900, h: 2100 };
 /** A wall of radius R over an angle, with its start at 0, 0 and its end along x; right: it curves to the other side. */
@@ -130,6 +125,13 @@ if (real) await part('the IFC file', async () => {
   const shape = ids(body[1]).map((q) => lines.get(q)?.[0] === 'IFCPRODUCTDEFINITIONSHAPE' && q).find(Boolean), pts = nums(reach(shape, 'IFCCARTESIANPOINTLIST2D')), curve = reach(shape, 'IFCINDEXEDPOLYCURVE'); eq([curve.split('IFCARCINDEX').length - 1, curve.split('IFCLINEINDEX').length - 1], [2, 2], 'its plan: two arcs and two ends'); eq([...new Set(pts.map(([x, y]) => Math.round(Math.hypot(x, y) * 100) / 100))].sort(), [3875, 4125], 'every point of it on a face, from the center of the arc');
   const { sectorOf } = await load('gwall-ifc.js'), G = Gw.geoOf(WALL()); near(Math.abs(sectorOf(G)(0, G.L, 125)[0][2]), Math.tan(Math.PI / 8), 1e-9, 'bulge of a quarter circle'); eq(text.split('=IFCOPENINGELEMENT(').length - 1, 2, 'a door in each');
   const api = new WI.IfcAPI(); await api.Init(); const r = await importIfc(WI, api, new TextEncoder().encode(text)), bare = (s) => s.rc.elements.map(({ id, ...e }) => e); eq(bare(r.state), bare(X.state), 'they come back as they were, arc and choice of bending'); eq(r.state.rc.loose?.length || 0, 0, 'no bar of theirs loose'); const B = full({ state: r.state }), marks = (q) => q.sch.rows.map((w) => [w.mark, w.count, w.length, w.form]); eq(marks(B), marks(X), 'with the same marks');
+});
+
+await part('no line goes through a word', () => {
+  const Ss = { 'R 4000, a quarter': WALL(), 'R 6000, 172 degrees': WALL(6000, 172, 3500), 'five openings': MORE['five openings'] };
+  for (const [name, w] of Object.entries(Ss)) { const it = made(w); for (const paper of ['A1', 'A3', 'A4']) {   // with its real bars, laps and all
+    const s = sheetOf(it, paper), lines = s.items.filter((i) => i.k === 'path').flatMap((i) => (i.closed ? [...i.pts, i.pts[0]] : i.pts).slice(1).map((q, k) => [i.pts[k], q])), on = texts(s).filter((t) => { const b = boxOf(t), e = 0.05; return lines.some(([p, q]) => Ds.crosses(p, q, [b[0] + e, b[1] + e, b[2] - e, b[3] - e])); }); readable(s, name + ', its own bars, ' + paper); eq(on.map((t) => t.s), [], name + ' ' + paper + ': no line through a word');
+  } }
 });
 
 console.log(`rc-arc-out: ${pass} passed, ${fail} failed`);
