@@ -9,6 +9,7 @@
  *   fromOf(made, piece) → where in the section of a whole sheet this piece begins: the ribs of a ripped sheet go on from the one beside it
  *   isPlain(piece) → a square end and no notch: one body, made longer or shorter, does for all of them
  *   pieceBody(made, piece, ribs) → [[[u, s, h] × 4]]    faces of one that is cut askew or notched                 pieceLines(made, piece) → [[[u, s], [u, s]]]
+ *   ownStrips(made, piece, a, b) → [{ a, b, lo, hi }]    what of the surface this piece is between two lines along the ribs
  *   pieceAt(made, u, s) → the piece that is on top there, or null (a hole, or past the edge)
  *   blocksOf(made, wide, long) → [{ pieces, mid: [u, s], r }]       neighbours together, so that what is out of sight is not drawn
  */
@@ -48,18 +49,18 @@ export function fromOf(made, p) {
 export const isPlain = (p) => !p.site && !p.notches?.length;
 
 /** What of the surface this piece is: the trapezoids of its strip, between its two ends. */
-function own(made, p, a, b) {
+export function ownStrips(made, p, a, b) {
   const out = []; for (const t of partsOf(edgeOf(made), made.holes, a, b)) { const lo = t.lo.map((v) => Math.max(v, p.s0)), hi = t.hi.map((v) => Math.min(v, p.s1)); if (hi[0] - lo[0] > E || hi[1] - lo[1] > E) out.push({ a: t.a, b: t.b, lo, hi: hi.map((v, i) => Math.max(v, lo[i])) }); } return out;
 }
 export function pieceBody(made, p, ribs) {
   const D = made.shape.depth / 2, list = ribs ? foldsOf(made.shape, fromOf(made, p), p.u1 - p.u0) : [[0, D, p.u1 - p.u0, D]];
   return list.flatMap(([x0, h0, x1, h1]) => {
-    if (Math.abs(x1 - x0) < 0.01) { const u = p.u0 + x0, a = Math.max(p.u0, Math.min(p.u1 - 0.1, u - 0.05)); return own(made, p, a, a + 0.1).map((t) => { const lo = (t.lo[0] + t.lo[1]) / 2, hi = (t.hi[0] + t.hi[1]) / 2; return [[u, lo, h0], [u, lo, h1], [u, hi, h1], [u, hi, h0]]; }); }   // upright: as long as the sheet is there
-    if (x1 < x0) [x0, h0, x1, h1] = [x1, h1, x0, h0]; const at = (u) => h0 + (h1 - h0) * (u - p.u0 - x0) / (x1 - x0); return own(made, p, p.u0 + x0, p.u0 + x1).map((t) => [[t.a, t.lo[0], at(t.a)], [t.b, t.lo[1], at(t.b)], [t.b, t.hi[1], at(t.b)], [t.a, t.hi[0], at(t.a)]]); });
+    if (Math.abs(x1 - x0) < 0.01) { const u = p.u0 + x0, a = Math.max(p.u0, Math.min(p.u1 - 0.1, u - 0.05)); return ownStrips(made, p, a, a + 0.1).map((t) => { const lo = (t.lo[0] + t.lo[1]) / 2, hi = (t.hi[0] + t.hi[1]) / 2; return [[u, lo, h0], [u, lo, h1], [u, hi, h1], [u, hi, h0]]; }); }   // upright: as long as the sheet is there
+    if (x1 < x0) [x0, h0, x1, h1] = [x1, h1, x0, h0]; const at = (u) => h0 + (h1 - h0) * (u - p.u0 - x0) / (x1 - x0); return ownStrips(made, p, p.u0 + x0, p.u0 + x1).map((t) => [[t.a, t.lo[0], at(t.a)], [t.b, t.lo[1], at(t.b)], [t.b, t.hi[1], at(t.b)], [t.a, t.hi[0], at(t.a)]]); });
 }
 export function pieceLines(made, p) {
   if (isPlain(p)) return [[[p.u0, p.s0], [p.u1, p.s0]], [[p.u1, p.s0], [p.u1, p.s1]], [[p.u1, p.s1], [p.u0, p.s1]], [[p.u0, p.s1], [p.u0, p.s0]]];
-  const T = own(made, p, p.u0, p.u1), out = [];
+  const T = ownStrips(made, p, p.u0, p.u1), out = [];
   for (const t of T) {
     out.push([[t.a, t.lo[0]], [t.b, t.lo[1]]], [[t.a, t.hi[0]], [t.b, t.hi[1]]]);
     for (const [u, i] of [[t.a, 0], [t.b, 1]]) {   // its sides, but for what the next part of the same piece goes on from

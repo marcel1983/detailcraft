@@ -179,6 +179,8 @@ import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './co
 import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and downspouts of roofs
 import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
 import { usesStops } from './cover/stop-rec.js';   // … and the pour stops at its edges
+import { usesMeshPoints } from './rc/mesh-ring.js';
+import { usesCoverRules } from './clash-rules.js';
 import { refitDeck } from './cover/deck-refit.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
@@ -292,7 +294,8 @@ export const VERSION_SKY = 71;   // written only when a surface of sheets has sk
 export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gutters or says that it has none, or a trim in a valley (cover/drains.js usesDrains), or a report format lists them (orep-rec.js usesDrainFormats): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_DECK = 73;   // written only when a surface of sheets is a steel deck, or a slab has no bottom bars (cover/deck.js usesDecks): an older build would leave the deck where it was while its slab grows, count the slab solid and bring the bars back. It says it cannot read the file
 export const VERSION_EDGE = 74;   // written only when a beam has studs in the ribs of a deck (studs.js usesRibStuds), a deck has pour stops (cover/stop-rec.js usesStops), or a report format lists those (orep-rec.js usesStopFormats): an older build would drop such studs, and make a stop of an edge that says it has none. It says it cannot read the file
-export const VERSION_LAST = VERSION_EDGE, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_LAY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -658,7 +661,8 @@ export class Model {
     if (usesSkylights(this.state)) out.version = VERSION_SKY;
     if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;
     if (usesDecks(this.state)) out.version = VERSION_DECK;
-    if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;   // the highest last
+    if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;
+    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1499,6 +1503,7 @@ class Tx {
       const [a, b, at] = patch.tops, n = r.vars?.n || 1 + (cur.open || []).findIndex((o) => o.sill + o.h > Math.min(a, b) - cur.cover);   // of a level top the opening is not named
       return n ? t('rc.draw.err.' + (at === undefined && Math.abs(a - b) <= 0.5 ? 'top-open' : 'slope-open'), { n }) : errText(r);
     });
+    const off = patch.mesh && el.meshDropped?.find((d) => patch.mesh[d.layer]); if (off) throw new Error(errText(off));   // a mesh with a figure that cannot be: the one it had stays
     const no = shapeClash(cur, el) || (patch.tops && cur.kind === 'wall' && el.bars === 'imported' && !cur.tops && !el.tops && Math.abs(el.z1 - el.z0 - cur.z1 + cur.z0) > 0.01 ? 'slope-imported' : null); if (no) throw new Error(t('rc.draw.err.' + no));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));

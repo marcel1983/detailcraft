@@ -59,6 +59,7 @@ import { worldMesh } from './shell-mesh.js';
 import { rolledBody, rolledProps, holeSeat, copeBody, copeSaid } from './ifc-curve.js';   // a rolled member
 import { edgeWeldPath } from './edge-weld.js';   // FX.1358
 import { localStamp } from './local-date.js';
+import { writeCovers, deckedSlabs } from './cover/cover-ifc.js';   // roofs, walls and decks of sheets
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 
@@ -475,6 +476,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   // Bars read from another file (loose bars) go out as they came in, in their storey.
   const rcb = built.rc;
   if (rcb) {
+    const decked = deckedSlabs(state, built);
     const barCurve = (pts, rc, st) => {
       const rel = (p) => [p[0], p[1], p[2] - st.lv.z];
       if (!Array.isArray(rc) && !(rc > 0.01)) return w.add('IFCINDEXEDPOLYCURVE(' + w.add('IFCCARTESIANPOINTLIST3D((' + pts.map((p) => '(' + rel(p).map(R).join(',') + ')').join(',') + '))') + ',$,.F.)');
@@ -553,7 +555,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const hostedRecs = { dap: (state.dappedEnds || []).filter((r) => r.host?.el === el.id), corbel: (state.corbels || []).filter((r) => r.host?.el === el.id) };
       const withPlaced = hostedRecs.dap.length || hostedRecs.corbel.length ? { placed: hostedRecs } : {};
       // a sloped top and an outline go under a name of their own: a build before them looks at no version here, and would make a level wall and a rectangle of them
-      psets.push([hid, [['Definition', 'IFCTEXT', JSON.stringify({ format: shaped(el) ? 'detailcraft-rc-shape' : 'detailcraft-rc', version: 1, element: def, settings: rcb.settings, ...withPlaced })], ['Phase', 'IFCINTEGER', el.phase || 1]]]);
+      psets.push([hid, [['Definition', 'IFCTEXT', JSON.stringify({ format: shaped(el) ? 'detailcraft-rc-shape' : 'detailcraft-rc', version: 1, element: def, settings: rcb.settings, ...withPlaced })], ['Phase', 'IFCINTEGER', el.phase || 1], ...(decked.has(el.id) ? [['DeckRibs', 'IFCLABEL', 'not shown: the slab is drawn solid down to the underside of the deck']] : [])]]);   // i18n-ignore (IFC property values, a data format)
       (B.openings || []).forEach(([u0, v0, u1, v1], i) => {
         const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([(u0 + u1) / 2, (v0 + v1) / 2, -1]) + ',$,$)') + ')');
         const rect = w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(u1 - u0) + ',' + R(v1 - v0) + ')');
@@ -643,6 +645,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   }
 
   if (state.genericWalls) writeGeneric(state, { w, S, R, seed, storeyFor, place, shape, extrude, loopCurve, DZ, DX });   // last of all, so that nothing of the rest is another for them (gwall-ifc.js)
+
+  if (state.covers) writeCovers(state, built, { w, S, R, seed, storeyFor, place, body, DZ });   // after those, for the same reason (cover/cover-ifc.js)
 
   const stamp = localStamp(now);
   const header = [

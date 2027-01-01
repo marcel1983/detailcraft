@@ -8,12 +8,15 @@
  *          'wrench' no room for the socket on the heads and nuts of the bolts of a (gap: how much room, mm)      'twice' the same piece twice in one place (gap: mm)
  *   a, b   a group: GROUPS, 'ref' (all the reference models), 'ref:<id>', 'ref:<id>:type|layer|level|system:<name>', 'cloud' (all the point clouds), 'cloud:<id>'
  *
+ *   COVER_GROUPS  the same for sheets, trims, gutters and deck: 'sheeting' is all of them. Apart from GROUPS, for only a model that has some is asked about them        usesCoverRules(state) → does a rule that is written name one of them
+ *
  *   rulesOf(state) → [rule]      cleanRules(list) → [rule]  untrusted      setRules(tx, list)      sayRule(rule, state) → its name      sayGroup(g, state)
  */
 import { t, has } from './i18n.js';
 
 export const RULE_KINDS = Object.freeze(['touch', 'clear', 'wrench', 'twice']);
 export const GROUPS = Object.freeze(['steel', 'members', 'plates', 'stairs', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'generic']);   // generic: the generic walls (gwall.js)
+export const COVER_GROUPS = Object.freeze(['sheeting', 'sheets', 'trims', 'gutters']);
 export const MAX_RULES = 100, WRENCH_ROOM = 60;
 const R = (id, kind, a, b, gap, off = false) => Object.freeze({ id, kind, a, b, gap, ...(off ? { off: true } : {}) });
 export const DEFAULT_RULES = Object.freeze([
@@ -27,7 +30,7 @@ export const DEFAULT_RULES = Object.freeze([
 /** What is checked against a laser scan when there is one and the rules are still those to start with. */
 export const CLOUD_RULES = Object.freeze([R('steel-cloud', 'touch', 'steel', 'cloud', 10), R('steel-cloud-clear', 'clear', 'steel', 'cloud', 50, true)]), CLOUD = /^cloud(:pc-\d{1,9})?$/, isCloud = (g) => CLOUD.test(g);
 const ID = /^[a-z][a-z0-9-]{0,40}$/, REF = /^ref(:rm-\d{1,9}(:(type|layer|level|system):[^\u0000-\u001f\u007f]{0,200})?)?$/;
-export const okGroup = (g) => typeof g === 'string' && (GROUPS.includes(g) || REF.test(g) || CLOUD.test(g));
+export const okGroup = (g) => typeof g === 'string' && (GROUPS.includes(g) || COVER_GROUPS.includes(g) || REF.test(g) || CLOUD.test(g));
 const word = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 export function cleanRule(x) {
   if (!x || typeof x !== 'object' || !ID.test(x.id) || !RULE_KINDS.includes(x.kind) || !okGroup(x.a) || !okGroup(x.b) || typeof x.gap !== 'number' || !(x.gap >= 0 && x.gap <= 5000)) return null;
@@ -40,15 +43,18 @@ export function cleanRules(list) { const out = [], seen = new Set(); let dropped
 export const BAR_RULES = Object.freeze([R('rebar-rebar', 'touch', 'rebar', 'rebar', 1)]), besideBars = (s) => !!s.rc?.settings?.fit && s.rc.settings.fitGap > 0;
 /** What is checked against the generic walls in a project that has them. Anchor rods, footings and concrete may well go into a wall that is there: off. */
 export const GENERIC_RULES = Object.freeze([R('steel-generic', 'touch', 'steel', 'generic', 1), R('bolts-generic', 'touch', 'bolts', 'generic', 1), R('wrench-generic', 'wrench', 'bolts', 'generic', WRENCH_ROOM), R('anchors-generic', 'touch', 'anchors', 'generic', 1, true), R('footings-generic', 'touch', 'footings', 'generic', 1, true), R('concrete-generic', 'touch', 'concrete', 'generic', 1, true)]);
+/** What is checked against the sheets, trims, gutters and downspouts in a project that has some (cover/cover-clash.js). Screws hold sheets, and trims are fitted round steel: off. */
+export const COVER_RULES = Object.freeze([R('sheeting-ref', 'touch', 'sheeting', 'ref', 5), R('sheets-steel', 'touch', 'sheets', 'steel', 5), R('sheets-concrete', 'touch', 'sheets', 'concrete', 5), R('sheets-footings', 'touch', 'sheets', 'footings', 5), R('gutters-steel', 'touch', 'gutters', 'steel', 5), R('gutters-concrete', 'touch', 'gutters', 'concrete', 5), R('gutters-footings', 'touch', 'gutters', 'footings', 5), R('sheets-bolts', 'touch', 'sheets', 'bolts', 5, true), R('trims-steel', 'touch', 'trims', 'steel', 5, true), R('trims-bolts', 'touch', 'trims', 'bolts', 5, true), R('sheets-generic', 'touch', 'sheets', 'generic', 5, true)]);
+export const usesCoverRules = (s) => !!s.clashRules?.some((r) => COVER_GROUPS.includes(r.a) || COVER_GROUPS.includes(r.b));
 /** The set to start with for this model. */
-export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) || s.genericWalls?.length ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : []), ...(s.genericWalls?.length ? GENERIC_RULES : [])] : DEFAULT_RULES);
+export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) || s.genericWalls?.length || s.covers?.length ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : []), ...(s.genericWalls?.length ? GENERIC_RULES : []), ...(s.covers?.length ? COVER_RULES : [])] : DEFAULT_RULES);
 export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : firstRules(s));
 /** Puts the rules in the model; the set to start with is not written. */
 export function setRules(tx, list) { const c = cleanRules(list); if (!c.list.length || c.dropped) throw new Error(t('clash.rule.err')); if (JSON.stringify(c.list) === JSON.stringify(firstRules(tx.s))) delete tx.s.clashRules; else tx.s.clashRules = c.list; }
 export const newRuleId = (list) => { let v; do v = 'own-' + Math.floor(1e8 + Math.random() * 9e8); while (list.some((r) => r.id === v)); return v; };
 
 export function sayGroup(g, s) {
-  if (GROUPS.includes(g)) return t('clash.group.' + g); if (g === 'ref') return t('clash.group.ref'); if (g === 'cloud') return t('clash.group.cloud'); if (isCloud(g)) { const r = (s?.pointClouds || []).find((x) => 'cloud:' + x.id === g); return r ? r.name || t('pc.unnamed') : t('clash.group.gone'); } const [, id, by] = g.split(':'), r = (s?.refModels || []).find((x) => x.id === id), name = r ? r.name || t('rm.unnamed') : t('clash.group.gone');
+  if (GROUPS.includes(g) || COVER_GROUPS.includes(g)) return t('clash.group.' + g); if (g === 'ref') return t('clash.group.ref'); if (g === 'cloud') return t('clash.group.cloud'); if (isCloud(g)) { const r = (s?.pointClouds || []).find((x) => 'cloud:' + x.id === g); return r ? r.name || t('pc.unnamed') : t('clash.group.gone'); } const [, id, by] = g.split(':'), r = (s?.refModels || []).find((x) => x.id === id), name = r ? r.name || t('rm.unnamed') : t('clash.group.gone');
   return by ? t('clash.group.of', { what: g.split(':').slice(3).join(':') || t('rm.nothing'), by: t('rm.by.' + by), name }) : name;
 }
 export const sayRule = (r, s) => r.name || t('clash.rule.say.' + r.kind, { a: sayGroup(r.a, s), b: sayGroup(r.b, s), gap: String(r.gap) });

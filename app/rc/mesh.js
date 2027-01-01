@@ -11,6 +11,7 @@
  *   cleanMesh(x)               → { ok, layer } | { ok: false, code }       { type, lapSide, lapEnd, startCorner 0..3, stagger, shift [dx, dy], removed [i], moved { i: [dx, dy] } }
  *   LAYERS                     slab: bottom (face 0), top (face 1); wall: near (face 0), far (face 1)
  *   layMesh(F, el, key)        → laid layer: sheets as pieces in the panel frame (u, v), heights at the cover, counts, weights
+ *   heightsOf, sheetPlaces, wiresOf   where the wires and the sheets lie: shared with mesh-ring.js, which lays the same sheets on a slab drawn by points
  *   assignMarks(laids)         → marks M1, M2 (full sheets by type), M1a, M1b (cut sizes) over a whole structure; mutates the pieces
  *   meshList(laids)            → rows { mark, full, type, length, width, count, areaLaid, areaBought, weight, nL, nC } and totals
  *   meshWires(F, laid, piece)  → [[p0, p1, d, dir]] every wire of a piece as 3D end points
@@ -99,7 +100,7 @@ function minus(a, b) {
 }
 
 /** Wires of a sheet type inside a piece [a0, b0, a1, b1] given in the sheet's own frame (a along its length, b across its width). */
-function wiresIn(T, [a0, b0, a1, b1]) {
+export function wiresOf(T, [a0, b0, a1, b1]) {
   const bs = [], as = [];
   for (let k = 0; ; k++) { const b = T.ohC0 + k * T.pL; if (b > T.width - T.ohC1 + EPS) break; if (b >= b0 - EPS && b <= b1 + EPS) bs.push(b); }
   for (let j = 0; ; j++) { const a = T.ohL0 + j * T.pC; if (a > T.length - T.ohL1 + EPS) break; if (a >= a0 - EPS && a <= a1 + EPS) as.push(a); }
@@ -113,7 +114,7 @@ function leftOver(s, e, holes) {
 }
 /** The runs of a sheet's wires with its cut-outs taken out (local rectangles): { L: [[b, a0, a1]], C: [[a, b0, b1]] }. */
 function wireRuns(T, local, list = []) {
-  const { bs, as } = wiresIn(T, local), [a0, b0, a1, b1] = local;
+  const { bs, as } = wiresOf(T, local), [a0, b0, a1, b1] = local;
   // a cut-out that reaches the sheet's edge takes the wire that runs along that edge too
   const cuts = list.map((h) => h.map((v, i) => (Math.abs(v - local[i]) < EPS ? (i < 2 ? -Infinity : Infinity) : v)));
   return {
@@ -124,6 +125,33 @@ function wireRuns(T, local, list = []) {
 }
 const areaOf = (rects) => rects.reduce((s, q) => s + (q[2] - q[0]) * (q[3] - q[1]), 0);
 const wireArea = (d) => Math.PI * d * d / 4;
+
+/** How deep the two rows of wires lie: heights from the face, n through the thickness from face 0. */
+export function heightsOf(T, cover, face, t) {
+  const dO = T.outer === 'L' ? T.dL : T.dC, dI = T.outer === 'L' ? T.dC : T.dL, heights = { outer: cover + dO / 2, inner: cover + dO + dI / 2 };
+  return { heights, n: face === 0 ? { outer: heights.outer, inner: heights.inner } : { outer: t - heights.outer, inner: t - heights.inner } };
+}
+/** Where the sheets of a layer go on an area W × H, from its start corner: { list: [{ row, col, sa, sb }], tooMany }. */
+export function sheetPlaces(m, W, H) {
+  const T = m.type, stepB = T.width - m.lapSide, stepA = T.length - m.lapEnd, shA = m.shift[0] * (m.startCorner & 1 ? -1 : 1), shB = m.shift[1] * (m.startCorner & 2 ? -1 : 1), list = []; let tooMany = false;
+  const j0 = Math.floor((-T.width - shB) / stepB) - 1, j1 = Math.ceil((H - shB) / stepB) + 1;
+  for (let j = j0; j <= j1; j++) {
+    const sb = shB + j * stepB;
+    if (sb + T.width <= EPS || sb >= H - EPS) continue;
+    if (sb + stepB <= EPS || sb - stepB + T.width >= H - EPS) continue;   // the row before or after already covers up to this edge: not needed
+    const half = m.stagger && ((j % 2) + 2) % 2 === 1 ? T.length / 2 : 0;
+    const i0 = Math.floor((-T.length - shA + half) / stepA) - 1, i1 = Math.ceil((W - shA + half) / stepA) + 1;
+    for (let i = i0; i <= i1; i++) {
+      const sa = shA + i * stepA - half;
+      if (sa + T.length <= EPS || sa >= W - EPS) continue;
+      if (sa + stepA <= EPS || sa - stepA + T.length >= W - EPS) continue;
+      list.push({ row: j, col: i, sa, sb });
+    }
+    if (list.length > MAX_SHEETS) { tooMany = true; break; }
+  }
+  if (list.length > MAX_SHEETS) list.length = MAX_SHEETS;
+  return { list, tooMany };
+}
 
 /**
  * Lays one mesh layer of a slab or wall. F = panelFrame(el). Returns
@@ -141,9 +169,7 @@ export function layMesh(F, el, key) {
   const flipU = (m.startCorner & 1) === 1, flipV = (m.startCorner & 2) === 2;
   const W = U - 2 * e, H = V - 2 * e;
   const res = { key, face, cover, type: T, lapSide: m.lapSide, lapEnd: m.lapEnd, area: [e, e, U - e, V - e], flip: [flipU, flipV], pieces: [], sheets: 0, removed: 0, dropped: 0, tooMany: false };
-  const dO = T.outer === 'L' ? T.dL : T.dC, dI = T.outer === 'L' ? T.dC : T.dL;
-  res.heights = { outer: cover + dO / 2, inner: cover + dO + dI / 2 };
-  res.n = face === 0 ? { outer: res.heights.outer, inner: res.heights.inner } : { outer: F.t - res.heights.outer, inner: F.t - res.heights.inner };
+  Object.assign(res, heightsOf(T, cover, face, F.t));
   res.areaLaid = 0; res.weight = 0;
   if (W <= 0 || H <= 0) return res;
   // panel (u, v) ↔ local (a, b) from the start corner
@@ -151,28 +177,10 @@ export function layMesh(F, el, key) {
   const toPanel = (r) => [flipU ? U - e - r[2] : e + r[0], flipV ? V - e - r[3] : e + r[1], flipU ? U - e - r[0] : e + r[2], flipV ? V - e - r[1] : e + r[3]];
   const holes = F.openings.map((o) => toLocal([o[0] - e, o[1] - e, o[2] + e, o[3] + e]));
   const sx = flipU ? -1 : 1, sy = flipV ? -1 : 1;
-  const stepB = T.width - m.lapSide, stepA = T.length - m.lapEnd;
-  const shA = m.shift[0] * sx, shB = m.shift[1] * sy;
   const removed = new Set(m.removed);
   const area = [0, 0, W, H];
-  const j0 = Math.floor((-T.width - shB) / stepB) - 1, j1 = Math.ceil((H - shB) / stepB) + 1;
   let idx = 0;
-  const cand = [];
-  for (let j = j0; j <= j1; j++) {
-    const sb = shB + j * stepB;
-    if (sb + T.width <= EPS || sb >= H - EPS) continue;
-    if (sb + stepB <= EPS || sb - stepB + T.width >= H - EPS) continue;   // the row before or after already covers up to this edge: not needed
-    const half = m.stagger && ((j % 2) + 2) % 2 === 1 ? T.length / 2 : 0;
-    const i0 = Math.floor((-T.length - shA + half) / stepA) - 1, i1 = Math.ceil((W - shA + half) / stepA) + 1;
-    for (let i = i0; i <= i1; i++) {
-      const sa = shA + i * stepA - half;
-      if (sa + T.length <= EPS || sa >= W - EPS) continue;
-      if (sa + stepA <= EPS || sa - stepA + T.length >= W - EPS) continue;
-      cand.push({ row: j, col: i, sa, sb });
-    }
-    if (cand.length > MAX_SHEETS) { res.tooMany = true; break; }
-  }
-  if (cand.length > MAX_SHEETS) cand.length = MAX_SHEETS;
+  const { list: cand, tooMany } = sheetPlaces(m, W, H); res.tooMany = tooMany;
   for (const c of cand) {
     const k = idx++;
     const mv = m.moved[k];
@@ -226,7 +234,7 @@ export function assignMarks(laids) {
     const k = sizeKey(L.type), base = markOf(L.type), cm = cuts.get(k);
     for (const p of L.pieces) {
       if (p.full) { p.mark = base; continue; }
-      const ck = Math.round(p.length) + 'x' + Math.round(p.width) + ':' + p.nL + '/' + p.nC + cutKey(p);
+      const ck = Math.round(p.length) + 'x' + Math.round(p.width) + ':' + p.nL + '/' + p.nC + (p.form ? '|' + p.form : cutKey(p));
       if (!cm.has(ck)) cm.set(ck, base + letters(cm.size));
       p.mark = cm.get(ck);
     }
@@ -234,7 +242,7 @@ export function assignMarks(laids) {
   return laids;
 }
 
-/** The order list: one row per mark with its size and count, area laid, area bought (every piece comes from one whole sheet) and weight. */
+/** The order list: one row per mark with its size and count, area laid, area bought (every piece comes from one whole sheet, but what one sheet falls apart in on a slab by points counts once) and weight. */
 export function meshList(laids) {
   const rows = new Map();
   for (const L of laids) {
@@ -244,7 +252,7 @@ export function meshList(laids) {
       const key = p.mark + '|' + Math.round(p.length) + 'x' + Math.round(p.width) + '|' + p.nL + '/' + p.nC;
       let r = rows.get(key);
       if (!r) { r = { mark: p.mark, full: p.full, type: T, length: p.length, width: p.width, nL: p.nL, nC: p.nC, count: 0, areaLaid: 0, areaBought: 0, weight: 0 }; rows.set(key, r); }
-      r.count++; r.areaLaid += p.area; r.areaBought += full; r.weight += p.weight;
+      r.count++; r.areaLaid += p.area; r.areaBought += full * (p.share ?? 1); r.weight += p.weight;
     }
   }
   const list = [...rows.values()].sort((a, b) => a.mark.localeCompare(b.mark, 'en', { numeric: true }));
@@ -256,7 +264,7 @@ export function meshList(laids) {
 export function meshWires(F, L, piece) {
   const T = L.type;
   const [a0, b0] = piece.local, [u0, v0, u1, v1] = piece.rect;
-  const { L: runL, C: runC } = wireRuns(T, piece.local, piece.localCuts);
+  const { L: runL, C: runC } = piece.runs || wireRuns(T, piece.local, piece.localCuts);
   const P = (u, v, n) => [F.O[0] + F.eu[0] * u + F.ev[0] * v + F.en[0] * n, F.O[1] + F.eu[1] * u + F.ev[1] * v + F.en[1] * n, F.O[2] + F.eu[2] * u + F.ev[2] * v + F.en[2] * n];
   const nL = T.outer === 'L' ? L.n.outer : L.n.inner, nC = T.outer === 'L' ? L.n.inner : L.n.outer;
   const out = [];

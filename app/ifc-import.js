@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { readGrid } from './ifc-grid.js';
 import { genericOf } from './gwall-ifc.js';   // generic walls
+import { definitionOf, readCover, bringCover } from './cover/cover-ifc.js';   // surfaces of sheets
+import { coverWhy } from './cover/cover-words.js';
 import { cleanGrid, GRID_MOST } from './grids.js';
 import { cleanDapped } from './dapped.js';
 import { cleanCorbel } from './corbel.js';
@@ -53,6 +55,8 @@ import { t } from './i18n.js';
  * Bolts (0.4 D11): IfcMechanicalFastener / IfcFastener become loose bolts (model bolts): head = where the body's
  *   extrusion starts (else the placement), axis = the extrusion (else the placement's Z), diameter and length from
  *   NominalDiameter / NominalLength (else the body); one with several rods in it becomes as many bolts; grade from ObjectType (else the material), ANCHORBOLT kept.
+ * Surfaces of sheets (cover/cover-ifc.js): made again from the record in the group of their pieces, a deck on the slab that came in with it, all others by points; the pieces are not read one by one. With no group, or a record that
+ *   cannot be read, each piece is listed with its reason.
  * Length units: IfcSIUnit (any prefix) or an IfcConversionBasedUnit (foot, inch) — all converted to mm.
  */
 import { CATALOG, getProfile, cleanCustom, plateName, holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
@@ -424,6 +428,7 @@ function convert(W, api, mid, fallbackName) {
   const gwDefs = new Map();   // our own generic walls: they come back as themselves
   const rcDefs = new Map(), rcSettings = new Map();   // element → its definition, and the settings its bars were worked out with
   const rcPlaced = new Map();   // MW.1506: the dapped ends and corbels of a member of ours
+  const coverSets = new Map(), coverOf = new Map(), coverBack = { n: 0, pieces: 0, points: 0 };   // the groups of our own surfaces of sheets → their record, and each piece → its group
   const handBars = new Set(), handRecs = [];   // MW.1513: our own bars placed by hand
   const handFits = new Set();   // MW.1656: the fittings on them come back with the bar's record, not as loose bolts or parts
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
@@ -433,7 +438,8 @@ function convert(W, api, mid, fallbackName) {
     if (own.some((x) => x && val(x.Name) === 'Fitting')) { for (const o of r.RelatedObjects || []) if (clsName(line(ref(o))) === 'IfcDiscreteAccessory') handFits.add(ref(o)); continue; }
     const prop = own.find((x) => x && val(x.Name) === 'Definition');
     let def = null;
-    try { def = JSON.parse(String(val(prop?.NominalValue) || '')); } catch { def = null; }
+    def = definitionOf(val(prop?.NominalValue) || '');
+    { const c = readCover(def); if (c) { for (const o of r.RelatedObjects || []) if (clsName(line(ref(o))) === 'IfcGroup') coverSets.set(ref(o), c); continue; } }
     if (def?.format === 'detailcraft-hand') {   // MW.1513
       for (const o of r.RelatedObjects || []) handBars.add(ref(o));
       if (def.record && handRecs.length < 20000) handRecs.push(def.record);
@@ -443,6 +449,7 @@ function convert(W, api, mid, fallbackName) {
     if (!def || (def.format !== 'detailcraft-rc' && def.format !== 'detailcraft-rc-shape') || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points (ifc.js)
     for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.placed) rcPlaced.set(ref(o), def.placed); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
+  if (coverSets.size) for (const rid of ids(W.IFCRELASSIGNSTOGROUP)) { const r = line(rid), g = ref(r?.RelatingGroup); if (coverSets.has(g)) for (const o of r.RelatedObjects || []) if (!coverOf.has(ref(o)) && /^Ifc(Covering|Plate|PipeSegment)$/.test(clsName(line(ref(o))))) coverOf.set(ref(o), g); }
   const hostIds = new Set();
   for (const rid of [...ids(W.IFCRELAGGREGATES), ...ids(W.IFCRELNESTS)]) {
     const r = line(rid);
@@ -506,7 +513,7 @@ function convert(W, api, mid, fallbackName) {
       steelIds.add(id);
       const el = line(id);
       const cls = clsName(el);
-      if (rcDefs.has(id) || gwDefs.has(id)) continue;   // DetailCraft's own concrete element: below
+      if (rcDefs.has(id) || gwDefs.has(id) || coverOf.has(id)) continue;   // DetailCraft's own concrete element: below
       if (isConcrete(id)) { skip(cls, t('ifcimp.why.concrete')); continue; }
       if (members.length >= MAX_MEMBERS) { skip(cls, t('ifcimp.why.too-many', { max: MAX_MEMBERS })); continue; }
       const b = bodySolid(el);
@@ -607,7 +614,7 @@ function convert(W, api, mid, fallbackName) {
   const weldEnds = new Map();
   if (welding.size) for (const rid of ids(W.IFCRELCONNECTSWITHREALIZINGELEMENTS)) { const r = line(rid); for (const x of r.RealizingElements || []) if (welding.has(ref(x))) weldEnds.set(ref(x), [ref(r.RelatingElement), ref(r.RelatedElement)]); }
   for (const x of weldIds) handled.add(x);
-  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...gwDefs.keys(), ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
+  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...gwDefs.keys(), ...coverOf.keys(), ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
   // openings voiding a concrete element of ours are part of its definition (made again from it)
   const rcOpenings = new Set([...voidsOf].filter(([, el]) => rcDefs.has(el)).map(([op]) => op));
   /** An opening's or fastener's extrusion in world mm: { O (base of the profile's center), ext, depth, prof } or { why }. */
@@ -725,10 +732,11 @@ function convert(W, api, mid, fallbackName) {
       const n = [...rcDefs.keys()].filter((id) => !same(rcSettings.get(id))).length;
       if (n) warnings.push(t('ifcimp.warn.rc-settings', { n, code: t('rc.code.' + used.code), fc: used.fc, fy: used.fy }));
     }
+    const slabAt = new Map();   // the GlobalId of a slab of ours → what it is here
     for (const [id, def] of rcDefs) {
       const el = line(id), cls = clsName(el);
       try {
-        const nid = tx.addRc(def);
+        const nid = tx.addRc(def); slabAt.set(String(val(el.GlobalId)), nid);
         converted[cls] = (converted[cls] || 0) + 1; rcReport.elements++;
         const placed = rcPlaced.get(id);   // MW.1506: untrusted, so cleaned record by record
         if (placed) {
@@ -747,6 +755,15 @@ function convert(W, api, mid, fallbackName) {
       } catch (e) { skip(cls, e.message); }
     }
     for (const [id, w] of gwDefs) { const cls = clsName(line(id)); try { tx.addGeneric({ ...w, phase: Number(ownProps.get(id)?.Phase) || 1 }); converted[cls] = (converted[cls] || 0) + 1; } catch (e) { skip(cls, e.message); } }
+    if (coverSets.size) {   // after the slabs, in the order of the file, for what one of them is goes by those beside it
+      const mine = new Map(), seen = new Set(); for (const [o, g] of coverOf) (mine.get(g) || mine.set(g, []).get(g)).push(o);
+      for (const [g, c] of coverSets) {
+        const el = line(g), guid = String(val(el?.GlobalId)), list = mine.get(g) || []; let why = seen.has(guid) ? t('ifcimp.why.cover-twice') : c.why === 'version' || c.why === 'record' ? t('ifcimp.why.cover-' + c.why) : c.why ? coverWhy(c) : ''; seen.add(guid);
+        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; if (c.lost) coverBack.lost = (coverBack.lost || 0) + c.lost; } } catch (e) { why = e.message; }
+        for (const o of list) { const cls = clsName(line(o)); if (why) skip(cls, why); else converted[cls] = (converted[cls] || 0) + 1; }
+        if (why && !list.length) skip('IfcGroup', why);
+      }
+    }
     if (looseIn.length) {
       const list = [];
       for (const b of looseIn) {
@@ -933,7 +950,7 @@ function convert(W, api, mid, fallbackName) {
   const notList = [...notConverted].map(([k, nn]) => { const [cls, why] = k.split('|'); return { cls, n: nn, why }; }).sort((a, b) => b.n - a.n || a.cls.localeCompare(b.cls));
   return {
     state: model.state,
-    report: { schema, unit: unitName, toMm, converted, notConverted: notList, rc: { ...rcReport, hosts: [...rcReport.hosts].map(([name, n]) => ({ name, n })) }, grids: model.state.grids.x.length + model.state.grids.y.length + (model.state.moreGrids || []).reduce((n, g) => n + g.x.length + g.y.length, 0), levels: levels.length, customProfiles: [...customs.values()].map((c) => c.profile.name), bolts: boltsN, builtUp: builtUpN, welded: weldedN, warnings: [...new Set(warnings)] },
+    report: { schema, unit: unitName, toMm, converted, notConverted: notList, rc: { ...rcReport, hosts: [...rcReport.hosts].map(([name, n]) => ({ name, n })) }, grids: model.state.grids.x.length + model.state.grids.y.length + (model.state.moreGrids || []).reduce((n, g) => n + g.x.length + g.y.length, 0), levels: levels.length, customProfiles: [...customs.values()].map((c) => c.profile.name), bolts: boltsN, builtUp: builtUpN, welded: weldedN, ...(coverBack.n ? { covers: coverBack } : {}), warnings: [...new Set(warnings)] },
   };
 }
 
@@ -1035,6 +1052,7 @@ export function reportLines(report) {
   const holes = (report.converted.IfcOpeningElement || 0) + (report.converted.IfcOpeningStandardCase || 0) - (report.rc?.openings || 0), bolts = report.bolts || 0;
   if (holes || bolts) lines.push(t('ifcimp.rep.holes', { holes, bolts }));
   if (report.builtUp) lines.push(t('ifcimp.rep.builtup', { n: report.builtUp, welds: report.welded || 0 }));   // FX.1152
+  if (report.covers) { lines.push(t('ifcimp.rep.covers', { n: report.covers.n, pieces: report.covers.pieces })); if (report.covers.points) lines.push(t('ifcimp.cover.points', { n: report.covers.points })); if (report.covers.lost) lines.push(t('ifcimp.cover.lost', { n: report.covers.lost })); }
   const rc = report.rc;   // 0.9 RC.1: what was read of the reinforcement
   if (rc && (rc.elements || rc.loose || rc.regenerated)) {
     if (rc.elements) lines.push(t('ifcimp.rep.rc-elements', { n: rc.elements, bars: rc.regenerated }));

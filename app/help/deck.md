@@ -88,6 +88,6 @@ Each floor with a deck has a **deck plan** in the drawings: sheets with their ma
 
 - Only steel beams and joists are found. On beams or walls of concrete the sheets are laid, but without supports, and the program says so.
 - Fasteners on beams that run along the ribs are not counted. The lists and the drawings say so.
-- The IFC file and the clash check do not have the deck, nor its pour stops.
+- In the [IFC file](topic:ifc-export#sheets-and-steel-deck) the sheets have their ribs, but the slab over them is solid. Do not take concrete volumes from that file.
 
 See also [Cover a roof or a wall with sheets](topic:sheeting).

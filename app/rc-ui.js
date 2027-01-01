@@ -25,6 +25,7 @@ import { shaped, topsOf, ringPoint } from './rc/outline.js';
 import { peakAdd, fitOpening, cornersOf, outlinePatch, changesCorners, levelOnly, handPast, handWatch } from './rc-place.js';
 import { topDone, handSaid } from './rc-place-ui.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
+import { diagonalOf } from './rc/mesh-ring.js';
 import { toCsv } from './csv.js';
 import { checkDapped, dappedDrawing } from './dapped.js';
 import { checkCorbel, corbelDrawing } from './corbel.js';
@@ -393,18 +394,23 @@ export function mountRc(app) {
   const svgEl = (name, attrs = {}, ...kids) => { const n = document.createElementNS(SVG, name); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); n.append(...kids); return n; };
   function meshBlock(e, it) {
     const out = [];
-    const types = S().rc?.meshTypes || [];
+    const types = S().rc?.meshTypes || [], ring = e.kind === 'slab' && shaped(e), lay = ring ? { meshPts: true } : {}, decked = ring && !!S().covers?.some((w) => w.kind === 'deck' && w.on?.slab === e.id);   // ring: a slab by points, whose mesh is laid once it is asked for (rc/mesh-ring.js)
     for (const key of MESH_LAYERS[e.kind]) {
-      const m = e.mesh?.[key]; if (!m && shaped(e)) continue;   // no mesh under a slope or in a slab by points; one that has some can go back to bars
+      const m = e.mesh?.[key]; if (!m && shaped(e) && !ring) continue;   // no mesh under a slope; one that has some can go back to bars
+      if (!m && decked && key === 'bottom') { if (e.bot.on !== false) out.push(el('p', { className: 'dc-note', dataset: { rcMeshDeck: '' } }, t('rc.chk.mesh-deck-bottom') + '.')); continue; }
       const layerWord = t('rc.mesh.layer.' + key);
       const setLayer = (patch, label = t('rc.mesh.undo.change')) => editEl(e.id, { mesh: { [key]: patch } }, label);
       const id = (k) => 'dc-rc-mesh-' + key + '-' + k;
       out.push(el('h4', { className: 'dc-sub' }, t('rc.mesh.title', { layer: layerWord })));
       const mode = app.selectIn([['bars', t('rc.mesh.mode.bars')], ['mesh', t('rc.mesh.mode.mesh')]], m ? 'mesh' : 'bars',
-        (v) => { if (v === 'mesh' && !m) editEl(e.id, { mesh: { [key]: { type: { ...SHEET_EXAMPLE }, ...MESH_EXAMPLE } } }, t('rc.mesh.undo.on', { layer: layerWord })); else if (v === 'bars' && m) editEl(e.id, { mesh: { [key]: null } }, t('rc.mesh.undo.off', { layer: layerWord })); },
+        (v) => { if (v === 'mesh' && !m) editEl(e.id, { mesh: { [key]: { type: { ...SHEET_EXAMPLE }, ...MESH_EXAMPLE } }, ...lay }, t('rc.mesh.undo.on', { layer: layerWord })); else if (v === 'bars' && m) editEl(e.id, { mesh: { [key]: null } }, t('rc.mesh.undo.off', { layer: layerWord })); },
         { id: id('mode') });
       const rows = [...app.field(t('rc.mesh.mode'), mode)];
-      if (!m || shaped(e)) { out.push(el('div', { className: 'dc-props', dataset: { rcMesh: key } }, ...rows)); continue; }
+      if (!m || (shaped(e) && !e.meshPts)) {
+        out.push(el('div', { className: 'dc-props', dataset: { rcMesh: key } }, ...rows));
+        if (m && ring) out.push(el('p', { className: 'dc-note' }, t('rc.chk.outline-mesh') + '.'), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMeshLay: key }, onclick: () => { mode.focus?.(); if (editEl(e.id, lay, t('rc.mesh.lay-points')) !== null) { const L = it0(e)?.res.info.mesh?.find((q) => q.key === key); if (L) app.print(t('rc.mesh.count', { n: L.pieces.length, taken: L.removed, dropped: L.dropped })); } } }, t('rc.mesh.lay-points'))));
+        continue;
+      }
       const T = m.type;
       const N = (label, v, fn, k) => app.field(label, app.numIn(v, fn, { id: id(k) }));
       const saved = types.find((x) => sameType(x, T));
@@ -447,15 +453,17 @@ export function mountRc(app) {
     const svg = svgEl('svg', { viewBox: [-fs, -fs, U + 2 * fs, V + 2 * fs].join(' '), class: 'dc-mesh-plan', role: 'img', 'aria-label': t('rc.mesh.plan.label', { layer: t('rc.mesh.layer.' + key) }), 'data-rc-mesh-plan': key });
     svg.style.cssText = 'width:100%;max-height:260px;background:#fff;border:1px solid #bbb';
     const Y = (v) => V - v;
-    svg.append(svgEl('rect', { x: 0, y: 0, width: U, height: V, fill: 'none', stroke: '#444', 'stroke-width': 1.5, 'vector-effect': 'non-scaling-stroke' }));
+    const line = { 'vector-effect': 'non-scaling-stroke' }, path = (loops) => loops.map((l) => 'M' + l.map(([u, v]) => u + ' ' + Y(v)).join('L') + 'Z').join(''), ring = it0(e).res.info.frame.ring;
+    svg.append(ring ? svgEl('path', { d: path([ring]), fill: 'none', stroke: '#444', 'stroke-width': 1.5, ...line }) : svgEl('rect', { x: 0, y: 0, width: U, height: V, fill: 'none', stroke: '#444', 'stroke-width': 1.5, ...line }));
     for (const [u0, v0, u1, v1] of it0(e).res.body.openings || []) svg.append(svgEl('rect', { x: u0, y: Y(v1), width: u1 - u0, height: v1 - v0, fill: '#ddd', stroke: '#444', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }));
     const picked = meshSel.id === e.id && meshSel.key === key ? meshSel.idx : -1;
     for (const p of L.pieces) {
       const [u0, v0, u1, v1] = p.rect, on = p.sheet === picked;
       const g = svgEl('g', { 'data-rc-mesh-sheet': p.sheet, 'data-mark': p.mark, style: 'cursor:pointer' });
-      g.append(svgEl('rect', { x: u0, y: Y(v1), width: u1 - u0, height: v1 - v0, fill: on ? 'rgba(255,170,0,.35)' : 'rgba(40,120,200,.12)', stroke: on ? '#d80' : '#27a', 'stroke-width': on ? 2 : 1, 'vector-effect': 'non-scaling-stroke' }),
-        svgEl('line', { x1: u0, y1: Y(v1), x2: u1, y2: Y(v0), stroke: '#27a', 'stroke-width': 0.6, 'vector-effect': 'non-scaling-stroke' }));
-      const tx = svgEl('text', { x: (u0 + u1) / 2, y: Y((v0 + v1) / 2), 'font-size': fs, 'text-anchor': 'middle', fill: '#124' }); tx.textContent = p.mark;
+      const look = { fill: on ? 'rgba(255,170,0,.35)' : 'rgba(40,120,200,.12)', stroke: on ? '#d80' : '#27a', 'stroke-width': on ? 2 : 1, ...line }, [a, b] = p.cells ? diagonalOf(p) : [[u0, v1], [u1, v0]];
+      g.append(p.cells ? svgEl('path', { d: path(p.outline), 'fill-rule': 'evenodd', ...look }) : svgEl('rect', { x: u0, y: Y(v1), width: u1 - u0, height: v1 - v0, ...look }),
+        svgEl('line', { x1: a[0], y1: Y(a[1]), x2: b[0], y2: Y(b[1]), stroke: '#27a', 'stroke-width': 0.6, ...line }));
+      const tx = svgEl('text', { x: (a[0] + b[0]) / 2, y: Y((a[1] + b[1]) / 2), 'font-size': fs, 'text-anchor': 'middle', fill: '#124' }); tx.textContent = p.mark;
       g.append(tx);
       g.addEventListener('click', () => { meshSel.id = e.id; meshSel.key = key; meshSel.idx = p.sheet; app.select({ kind: 'rc', id: e.id }); });
       svg.append(g);

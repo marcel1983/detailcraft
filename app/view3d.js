@@ -556,7 +556,8 @@ export class View3D {
           const F = it.res.info.frame, segs = [], outline = rcb.mesh.laids.reduce((n, x) => n + x.pieces.length, 0) > MESH_OUTLINE_ABOVE;
           const P = (u, v, n) => v3([F.O[0] + F.eu[0] * u + F.ev[0] * v + F.en[0] * n, F.O[1] + F.eu[1] * u + F.ev[1] * v + F.en[1] * n, F.O[2] + F.eu[2] * u + F.ev[2] * v + F.en[2] * n]);
           for (const p of L.pieces) {
-            if (outline) { const [u0, v0, u1, v1] = p.rect, n = L.n.outer; const c = [P(u0, v0, n), P(u1, v0, n), P(u1, v1, n), P(u0, v1, n)]; for (let i = 0; i < 4; i++) segs.push(c[i], c[(i + 1) % 4]); }
+            if (outline && p.edges) for (const [a, b] of p.edges) segs.push(P(...a, L.n.outer), P(...b, L.n.outer));   // of a slab by points (mesh-ring.js)
+            else if (outline) { const [u0, v0, u1, v1] = p.rect, n = L.n.outer; const c = [P(u0, v0, n), P(u1, v0, n), P(u1, v1, n), P(u0, v1, n)]; for (let i = 0; i < 4; i++) segs.push(c[i], c[(i + 1) % 4]); }
             else for (const w of meshWires(F, L, p)) segs.push(v3(w[0]), v3(w[1]));
           }
           if (!segs.length) continue;

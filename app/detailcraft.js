@@ -148,7 +148,7 @@ import { mountAnalysis } from './analysis-ui.js';   // 0.6 LC.4: the Analysis ta
 import { numBox } from './num-box.js';
 import { writeModel, saved, leaveSession } from './save-file.js';
 import { mountUndoHook } from './undo-hook.js';   // 0.9 EG.77: tells Studio each finished step
-import { mountExports } from './export-ui.js';
+import { mountExports, hasSolid } from './export-ui.js';
 import { mountMitre } from './mitre-ui.js';
 import { mountXf, askDetach, canMove } from './xf-ui.js';
 import { mountEdit, takesProfile } from './edit-ui.js';
@@ -197,6 +197,7 @@ import { mountStudRibs } from './cover/stud-ribs-ui.js';   // shear studs in the
 import { mountCover } from './cover/cover-ui.js';   // sheets of roofs and walls
 import { coverName } from './cover/cover-words.js';
 import { coversMade } from './cover/cover-build.js';
+import { coverKeys } from './cover/cover-ifc.js';
 import { mountHandWeldUi } from './hand-weld-ui.js';   // welds put in by hand on two parts
 import { mountFreeUi } from './free-ui.js';   // FX.852: single bolts and single welds placed freely
 import { mountPlateUi } from './plate-ui.js';   // FX.852: plates by their outline, the tapered beam, welded assemblies
@@ -1799,7 +1800,7 @@ async function start(root) {
     keepMarks(on) { if (edit(tr(on ? 'marks.kept.undo.keep' : 'marks.kept.undo.release'), (tx) => (on ? tx.keepMarks(keptFrom(ST.marks, ST.model.state.footings)) : tx.releaseMarks()))) print(tr(on ? 'marks.kept.done.keep' : 'marks.kept.done.release')); },
   });
   const { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportCovers, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf } = mountExports({
-    print: (s) => { print(s); ST.takeOut?.heard(s); }, safeName, download, nestResult, ask, drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets, fileHost: { openFile: (o) => fileHost.openFile(o) },
+    print: (s, ...o) => { print(s, ...o); ST.takeOut?.heard(s); }, safeName, download, nestResult, ask, drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets, fileHost: { openFile: (o) => fileHost.openFile(o) },
     get built() { return ST.built; },
     get model() { return ST.model; },
     get rcb() { return ST.rcb; },
@@ -2367,6 +2368,7 @@ async function start(root) {
       const seed = (k) => guidFor(guidSeed(ST.model.state) + k);
       for (const p of ST.built.parts) { const r = p.member ? { kind: 'member', id: p.member } : p.conn ? { kind: 'conn', id: p.conn } : p.stair ? { kind: 'stair', id: p.stair } : null; if (r) ST.guidMap.set(seed('part' + p.id), r); }
       for (const f of ST.model.state.footings) ST.guidMap.set(seed('footing' + f.id), { kind: 'footing', id: f.id });
+      for (const [key, id] of coverKeys(ST.model.state, ST.built, true)) ST.guidMap.set(seed(key), { kind: 'cover', id });
     }
     return ST.guidMap.get(g) || null;
   }
@@ -2509,7 +2511,7 @@ async function start(root) {
   ST.idsUi = mountIds({
     root, el, t: tr, print,
     ifc: async () => {
-      if (!ST.built.parts.length && !ST.model.state.footings.length && !ST.rcb.items.length && !ST.rcb.loose.length && !ST.rcb.hand.length) throw new Error(tr('app.export.nothing'));
+      if (!hasSolid({ built: ST.built, model: ST.model, rcb: ST.rcb })) throw new Error(tr('app.export.nothing'));
       const { IfcFile } = await import('./ifc/model.js');
       return IfcFile.open(new TextEncoder().encode(writeIfc(ST.model.state, ST.built, ST.marks, ST.schedule, {})));
     },

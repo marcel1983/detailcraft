@@ -38,7 +38,7 @@ function joined(rows, closed) {
   for (const R of [rows[0], rows.at(-1)]) for (let i = 0; i < m; i++) lines.push([R[i], R[(i + 1) % n]]); return { faces, lines };
 }
 /** Where a part bends: at its ends, at its outlets and half way between them. */
-function stations(g, p) { const at = new Set([p.u0, p.u1]); if (g.fall && g.slope === 'mid') for (const d of g.downs) if (d.legs.length) for (const u of [d.u, ...d.share]) if (u > p.u0 + 1 && u < p.u1 - 1) at.add(u); return [...at].sort((a, b) => a - b); }
+export function stations(g, p) { const at = new Set([p.u0, p.u1]); if (g.fall && g.slope === 'mid') for (const d of g.downs) if (d.legs.length) for (const u of [d.u, ...d.share]) if (u > p.u0 + 1 && u < p.u1 - 1) at.add(u); return [...at].sort((a, b) => a - b); }
 /** The cap of one end: from the corner at the bottom of its back to each piece of the line, and straight over from its lip to its back. */
 function capOf(g, S, R) { const P = R.filter((_, i) => g.edge !== 'valley' || (S[i][0] > g.x0 - 1e-6 && S[i][0] < g.x0 + g.w + 1e-6)), n = P.length; return { faces: P.slice(2).map((_, i) => [P[1], P[i + 2], P[(i + 3) % n], P[(i + 3) % n]]), lines: [[P[n - 1], P[0]]] }; }
 export function gutterBody(g) {
