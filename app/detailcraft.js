@@ -36,7 +36,7 @@
 import { order, REPORTS } from './command-order.js';   // first: it looks at what earlier visits left before anything here writes
 import { mountCommandOrder } from './command-order-ui.js';
 import { byName } from './conn-names.js';
-import { el, fillDl } from './ui-util.js';
+import { el, fillDl, afterTyping } from './ui-util.js';
 import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhases, connPhases, recoverText, overFile, usedProfiles } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
@@ -1631,7 +1631,8 @@ async function start(root) {
 
   // ---- properties panel ----
 
-  function renderProps() {
+  function renderProps() { (ST.drawProps ||= afterTyping(ui.props, drawProps))(); }
+  function drawProps() {
     ST.fid = 0;
     const body = [];
     if (ST.tool === 'paste') { ui.propsH.textContent = tr('app.props.paste'); body.push(...pasteOptions(), ...snapUi.block()); }

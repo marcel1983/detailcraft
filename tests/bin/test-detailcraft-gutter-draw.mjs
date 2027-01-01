@@ -95,6 +95,19 @@ await part('the aid is on the drawing only where it is asked for', () => {
   ok(!said(R, { ok: true, steps: [] }).includes(ends), 'not asked for: nothing'); const A = said({ ...R, shown: true }, { ok: true, steps: [] }), B = said({ ...R, shown: true }, { ok: false, steps: [] }), C = said({ ...R, shown: true }, { ok: false, closed: 'long', steps: [] }); ok([A, B, C].every((s) => s.includes(ends)), 'asked for: always with who has to review it'); ok(/Big enough/.test(A) && /Too small/.test(B) && !/Big enough|Too small/.test(C), 'and its result', [A.slice(-300)]);
 });
 
+await part('the aid on the drawing: its units, and the worst of those alike', () => {
+  const H = wet(hall()), id = H.id.S1, b = built(H.m), G = b.covers.get(id).gutters, g = G[0], said = (o = {}) => covers(H.m, { paper: 'A3', ...o }, b).filter((s) => s.id.split(':')[1] === id).flatMap(texts).join(' '); g.rec = { ...g.rec, rain: { i: 177.8, src: 'City', shown: true } }; g.size = { ok: true, steps: [] }; const a = said(), f = said({ dims: { units: 'ftin' } }); ok(a.includes('177.8 mm/h') && !a.includes('in/h'), 'in mm', a.slice(-300)); ok(f.includes('7 in/h') && !f.includes('mm/h'), 'in inches', f.slice(-300));
+  const one = said(); G.push({ ...g, size: { ok: false, steps: [] } }); const two = said(); G.pop(); ok(/Big enough/.test(one) && !/Too small/.test(one) && /Too small/.test(two) && !/Big enough/.test(two), 'of two with one mark the one that is too small is said', [one.slice(-200), two.slice(-200)]);
+});
+
+await part('beside the line to the first sheet', () => {   // two spans on A1: the sheets of a valley end 100 before its line, 4 on paper at 1:25
+  const H = wet(hall({ spans: '18000 18000' })); trims(H); for (const l of ['es-MX', 'en']) { speak(l); const S = covers(H.m, { paper: 'A1' }); eq(S.flatMap((s) => overs(s).filter((x) => /DS\d|GU\d/.test(x)).map((x) => s.number + ': ' + x)), [], l + ': no mark of a gutter is over another text'); ok(S.filter((s) => onView(s).includes('DS1') && onView(s).includes(t('cdwg.first'))).length >= 4, 'on roofs and walls', S.map((s) => s.number)); } speak('en');
+});
+
+await part('the table has the room of its sheet', () => {   // on a sheet of details there is more than under the view: one table, not one in two halves
+  const H = wet(hall({ bays: '10x6000', spans: '30000' }), 'k', { rain: { i: 100, src: 'City', per: '5min', shown: true } }); trims(H); const b = built(H.m), W = Gs.guttersOn(b.covers.get(H.id.S1), b, Mk.coverMarks(H.m.state, b).of), kit = { wrapped: (s, w, h) => { const L = ['']; for (const q of s.split(' ')) if (L.at(-1) && textWidth(L.at(-1) + ' ' + q, h) > w) L.push(q); else L[L.length - 1] += (L.at(-1) ? ' ' : '') + q; return L; } }, n = (room) => Gs.wetBoxes(kit, W, room).filter((d) => d.key === 'drains').length; ok(n(() => [54, 26]) > n(() => [90, 120]) && n(() => [90, 120]) === 1, 'as many parts as the room asks for', [n(() => [54, 26]), n(() => [90, 120])]);
+});
+
 const used = new Set(), SHAPES = [['A', {}, 'box', { fall: 2 }], ['Two', { spans: '2x20000' }, 'box', {}], ['Canopy', { can: 1500, cans: 'left', girts: '1500 1500' }, 'k', {}], ['Big', { bays: '10x6000', spans: '30000' }, 'half', { fall: 1 }]];
 await part('no text over another and none outside', () => {   // 25
   for (const [what, rec, form, more] of SHAPES) { const H = hall(rec); trims(H); const plain = H.m.state; const b0 = built(H.m); wet(H, form, more); const b = built(H.m), M = Mk.coverMarks(H.m.state, b), marks = [...M.gutters, ...M.downs].map((k) => k.mark);
