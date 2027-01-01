@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { readGrid } from './ifc-grid.js';
 import { genericOf } from './gwall-ifc.js';   // generic walls
-import { definitionOf, readCover, bringCover } from './cover/cover-ifc.js';   // surfaces of sheets
+import { definitionOf, readCover, bringCover, otherStops } from './cover/cover-ifc.js';   // surfaces of sheets
 import { coverWhy } from './cover/cover-words.js';
 import { cleanGrid, GRID_MOST } from './grids.js';
 import { cleanDapped } from './dapped.js';
@@ -458,6 +458,7 @@ function convert(W, api, mid, fallbackName) {
   const CONCRETE = /concrete|hormig|b[ée]ton|bet[ãa]o|calcestruzzo|^C\d{2}\/\d{2}|^HA-?\d/i;
   const isConcrete = (id) => hostIds.has(id) || CONCRETE.test(materialOf.get(id) || '');
   const handledRc = new Set(rcDefs.keys());
+  const stopSaid = new Map(), stopsAt = new Map();   // what the file says of each pour stop of ours; the same by the surface it came in with
   const ownProps = new Map();   // our own export's weld and built-up sizes, phases, cold-formed sizes, cambers and shear studs
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
@@ -465,6 +466,9 @@ function convert(W, api, mid, fallbackName) {
     const props = {};
     for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath' || k === 'RolledShape' || k === 'Profile' || k === 'Cope' || k === 'CutShape') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
+    const stops = coverOf.size ? (r.RelatedObjects || []).filter((o) => coverOf.has(ref(o)) && String(val(line(ref(o))?.ObjectType)) === 'POUR STOP') : []; if (!stops.length) continue;
+    const q = Object.fromEntries((ps.HasProperties || []).map((x) => line(ref(x))).map((p) => [String(val(p?.Name) || ''), val(p?.NominalValue)])), num = (v, k = 1) => (Number.isFinite(Number(v ?? NaN)) ? Number(v) * k : null);
+    for (const o of stops) stopSaid.set(ref(o), { key: String(val(line(ref(o)).Tag) ?? '').replace(/^[^.]*\./, ''), gauge: q.Gauge ? String(q.Gauge) : null, over: num(q.Overhang, toMm), len: num(q.Length, toMm), weight: num(q.Weight) });
   }
   const members = [], customs = new Map();
   /** The member of a flat plate read by plateFromWorld, or { why }. */
@@ -759,7 +763,7 @@ function convert(W, api, mid, fallbackName) {
       const mine = new Map(), seen = new Set(); for (const [o, g] of coverOf) (mine.get(g) || mine.set(g, []).get(g)).push(o);
       for (const [g, c] of coverSets) {
         const el = line(g), guid = String(val(el?.GlobalId)), list = mine.get(g) || []; let why = seen.has(guid) ? t('ifcimp.why.cover-twice') : c.why === 'version' || c.why === 'record' ? t('ifcimp.why.cover-' + c.why) : c.why ? coverWhy(c) : ''; seen.add(guid);
-        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; const gone = (c.lost || 0) + (r.bare ? list.filter((o) => String(val(line(o)?.ObjectType)) === 'POUR STOP').length : 0); if (gone) coverBack.lost = (coverBack.lost || 0) + gone; } } catch (e) { why = e.message; }
+        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; const said = r.bare ? [] : list.flatMap((o) => stopSaid.get(o) || []); if (said.length) stopsAt.set(r.id, said); const gone = (c.lost || 0) + (r.bare ? list.filter((o) => String(val(line(o)?.ObjectType)) === 'POUR STOP').length : 0); if (gone) coverBack.lost = (coverBack.lost || 0) + gone; } } catch (e) { why = e.message; }
         for (const o of list) { const cls = clsName(line(o)); if (why) skip(cls, why); else converted[cls] = (converted[cls] || 0) + 1; }
         if (why && !list.length) skip('IfcGroup', why);
       }
@@ -940,6 +944,7 @@ function convert(W, api, mid, fallbackName) {
       }
     }
   }
+  if (stopsAt.size) { const n = otherStops(model.state, stopsAt); if (n) coverBack.stops = n; }   // now that the beams are in
   if (noMaterial) warnings.push(t('ifcimp.warn.no-material', { n: noMaterial, list: [...given].join(', ') }));
   const near = members.filter((m) => m.near > 0); if (near.length) warnings.push(t('ifcimp.warn.near-cut', { n: near.length, d: near.reduce((s, m) => Math.max(s, m.near), 0).toFixed(1) }));
   if (clippedN) warnings.push(t('ifcimp.warn.clipped', { n: clippedN }));
@@ -1052,7 +1057,7 @@ export function reportLines(report) {
   const holes = (report.converted.IfcOpeningElement || 0) + (report.converted.IfcOpeningStandardCase || 0) - (report.rc?.openings || 0), bolts = report.bolts || 0;
   if (holes || bolts) lines.push(t('ifcimp.rep.holes', { holes, bolts }));
   if (report.builtUp) lines.push(t('ifcimp.rep.builtup', { n: report.builtUp, welds: report.welded || 0 }));   // FX.1152
-  if (report.covers) { lines.push(t('ifcimp.rep.covers', { n: report.covers.n, pieces: report.covers.pieces })); if (report.covers.points) lines.push(t('ifcimp.cover.points', { n: report.covers.points })); if (report.covers.lost) lines.push(t('ifcimp.cover.lost', { n: report.covers.lost })); }
+  if (report.covers) { lines.push(t('ifcimp.rep.covers', { n: report.covers.n, pieces: report.covers.pieces })); if (report.covers.points) lines.push(t('ifcimp.cover.points', { n: report.covers.points })); if (report.covers.lost) lines.push(t('ifcimp.cover.lost', { n: report.covers.lost })); if (report.covers.stops) lines.push(t('ifcimp.cover.stops', { n: report.covers.stops })); }
   const rc = report.rc;   // 0.9 RC.1: what was read of the reinforcement
   if (rc && (rc.elements || rc.loose || rc.regenerated)) {
     if (rc.elements) lines.push(t('ifcimp.rep.rc-elements', { n: rc.elements, bars: rc.regenerated }));

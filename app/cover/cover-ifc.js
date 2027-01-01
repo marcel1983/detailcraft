@@ -7,6 +7,7 @@
  *   writeCovers(state, built, kit)      kit: what writeIfc writes with
  *   definitionOf(text) → what a "Definition" holds, or null        readCover(def) → null: not ours | { why, vars? } | { on, slab, cover, shapes, trims, lost: how many of its trims and gutters cannot be made again }      of a group of a file. Untrusted      why: 'version' | 'record' | what checkCover says
  *   bringCover(tx, got, { slab, phase }) → { id, points, bare? } | { why }      inside a change. bare: a deck without the slab that its pour stops need. slab: the id of its slab in this model, or none        points: it does not stand any more on what it stood on
+ *   otherStops(state, said) → at how many edges the pour stops made here are not those of the file      after the import, with its steel. said: id of a surface → [{ key, gauge, over, len, weight }], what the file says of each, null where it does not
  *   coverNotes(P, scope) → ['deck-solid' | 'level-covers']      what the person is told of a file: P, a part of the job (scope.js) or all of it        coverParts(P) → how many elements there are of it in the file
  *   coverKeys(state, built, groups?) → [[seed of a GlobalId, id of the surface]]
  *   deckedSlabs(state, built) → Set of the ids of the slabs over a deck
@@ -32,6 +33,7 @@ import { stopSection, stopAt } from './stop-body.js';
 import { DRAIN } from './drains.js';
 import { ringOf, sectionOf, pointOf, dropAt, stations } from './gutter-body.js';
 import { add, sub, mul, dot, cross, norm } from '../geom.js';
+import { build } from '../build.js';
 
 const FORMAT = 'detailcraft-cover', VERSION = 1, THIN = 0.5, MOST = 5e6, SHARP = -0.9, r3 = (v) => Math.round(v * 1000) / 1000 + 0, isOwn = (k) => /^l\d+$/.test(k);
 const KIND = { roof: ['IFCCOVERING', '.ROOFING.', 'ROOF SHEET', 'Roof sheets'], wall: ['IFCCOVERING', '.CLADDING.', 'WALL SHEET', 'Wall sheets'], deck: ['IFCPLATE', '.SHEET.', 'STEEL DECK', 'Steel deck'] };
@@ -227,4 +229,14 @@ export function bringCover(tx, { on, cover, shapes, trims }, { slab = null, phas
   if (isOwn(w.shape)) w.shape = shapeIn(tx.s.coverShapes, shapes.get(w.shape), (q) => tx.addCoverShape(q));
   if (w.trims) { w.trims = w.trims.filter((q) => !isOwn(q.trim) || trims.has(q.trim)).map((q) => (isOwn(q.trim) ? { ...q, trim: shapeIn(tx.s.trimShapes, trims.get(q.trim), (x) => tx.addTrimShape(x)) } : q)); if (!w.trims.length) delete w.trims; }
   return { id: tx.addCover({ ...w, phase }), points, ...(bare ? { bare } : {}) };
+}
+/** Stops are worked out from the beams beside them, and in a part of the job those may be missing, or be others. An overhang of 0 or less is not in the file: there the weight tells one on a beam from one with no beam. */
+export function otherStops(state, said) {
+  const made = coversMade(state, build(state)), near = (a, b, tol) => (a === null || b === null ? a === b : Math.abs(a - b) <= tol), edgeOf = (k) => k.slice(0, k.lastIndexOf('.')); let n = 0;
+  for (const [id, list] of said) {
+    const left = new Map(sheetStops(made.get(id) || {}).map((q) => [q.key, q])), other = new Set();
+    for (const f of list) { const q = left.get(f.key), over = q?.over?.[1] > 0 ? q.over[1] : null; left.delete(f.key); if (!q || (q.gauge || null) !== f.gauge || !near(over, f.over, 1) || !near(q.len, f.len, 1) || !near(q.weight > 0 ? q.weight : null, f.weight, 0.01 + (q.weight || 0) * 0.005)) other.add(edgeOf(f.key)); }
+    for (const k of left.keys()) other.add(edgeOf(k)); n += other.size;
+  }
+  return n;
 }

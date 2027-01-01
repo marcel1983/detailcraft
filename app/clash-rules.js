@@ -8,7 +8,7 @@
  *          'wrench' no room for the socket on the heads and nuts of the bolts of a (gap: how much room, mm)      'twice' the same piece twice in one place (gap: mm)
  *   a, b   a group: GROUPS, 'ref' (all the reference models), 'ref:<id>', 'ref:<id>:type|layer|level|system:<name>', 'cloud' (all the point clouds), 'cloud:<id>'
  *
- *   COVER_GROUPS  the same for sheets, trims, gutters, deck and pour stops: 'sheeting' is all of them. Apart from GROUPS, for only a model that has some is asked about them        usesCoverRules(state) → does a rule that is written name one of them
+ *   COVER_GROUPS  the same for sheets, trims, gutters, deck and pour stops: 'sheeting' is all of them. Apart from GROUPS, for only a model that has some is asked about them        usesCoverRules(state) → does a rule that is written name one of them        namesSheets(state) → … one of them that is not the pour stops, which have rules of their own (namesStops)
  *
  *   rulesOf(state) → [rule]      cleanRules(list) → [rule]  untrusted      setRules(tx, list)      sayRule(rule, state) → its name      sayGroup(g, state)
  */
@@ -49,6 +49,7 @@ export const COVER_RULES = Object.freeze([R('sheeting-ref', 'touch', 'sheeting',
 export const STOP_RULES = Object.freeze([R('stops-steel', 'touch', 'stops', 'steel', 5), R('stops-concrete', 'touch', 'stops', 'concrete', 5), R('stops-footings', 'touch', 'stops', 'footings', 5), R('stops-bolts', 'touch', 'stops', 'bolts', 5, true)]);
 export const hasStops = (s) => !!s.covers?.some((w) => w.kind === 'deck' && w.on?.slab && w.deck?.stops?.some((q) => (q.kind || 'sheet') === 'sheet')), namesStops = (s) => !!s.clashRules?.some((r) => r.a === 'stops' || r.b === 'stops');
 export const usesCoverRules = (s) => !!s.clashRules?.some((r) => COVER_GROUPS.includes(r.a) || COVER_GROUPS.includes(r.b));
+export const namesSheets = (s) => !!s.clashRules?.some((r) => [r.a, r.b].some((g) => g !== 'stops' && COVER_GROUPS.includes(g)));
 /** The set to start with for this model. */
 export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) || s.genericWalls?.length || s.covers?.length ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : []), ...(s.genericWalls?.length ? GENERIC_RULES : []), ...(s.covers?.length ? COVER_RULES : []), ...(hasStops(s) ? STOP_RULES : [])] : DEFAULT_RULES);
 export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : firstRules(s));
