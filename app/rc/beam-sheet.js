@@ -47,12 +47,12 @@ export function beamSheet(o, { notes, draw }) {
     const beside = aw + GAP + bw <= W && Math.max(ah, bh) <= H, below = Math.max(aw, bw) <= W && ah + 8 + bh <= H;
     return { r, a, b, A, B, aw, ah, bw, bh, beside, below, fits: beside || below };
   };
-  const best = SCALES.findIndex((n) => o.size[0] / n <= W && o.size[1] / n <= H), sec = Math.max(0, SCALES.findIndex((n) => Math.max(...o.section) / n <= 80 * (S.k || 1))); let q = null;
+  const best = SCALES.findIndex((n) => o.size[0] / n <= W && o.size[1] / n <= H), small = SCALES.findIndex((n) => Math.max(...o.section) / n <= 80 * (S.k || 1)), sec = small < 0 && o.least ? SCALES.length - 1 : Math.max(0, small); let q = null;
   for (let i = Math.max(0, best); i < SCALES.length && !q?.fits; i++) for (let j = sec; j < SCALES.length && j <= sec + 3 && !q?.fits; j++) q = place(SCALES[i], SCALES[j]);
   const x0 = 16 + (W - (q.beside ? q.aw + GAP + q.bw : q.aw)) / 2, mid = foot + H / 2;
   if (q.beside) { moved(q.a, x0 - q.A[0], mid - (q.A[1] + q.A[3]) / 2); moved(q.b, x0 + q.aw + GAP - q.B[0], mid - (q.B[1] + q.B[3]) / 2); }
   else { const air = Math.max(8, Math.min(24, (H - q.ah - q.bh) / 3)), top = mid + (q.ah + air + q.bh) / 2; moved(q.a, x0 - q.A[0], top - q.A[3]); moved(q.b, S.w / 2 - (q.B[0] + q.B[2]) / 2, top - q.ah - air - q.B[3]); }
-  return q.r;
+  return Object.assign(q.r, { fits: q.fits });
 }
 
 /** The straight piece of a bar that runs along the beam, in the sheet: [x0, x1, y]. */

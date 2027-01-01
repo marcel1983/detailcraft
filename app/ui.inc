@@ -40,6 +40,8 @@ $__groupMore = [
         ['gen:purlins', Lang::t('gen.kind.purlins'), Lang::t('page.tool.form.title')],
         ['cover:sheets', Lang::t('cover.menu'), Lang::t('cover.menu.title')],   // sheets of roofs and walls, by clicking the faces (cover/cover-ui.js)
         ['cover:deck', Lang::t('deck.menu'), Lang::t('deck.menu.title')],   // steel deck under slabs and on roofs (cover/deck-ui.js)
+        ['cover:studs', Lang::t('studs.ribs.add'), Lang::t('studs.ribs.title')],   // shear studs in the ribs of a deck (cover/stud-ribs-ui.js)
+        ['cover:stops', Lang::t('stop.undo'), Lang::t('stop.menu.title')],   // pour stops at the edges of a slab on steel deck (cover/stop-ui.js)
         ['cover:drain', Lang::t('drain.menu'), Lang::t('drain.menu.title')],   // gutters and downspouts of a roof of sheets (cover/drain-ui.js)
         ['cover:profile', Lang::t('cover.sp.menu'), Lang::t('cover.sp.menu.title')],   // a sheet of a supplier, in one screen (cover/shape-ui.js)
         ['plant:platform', Lang::t('plant.kind.platform'), Lang::t('page.tool.form.title')],

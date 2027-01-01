@@ -44,6 +44,15 @@ await part('longer, higher', () => {
   up(Z + 300); M = madeOf(m, d); eq([why(M).includes('deck-bare'), prob(M, 'deck-gap'), Ds.seatFor(M)], [true, [], null], '300 higher they are another thing'); m.undo(); eq(madeOf(m, d).supports.length, 4, 'back');
 });
 
+await part('a slab past the beams at its sides', () => {   // ribs along x, over a beam at each end; the slab goes `o` past all four
+  const over = (o, by = 0, B = 6096) => { const { m, d } = deckOn({ L: 3048, B, x: [0, 3048], sides: [], slab: { L: 3048 + 2 * o, B: B + 2 * o } }, { dir: 0 }); if (by) m.change('line', (tx) => tx.editCover(d, { start: m.state.covers[0].start + by })); return madeOf(m, d); }, held = (M) => M.laid.pieces.map((p) => p.spans);
+  for (const o of [0, 100, 140, 150, 180, 200, 300]) { const M = over(o); eq([prob(M, 'deck-bare'), held(M).every((n) => n === 1)], [[], true], o + ' past them: each sheet lies on two beams'); }
+  for (const o of [140, 150, 180, 200]) { const M = over(o, -500), p = M.laid.pieces[0]; near(p.u1 - p.u0, 414.4, o + ', the line elsewhere: a first sheet of 414', 0.1); eq([prob(M, 'deck-bare'), p.spans], [[], 1], 'and it lies on them too'); }
+  eq(prob(over(300, -500), 'deck-bare'), [{ n: 1 }], '114 of 414 over the steel: that one is said'); eq(prob(over(180, 0, BAY), 'deck-bare'), [{ n: 1 }], 'and a last strip with 180 of 360 over it, less than one rib');
+  const lay = (rules, holes = []) => La.layCover({ ring: [[-180, 0], [4000, 0], [4000, 3000], [-180, 3000]], holes, supports: [0, 3000].map((s) => ({ s, u0: 0, u1: 4000, width: 100 })).concat(holes.length ? [1000, 2000].flatMap((s) => [[0, 1700], [2400, 4000]].map(([u0, u1]) => ({ s, u0, u1, width: 100 }))) : []), shape: { cover: 1000, pitch: 250 }, rules });
+  eq([lay({}), lay({ rims: true })].map((q) => q.problems.map((p) => p.why)), [['bare'], []], 'a roof says how far its sheets go past the purlins, and is laid as before'); const H = [[1900, 500], [2200, 500], [2200, 2500], [1900, 2500]], n = (rules) => lay({ start: 0, ...rules }, [H]).pieces.filter((p) => p.u0 < 1900 && p.u1 > 1000).map((p) => p.spans); ok(Math.max(...n({ rims: true })) > Math.max(...n({})), 'a beam that ends short of an opening holds the sheet beside it', [n({}), n({ rims: true })]);
+});
+
 await part('the last strip', () => {
   let { M } = deckOn({ B: 31 * 304.8 }); eq([wides(M), why(M)], [[...times(10, W), 304.8], []], '31 ft: ten whole and one of a foot');
   const f = deckOn({ B: 9200 }); M = f.M; eq([wides(M), prob(M, 'deck-strip')], [[...times(10, W), 56], [{ w: 56 }]], '9200: a strip of 56, and it is said');

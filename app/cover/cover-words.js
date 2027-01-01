@@ -10,10 +10,12 @@
  *   problemSays(p, covers, of) → a problem of a surface (cover-build.js); one of a trim, a gutter or a downspout with its edge before it        problemText(p, covers, of) → without        of(member id) → what a member is called
  *   shapeSays(k, v) → a table of a shape in words, for a comparison: its laps, its gauges, its legs
  *   fastenerText(v) → a fastener of a deck in words: FASTENERS are kept as codes        spanText(v) → a length with its unit
+ *   edgeText({ edge, hole }) → an edge of a slab in words        overText(over) → how far the slab goes past the steel there, two when the beam is not parallel        gaugeText(gauge) → "12 ga"; of none: by an engineer        stopName(q) → "Pour stop 12 ga"
  *   figureWhy(q) → what compareFigures of shapes.js found                              readWhy(r) → why no shape came out of a drawing (from-dxf.js)
  */
 import { t, locale } from '../i18n.js';
-import { lenText, lenValue, dimStyle, unitText, LB } from '../dim-style.js';
+import { STOP } from './stop-rec.js';
+import { lenText, tenthText, lenValue, dimStyle, unitText, LB } from '../dim-style.js';
 import { numberOf } from './cover-rec.js';
 import { ownTrim, edgeOk } from './trims.js';
 import { shapeOf } from './shapes.js';
@@ -55,19 +57,24 @@ export const spanText = (v) => (dimStyle().units === 'ftin' ? inches(v) : nf(v) 
 export const FASTENERS = Object.freeze({ support: ['weld', 'screw', 'pin'], side: ['screw', 'punch', 'weld'] });
 export const fastenerText = (v) => (['weld', 'screw', 'pin', 'punch'].includes(v) ? t('deck.fix.' + v) : v || '');
 /** What of a deck is a list, in words, for a comparison: its places, its joints moved by hand, what is done at its openings. */
-export const deckSays = (k, v) => (k === 'deck.places' ? (v || []).map(lenText).join('; ') : k === 'deck.cuts' ? Object.values(v || {}).flat().map(lenText).join('; ') : (v || []).map((q) => [q.treat ? t('deck.treat.' + q.treat) : '', q.note].filter(Boolean).join(', ')).join('; ')).slice(0, 300) || t('cover.none');
+const stopSays = (q) => [q.x === undefined ? (/^c/.test(q.edge) ? edgeText(q) : t('stop.f.' + q.edge)) : q.side === undefined ? t('stop.edge.one') : t('stop.edge.side', { side: q.side + 1 }), t('stop.kind.' + (q.kind || 'sheet')), ...(q.gauge ? [gaugeText(q.gauge)] : []), ...[['over', 'deck.plan.edge.over'], ['leg', 'cover.f.leg'], ['lip', 'cover.f.lip'], ['stock', 'cover.f.stopStock']].filter(([k]) => q[k] !== undefined).map(([k, w]) => (k === 'over' ? t(w, { d: spanText(q[k]) }) : t(w) + ' ' + spanText(q[k]))), ...(q.weld ? [t('stop.weld', { len: spanText(q.weld.len ?? STOP.weldLen), every: spanText(q.weld.every ?? STOP.weldEvery) }) + (q.weld.size ? ', ' + t('cover.f.weldSize') + ' ' + spanText(q.weld.size) : '')] : []), ...(q.finish ? [q.finish] : [])].join(', ');
+export const deckSays = (k, v) => (k === 'deck.stops' ? (v || []).map(stopSays).join('; ') : k === 'deck.places' ? (v || []).map(lenText).join('; ') : k === 'deck.cuts' ? Object.values(v || {}).flat().map(lenText).join('; ') : (v || []).map((q) => [q.treat ? t('deck.treat.' + q.treat) : '', q.note].filter(Boolean).join(', ')).join('; ')).slice(0, 300) || t('cover.none');
+export const edgeText = ({ edge, hole }) => { const q = /^h(\d+)\.(\d)$/.exec(edge), h = hole || (q && { n: Number(q[1]), side: Number(q[2]) }); return h ? t('stop.edge.open', { n: h.n + 1, side: h.side + 1 }) : t('stop.edge', { n: Number(edge.slice(1)) + 1 }); };
+export const overText = (over) => (!over ? t('cover.none') : over[1] - over[0] > 1 ? over.map((v) => tenthText(v)).join(' – ') : tenthText(over[1]));
+export const stopName = (q) => t('stop.kind.sheet') + (q.gauge ? ' ' + gaugeText(q.gauge) : '');
+export const gaugeText = (gauge) => (gauge ? (/^\d+$/.test(gauge) ? t('stop.gauge', { g: gauge }) : gauge) : t('stop.engineer'));
 const DECKS = { d: 1, is: 1, min: 1, len: 1, w: 1 };
 /** of: what a member or a slab is called. */
 function deckVars({ vars: v = {} }, covers, of) {
   const out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, DECKS[k] && typeof x === 'number' ? spanText(x) : x])); if (v.ids) out.list = [...new Set(v.ids.map((id) => of(id) || '?'))].join(', ') + (v.n > v.ids.length ? ', …' : '');
-  if (v.other) out.name = coverName(covers.find((w) => w.id === v.other) || {}, covers); if (v.slab) out.name = of(v.slab) || t('rc.kind.slab'); return out;
+  if (v.other) out.name = coverName(covers.find((w) => w.id === v.other) || {}, covers); if (v.slab) out.name = of(v.slab) || t('rc.kind.slab'); if (v.edge) out.edge = edgeText(v); return out;
 }
 /** The lengths of a problem, said as the project shows them. */
 const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'], 'trim-reach': ['gap', 'is'], 'trim-valley-open': ['to'], 'gut-miss': ['gap'], 'gut-short': ['gap', 'over'], 'down-out': ['d'], 'gut-fall': ['d'], 'down-far': ['l', 'most'], 'down-low': ['l'] };
-export const problemText = (p, covers = [], of = (id) => id) => p.why.startsWith('deck-') ? t('cover.prob.' + p.why, deckVars(p, covers, of)) : unitText(t('cover.prob.' + p.why, WET.test(p.why) && p.vars?.part ? { part: of(p.vars.part) } : p.why === 'gut-twice' || p.why === 'down-roof' ? { other: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
+export const problemText = (p, covers = [], of = (id) => id) => p.why === 'stop-thin' ? t('cover.prob.stop-thin', { is: gaugeText(p.vars.is), min: gaugeText(p.vars.min) }) : /^(deck|stop)-/.test(p.why) ? t('cover.prob.' + p.why, deckVars(p, covers, of)) : unitText(t('cover.prob.' + p.why, WET.test(p.why) && p.vars?.part ? { part: of(p.vars.part) } : p.why === 'gut-twice' || p.why === 'down-roof' ? { other: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
 export const problemSays = (p, covers = [], of) => { const e = atEdge(p.key), said = problemText(p, covers, of); return !e || !(p.why.startsWith('trim-') || WET.test(p.why)) ? said : t('trim.row', { edge: e.of === 't' ? edgeName(e.edge) : t('drain.edge.' + e.edge) + (e.n ? ', ' + t('drain.row.down', { n: e.n }) : ''), trim: said }); };
 /** Problems that are said once, with how many: those of one kind, and of trims and gutters those of one edge. */
-export const problemKind = (p) => p.why + (p.why === 'deck-in' || p.why === 'deck-gap' ? '|' + p.vars?.d : p.why === 'deck-hang' ? '|' + p.vars?.len : '') + (p.why.startsWith('trim-') || WET.test(p.why) ? '|' + (atEdge(p.key)?.edge || '') : '');
+export const problemKind = (p) => p.why + (p.why === 'deck-in' || p.why === 'deck-gap' ? '|' + p.vars?.d : p.why === 'deck-hang' ? '|' + p.vars?.len : /^stop-(beam|deck)$/.test(p.why) ? '|' + p.vars?.edge : '') + (p.why.startsWith('trim-') || WET.test(p.why) ? '|' + (atEdge(p.key)?.edge || '') : '');
 const FOOT = LB * 0.3048;
 export const figureWhy = ({ k, is, said, label }) => k === 'kg' && dimStyle().units === 'ftin' ? t('cover.fig.lb', { label, is: String(Math.round(is * FOOT * 100) / 100), said: String(Math.round(said * FOOT * 100) / 100) }) : t('cover.fig.' + k, k === 'kg' ? { label, is: String(Math.round(is * 100) / 100), said: String(said) } : { is: lenText(is), said: lenText(said) });
 export const readWhy = (r) => (r.why === 'read' ? t('bg.err.' + r.vars.key, r.vars.fills) : ['units', 'none', 'many', 'branch', 'closed'].includes(r.why) ? t('cover.dxf.' + r.why, r.vars) : shapeWhy(r));

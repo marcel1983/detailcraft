@@ -10,7 +10,7 @@
  * Every figure is taken from where the usual lists take it (marks.js, fasteners.js, weld-list.js, nest.js, rebar.js, cmp-out.js), never worked out a second way.
  */
 import { t } from './i18n.js';
-import { plateText, lenText, withUnits } from './dim-style.js';
+import { plateText, lenText, headText, withUnits } from './dim-style.js';
 import { netWeight, netAssemblies } from './net-weight.js';
 import { paintArea } from './report.js';
 import { fastenerRows, fastenerGaps } from './fasteners.js';
@@ -32,7 +32,7 @@ import { changeRows } from './cmp-out.js';
 import { stateCode } from './cmp-words.js';
 import { madeOf, cutsText, shapeText, gutterText, pipeText } from './cover/cover-list.js';
 import { coverMarks, pieceId } from './cover/marks.js';
-import { coverName, skySays } from './cover/cover-words.js';
+import { coverName, edgeText, skySays } from './cover/cover-words.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null), yn = (v) => (v ? 'y' : 'n');
 
@@ -172,5 +172,15 @@ function wet({ state, built }, pipes) {
   return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: rows.length ? [t('clist.note.gutters'), t('clist.note.gutter-small'), ...(rows.some((q) => q.tmm === null) ? [{ f: 'tmm', s: t('clist.note.no-t') }] : [])] : [] };
 }
 
-const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets, gutters: (c) => wet(c, false), downspouts: (c) => wet(c, true) };
+/** The pour stops of decks, by the piece that is bought: as cover/stop-list.js counts them. Edges of bent plate are parts of the steel. */
+function stops({ state, built }) {
+  const M = coverMarks(state, built), marks = M.stops || [], kinds = new Map(marks.map((k) => [k.mark, k])), at = new Map(marks.map((k, i) => [k.mark, i])), rows = [];
+  for (const m of madeOf({ state, built })) for (const q of m.stops || []) if (q.kind !== 'plate') for (let i = 1; i <= q.n; i++) {
+    const k = kinds.get(M.of.get(pieceId(m, { key: q.key + '.' + i }))), kg = k.metre === null ? null : k.stock / 1000 * k.metre;
+    rows.push({ mark: k.mark, surface: coverName(m.w, state.covers), where: edgeText(q), gauge: k.gauge || '', basis: t(!k.gauge ? 'stop.engineer' : q.typed ? 'stop.typed' : 'stop.table'), tmm: num(k.t), overhang: num(q.over?.[1]), high: k.high, finish: k.finish || '', strip: k.flat, length: k.stock, count: 1, run: k.stock, each: kg, weight: kg, phase: String(m.w.phase || 1) });
+  }
+  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: rows.length ? [headText(t('clist.note.stops'))] : [] };
+}
+
+const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets, gutters: (c) => wet(c, false), downspouts: (c) => wet(c, true), stops };
 export const rowsOf = (list, ctx) => (Object.hasOwn(FROM, list) ? FROM[list](ctx) : { rows: [], notes: [] });

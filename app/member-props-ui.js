@@ -26,7 +26,7 @@ import { tubeAt, boreUnder, sameBore } from './saddle-fit.js';
 import { frame, voffFor, dot, sub } from './geom.js';
 import { radiusOf, riseOfRadius, arcThrough } from './curve.js';
 import { curveNote, openCurve } from './curve-ui.js';   // rolled members
-import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
+import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_RIBS, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
 import { readNum } from './numtext.js';
 import { commitBoxes } from './num-box.js';
 import { foldAlong } from './edit-members.js';
@@ -276,9 +276,11 @@ export function mountMemberProps(ctx) {
     const box = el('div', { className: 'dc-block', dataset: { studs: '' } }, el('p', { className: 'dc-sub' }, tr('studs.title')));
     if (!s && !STUD_KINDS.includes(prof?.kind)) { box.append(el('p', { className: 'dc-note' }, tr('studs.none.kind', { profile: m.profile }))); return [box]; }
     if (!s) {
-      box.append(el('p', { className: 'dc-note' }, tr('studs.none')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsAdd: '' }, onclick: () => upd(tr('studs.undo'), { studs: { ...STUD_DEFAULTS } }) }, tr('studs.add')));
+      box.append(el('p', { className: 'dc-note' }, tr('studs.none')), ...(ST.studUi?.before(m) || []), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsAdd: '' }, onclick: () => upd(tr('studs.undo'), { studs: { ...STUD_DEFAULTS, ...ST.studUi?.first(m) } }) }, tr('studs.add')));
       return [box];
     }
+    const gone = () => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsRemove: '' }, onclick: () => upd(tr('studs.undo.remove'), { studs: null }) }, tr('studs.remove'));
+    if (s.mode === STUD_RIBS && ST.studUi) { box.append(...ST.studUi.form(m, upd), gone()); return [box]; }   // in the ribs of a deck (cover/stud-ribs-ui.js)
     const set = (patch) => upd(tr('studs.undo'), { studs: { ...s, ...patch } });   // refused: edit() says why and the boxes go back to what the beam has
     const form = el('div', { className: 'dc-props' }), num = (key, k, o) => form.append(...field(tr('studs.f.' + key), numIn(s[k], (v) => set({ [k]: v }), { id: 'dc-stud-' + k, ...o }))), pick = (key, k, list, name, to = (v) => v) => form.append(...field(tr('studs.f.' + key), selectIn(list.map((v) => [String(v), name(v)]), String(s[k]), (v) => set({ [k]: to(v) }), { id: 'dc-stud-' + k })));
     pick('d', 'd', STUD_SIZES, String, Number);
@@ -287,7 +289,7 @@ export function mountMemberProps(ctx) {
     if (s.rows > 1) num('gage', 'gage', { min: 1 });
     // another way of setting out starts from the studs there are now
     const have = ST.built.studs?.get(m.id), n = (have ? have.at.length + have.off : 0) || s.rows * 10;
-    form.append(...field(tr('studs.f.mode'), selectIn(STUD_MODES.map((k) => [k, tr('studs.mode.' + k)]), s.mode, (v) => set({ mode: v, ...(v === 'uniform' ? { spacing: STUD_DEFAULTS.spacing } : v === 'count' ? { n } : { zones: [{ n, len: 0 }] }) }), { id: 'dc-stud-mode' })));
+    form.append(...field(tr('studs.f.mode'), selectIn([...STUD_MODES.map((k) => [k, tr('studs.mode.' + k)]), ...(ST.studUi?.ways(m) || [])], s.mode, (v) => v === STUD_RIBS ? ST.studUi.put([m.id]) : set({ mode: v, ...(v === 'uniform' ? { spacing: STUD_DEFAULTS.spacing } : v === 'count' ? { n } : { zones: [{ n, len: 0 }] }) }), { id: 'dc-stud-mode' })));
     if (s.mode === 'uniform') num('spacing', 'spacing', { min: 1 });
     else if (s.mode === 'count') num('n', 'n', { min: 1 });
     else {
@@ -307,7 +309,7 @@ export function mountMemberProps(ctx) {
     box.append(form);
     if (have) box.append(el('p', { className: 'dc-note', id: 'dc-stud-data' }, tr('studs.data', { n: have.at.length, kg: ctx.kg(have.at.length * have.weight) })));
     if (s.mode === 'zones') box.append(el('p', { className: 'dc-note' }, tr('studs.f.zones.help')));
-    box.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { studsRemove: '' }, onclick: () => upd(tr('studs.undo.remove'), { studs: null }) }, tr('studs.remove')));
+    box.append(...(ST.studUi?.after(m, upd) || []), gone());
     return [box];
   }
 

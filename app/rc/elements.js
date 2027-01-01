@@ -63,6 +63,7 @@ import { beamPlaces, spansOf, arrange } from './joints.js';
 import { sideways, shares } from './aside.js';
 import { placedBody, placedBars, dapLimits } from './placed.js';   // MW.1506: dapped ends and corbels placed on members
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
+import { layRing } from './mesh-ring.js';
 import { cleanTops, cleanOutline, roofAt, rectInside, slabBox, ringOf, ringRuns, innerCorner, MISS } from './outline.js';   // a sloped top, a slab by points
 import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, pastOthers, slopeBars, APART } from './panel-shape.js';   // and their bars
 
@@ -211,7 +212,7 @@ export function cleanElement(e, bars) {
     }
     Object.assign(out, { x, y, z, L, B, t, rot, cover: { bot: cb, top: ct }, bot, top, edges, open, trim, lap: num(e.lap ?? 0, 0, 20000) ?? 0 });
     if (by?.outline) out.outline = by.outline;
-    const mm = cleanMeshLayers('slab', e.mesh); if (mm.mesh) out.mesh = mm.mesh; if (mm.dropped.length) out.meshDropped = mm.dropped;
+    const mm = cleanMeshLayers('slab', e.mesh); if (mm.mesh) out.mesh = mm.mesh; if (mm.mesh && by?.outline && e.meshPts === true) out.meshPts = true; if (mm.dropped.length) out.meshDropped = mm.dropped;
   } else {
     const a = vec(e.a, 2), b = vec(e.b, 2), z0 = num(e.z0, -1e6, 1e6); let z1 = num(e.z1, -1e6, 1e6), tops = null;
     if (given(e.tops) && a && b && z0 !== null) {   // the heights over its foot win over a z1 that says something else
@@ -746,14 +747,15 @@ function panelBars(el, ctx, C, laps, info, W) {
   info.layers = []; const late = [];   // late: the trimmers another opening shortens, made after all the other bars
   // a layer with mesh has no bar mat: the mesh replaces it (the bars are kept in the data, so choosing Bars again brings them back)
   const meshKey = (ly) => (wall ? (ly.face === 1 ? 'far' : 'near') : ly.face === 1 ? 'top' : 'bottom');
-  if (el.mesh && !ring) {
-    info.meshReplaces = layers.filter((ly) => el.mesh[meshKey(ly)]).map(meshKey);
+  const mesh = el.mesh && (!ring || el.meshPts) ? el.mesh : null, decked = mesh && ring ? ctx.decks?.get(el.id) : 0;   // that of a slab by points is laid once it is asked for (meshPts): until then it has its bars, as before mesh-ring.js was made
+  if (mesh) {
+    info.meshReplaces = layers.filter((ly) => mesh[meshKey(ly)] && !(decked && ly.face === 0)).map(meshKey);
     info.mesh = [];
-    for (const key of MESH_LAYERS[el.kind]) { if (key === 'bottom' && el.bot.on === false) continue; const L = layMesh(F, el, key); if (L) info.mesh.push(L); }
+    for (const key of MESH_LAYERS[el.kind]) { if (key === 'bottom' && (el.bot.on === false || decked)) continue; const L = ring ? layRing(F, el, key) : layMesh(F, el, key); if (L) info.mesh.push(L); }
     assignMarks(info.mesh);   // marks of this element alone; the app marks the whole structure together
   }
   for (const ly of layers) {
-    if (el.mesh && !ring && el.mesh[meshKey(ly)]) continue;
+    if (mesh?.[meshKey(ly)]) continue;
     const bu = bars.get(ly.u.bar), bv = bars.get(ly.v.bar);
     const nOf = (outer, db) => {
       if (ly.face === 0.5) return t / 2 + (outer ? -bv.db / 2 : bu.db / 2);
@@ -954,7 +956,7 @@ const note = (id, code, clause, vars = {}) => ({ id, code, clause, status: 'note
 function shapeNotes(el, info) {
   const out = [], warn = (code) => out.push({ id: code, code, clause: '', status: 'fail', severity: 'warning', vars: {} });
   if (el.kind === 'slab') {
-    if (el.mesh) warn('outline-mesh'); if (el.edges.on) warn('outline-edges');
+    if (el.mesh && !el.meshPts) warn('outline-mesh'); if (el.edges.on) warn('outline-edges');
     if (innerCorner(F0(el).ring)) out.push(note('outline', 'outline', ''));
     return out;
   }
@@ -1143,13 +1145,18 @@ export function checkElement(el, res, ctx) {
       const reqC = aci ? aciCover(el.kind, S.exposure, dO) : dO;
       out.push(mk('cover:' + tag, 'mesh-cover', aci ? ACI + ' Table 20.5.1.3.1' : EC2 + ' 4.4.1.2 Table 4.2', L.cover, reqC, '>=', 'mm', { layer: L.key, exposure: S.exposure }));
       if (L.pieces.length) {
-        const edge = Math.min(...L.pieces.map((p) => Math.min(p.rect[0], p.rect[1], F0(el).U - p.rect[2], F0(el).V - p.rect[3])));
+        const edge = L.cells ? L.cover : Math.min(...L.pieces.map((p) => Math.min(p.rect[0], p.rect[1], F0(el).U - p.rect[2], F0(el).V - p.rect[3])));
         out.push(mk('edge:' + tag, 'mesh-edge', aci ? ACI + ' Table 20.5.1.3.1' : EC2 + ' 4.4.1.2 Table 4.2', edge, reqC, '>=', 'mm', { layer: L.key, exposure: S.exposure }));
       }
       out.push(note('lap:' + tag, 'mesh-lap', '', { layer: L.key, side: L.lapSide, end: L.lapEnd }));
-      if (L.dropped) out.push({ id: 'dropped:' + tag, code: 'mesh-dropped', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, n: L.dropped } });
+      if (L.cells) {
+        out.push(note('cut:' + tag, 'mesh-cut-edge', '', { layer: L.key }));
+        if (L.lost >= 5000) out.push({ id: 'dropped:' + tag, code: 'mesh-sliver', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, n: L.dropped, area: (L.lost / 1e6).toFixed(2) + ' m²' } });
+        const deck = ctx.decks?.get(el.id); if (deck && L.cover + T.dL + T.dC > t - deck + 1e-6) out.push({ id: 'deck:' + tag, code: 'mesh-deck-low', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, mm: r1(L.cover + T.dL + T.dC - t + deck) } });
+      } else if (L.dropped) out.push({ id: 'dropped:' + tag, code: 'mesh-dropped', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, n: L.dropped } });
       if (L.tooMany) out.push({ id: 'many:' + tag, code: 'mesh-many', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key } });
     }
+    if (el.meshPts && el.mesh?.bottom && ctx.decks?.has(el.id)) out.push({ id: 'deck:bottom-mesh', code: 'mesh-deck-bottom', clause: '', status: 'fail', severity: 'warning', vars: {} });
     for (const k of info.meshReplaces || []) out.push(note('replaces:' + k, 'mesh-replaces', '', { layer: k }));
     for (const d of el.meshDropped || []) out.push({ id: 'invalid:' + d.layer, code: 'mesh-invalid', clause: '', status: 'fail', severity: 'warning', vars: { layer: d.layer } });
     if (F0(el).ring) out.push(...shapeNotes(el, info));

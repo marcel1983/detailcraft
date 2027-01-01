@@ -30,6 +30,7 @@
  * (profile, plate thickness / width, material, position, rotation); members it does not apply to are counted.
  */
 import { add, mul, frame, voffFor, dot, sub, toWorld } from './geom.js';
+import { mirrorStuds } from './studs.js';
 import { TWIN } from './double-angle.js';
 import { getProfile, plateName } from './profiles.js';
 import { membersOf, endsOf, kindHas, kindAsk } from './conn-kinds.js';
@@ -172,8 +173,8 @@ export function transformMember(m, xf, kind, unequal = false, cutLength = m.curv
     return { ...placeAt(curve, applyPt(xf, q.p), applyDir(xf, mul(q.x, sg)), applyDir(xf, side)), position, holes, cuts, note, turned, curve };
   }
   start = cleanPt(start); end = cleanPt(end);
-  const rotation = rotationFor(start, end, wantV);
-  return { start, end, rotation, position, holes, cuts, note, turned, ...(m.curve?.kind ? { curve: m.curve } : m.curve ? { curve: curveThrough(m.curve, f, xf, frame(start, end, rotation)) } : {}) };
+  const rotation = rotationFor(start, end, wantV), studs = xf.det < 0 && m.studs ? mirrorStuds(m.studs, S[0][0]) : null;   // studs in ribs: left and right, and the way a group leans
+  return { start, end, rotation, position, holes, cuts, note, turned, ...(studs ? { studs } : {}), ...(m.curve?.kind ? { curve: m.curve } : m.curve ? { curve: curveThrough(m.curve, f, xf, frame(start, end, rotation)) } : {}) };
 }
 
 /** A slot seen the other way round on its face: its slope is the other way. */
@@ -332,7 +333,7 @@ export function transformRefs(tx, state, refs, xf) {
     if (out.note === 'angle-offset' && prof) angleShift(m, prof, out, xf);
     // FX.1358: a mirrored plate's edge welds are renumbered from its shape before the mirror
     if (xf.det < 0 && prof?.kind === 'PL') for (const w of (state.edgeWelds || []).filter((q) => q.on === m.id)) tx.updateEdgeWeld(w.id, mirrorEdgeWeld(w, { outline: m.outline, length: Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]), profile: prof }));
-    tx.updateMember(m.id, { rigid: true, start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}),
+    tx.updateMember(m.id, { rigid: true, start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}), ...(out.studs ? { studs: out.studs } : {}),
       ...(xf.det < 0 && m.shell ? { shell: mirrorShell(m.shell) } : {}),   // shell.js: the other hand
       ...(xf.det < 0 && m.outline ? { outline: mirrorOutline(m.outline), rigid: true } : {}),
       ...(xf.det < 0 && m.preps?.length && !['C', 'L'].includes(prof?.kind) ? { preps: mirrorPreps(m.preps, m.outline?.pts?.length || 4, !!m.outline) } : {}) });   // FX.1153: the edges follow the mirrored outline   // FX.852: the outline turns over with its holes

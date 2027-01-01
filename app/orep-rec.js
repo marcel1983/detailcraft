@@ -14,6 +14,7 @@
  *   usesSiteFields(state)     has a format one of SITE_FIELDS (site-bolts.js), which builds before them would take out: file version 47 of a model, and 2 of a file of formats
  *   usesSheetFormats(state)   has a format the list of roof and wall sheets (cover/cover-list.js), which builds before it would drop: file version 66 of a model, and 3 of a file of formats
  *   usesDrainFormats(state)   has one of the lists of gutters and downspouts: file version 72 of a model, and 4 of a file of formats
+ *   usesStopFormats(state)    has the list of pour stops: file version 74 of a model, and 5 of a file of formats
  *   toFile(formats) → the object of the file to give to others     fromFile(text) → { list, dropped, left } or { error: key }
  *   newFormat(list) → a format of its own columns, to start from   freeName(list, name), freeId(list)
  * The office's logo, its name and the project's data are not in a format: they are the Title blocks window's (title-block-ui.js).
@@ -23,7 +24,7 @@ import { word } from './prod-rec.js';
 import { LISTS, EXTRA, UNITS, STAGE, knownField, extraField, unitsFor, isNumber } from './orep-fields.js';
 import { compile } from './orep-formula.js';
 
-export const FILE_FORMAT = 'detailcraft-reports', FILE_VERSION = 4, SITE_FIELDS = Object.freeze(['site', 'joined', 'grid', 'level', 'tight']);
+export const FILE_FORMAT = 'detailcraft-reports', FILE_VERSION = 5, SITE_FIELDS = Object.freeze(['site', 'joined', 'grid', 'level', 'tight']);
 export const REP_MAX = Object.freeze({ formats: 200, cols: 40, where: 12, group: 3, sort: 5, sign: 4, lines: 5, bytes: 2e6 });
 export const LANGS = Object.freeze(['en', 'es-MX', 'es-ES']);
 export const SIZES = Object.freeze({ A4: [210, 297], letter: [215.9, 279.4], legal: [215.9, 355.6], A3: [297, 420], tabloid: [279.4, 431.8] });
@@ -84,10 +85,11 @@ export function readFormats(j, s, warnings) {
   const r = cleanFormats(j.reportFormats), n = r.dropped + r.left + (Array.isArray(j.reportFormats) ? 0 : 1); if (r.list.length) s.reportFormats = r.list; if (n) warnings.push(t('orep.warn.dropped', { n }));
 }
 
-const ofSheets = (f) => f?.list === 'sheets', ofDrains = (f) => f?.list === 'gutters' || f?.list === 'downspouts';
+const ofSheets = (f) => f?.list === 'sheets', ofDrains = (f) => f?.list === 'gutters' || f?.list === 'downspouts', ofStops = (f) => f?.list === 'stops';
 export const usesSheetFormats = (s) => Array.isArray(s.reportFormats) && s.reportFormats.some(ofSheets);
 export const usesDrainFormats = (s) => Array.isArray(s.reportFormats) && s.reportFormats.some(ofDrains);
-export const toFile = (list) => ({ format: FILE_FORMAT, version: list.some(ofDrains) ? FILE_VERSION : list.some(ofSheets) ? 3 : list.some(ofSite) ? 2 : 1, reports: list });
+export const usesStopFormats = (s) => Array.isArray(s.reportFormats) && s.reportFormats.some(ofStops);
+export const toFile = (list) => ({ format: FILE_FORMAT, version: list.some(ofStops) ? FILE_VERSION : list.some(ofDrains) ? 4 : list.some(ofSheets) ? 3 : list.some(ofSite) ? 2 : 1, reports: list });
 export function fromFile(text) {
   if (typeof text !== 'string' || text.length > REP_MAX.bytes) return { error: 'orep.file.big' };
   let j; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'orep.file.bad' }; }
@@ -99,6 +101,6 @@ export function fromFile(text) {
 export const freeId = (list) => { const has = new Set(list.map((x) => x.id)); for (;;) { const id = 'rf-' + (1000 + Math.floor(Math.random() * 9e14)); if (!has.has(id)) return id; } };
 export function freeName(list, name) { const low = new Set(list.map((x) => x.name.toLowerCase())); if (!low.has(name.toLowerCase())) return name; for (let i = 2; ; i++) { const n = name.slice(0, 74) + ' ' + i; if (!low.has(n.toLowerCase())) return n; } }
 export const nextCol = (fmt) => 'c' + (1 + Math.max(0, ...fmt.cols.map((c) => Number(c.id.slice(1)))));
-const START = { parts: ['mark', 'type', 'profile', 'material', 'length', 'count', 'weight'], asm: ['mark', 'mainpart', 'members', 'count', 'each', 'weight'], bolts: ['item', 'dia', 'length', 'grade', { f: 'count', sum: false }, 'weight'], welds: ['mark', 'parts', 'kind', 'size', 'length', 'count'], plates: ['mark', 'thick', 'material', 'length', 'width', 'count', 'weight'], stock: ['profile', 'material', 'stock', 'bars', 'weight'], bars: ['profile', 'bar', 'stock', 'cuts', 'drop'], cuts: ['profile', 'bar', 'stock', 'mark', 'length', 'count'], rebar: ['mark', 'rsize', 'shape', 'a', 'b', 'c', 'count', 'length', 'weight'], changes: ['group', 'state', 'piece', 'place', 'change', 'effect', 'diff'], sheets: ['mark', 'shape', 'tmm', 'colour', 'length', 'count', 'run', 'acover', 'weight'], gutters: ['mark', 'surface', 'shape', 'tmm', 'colour', 'width', 'length', 'count', 'run', 'weight'], downspouts: ['mark', 'surface', 'pos', 'shape', 'tmm', 'colour', 'length', 'count', 'run', 'weight'] };
+const START = { parts: ['mark', 'type', 'profile', 'material', 'length', 'count', 'weight'], asm: ['mark', 'mainpart', 'members', 'count', 'each', 'weight'], bolts: ['item', 'dia', 'length', 'grade', { f: 'count', sum: false }, 'weight'], welds: ['mark', 'parts', 'kind', 'size', 'length', 'count'], plates: ['mark', 'thick', 'material', 'length', 'width', 'count', 'weight'], stock: ['profile', 'material', 'stock', 'bars', 'weight'], bars: ['profile', 'bar', 'stock', 'cuts', 'drop'], cuts: ['profile', 'bar', 'stock', 'mark', 'length', 'count'], rebar: ['mark', 'rsize', 'shape', 'a', 'b', 'c', 'count', 'length', 'weight'], changes: ['group', 'state', 'piece', 'place', 'change', 'effect', 'diff'], sheets: ['mark', 'shape', 'tmm', 'colour', 'length', 'count', 'run', 'acover', 'weight'], gutters: ['mark', 'surface', 'shape', 'tmm', 'colour', 'width', 'length', 'count', 'run', 'weight'], downspouts: ['mark', 'surface', 'pos', 'shape', 'tmm', 'colour', 'length', 'count', 'run', 'weight'], stops: ['mark', 'surface', 'where', 'gauge', 'basis', 'overhang', 'high', 'strip', 'length', 'count', 'run', 'weight'] };
 export const colsOf = (keys) => keys.map((k, i) => ({ id: 'c' + (i + 1), ...(typeof k === 'string' ? { f: k } : k) }));
 export const newFormat = (list, name, id) => ({ id, name, list, cols: colsOf(START[list]) });

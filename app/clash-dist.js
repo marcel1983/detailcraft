@@ -8,6 +8,7 @@
  *     d < 0   −d is how far the deepest point found of one is inside the other (from it to the other's nearest face); at: that point
  *     d = 0   they touch, or are in each other by no more than `tol`
  *     open    one of them is only faces: that they cross is known, how deep is not (d is 0 and `cross` true)
+ *   cuts(A, B) → [x, y, z] | null     do their faces cross, or is one wholly in the other: only whether, and a corner of a triangle near it
  *   insideOf(S, p) → bool      surfaceNear(S, p, far) → { d, p }
  *
  * How: the two trees of triangles are gone down together, leaving pairs of boxes farther apart than what was found. When two triangles cross, every edge of each that enters the other
@@ -82,6 +83,7 @@ function deepest(A, B, budget) {
   }
   return best;
 }
+export function cuts(A, B) { const f = facesApart(A, B, 1e-3); return f?.cross ? f.pa : B.closed && insideOf(B, P(A, 0)) ? P(A, 0) : A.closed && insideOf(A, P(B, 0)) ? P(B, 0) : null; }
 export function between(A, B, { near = 0, tol = 0 } = {}) {
   const f = facesApart(A, B, Math.max(near, 1e-3)), whole = !f?.cross && ((B.closed && insideOf(B, P(A, 0))) || (A.closed && insideOf(A, P(B, 0))));
   if (f?.cross || whole || (f && f.d < 1e-3)) {

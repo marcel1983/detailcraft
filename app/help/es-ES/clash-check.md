@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 8b2ed502
+from: f71874a9
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -49,6 +49,14 @@ El título de la pestaña indica cuántas interferencias encontró la última co
 Una regla puede ser para todo el acero o solo para sus elementos, chapas o escaleras; para tornillos, anclajes, zapatas, hormigón y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí. En un proyecto con las [barras de vigas junto a las de pilares](topic:reinforced-concrete#beams-at-the-columns) hay una más, armaduras contra armaduras. Deja fuera los cercos y estribos contra las barras de otro elemento, y las barras que se solapan en un pilar o sobre una zapata.
 
 Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto hay seis más, para el grupo {{ui:Muros genéricos}}. Tres están activas: acero, tornillos y sitio para la llave. Tres están desactivadas: anclajes, zapatas y hormigón, que bien pueden estar dentro de un muro que ya existe. Un proyecto con reglas propias no las recibe automáticamente: pulse {{ui:Añadir las reglas de muros genéricos}}. {{ui:Causas y propuestas}} no comprueba los muros genéricos.
+
+Con [chapas, canalones](topic:sheeting) o [chapa colaborante](topic:deck) en el proyecto hay once más. Siete están activas: chapas contra acero, hormigón y zapatas, canalones y bajantes contra los mismos tres, y todo ello, con los remates, contra los modelos de referencia. Cuatro están desactivadas: chapas contra tornillos y muros genéricos, y remates contra acero y tornillos. Donde una losa tiene [remates de borde](topic:deck#pour-stops) hay cuatro más: contra acero, hormigón y zapatas, activas, y contra tornillos, desactivada.
+
+- Una chapa es una interferencia solo cuando algo la **atraviesa**. Su línea dice {{ui:atraviesa la chapa}} en lugar de una profundidad.
+- El acero que sostiene las chapas, lo que solo se apoya en ellas y la losa sobre la chapa colaborante no se avisan. Tampoco los pilares de acero que suben a través de una chapa colaborante: la chapa se corta alrededor de ellos en obra. Un pilar de hormigón sí se avisa. Los remates de borde siguen las mismas reglas: su losa, su chapa, sus vigas y los pilares de acero no se avisan, y las chapas de un borde de chapa gruesa plegada no se avisan contra la losa y la chapa colaborante que cierran. Dos de esas chapas en una esquina sí se avisan hasta que las corte para que ajusten.
+- Donde pasa un conducto, un tubo o la ménsula de una marquesina, corte un hueco en las chapas ([Cambiarlas](topic:sheeting#change-them)); entonces ya no es interferencia.
+- Los 5 mm de estas reglas son propuesta nuestra; escriba los suyos. La placa de base de una jamba de puerta puede subir hasta 25 mm sobre el pie de una chapa de fachada, donde la chapa se corta en obra; también es propuesta nuestra. No se ve una cosa de menos de 10 mm de grueso que esté en el plano de la chapa.
+- Un proyecto con reglas propias no las recibe automáticamente: pulse {{ui:Añadir las reglas de chapas}}. El mismo botón añade las de los remates de borde. {{ui:Causas y propuestas}} no comprueba las chapas.
 
 Las distancias se miden entre los sólidos, no entre las cajas que los rodean. Una tubería que pasa entre las alas de una viga no es una interferencia.
 

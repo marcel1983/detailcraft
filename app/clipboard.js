@@ -58,6 +58,9 @@ import { usesSkylights, moveCover, movedDeck, cornersOf as coverCorners, linesOf
 import { trimShapesUsed, TRIM } from './cover/trims.js';
 import { usesDrains } from './cover/drains.js';
 import { usesDecks } from './cover/deck.js';
+import { usesStops } from './cover/stop-rec.js';
+import { usesRibStuds } from './studs.js';
+import { usesMeshPoints } from './rc/mesh-ring.js';
 import { OWN as OWN_SHAPES, isProfile, isSeamed } from './cover/shapes.js';
 import { MAX_GROUPS, usesGroups, wholeGroups, copyGroups } from './groups.js';
 import { MAX_LOOSE } from './rc-detail.js';
@@ -74,7 +77,9 @@ export const CLIP_TRIM = 7;   // … with trims on their edges (cover/trims.js),
 export const CLIP_SKY = 8;   // … with skylight sheets (cover/cover-rec.js usesSkylights), which a build before it would paste as holes, or with a form that has windows (gen-kinds.js usesWindows), the same
 export const CLIP_DRAIN = 9;   // … with gutters, or a trim in a valley (cover/drains.js usesDrains), the same
 export const CLIP_DECK = 10;   // … with steel deck, or a slab without bottom bars (cover/deck.js usesDecks), the same
-const versionOf = (rc, walls, covers, shapes, gens) => (usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
+export const CLIP_EDGE = 11;   // … with studs in the ribs of a deck, or with pour stops, the same
+export const CLIP_LAY = 12;   // … with a slab by points whose mesh is laid (rc/mesh-ring.js usesMeshPoints), which a build before it would paste with bars, the same
+const versionOf = (rc, walls, covers, shapes, gens, members) => (usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
 const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: MAX_EDGE_WELDS, spotWelds: MAX_SPOTS, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, genericWalls: GWALL.walls, covers: COVER.covers, coverShapes: OWN_SHAPES.most, trimShapes: TRIM.most, bolts: 200000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
@@ -113,7 +118,7 @@ export function copyClip(state, refs, { connections = true, onThem: whole = fals
   const pts = [...members.flatMap((m) => [m.start, m.end]), ...footings.map((f) => [f.x, f.y, f.top]), ...stairs.map((x) => [x.x, x.y, x.z]), ...rc.flatMap(rcPoints), ...hand.flatMap((b) => (b.set ? b.set.path : [b.frame.o])), ...loose.flatMap((b) => b.pts), ...generic.flatMap((w) => [w.a, w.b].map((p) => [...p, w.z0])), ...covers.flatMap(coverCorners)];
   const base = [0, 1, 2].map((k) => pts.reduce((v, p) => Math.min(v, p[k]), Infinity));
   const clip = {
-    format: CLIP_FORMAT, version: versionOf(rc, generic, covers, shapes, gens),
+    format: CLIP_FORMAT, version: versionOf(rc, generic, covers, shapes, gens, members),
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
     from: state.name, ...(state.uid && conns.some((c) => c.by) ? { job: state.uid } : {}), base,
     members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}), ...(gens.length ? { gens } : {}), ...(bolts.length ? { bolts: copy(bolts) } : {}), ...copy(carryHeld(state.analysis, mIds)),
@@ -147,7 +152,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_DECK) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_LAY) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));
@@ -168,7 +173,7 @@ export function readClip(obj) {
   if (!state.members.length && !state.footings.length && !state.stairs.length && !rc.length && !hand.length && !loose.length && !state.genericWalls && !state.covers) throw new Error(t('clip.err.empty'));
   const held2 = new Set(state.members.map((m) => m.id)), loose2 = state.bolts?.some((b) => !b.on) ? new Set(boltsWith(state, held2)) : null, bolts = (state.bolts || []).filter((b) => (b.on ? held2.has(b.on) : loose2.has(b)));   // on a piece that was copied, or through its holes
   return {
-    format: CLIP_FORMAT, version: versionOf(rc, state.genericWalls, state.covers, state.coverShapes), ...(j.cut === true ? { cut: true } : {}),
+    format: CLIP_FORMAT, version: versionOf(rc, state.genericWalls, state.covers, state.coverShapes, undefined, state.members), ...(j.cut === true ? { cut: true } : {}),
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
     from: String(j.from ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80),
     ...(/^[0-9a-f]{16}$/.test(j.job) ? { job: j.job } : {}),
@@ -372,7 +377,8 @@ export function pasteInto(tx, clip, offset = [0, 0, 0], { back = false, home = n
   for (const x of clip.covers || []) {
     const { id: old, ...rest } = x, on = rest.on && host(rest.on), w = !rest.on ? rest : on ? { ...rest, on } : letGo(rest); if (!w || !placeOf(w)) continue;   // one that says nowhere where it was
     const slab = w.kind === 'deck' && w.on?.slab && tx.s.rc?.elements.find((e) => e.id === w.on.slab), at = (p) => add(p, off), there = slab ? movedDeck(w, (clip.rc || []).find((e) => e.id === rest.on.slab) || slab, slab, at) : moveCover(w, at);
-    keep(old); const id = tx.addCover({ ...there, phase: rest.phase, shape: typed.get(w.shape) || w.shape, ...(w.trims ? { trims: w.trims.map((q) => ({ ...q, trim: bent.get(q.trim) || q.trim })) } : {}) }); bars.set(old, id); refs.push({ kind: 'cover', id });
+    const edged = there.deck?.stops?.some((q) => q.ids) ? { deck: { ...there.deck, stops: there.deck.stops.map(({ ids: l, ...q }) => { const n = (l || []).map((i) => ids.get(i) || (home && steel.has(i) ? i : null)).filter(Boolean); return n.length ? { ...q, ids: n } : q; }) } } : {};   // the plates of its edges are those that came along
+    keep(old); const id = tx.addCover({ ...there, ...edged, phase: rest.phase, shape: typed.get(w.shape) || w.shape, ...(w.trims ? { trims: w.trims.map((q) => ({ ...q, trim: bent.get(q.trim) || q.trim })) } : {}) }); bars.set(old, id); refs.push({ kind: 'cover', id });
   }
   if (clip.groups) copyGroups(tx, clip.groups, (id) => ids.get(id) || feet.get(id) || rcIds.get(id) || bars.get(id), keep);
   tx.wantId(null);

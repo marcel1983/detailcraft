@@ -13,6 +13,7 @@
  *                                         said: true when what else the sheets say (sheet-says.js) stayed behind,
  *                                         frame: true when what the analysis says beside its loads stayed behind (analysis-newer.js),
  *                                         filler: true when what was said of the filler metal of the welds stayed behind (weld-filler.js),
+ *                                         ribs: how many beams have studs that stood in the ribs of a deck, and are at the same places without them, edged: how many slabs had pour stops,
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -57,6 +58,20 @@ import { usesReact } from './end-force.js';
 import { usesCovers } from './cover/cover-rec.js';
 import { usesDecks } from './cover/deck.js';
 import { usesTrims } from './cover/trims.js';
+import { usesCoverRules, COVER_GROUPS } from './clash-rules.js';
+import { usesStops } from './cover/stop-rec.js';
+import { studsAt, STUD_RIBS } from './studs.js';
+import { dot, sub } from './geom.js';
+
+/** The studs in the ribs of a deck, as zones at the same places. null: none; no: of how many beams that cannot be written so, for they stand beside the middle of the flange, lean, or are not as many in each rib. */
+function withoutRibs(state, built) {
+  const to = new Map(); let no = 0;
+  for (const m of state.members) {
+    if (m.studs?.mode !== STUD_RIBS) continue; const p = built.byId.get(m.id), { at, every, want, off, toward, aside, ...s } = m.studs, n = at[0].n || s.rows, from = p ? dot(sub(p.frame.o, m.start), p.frame.x) : 0, L = p?.length ?? Math.hypot(...sub(m.end, m.start)), xs = at.map((q) => q.x - from).filter((x) => x >= 0 && x <= L);
+    const q = at.every((a) => (a.n || s.rows) === n && !a.u && (!a.k || n === 1)) && xs.length ? studsAt({ ...s, rows: n, gage: n > 1 ? s.gage : 0, mode: 'count', n: 1 }, xs, L) : null; if (q) to.set(m.id, q); else no++;
+  }
+  return to.size || no ? { to, no } : null;
+}
 
 export function olderModel(model, { built, marks }) {
   if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
@@ -78,13 +93,16 @@ export function olderModel(model, { built, marks }) {
   { const n = (model.state.rc?.elements || []).filter(shaped).length; if (n) return { why: t('file.older.shapes', { n }) }; }   // a level wall and a rectangle would be other concrete
   { const n = (model.state.rc?.elements || []).filter((e) => e.kind === 'slab' && e.bot?.on === false).length; if (n) return { why: t('file.older.botoff', { n }) }; }   // its bottom bars would come back
   const decks = !usesDecks(model.state) ? 0 : new Set((model.state.covers || []).filter((w) => w.kind === 'deck' && w.on?.slab).map((w) => w.on.slab)).size;   // their concrete is counted solid there
+  const edged = usesStops(model.state) ? new Set(model.state.covers.filter((w) => w.deck?.stops?.length && w.on?.slab).map((w) => w.on.slab)).size : 0, ribs = withoutRibs(model.state, built); if (ribs?.no) return { why: t('studs.ribs.older.no', { n: ribs.no }) };
   const bars = withoutBars2(model.state); if (bars?.why) return { why: bars.why };
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
+  if (ribs) out = new Model({ ...out.state, members: out.state.members.map((m) => (ribs.to.has(m.id) ? { ...m, studs: ribs.to.get(m.id) } : m)) });   // where they stand, without the ribs they were put in: said by detailcraft.js saveOlder, with how many
   if (out.state.groups) { const { groups, ...rest } = out.state; out = new Model(rest); }   // the named groups: said by detailcraft.js saveOlder
   if (usesConnRules(out.state)) { const { connRules, ...rest } = out.state; out = new Model({ ...rest, connections: rest.connections.map(({ by, ...c }) => c) }); }   // the rules for the connections, and what each remembers of its own: said by detailcraft.js saveOlder
   if (usesReact(out.state)) out = new Model({ ...out.state, members: out.state.members.map(({ react, ...m }) => m) });   // the forces given at the ends: said by detailcraft.js saveOlder
   if (usesCovers(out.state) || usesTrims(out.state)) { const { covers, coverShapes, trimShapes, ...rest } = out.state; out = new Model(rest); }   // the surfaces of sheets with their trims and gutters: no steel is another without them. Said by detailcraft.js saveOlder, with how many
+  if (usesCoverRules(out.state)) { const { clashRules, ...rest } = out.state, rules = clashRules.filter((r) => !COVER_GROUPS.includes(r.a) && !COVER_GROUPS.includes(r.b)); out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}) }); }   // the clash rules that name those surfaces, with them
   if (out.state.titleFields) { const { titleFields, ...rest } = out.state; out = new Model(rest); }   // the model's own title block fields (title-fields.js): said by detailcraft.js saveOlder
   if (usesGeneric(out.state)) {   // the generic walls, that the sheets are without them and the clash rules that name them: they stand for what is not detailed, and no list misses them. Said by detailcraft.js saveOlder
     const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
@@ -112,5 +130,5 @@ export function olderModel(model, { built, marks }) {
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks, ribs: ribs?.to.size || 0, edged };
 }

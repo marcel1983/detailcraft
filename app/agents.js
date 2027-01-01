@@ -58,6 +58,8 @@ import { Model } from './model.js';
 import { gridsOf, straightLines } from './grids.js';
 import { about, planeAt } from './work-plane.js';
 import { build } from './build.js';
+import { coversMade } from './cover/cover-build.js';
+import { putStuds } from './cover/stud-ribs.js';
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
 import { withProfile, follow } from './conn-rules-plan.js';
@@ -90,10 +92,16 @@ const STUDS = obj({
   spacing: { type: 'number' }, n: { type: 'integer' }, zones: { type: 'array', maxItems: MAX_ZONES, items: obj({ n: { type: 'integer' }, len: { type: 'number' } }, ['n']) },
   e1: { description: 'From the start of the steel to the first place, mm.', type: 'number' }, e2: { description: 'From the last place to the end of the steel, mm.', type: 'number' },
   where: { description: 'Welded in the shop (part of the assembly) or in the field.', type: 'string', enum: STUD_WHERE }, slab: { description: 'solid, or deck ribs parallel or perp to the beam: it decides some of the limits checked.', type: 'string', enum: STUD_SLABS },
+  in_ribs: obj({ rows: { description: 'Studs in each low rib, 1 to 3.', type: 'integer', minimum: 1, maximum: 3 }, every: { description: 'In every rib (1), every second or every third.', type: 'integer', minimum: 1, maximum: 3 }, want: { description: 'A number of studs somebody gave: shared out among the ribs. Not a check of strength.', type: 'integer', minimum: 1, maximum: 5000 } }),
   clear: { description: 'Leave out studs that meet something on the flange.', type: 'boolean' }, remove: { description: 'true: take the studs off.', type: 'boolean' },
 });
 /** Shear studs put on a member that may have some already: fields left out are kept. */
 const studsOn = (had, s) => (s.remove ? null : { ...STUD_DEFAULTS, ...had, ...s });
+/** Studs in the low ribs of the steel deck that crosses a beam (studs.in_ribs): set out by the program, in the same step. What else was said of them, but for how they are set out, holds too. */
+function inRibs(tx, id, { in_ribs: o, d, length, where, gage, clear }) {
+  const b = build(tx.s); b.covers = coversMade(tx.s, b); const given = Object.fromEntries(Object.entries({ d, length, where, gage, clear, ...o }).filter(([, v]) => v !== undefined));
+  if (!putStuds(tx, [id], b, { choices: given }).done.length) throw new Error('No studs could be put in the ribs of a deck on this beam: no steel deck crosses it, or no rib has room. Leave in_ribs out to set studs out by distance.');
+}
 const COUNT = (list, key) => { const m = new Map(); for (const x of list) m.set(key(x), (m.get(key(x)) || 0) + 1); return [...m].map(([k, n]) => ({ [typeof k === 'string' ? 'name' : 'key']: k, count: n })); };
 
 /** What the window has open, in short (app_info's body). */
@@ -350,7 +358,7 @@ export function detailTools(app) {
         position: { description: 'Where the line sits on the profile: top, middle or bottom.', type: 'string', enum: ['top', 'middle', 'bottom'] }, rotation: { description: 'Rotation about its own axis in degrees.', type: 'number' }, name: { description: 'Name for the member.', type: 'string', maxLength: 40 }, phase: { description: 'Phase number for erection (from 1).', type: 'integer', minimum: 1 }, camber: CAMBER, studs: { ...STUDS, description: 'Beams only: shear studs on the top flange.' } }, ['type', 'start', 'end']),
       run: ({ camber, studs, ...a }) => {
         if ((camber || studs) && a.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
-        const id = step('add ' + a.type, (tx) => { const m = tx.addMember({ ...a }); if (camber || studs) tx.updateMember(m, { ...(camber ? { camber } : {}), ...(studs ? { studs: studsOn(null, studs) } : {}) }); return m; });
+        const id = step('add ' + a.type, (tx) => { const m = tx.addMember({ ...a }); if (camber || studs) tx.updateMember(m, { ...(camber ? { camber } : {}), ...(studs && !studs.in_ribs ? { studs: studsOn(null, studs) } : {}) }); if (studs?.in_ribs) inRibs(tx, m, studs); return m; });
         return { id, mark: app.marks().partMark.get(id) || null };
       },
     },
@@ -546,9 +554,9 @@ export function detailTools(app) {
         const { id, applyRules, endForces, ...patch } = a, m = M().state.members.find((x) => x.id === id);
         if (!m) throw new Error('No member "' + id + '".');
         if ((patch.camber || patch.studs) && m.type !== 'beam') throw new Error('Camber and shear studs are for beams.');
-        if (patch.studs) patch.studs = studsOn(m.studs, patch.studs); if (endForces) patch.react = endForcesOn(m, endForces);
+        const ribs = patch.studs?.in_ribs && !patch.studs.remove ? patch.studs : null; if (ribs) delete patch.studs; else if (patch.studs) { const { in_ribs: _, ...q } = patch.studs; patch.studs = studsOn(m.studs, q); } if (endForces) patch.react = endForcesOn(m, endForces);
         const s = M().state, rules = patch.profile !== undefined && patch.profile !== m.profile && s.connRules ? withProfile(s, [id], patch.profile) : null, apply = applyRules ?? s.connRules?.after === 'always', again = new Set((rules?.again || []).map((i) => i.conn)); let made = 0;
-        step('change member ' + id, (tx) => { tx.updateMember(id, patch); if (apply && again.size) made = follow(tx, [id], again); });
+        step('change member ' + id, (tx) => { tx.updateMember(id, patch); if (ribs) inRibs(tx, id, ribs); if (apply && again.size) made = follow(tx, [id], again); });
         return { ...describeRef({ kind: 'member', id }), ...(rules && (again.size || rules.stay.length) ? { connectionsMadeAgain: made, outOfDate: [...(made ? [] : again), ...rules.stay.map((i) => i.conn)] } : {}) };
       },
     },

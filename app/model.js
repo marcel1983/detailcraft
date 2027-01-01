@@ -58,7 +58,7 @@
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
  *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant, and 68 when one is a standing seam, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness
- *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley. A steel deck, and a slab without bottom bars, which is made for one: file version 73 (cover/deck.js)
+ *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley. A steel deck, and a slab without bottom bars, which is made for one: file version 73 (cover/deck.js). Its pour stops (cover/stop-rec.js), and the studs of a beam in its ribs: file version 74
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
@@ -181,6 +181,9 @@ import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams,
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
 import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and downspouts of roofs
 import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
+import { usesStops } from './cover/stop-rec.js';   // … and the pour stops at its edges
+import { usesMeshPoints } from './rc/mesh-ring.js';
+import { usesCoverRules } from './clash-rules.js';
 import { refitDeck } from './cover/deck-refit.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
@@ -190,7 +193,7 @@ import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an ar
 import { shapeFault } from './curve-shape.js';   // … to several runs, or a helix
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
 import { shellMember, MAX_SHELLS } from './shell-part.js';   // a plate rolled, conical or twisted
-import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
+import { cleanCamber, cleanStuds, usesRibStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
 import { readClouds } from './pc-state.js';
@@ -199,7 +202,7 @@ import { cleanRules as cleanClashRules, isCloud } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { PROD_KEYS, readProduction, usesProduction } from './prod-rec.js';   // the production: stages, lots, truck loads
 import { readRefFiles, fileHash } from './ref-rec.js';
-import { readFormats, usesFormats, usesSiteFields, usesSheetFormats, usesDrainFormats } from './orep-rec.js';   // the project's own report formats
+import { readFormats, usesFormats, usesSiteFields, usesSheetFormats, usesDrainFormats, usesStopFormats } from './orep-rec.js';   // the project's own report formats
 import { readNests, usesNests } from './pnest-rec.js';   // plates laid on sheets
 import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
@@ -293,7 +296,9 @@ export const VERSION_WINDOW = 70;   // written only when a form of a building ha
 export const VERSION_SKY = 71;   // written only when a surface of sheets has skylight sheets, or says what they are of (cover/cover-rec.js usesSkylights): an older build would leave a hole there and drop their material without a word. It says it cannot read the file
 export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gutters or says that it has none, or a trim in a valley (cover/drains.js usesDrains), or a report format lists them (orep-rec.js usesDrainFormats): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_DECK = 73;   // written only when a surface of sheets is a steel deck, or a slab has no bottom bars (cover/deck.js usesDecks): an older build would leave the deck where it was while its slab grows, count the slab solid and bring the bars back. It says it cannot read the file
-export const VERSION_LAST = VERSION_DECK, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_EDGE = 74;   // written only when a beam has studs in the ribs of a deck (studs.js usesRibStuds), a deck has pour stops (cover/stop-rec.js usesStops), or a report format lists those (orep-rec.js usesStopFormats): an older build would drop such studs, and make a stop of an edge that says it has none. It says it cannot read the file
+export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_LAY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -658,7 +663,9 @@ export class Model {
     if (usesWindows(this.state)) out.version = VERSION_WINDOW;
     if (usesSkylights(this.state)) out.version = VERSION_SKY;
     if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;
-    if (usesDecks(this.state)) out.version = VERSION_DECK;   // the highest last
+    if (usesDecks(this.state)) out.version = VERSION_DECK;
+    if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;
+    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1499,6 +1506,7 @@ class Tx {
       const [a, b, at] = patch.tops, n = r.vars?.n || 1 + (cur.open || []).findIndex((o) => o.sill + o.h > Math.min(a, b) - cur.cover);   // of a level top the opening is not named
       return n ? t('rc.draw.err.' + (at === undefined && Math.abs(a - b) <= 0.5 ? 'top-open' : 'slope-open'), { n }) : errText(r);
     });
+    const off = patch.mesh && el.meshDropped?.find((d) => patch.mesh[d.layer]); if (off) throw new Error(errText(off));   // a mesh with a figure that cannot be: the one it had stays
     const no = shapeClash(cur, el) || (patch.tops && cur.kind === 'wall' && el.bars === 'imported' && !cur.tops && !el.tops && Math.abs(el.z1 - el.z0 - cur.z1 + cur.z0) > 0.01 ? 'slope-imported' : null); if (no) throw new Error(t('rc.draw.err.' + no));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));

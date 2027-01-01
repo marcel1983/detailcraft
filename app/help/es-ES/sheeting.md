@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: canalón, canalones, CANALON, bajante, bajantes, BAJANTE, limahoya, lluvia, placa translúcida, translúcida, lucernario, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, albardilla, remate lateral, ancho desarrollado, chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 1bb10ad0
+from: 571ae640
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -202,7 +202,6 @@ Las letras junto a un paso son sus fuentes: NBS, el documento de esa oficina (do
 - Cada tipo de borde de una superficie lleva un solo canalón. Para dos aleros distintos, divida la superficie.
 - Cuando dos personas cambian el mismo canalón en un proyecto en vivo, el último cambio vale para todo ese canalón.
 - El ancho desarrollado de la forma K es orientativo.
-- Los canalones no están en el archivo IFC ni en la detección de interferencias.
 - Un proyecto con canalones necesita esta versión del programa. {{ui:Problemas}} y la copia para versiones anteriores dicen qué dejan fuera.
 
 ## Marcas y listas
@@ -227,6 +226,6 @@ Si mueve el inicio de las chapas en una superficie cuyo plano ya se emitió, el 
 
 ## Conviene saber
 
-- Las chapas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas ni para otros programas.
-- El archivo IFC todavía no tiene las chapas. La chapa colaborante tiene su propia página: [Chapa colaborante bajo una losa o chapa en una cubierta](topic:deck).
+- Las chapas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas.
+- El [archivo IFC](topic:ifc-export#sheets-and-steel-deck) lleva las chapas, remates, canalones y bajantes, pero no los tornillos. Un archivo que vuelve trae sus superficies por puntos. La chapa colaborante tiene su propia página: [Chapa colaborante bajo una losa o chapa en una cubierta](topic:deck).
 - De cerca, las chapas muestran sus grecas. De lejos se dibujan lisas, para que una cubierta grande siga girando con soltura.

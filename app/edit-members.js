@@ -48,7 +48,7 @@ import { connKind, membersOf, kindHas, kindAsk, mapExtra, endAt as endOf } from 
 import { build } from './build.js';
 import { lockedIds } from './lock.js';
 import { inPolygon, tessellate } from './plate.js';
-import { studPlaces, studsAt, CAMBER_MAX } from './studs.js';
+import { studPlaces, studsAt, studSum, turnPlace, STUD_RIBS, CAMBER_MAX } from './studs.js';
 import { bare, lineIn, reseat } from './hand-welds.js';   // welds put in by hand
 import { onPlates, putOnPlates } from './edge-carry.js';   // welds along a plate's edges, and the bolts and weld points tied to it
 import { isRolled, lookOn, nearestOf, planeOn, touchingAt, piece, joined } from './curve-edit.js';   // members of several runs and helices
@@ -167,14 +167,15 @@ const curveOver = (c, L, l) => { const v = Math.round(c * (l / L) ** 2 * 1000) /
 /** A joined beam's camber, to the tenth it was given in when it is no farther from one than the pieces' own rounding (off) can take it. */
 const wholeCamber = (c, off = 0) => (Math.abs(c - Math.round(c * 10) / 10) <= Math.max(0.02, off) ? Math.round(c * 10) / 10 : Math.round(c * 1000) / 1000);
 /** The studs of S as places along its line. None when it has no layout, or one with no room on it. */
-const studsOf = (S) => (S.m.studs ? studPlaces(S.m.studs, S.b - S.a).xs.map((x) => S.a + x) : []);
-/** The layout for the studs of S that stand whole on the steel from a to b along its line: { studs (null: none), n (studs that do) }. */
-function studsOn(S, places, a, b) {
-  const s = S.m.studs, on = places.filter((x) => x - s.d / 2 >= a - 0.05 && x + s.d / 2 <= b + 0.05);
+const studsOf = (S) => { if (!S.m.studs) return []; const { xs, more } = studPlaces(S.m.studs, S.b - S.a, S.a); return xs.map((x, i) => ({ ...more?.[i], x: S.a + x })); };
+const studsIn = (S, places) => studSum(S.m.studs, { xs: places, more: S.m.studs.mode === STUD_RIBS ? places : null });
+/** The layout for the studs of S that stand whole on the steel from a to b along its line: { studs (null: none), n (studs that do) }. from: where the line of that piece starts. */
+function studsOn(S, places, a, b, from) {
+  const s = S.m.studs, half = (q) => ((q.n || s.rows) - 1) / 2 * s.gage * Math.abs(q.k || 0) + s.d / 2, on = places.filter((q) => q.x - half(q) >= a - 0.05 && q.x + half(q) <= b + 0.05);   // a group that leans goes as one
   if (!on.length) return { studs: null, n: 0 };
-  const studs = studsAt(s, on.map((x) => x - a), b - a);
+  const studs = studsAt(s, on.map((q) => q.x - a), b - a, on, a - from);
   if (!studs) throw no('studs-fit');
-  return { studs, n: on.length * s.rows };
+  return { studs, n: studsIn(S, on) };
 }
 
 // ---- the frame analysis' loads (state.analysis; frame/frame-panel.js cleanLoad) ----
@@ -197,7 +198,7 @@ const midOn = (x, id) => x.on?.member === id && x.on.a !== undefined;      // a 
 const bound = (A) => [...(A.supports || []), ...(A.cases || []).flatMap((c) => c.loads)].filter((x) => x.on);
 
 /** A member's start alone moved along its line, which is `by` longer now: its holes, and the slots in its wall, stay where they are in the building. For updateMember. */
-export const heldFromEnd = (m, by) => ({ ...(m.holes?.length ? { holes: m.holes.map((h) => ({ ...h, x: tidy(h.x + by) })) } : {}), ...(m.cuts?.some((c) => isPartCut(c) && !c.end) ? { cuts: m.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(c.x + by) } : c)) } : {}) });
+export const heldFromEnd = (m, by) => ({ ...(m.holes?.length ? { holes: m.holes.map((h) => ({ ...h, x: tidy(h.x + by) })) } : {}), ...(m.cuts?.some((c) => isPartCut(c) && !c.end) ? { cuts: m.cuts.map((c) => (isPartCut(c) && !c.end ? { ...c, x: tidy(c.x + by) } : c)) } : {}), ...(m.studs?.mode === STUD_RIBS ? { studs: { ...m.studs, at: m.studs.at.map((q) => ({ ...q, x: q.x + by })) } } : {}) });
 /** The same for the frame analysis' loads on them and the supports in the middle of them, once they are that long: [{ id, by }], each member once. The settings are copied once for all of them. */
 export function restretch(tx, list) {
   if (!list.length || !tx.s.analysis) return; const by = new Map(list.map((q) => [q.id, q.by])), of = new Map();
@@ -386,8 +387,8 @@ function planTrim(state, built, S, target, end, gap, fit, onEnd = 'stop') {
   }
   let studs = null;
   if (m.studs && Math.abs(b - a - (S.b - S.a)) > EPS) {
-    const places = studsOf(S), on = places.length ? studsOn(S, places, a, b) : null;   // a layout with no room keeps saying so
-    if (on) studs = { ...on, lost: places.length * m.studs.rows - on.n, bare: b - a > S.b - S.a + TOL };
+    const places = studsOf(S), on = places.length ? studsOn(S, places, a, b, s0) : null;   // a layout with no room keeps saying so
+    if (on) studs = { ...on, lost: studsIn(S, places) - on.n, bare: b - a > S.b - S.a + TOL };
   }
   const also = { which, s0, s1, a, holes, raw, lost, cut, cuts, studs, drop, keep };
   if (S.W || S.legs) return { ...also, shape: S.legs ? bentOf(S, s0, s1) : rolledPiece(m, s0, s1) };
@@ -555,8 +556,8 @@ function planSplit(state, built, S, runs, locked) {
     if (l) throw l;
     return [w, i, path];
   });
-  const places = studsOf(S), studs = places.length ? runs.map(([a, b], i) => studsOn(S, places, i ? a : S.a, i < n ? b : S.b)) : null;   // no room for any: each piece says so as the beam did
-  return { runs, shapes, outlines, holes, slots, conns, welded, hand, studs: studs?.map((q) => q.studs), lost: studs ? places.length * m.studs.rows - studs.reduce((s, q) => s + q.n, 0) : 0, camber: m.camber ? runs.map(([a, b]) => curveOver(m.camber, L, b - a)) : null };
+  const places = studsOf(S), studs = places.length ? runs.map(([a, b], i) => studsOn(S, places, i ? a : S.a, i < n ? b : S.b, a)) : null;   // no room for any: each piece says so as the beam did
+  return { runs, shapes, outlines, holes, slots, conns, welded, hand, studs: studs?.map((q) => q.studs), lost: studs ? studsIn(S, places) - studs.reduce((s, q) => s + q.n, 0) : 0, camber: m.camber ? runs.map(([a, b]) => curveOver(m.camber, L, b - a)) : null };
 }
 
 function applySplit(tx, S, { runs, shapes, outlines, holes, slots, conns, welded, hand, studs, camber }) {
@@ -780,10 +781,10 @@ function joinTwo(tx, aId, bId) {
   }
   if (a.studs || b.studs) {
     const same = (s) => [s.d, s.length, s.rows, s.gage, s.where, s.slab, !!s.clear].join();
-    if (a.studs && b.studs && same(a.studs) !== same(b.studs)) throw no('join-studs');
-    const xs = [...studsOf(A).map((x) => shiftA + x - newA), ...studsOf(B).map((x) => toB(x) - newA)].sort((p, q) => p - q), steel = L - newA - (eA === 'end' ? (eB === 'end' ? B.a : B.L - B.b) : A.L - A.b);
-    if (xs.length && !(beam.studs = studsAt(a.studs && b.studs && a.studs.mode !== b.studs.mode ? { ...a.studs, mode: 'zones' } : a.studs || b.studs, xs, steel))) throw no('studs-fit');
-    if (!xs.length) beam.studs = a.studs || b.studs;
+    if (a.studs && b.studs && (same(a.studs) !== same(b.studs) || (a.studs.mode === STUD_RIBS) !== (b.studs.mode === STUD_RIBS))) throw no('join-studs');
+    const all = [...studsOf(A).map((q) => ({ ...q, x: shiftA + q.x - newA })), ...studsOf(B).map((q) => ({ ...turnPlace(q, sx, su), x: toB(q.x) - newA }))].sort((p, q) => p.x - q.x), xs = all.map((q) => q.x), steel = L - newA - (eA === 'end' ? (eB === 'end' ? B.a : B.L - B.b) : A.L - A.b);
+    if (xs.length && !(beam.studs = studsAt(a.studs && b.studs && a.studs.mode !== b.studs.mode ? { ...a.studs, mode: 'zones' } : a.studs || b.studs, xs, steel, all, newA))) throw no('studs-fit');
+    if (!xs.length) beam.studs = a.studs || b.studs; else if (a.studs?.want && b.studs?.want && beam.studs.mode === STUD_RIBS) beam.studs.want = a.studs.want + b.studs.want;
   }
   if (a.react || b.react) { const A1 = [a.react, other(eA)], B1 = [b.react, other(eB)], r = eA === 'end' ? joinReact(A1, B1) : joinReact(B1, A1); if (r === undefined) throw no('join-react'); beam.react = r; }   // of the two ends that are left
   const ends = (m) => ({ id: m.id, start: [...m.start], end: [...m.end] }), loadsOf = joinLoads(state.analysis, ends(a), ends(b), A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });

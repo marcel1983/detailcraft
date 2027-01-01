@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: f2047100
+from: a39b29cc
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -32,8 +32,21 @@ Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Toda
 | Zapatas | IfcFooting (zapata aislada), con el texto del hormigón como material |
 | Cada barra | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida a lo largo de su eje real con arcos reales en los dobleces |
 | [Muros genéricos](topic:reinforced-concrete#generic-walls) | IfcWall con sus huecos y su tipo, marcado como no portante, sin material ni mediciones |
+| [Chapas de cubierta y fachada](topic:sheeting), remates | IfcCovering, uno por chapa y por tramo de remate |
+| Canalones y bajantes | IfcPipeSegment, uno por parte de canalón y por tramo de bajante |
+| [Chapa colaborante](topic:deck) | IfcPlate, uno por chapa |
+| [Remates de borde](topic:deck#pour-stops) | IfcPlate, uno por tramo a lo largo de un borde, con el ObjectType POUR STOP. Un borde de chapa gruesa plegada va en el archivo con el acero |
 
 La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un conjunto de propiedades "DetailCraft" con sus marcas, perfil y peso. Cada elemento se sitúa en la planta más alta que esté a su altura más baja o por debajo de ella. Los materiales se agrupan por grado. Un elemento curvo se escribe como está curvado: cada curva es su sección girada alrededor de un eje (IfcRevolvedAreaSolid) y cada tramo recto una extrusión, uno tras otro. Una hélice, y un extremo que ya no es plano después de curvar, es una malla a no más de 0,5 mm de la forma verdadera. Su conjunto lleva también el radio, la cuerda, la flecha y la longitud desarrollada, y en una hélice su radio en planta, giro, altura y torsión. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
+
+## Chapas y chapa colaborante {#sheets-and-steel-deck}
+
+Cada chapa, remate, canalón, bajante y remate de borde lleva sus marcas, su superficie, su forma y espesor, y su peso. Los tornillos no van en el archivo.
+
+- **Una losa sobre chapa colaborante va maciza en el archivo**, sin los nervios. No tome de ahí volúmenes de hormigón. La barra de estado lo dice después de exportar, y la losa lo dice en el archivo. El volumen sin los nervios está en las listas de hormigón de DetailCraft.
+- Al importar otra vez el archivo, cada superficie se rehace desde el registro que DetailCraft escribió en él, con sus huecos y remates. Entra **por puntos**: ya no sigue a la forma del edificio ni al acero donde se colocó. Una chapa colaborante sigue bajo su losa, y sus remates de borde se calculan de nuevo con la losa y las vigas del archivo; sin la losa no vuelven, y el informe dice cuántos. Si la viga de un borde no está en el archivo, como en uno de una sola fase o de algunas piezas, sus remates quedan sin vuelo, o con uno medido a otra viga: el informe dice en cuántos bordes no han quedado como en el archivo. Las chapas de un borde de chapa gruesa plegada no vuelven: la chapa colaborante lo avisa, y {{ui:Hacer las chapas}} las hace otra vez. Si otro programa cambió las chapas, esos cambios no se leen. En un archivo de una sola fase, una cumbrera o limahoya cuya otra superficie no está en el archivo no recupera su remate ni su canalón; el informe dice cuántos. Una bajante sin muro detrás, como en una limahoya, se mide después desde el pie de su pilar; su altura sobre el pie se cambia para que termine donde terminaba.
+- Las chapas no van en una exportación por nivel.
+- La malla electrosoldada no va en el archivo.
 
 ## Identificadores estables para las re-exportaciones
 
@@ -80,6 +93,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 - Elementos curvados, con los mismos tramos, radios, taladros y rebajes. El que se curvó solo por su flecha lo sigue siendo; si un extremo tenía un corte en ángulo, vuelve como un tramo cuyos extremos siguen la curva, y un corte que ya no es plano después de curvar vuelve como el plano más cercano: el informe dice con cuánta diferencia.
 - Tornillos, como tornillos sueltos con su diámetro, longitud y calidad.
 - Conjuntos: las piezas se mantienen juntas, con las mismas marcas de conjunto.
+- Las chapas de cubiertas, fachadas y forjados, con sus remates, canalones, bajantes y remates de borde, desde su propio registro ([Chapas y chapa colaborante](topic:ifc-export#sheets-and-steel-deck)).
 - Una viga armada (viga soldada de canto variable) vuelve como **un elemento controlado**: el canto del alma al inicio y al final, el ancho y el espesor del ala y el espesor del alma están en el archivo, así que {{ui:Propiedades}} vuelve a ofrecer los controles de la viga y cambiar un canto de extremo reconstruye las tres placas. Véase [Viga de canto variable soldada](topic:tapered-beam).
 - El tamaño de soldadura (por ejemplo 6 mm) de una placa soldada a un elemento, y su tipo y longitud: el archivo lleva los tres en el conjunto de propiedades "DetailCraft" de cada placa (y los tamaños en el conjunto de la viga), donde otro software puede leerlos. Al importar, DetailCraft lee el tamaño y vuelve a calcular la longitud a partir de las placas.
 

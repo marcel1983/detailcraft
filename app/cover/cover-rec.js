@@ -19,7 +19,7 @@
  *     fix       { ends, field, edge, strip, stitch, screw, stitchScrew }     fix.js        edges   [{ edge, trim }]     edge: 'eave' | 'ridge' | 'left' | 'right' | 'base' | 'c<n>', the n-th line of the outline
  *     trims     [{ edge, trim, … }]     the ridge caps, drips, rakes, corners … of its edges: trims.js. File version 69
  *     drains    [{ edge, form, … }]     the gutters of a roof with their downspouts: drains.js. File version 72
- *     deck      { support, pattern, side, sideEvery, stops: [{ edge, kind, over, gauge, lip }], dir, low, places, cuts, treats }     a deck, file version 73; the last five are those of deck.js. On a slab its place is that of the slab at every build (deck.js slabFace), its sheets are butted, and `was` follows with every edit
+ *     deck      { support, pattern, side, sideEvery, stops: the pour stops of its edges (stop-rec.js, file version 74), dir, low, places, cuts, treats }     a deck, file version 73; the last five are those of deck.js. On a slab its place is that of the slab at every build (deck.js slabFace), its sheets are butted, and `was` follows with every edit
  *
  *   checkCover(raw) → { ok, w } | { why, vars }     untrusted; w has no id and no phase      cleanCover(raw) → w | null      patchCover(w, patch, own) → as checkCover; null takes a field away; over, fix, sky and deck field by field. A wrong gutter in a patch is refused ('drain', vars of checkDrain and `is`: its why), and so is what is typed for a deck and cannot be (deck.js badDeck); one in a file is left out
  *   placeOf(w) → { plane, outline } | null    where it is, or was last       pointAt(plane, [u, s])      cornersOf(w)    linesOf(w)    middleOf(w)
@@ -35,12 +35,13 @@ import { SHAPES, LAP, lineText, proposed, lapFor, isBare } from './shapes.js';
 import { checkTrims, mirrorEdge } from './trims.js';
 import { checkDrains, badDrain, mirrorDrain } from './drains.js';
 import { DECK, checkDeck, badDeck, seatDeck, slabFace, wasUnder } from './deck.js';
+import { cleanStop, livingIds } from './stop-rec.js';
 import { numberedGeneric, numberOf } from '../gwall.js';   // the same way of giving the next number
 
 export const LIMITS = Object.freeze({ covers: 1000, outline: 200, steel: 2000, open: 200, edges: 300, columns: 5000, joints: 50, name: 40, far: 1e7, side: 100 });
 export const KINDS = Object.freeze(['roof', 'wall', 'deck']), COVER_OPENS = Object.freeze(['door', 'window', 'hole', 'skylight']);
 /** What a number may be: [least, most]. */
-export const RANGE = Object.freeze({ t: [0.1, 10], wide: [50, 3000], kg: [0.01, 200], lap: [0, 2000], bearing: [0, 1000], max: [100, 40000], min: [0, 10000], step: [0.1, 1000], siteHole: [0, 2000], over: [-5000, 20000], strip: [0, 20000], stitch: [10, 5000], count: [0, 60], sideEvery: [10, 5000], stop: [-5000, 5000], size: [20, 200000] });
+export const RANGE = Object.freeze({ t: [0.1, 10], wide: [50, 3000], kg: [0.01, 200], lap: [0, 2000], bearing: [0, 1000], max: [100, 40000], min: [0, 10000], step: [0.1, 1000], siteHole: [0, 2000], over: [-5000, 20000], strip: [0, 20000], stitch: [10, 5000], count: [0, 60], sideEvery: [10, 5000], stop: [-5000, 5000], lip: [0, 150], leg: [10, 1000], stopStock: [300, 12000], weldSize: [1, 25], weldLen: [5, 1000], weldEvery: [25, 5000], size: [20, 200000] });
 const SIDES = ['eave', 'ridge', 'left', 'right'], FAR = LIMITS.far, no = (why, vars = {}) => ({ why, vars }), isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r6 = (v) => Math.round(v * 1e6) / 1e6 + 0, r9 = (v) => Math.round(v * 1e9) / 1e9 + 0;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -113,7 +114,7 @@ export function checkCover(x) {
   const f = isObj(x.fix) ? x.fix : {}, count = (k) => { if (given(f[k]) && !Number.isInteger(f[k])) { bad ||= no('range', { field: 'fix.' + k, min: RANGE.count[0], max: RANGE.count[1] }); return {}; } return num(f, k, 'count', 'fix.' + k); };
   const fix = { ...count('ends'), ...count('field'), ...count('edge'), ...num(f, 'strip'), ...num(f, 'stitch'), ...text(f, 'screw', 60), ...text(f, 'stitchScrew', 60) };
   const q = isObj(x.sky) && x.kind !== 'deck' ? x.sky : {}, sky = { ...text(q, 'made', LIMITS.name), ...num(q, 't', 't', 'sky.t'), ...num(q, 'kg', 'kg', 'sky.kg'), ...text(q, 'colour', LIMITS.name) };
-  const d = isObj(x.deck) ? x.deck : {}, stops = (Array.isArray(d.stops) ? d.stops.slice(0, LIMITS.edges) : []).filter((q) => isObj(q) && edgeOk(q.edge)).map((q) => ({ edge: q.edge, ...one(q, 'kind', ['sheet', 'plate']), ...num(q, 'over', 'stop'), ...text(q, 'gauge', 12), ...num(q, 'lip', 'stop') }));
+  const d = isObj(x.deck) ? x.deck : {}, slabEdge = (e) => edgeOk(e) || (x.kind === 'deck' && !!on?.slab && typeof e === 'string' && (e === 'all' || e === 'holes' || (/^c(0|[1-9]\d{0,2})$/.test(e) && Number(e.slice(1)) < LIMITS.outline))), stops = (Array.isArray(d.stops) ? d.stops.slice(0, LIMITS.edges) : []).map((q) => cleanStop(q, { edgeOk: slabEdge, num, one, text, wrong: (field, min, max) => { bad ||= no('range', { field, min, max }); } })).filter(Boolean);   // c<n>: a line of the slab, which may have more of them than a part of a divided deck
   const more = x.kind === 'deck' ? checkDeck(d, { slab: !!on?.slab, cover: given(x.wide) ? x.wide : SHAPES[x.shape]?.cover ?? null }) : {}, under = x.kind === 'deck' && !!on?.slab, deck = x.kind === 'deck' ? { ...text(d, 'support', 40), ...(more.places ? {} : text(d, 'pattern', 12)), ...text(d, 'side', 40), ...num(d, 'sideEvery'), ...(stops.length ? { stops } : {}), ...more } : {};
   const trims = x.kind === 'deck' ? [] : checkTrims(x.trims), drains = x.kind === 'roof' ? checkDrains(x.drains) : [];
   const w = { ...(Number.isInteger(x.no) && x.no > 0 && x.no < 1e6 ? { no: x.no } : {}), ...(name ? { name } : {}), kind: x.kind, ...(on ? { on } : {}), ...(plane ? { plane } : {}), ...(outline ? { outline } : {}), shape: x.shape, ...num(x, 'wide'), ...num(x, 't'), ...text(x, 'label', 12), ...num(x, 'kg'), ...text(x, 'finish', 40), ...text(x, 'colour', 40),
@@ -189,9 +190,10 @@ const stands = (on, h) => !on || (on.gen ? h.gens.has(on.gen) : on.slab ? h.slab
 export const hostOf = (state, w) => stands(w.on, hosts(state));
 export function settleCovers(state) {
   if (!state.covers) return false;
-  const h = hosts(state); let changed = false;
-  const list = state.covers.flatMap((x) => {
-    const { on } = x; if (x.kind === 'deck' && on?.slab && h.slabs.has(on.slab)) { const was = wasUnder(state.rc.elements.find((e) => e.id === on.slab), x); if (JSON.stringify(was) === JSON.stringify(x.was)) return [x]; changed = true; return [{ ...x, was }]; }   // it goes with its slab, however that is changed
+  const h = hosts(state), seen = new Set(); let changed = false, bent = null; const plates = () => (bent ||= new Set((state.members || []).filter((m) => m.type === 'plate' && m.bends?.length === 1).map((m) => m.id)));
+  const list = state.covers.flatMap((c) => {
+    const x = livingIds(c, plates, seen), { on } = x; if (x !== c) changed = true;   // an edge plate that somebody deleted, or that a copy of a deck only names
+    if (x.kind === 'deck' && on?.slab && h.slabs.has(on.slab)) { const was = wasUnder(state.rc.elements.find((e) => e.id === on.slab), x); if (JSON.stringify(was) === JSON.stringify(x.was)) return [x]; changed = true; return [{ ...x, was }]; }   // it goes with its slab, however that is changed
     if (!on || (stands(on, h) && !on.steel?.some((id) => !h.steel.has(id)))) return [x];
     changed = true; const { id, phase, ...w } = x, left = on.steel?.filter((q) => h.steel.has(q)), next = left?.length ? { ...w, on: { steel: left } } : letGo(w, on.gen ? state.members : []); return next ? [{ id, phase, ...next }] : [];
   });

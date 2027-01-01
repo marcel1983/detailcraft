@@ -7,9 +7,10 @@
  *   refPieces(r, flat) → Pieces                     r: a reference model as it lies (rmod-rec.js); its pieces switched off are left out
  *   Pieces = { n, boxes: Float64Array (6 each), get(i) → piece, is(i, group) → bool }
  *   piece = { key (the same from one day to the next: the seed of its IFC GlobalId, or 'ref:<id>:<its own id>'), group: 'members' | 'plates' | 'stairs' | 'bolts' | 'anchors' | 'footings' | 'concrete' |
- *     'rebar' | 'ref', name, mark, sort (what else tells it apart in a list), ref ({ kind, id } of the model, or { kind: 'refmodel', id, i }), part (its id in built), conn, host, box: { lo, hi }, guid,
+ *     'rebar' | 'generic' | 'sheets' | 'trims' | 'gutters' | 'stops' (these four: cover/cover-clash.js) | 'ref', name, mark, sort (what else tells it apart in a list), ref ({ kind, id } of the model, or { kind: 'refmodel', id, i }), part (its id in built), conn, host, box: { lo, hi }, guid,
  *     formed (the thickness of a plate that is bent, rolled or twisted: the outline around it is not what it is made of), around() (a rolled member: the outline of its section along its bend, curve-part.js),
  *     role (bars, only where bar is laid against bar: clash-rules.js besideBars): 'tie' | 'post' the bars of a column | 'foot' those of a footing | 'bar',
+ *     faces (true: a thin sheet, its solid is only its faces), on, slab, sheet (of those of cover/cover-clash.js),
  *     size: [x, y, z, volume], solid() → clash-dist.js S }
  */
 import { partSolid, boltSolids, extrude } from './solidview.js';
@@ -29,6 +30,8 @@ import { solid } from './clash-dist.js';
 import { tidyBody } from './rmod-flat.js';
 import { besideBars } from './clash-rules.js';
 import { meshOf, nameOf } from './gwall.js';
+import { coverPieces } from './cover/cover-clash.js';
+import { meshWires } from './rc/mesh.js';
 import { t } from './i18n.js';
 
 /** Plane faces → triangles. */
@@ -51,7 +54,7 @@ const boxFaces = ({ o, ex, ey, ez, size: [a, b, c], openings, ring: own }) => { 
 
 export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   const list = [], base = guidSeed(state), keep = (ph) => !phases || phases.has(ph || 1);
-  const put = (o, make, box = null) => { let m = null, s = null; const mesh = () => m || (m = make()); const p = { mark: '', sort: '', conn: null, host: null, part: null, ...o, box: box || boxOf(mesh().pos), get guid() { return guidFor(base + o.key); }, solid: () => s || (s = solid(mesh().pos, mesh().idx)), mesh, get size() { const b = boxOf(mesh().pos); return [...b.hi.map((v, k) => v - b.lo[k]), volume(mesh())]; }, forget() { m = s = null; } }; list.push(p); };
+  const put = (o, make, box = null) => { let m = null, s = null; const mesh = () => m || (m = make()); const p = { mark: '', sort: '', conn: null, host: null, part: null, ...o, box: box || boxOf(mesh().pos), get guid() { return guidFor(base + (o.seed || o.key)); }, solid: () => s || (s = solid(mesh().pos, mesh().idx, o.faces ? { closed: false } : {})), mesh, get size() { const b = boxOf(mesh().pos); return [...b.hi.map((v, k) => v - b.lo[k]), o.volume ? o.volume(mesh()) : volume(mesh())]; }, forget() { m = s = null; } }; list.push(p); };
   const all = solids(state, built, phases), S = new Map(all.map((s) => [s.id, s])), rolled = new Map();   // a rolled member: the box round its pieces
   for (const s of all) if (s.open) { const b = obb(s.box), had = rolled.get(s.id); if (!had) rolled.set(s.id, b); else for (let k = 0; k < 3; k++) { had.lo[k] = Math.min(had.lo[k], b.lo[k]); had.hi[k] = Math.max(had.hi[k], b.hi[k]); } }
   for (const p of built.parts) {
@@ -77,14 +80,18 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
       const corbels = new Map(); for (const q of (el.kind === 'column' && body.solids) || []) corbels.set(q.id, [...(corbels.get(q.id) || []), q]);   // each with its pad, a piece of its own as in the IFC file
       for (const [id, l] of corbels) put({ key: 'rccorbel' + el.id + ':' + id, group: 'concrete', name: rb.placed.get(el.id).corbels.find((c) => c.rec.id === id)?.rec.name || '', mark: label, sort: label, ref, host: 'rc' + el.id }, () => joined(l.map((q) => extrude(...[-0.5, 0.5].map((k) => [q.pts.map(([x, y]) => add(q.o, add(mul(q.u, x), add(mul(q.v, y), mul(q.w, q.width * k)))))])))));
       res.groups.forEach((g, gi) => g.polys.forEach((pts, pi) => put({ key: 'rcbar' + el.id + ':' + gi + ':' + pi, group: 'rebar', name: g.bar + (marked?.get(g) ? ' ' + marked.get(g) : ''), mark: label, sort: label, ref, host: 'rc' + el.id, ...(beside ? { role: roleOf(g) } : {}) }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2))));
+      for (const L of res.info?.mesh || []) if (L.cells) for (const p of L.pieces) {   // mesh laid by points (rc/mesh-ring.js): one piece for each piece of a sheet, with all its wires. That of a slab by size is not looked at, as before
+        put({ key: 'rcmesh' + el.id + ':' + L.key + ':' + p.sheet + ':' + p.part, seed: 'rc' + el.id /* mesh is not in the IFC: its slab is */, group: 'rebar', name: '', mark: p.mark, sort: label, ref, host: 'rc' + el.id, ...(beside ? { role: 'bar' } : {}) }, () => { const pos = [], idx = []; for (const [a, b, d] of meshWires(res.info.frame, L, p)) { const q = tube([a, b], d / 2, 6), n = pos.length / 3; pos.push(...q.pos); for (const i of q.idx) idx.push(n + i); } return { pos, idx }; });
+      }
     }
     for (const g of rb.loose) g.polys.forEach((pts, i) => put({ key: 'loose' + g.ids[i], group: 'rebar', name: g.bar, mark: g.mark || g.hostName || '', ref: { kind: 'rcbar', id: g.ids[i] }, host: g.host?.name ? 'host:' + g.host.name : 'loose' }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2)));
     const no = new Map(), said = new Map((state.rc.placed || []).map((x) => [x.id, x])), marksOf = new Map((rb.schedule.byElement.get('placed') || []).map((q) => [q.group, q.mark]));   // placed by hand; the pieces of a lapped one count on, as in the IFC file
     for (const g of rb.hand) for (const pts of g.polys) { const i = no.get(g.recId) || 0, on = said.get(g.recId)?.host; no.set(g.recId, i + 1); if (keep(g.phase)) put({ key: 'hand' + g.recId + ':' + i, group: 'rebar', name: g.bar, mark: marksOf.get(g) || g.mark, sort: marksOf.get(g) || g.mark, ref: { kind: 'rchand', id: g.recId }, host: on ? 'rc' + on : 'hand' + g.recId, ...(beside ? { role: 'bar' } : {}) }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2)); }
   }
   for (const w of state.genericWalls || []) if (keep(w.phase)) put({ key: 'gwall' + w.id, group: 'generic', name: nameOf(w, t, state.genericWalls), ref: { kind: 'gwall', id: w.id }, host: 'gwall' + w.id }, () => meshOf(w));   // generic walls (gwall.js)
+  coverPieces(state, built, { keep, put, marks: !!marks });
   const boxes = new Float64Array(6 * list.length); list.forEach((p, i) => { boxes.set(p.box.lo, 6 * i); boxes.set(p.box.hi, 6 * i + 3); });
-  return { n: list.length, boxes, get: (i) => list[i], is: (i, g) => list[i].group === g || (g === 'steel' && ['members', 'plates', 'stairs'].includes(list[i].group)), list };
+  return { n: list.length, boxes, get: (i) => list[i], is: (i, g) => list[i].group === g || (g === 'steel' && ['members', 'plates', 'stairs'].includes(list[i].group)) || (g === 'sheeting' && ['sheets', 'trims', 'gutters', 'stops'].includes(list[i].group)), list };
 }
 
 const GID = /^[0-3][0-9A-Za-z_$]{21}$/;

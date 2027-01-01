@@ -2,7 +2,7 @@
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: canalón, canalones, CANALON, bajada pluvial, bajadas, BAJADA, limahoya, lluvia, lámina traslúcida, traslúcida, tragaluz, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, remate lateral, ancho desarrollado, láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: 1bb10ad0
+from: 571ae640
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -202,7 +202,6 @@ Las letras junto a un paso son sus fuentes: NBS, el documento de esa oficina (do
 - Cada tipo de borde de una superficie lleva un solo canalón. Para dos aleros distintos, divida la superficie.
 - Cuando dos personas cambian el mismo canalón en un proyecto en vivo, el último cambio vale para todo ese canalón.
 - El ancho desarrollado de la forma K es indicativo.
-- Los canalones no están en el archivo IFC ni en la revisión de choques.
 - Un proyecto con canalones necesita esta versión del programa. {{ui:Problemas}} y la copia para versiones anteriores dicen qué dejan fuera.
 
 ## Marcas y listas
@@ -227,6 +226,6 @@ Si mueve el inicio de las láminas en una superficie cuyo plano ya se emitió, e
 
 ## Conviene saber
 
-- Las láminas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas ni para otros programas.
-- El archivo IFC todavía no tiene las láminas. La losacero tiene su propia página: [Losacero bajo una losa o lámina en un techo](topic:deck).
+- Las láminas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas.
+- El [archivo IFC](topic:ifc-export#sheets-and-steel-deck) lleva las láminas, remates, canalones y bajadas, pero no los tornillos. Un archivo que regresa trae sus superficies por puntos. La losacero tiene su propia página: [Losacero bajo una losa o lámina en un techo](topic:deck).
 - De cerca, las láminas muestran sus crestas. De lejos se dibujan lisas, para que un techo grande siga girando con soltura.
