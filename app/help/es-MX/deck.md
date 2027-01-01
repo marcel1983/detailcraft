@@ -70,7 +70,7 @@ Donde las crestas van a lo largo de la viga, puede quedar una cresta justo encim
 
 ## Fronteras de colado
 
-La frontera de colado es la lámina doblada que detiene el concreto en el borde de la losa. Seleccione la losa o su losacero y elija {{ui:Fronteras de colado}}: el panel de la losacero se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, abajo, los {{ui:Bordes de las aberturas}}. Abra un borde de la lista para darle otra cosa.
+La frontera de colado es la lámina doblada que detiene el concreto en el borde de la losa. Seleccione la losa o su losacero y elija {{ui:Fronteras de colado}}: el panel de la losacero se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, abajo, el de las {{ui:Aberturas}}. Abra un borde de la lista para darle otra cosa.
 
 - {{ui:Frontera de lámina}}: el calibre sale de una tabla, según el espesor de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no toma en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el calibre.
 - {{ui:Placa doblada}}: oprima {{ui:Hacer las placas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, oprima {{ui:Hacerlas de nuevo}}.

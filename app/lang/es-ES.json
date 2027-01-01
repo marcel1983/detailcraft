@@ -805,7 +805,7 @@
   "stop.kind.plate": "Chapa gruesa plegada",
   "stop.kind.as": "Como todos los bordes",
   "stop.f.all": "Borde de la losa",
-  "stop.f.holes": "Bordes de los huecos",
+  "stop.f.holes": "Huecos",
   "stop.v.none": "nada",
   "stop.v.sheet": {"one": "remate de borde, {n} espesor", "other": "remate de borde, {n} espesores"},
   "stop.v.plate": "chapa plegada",

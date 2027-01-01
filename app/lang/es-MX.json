@@ -805,7 +805,7 @@
   "stop.kind.plate": "Placa doblada",
   "stop.kind.as": "Como todos los bordes",
   "stop.f.all": "Borde de la losa",
-  "stop.f.holes": "Bordes de las aberturas",
+  "stop.f.holes": "Aberturas",
   "stop.v.none": "nada",
   "stop.v.sheet": {"one": "frontera, {n} calibre", "other": "frontera, {n} calibres"},
   "stop.v.plate": "placa doblada",

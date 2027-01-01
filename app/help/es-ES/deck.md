@@ -70,7 +70,7 @@ Donde los nervios van a lo largo de la viga, puede quedar un nervio justo encima
 
 ## Remates de borde
 
-El remate de borde es la chapa plegada que retiene el hormigón en el borde de la losa. Seleccione la losa o su chapa y elija {{ui:Remates de borde}}: el panel de la chapa se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, debajo, los {{ui:Bordes de los huecos}}. Abra un borde de la lista para darle otra cosa.
+El remate de borde es la chapa plegada que retiene el hormigón en el borde de la losa. Seleccione la losa o su chapa y elija {{ui:Remates de borde}}: el panel de la chapa se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, debajo, el de los {{ui:Huecos}}. Abra un borde de la lista para darle otra cosa.
 
 - {{ui:Remate de chapa fina}}: el espesor sale de una tabla, según el canto de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no tiene en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el espesor.
 - {{ui:Chapa gruesa plegada}}: pulse {{ui:Hacer las chapas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, pulse {{ui:Hacerlas de nuevo}}.
