@@ -1,0 +1,68 @@
+---
+title: Steel deck under a slab or on a roof
+summary: Click a concrete slab and its steel deck is laid on the beams under it, cut at the edges and openings of the slab, and counted. The concrete in the ribs is taken into account, and each floor has a deck plan.
+section: tasks
+order: 42
+keywords: steel deck, steeldeck, metal deck, composite deck, composite slab, roof deck, floor deck, deck, ribs, flutes, low rib, concrete over deck, LOSACERO, STEELDECK, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, type B, type N, puddle weld, 36/4, side lap, deck plan, slab on deck
+---
+
+{{ui:Steel deck}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. The panel of a slab has the button {{ui:Deck under this slab}}. In the {{ui:Drafting classic}} menus you can type `STEELDECK`.
+
+:::warning
+The deck is laid out, drawn and counted. It is **not checked**: span, shoring, strength of deck, slab and beams, diaphragm, uplift, openings and fire are for an engineer.
+:::
+
+## Lay a deck under a slab
+
+1. Start the command and click a slab. Click more slabs to do them together; a second click lets a slab go.
+2. The sheets are shown at once. Choose the shape, the gauge and the direction. {{ui:Turn the ribs}} turns them a quarter of a turn. The program proposes the ribs across the beams that are there.
+3. Look at {{ui:Depth of the slab}}. The line under it says how much concrete is over the deck. If you change the depth, the underside stays on the beams and the top goes up or down.
+4. Press {{ui:Lay the deck}} or Enter. All of it is one undo step, also the new depth.
+
+The deck follows its slab. Change the outline, the depth or the openings of the slab, or move a beam, and the sheets are laid again. Sheets under concrete are butted over a beam, not lapped.
+
+## Shapes and gauges
+
+Shapes that hold on to concrete stand first in the list. B and N are roof shapes: under a slab they are only a form for the concrete.
+
+Of some shapes no public paper gives every size. For Losacero 25 you type the thickness and the average width of the low rib from the supplier's paper. Until then the concrete is counted solid, and the program says so.
+
+What you leave empty is **not given** in the lists and drawings. Nothing is filled in for you.
+
+## Fastening, openings and start line
+
+These are folded. The heading of each shows what it has now.
+
+- {{ui:Fastening}}: the fastener on the supports, its pattern, and the fastener on side laps with its spacing. Without them the deck plan says that the fastening is not given.
+- {{ui:Openings}}: the openings are those of the slab. Say what is done at each one: nothing, a flat sheet, added bars or a steel frame. This is a note for the shop and the site, not a design.
+- {{ui:Start line}}: where the first whole sheet begins. {{ui:Share it out}} makes the first and the last strip alike. {{ui:Put them on one line}} makes the ribs run on from the deck next to it.
+- {{ui:Lengths and ends}} and {{ui:More}}: longest and shortest sheet, finish, weight, and how far the sheets go beyond each edge.
+
+## When something does not fit
+
+The panel lists what it found, and some lines have a button that mends it:
+
+| What it says | What the button does |
+| --- | --- |
+| Beams stand into the slab, or are too low for it | {{ui:Put the slab on the beams}} moves only the slab |
+| The bottom bars lie inside the ribs | {{ui:Take the bottom bars off}}, or {{ui:Lift them over the deck}} |
+| The ribs do not run on from the next deck | {{ui:Put them on one line}} |
+| A narrow strip at an edge | {{ui:Share it out}} |
+| A deck drawn by points is under a slab | {{ui:Tie it to the slab}} |
+
+## A roof deck without concrete
+
+Start the command and click the steel of a roof: two or more beams or joists side by side, in one plane. The ribs go across that steel. {{ui:By points}} is for a floor or roof with no steel to click; a deck like that stays where you drew it.
+
+## Concrete, lists and the deck plan
+
+Concrete volumes leave out the ribs of the deck, so you order what goes in. The panel shows both numbers, with and without the ribs. The sheets are in the tab {{ui:Sheets}} of the lists, with the sheets of roofs and walls.
+
+Each floor with a deck has a **deck plan** in the drawings: sheets with their marks and lengths, the direction of the ribs, the openings, the fasteners and a section.
+
+## What it does not do yet
+
+- Studs are not set out in the ribs by this command, and pour stops are not made.
+- The IFC file and the clash check do not have the deck.
+
+See also [Cover a roof or a wall with sheets](topic:sheeting).
