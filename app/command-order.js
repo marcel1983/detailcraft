@@ -56,7 +56,7 @@ export const TOOLBAR = {
     row: ['tool:select', 'tool:beam', 'tool:column', 'tool:brace', 'tool:plate', 'tool:footing', 'tool:stair', 'plant', 'gen'],
     more: ['tool:shape', 'tool:taper', 'tool:bolt', 'tool:weld', 'tool:handweld', 'background', 'cloud', 'refmodel',
       'rc:wall', 'rc:slab', 'tool:opening', '-', 'tool:gwall', '-', 'rc:column', 'rc:beam', 'tool:bar', 'grids',
-      'gen:portal', 'gen:truss', 'gen:purlins', 'plant:platform', 'gen:spiral', 'plant:rack', 'gen:tank', 'gen:shell', 'cover:sheets', 'cover:drain', 'cover:profile', 'cover:deck', 'cover:studs', 'cover:stops'],
+      'gen:portal', 'gen:truss', 'gen:purlins', 'plant:platform', 'gen:spiral', 'plant:rack', 'gen:tank', 'gen:shell', 'cover:sheets', 'cover:drain', 'cover:profile', 'cover:deck', 'cover:studs', 'cover:stops', '-', 'tool:mwall'],
   },
   assist: null,
   connect: {
@@ -70,7 +70,7 @@ export const TOOLBAR = {
 };
 
 /** The report tabs of classic: one row with all of them. */
-export const REPORTS = ['problems', 'bom', 'bending', 'rc', 'phases', 'welds', 'nest', 'pnest', 'clashes', 'analysis', 'erection', 'autopilot', 'congestion', 'foundation', 'corbel', 'dapped', 'framing', 'supply', 'backgrounds', 'refmodels', 'clouds', 'topics', 'prod', 'compare', 'sheets'];
+export const REPORTS = ['problems', 'bom', 'bending', 'rc', 'phases', 'welds', 'nest', 'pnest', 'clashes', 'analysis', 'erection', 'autopilot', 'congestion', 'foundation', 'corbel', 'dapped', 'framing', 'supply', 'backgrounds', 'refmodels', 'clouds', 'topics', 'prod', 'compare', 'sheets', 'masonry'];
 
 /** `list` in the order of `table`; what the table does not name (a button another module put in) stays right after the one it follows. */
 export function arranged(list, table) {

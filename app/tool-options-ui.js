@@ -40,6 +40,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);
     if (['wall', 'slab', 'opening', 'wallcut', 'walltrim'].includes(ST.tool)) return ctx.rcPlace.options();   // rc-place-ui.js
     if (ST.tool === 'gwall' || ST.tool === 'gwallcut') return ctx.gwall.options();   // gwall-ui.js
+    if (ST.tool === 'mwall') return ctx.masonry.options();   // mas/mas-ui.js
     if (['cover', 'coverdeck', 'coveropen', 'covercut', 'coverdrain'].includes(ST.tool)) return ctx.cover.options();   // cover/cover-ui.js
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });
@@ -150,9 +151,9 @@ export function mountToolOptions(ctx) {
     const typeText = Object.entries(types).map(([t, n]) => tr('app.count.type.' + t, { n })).join(tr('app.count.sep'));
     const steel = [...mem.map((m) => ST.built.byId.get(m.id)), ...conns.map((id) => ST.built.byId.get(id + '.plate'))].reduce((t, p) => t + (p ? p.weight : 0), 0);
     const dl = el('dl', { className: 'dc-props' });
-    const rows = [[tr('app.k.members'), mem.length ? mem.length + ' (' + typeText + ')' : ''], [tr('app.k.steel'), steel ? tr('app.multi.steel', { kg: ctx.kg(steel) }) : ''], [tr('input.m.concrete'), of('rc').length || ''], [tr('app.k.connections'), conns.length || ''], [tr('app.k.footings'), foots.length || ''], [tr('pic.k.pictures'), of('picture').length || ''], [tr('gwall.names'), of('gwall').length || ''], [tr('cover.names'), of('cover').length || '']];
+    const rows = [[tr('app.k.members'), mem.length ? mem.length + ' (' + typeText + ')' : ''], [tr('app.k.steel'), steel ? tr('app.multi.steel', { kg: ctx.kg(steel) }) : ''], [tr('input.m.concrete'), of('rc').length || ''], [tr('app.k.connections'), conns.length || ''], [tr('app.k.footings'), foots.length || ''], [tr('pic.k.pictures'), of('picture').length || ''], [tr('gwall.names'), of('gwall').length || ''], [tr('mas.names'), of('masonry').length || ''], [tr('cover.names'), of('cover').length || '']];
     for (const [k, v] of rows) if (v !== '') dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, String(v)));
-    const copyable = mem.length + foots.length > 0 || ['stair', 'rc', 'rchand', 'rcbar', 'gwall', 'cover'].some((k) => of(k).length);   // what the clipboard takes (clipboard.js)
+    const copyable = mem.length + foots.length > 0 || ['stair', 'rc', 'rchand', 'rcbar', 'gwall', 'masonry', 'cover'].some((k) => of(k).length);   // what the clipboard takes (clipboard.js)
     const cobjs = conns.map((id) => ST.model.connection(id)).filter(Boolean);
     const tplBlock = cobjs.length > 1 && cobjs.every((c) => c.type === cobjs[0].type) ? cobjs[0].extra?.own ? [] : [ctx.templateBlock(cobjs)] : [], ownBlock = cobjs.length > 1 && !mem.length && cobjs[0].extra?.own ? ctx.ownBlock(cobjs) : [];   // the user's own: own-props-ui.js   // 0.14 MW.502: Use a template on every selected joint of one kind
     const acts = el('div', { className: 'dc-actions' },

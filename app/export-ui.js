@@ -22,6 +22,8 @@ import { sectionsCsv, toCsv } from './csv.js';
 import { writeXlsx } from './xlsx.js';
 import { hasLists, listSheets } from './lists-xlsx.js';
 import { coverCsv, countCovers, countTrims, countDrains, madeOf } from './cover/cover-list.js';
+import { masonryCsv, wallsOf } from './mas/mas-list.js';
+import { codeFor, codeText } from './codes/codes.js';
 import { coverNotes, coverParts } from './cover/cover-ifc.js';
 import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
@@ -87,9 +89,9 @@ export function mountExports(ctx) {
     if (!['usda', 'usdc', 'usdz'].includes(k)) return;
     try {
       const { steelUsd } = await import('./usd-detailcraft.js');
-      const r = steelUsd(ctx.built, ctx.marks, { format: k, name: safeName() });
+      const r = steelUsd(ctx.built, ctx.marks, { format: k, name: safeName(), masonry: !!ctx.model.state.masonry?.length });
       if (!(await download(safeName() + '.' + k, new Blob([r.data], { type: k === 'usda' ? 'model/vnd.usda' : k === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' })))) return;
-      print(tr('usd.done', { name: safeName() + '.' + k, n: r.report.parts }) + (r.report.notes.some((k) => k !== 'sheets') ? ' ' + tr('usd.steel.not_in') : '') + (r.report.notes.includes('sheets') ? ' ' + tr('usd.steel.not_in.sheets') : ''), r.report.notes.includes('sheets'));
+      print(tr('usd.done', { name: safeName() + '.' + k, n: r.report.parts }) + (r.report.notes.some((k) => k !== 'sheets' && k !== 'masonry') ? ' ' + tr('usd.steel.not_in') : '') + (r.report.notes.includes('sheets') ? ' ' + tr('usd.steel.not_in.sheets') : '') + (r.report.notes.includes('masonry') ? ' ' + tr('usd.steel.not_in.masonry') : ''), r.report.notes.includes('sheets') || r.report.notes.includes('masonry'));
     } catch (err) { print(tr('usd.export.failed', { why: String(err.message || err) })); }
   }
   /** Where this computer keeps the choices of each NC machine (nc-machine.js); none in a test. */
@@ -195,6 +197,12 @@ export function mountExports(ctx) {
     const D = countDrains(P); print(tr('clist.saved', { n: countCovers(P).rows.length + (countTrims(P)?.rows.length || 0) + (D ? D.gutters.length + D.downs.length : 0) }));
   }
 
+  /** The walls of block and brick: pieces, cuts and what is bought. by: 'all' | 'wall' | 'phase', as the tab shows them. */
+  async function exportMasonry(part, by = 'all') {
+    const P = of(part), n = wallsOf(P).length; if (!n) { print(tr('app.export.nothing')); return; }
+    if (await download(stem(P) + ' ' + tr('mas.csv') + '.csv', '\ufeff' + masonryCsv(P, { by, dims: ctx.settings.dims }), 'text/csv')) print(tr('mas.saved', { n }));
+  }
+
   /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
   async function exportXlsx(part) {
     const P = of(part); if (!hasLists(P)) { print(tr('app.export.nothing')); return; }
@@ -239,7 +247,7 @@ export function mountExports(ctx) {
     const names = barListOn(P.state) ? barNames({ state: P.state, marks: P.marks, built: P.built }, P.schedule) : null;
     const rows = scheduleTable(P.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')), fittings: P.schedule.fittings, barOf: rcBarOf });
     if (!(await download(stem(P) + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv([...rows, ...frameRows(P.state, rows[0].length)]), 'text/csv'))) return;   // under the total, and only where a frame was chosen
-    print([tr('app.export.bending', { n: P.schedule.rows.length }), ...tieNotes(P.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
+    const code = codeFor(P.state, 'concrete'); print([tr('app.export.bending', { n: P.schedule.rows.length }), ...(code.known ? [] : [tr('codes.list', { code: codeText(code.id) })]), ...tieNotes(P.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
   }
 
   /** The drawings of the job that show a part of it (a lot, or what the window "Take out information" is asked for), in one PDF. */
@@ -249,5 +257,5 @@ export function mountExports(ctx) {
     if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(tr('prod.lot.did.dwg', { name: name || safeName(), n: sheets.length }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
   }
 
-  return { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportCovers, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
+  return { exportSheets, exportCutDxf, exportIfc, exportUsd, machinesReady, sendNc, exportNc, checkNc, exportBom, exportCovers, exportMasonry, exportXlsx, exportNest, exportReport, exportReportPdf, exportKiss, exportBending, ncOf };
 }

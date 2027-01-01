@@ -22,6 +22,7 @@ import { build as plantBuild } from './plantsteel/plantsteel.js';
 import { gridsOf, gridPoint } from './grids.js';
 import { cleanZone } from './zone-shape.js';
 import { footprint } from './gwall.js';
+import { bodyOf as masonryBody } from './mas/mas-rec.js';
 import { cornersOf as coverCorners } from './cover/cover-rec.js';
 
 export { ZONES, cleanZone, readZones } from './zone-shape.js';
@@ -76,6 +77,7 @@ const FOUND = {
   bolts: (s, x) => [[x.head, add(x.head, mul(x.axis, x.length || 0))]],
   'rc/elements': (s, x) => { const b = bodyOf(x), at = (i, j, k) => add(add(add(b.o, mul(b.ex, i * b.size[0])), mul(b.ey, j * b.size[1])), mul(b.ez, k * b.size[2])); return web([0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => at(i, j, k))))); },
   genericWalls: (s, x) => web([x.z0, x.z1].flatMap((z) => footprint(x).map(([a, b]) => [a, b, z]))),
+  masonry: (s, x) => web([x.z0, x.z1].flatMap((z) => footprint(masonryBody(x)).map(([a, b]) => [a, b, z]))),
   covers: (s, x) => { const P = coverCorners(x); return P.length ? P.map((p, i) => [p, P[(i + 1) % P.length]]) : null; },
   'rc/placed': (s, x) => all(placedGroups([x], BARS).flatMap((g) => g.polys.map((l) => l.slice(1).map((p, i) => [l[i], p])))),
   'rc/loose': (s, x) => (x.pts.length > 1 ? x.pts.slice(1).map((p, i) => [x.pts[i], p]) : [[x.pts[0], x.pts[0]]]),

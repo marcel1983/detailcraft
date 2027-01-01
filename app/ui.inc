@@ -23,6 +23,7 @@ $__groupMore = [
         ['rc:slab', Lang::t('rc.kind.slab'), Lang::t('rc.draw.slab.title')],
         ['tool:opening', Lang::t('rc.draw.opening'), Lang::t('rc.draw.opening.title')],
         ['tool:gwall', Lang::t('gwall.name'), Lang::t('gwall.tip'), Lang::t('gwall.sub')],   // only stands for something (gwall-ui.js): set apart, with a line under its name
+        ['tool:mwall', Lang::t('mas.name'), Lang::t('mas.tip'), Lang::t('mas.sub')],   // laid by pieces (mas/mas-ui.js)
         ['rc:column', Lang::t('rc.kind.column'), Lang::t('page.tool.rcadd.title')],
         ['rc:beam', Lang::t('rc.kind.beam'), Lang::t('page.tool.rcadd.title')],
         ['grids', Lang::t('page.left.grids.title'), Lang::t('page.tool.grids.title')],
@@ -204,14 +205,14 @@ $__tools = [
             <details class="dc-menu" data-<?= e($__group) ?>-menu>
               <summary class="dc-tool" title="<?= e($__groupMore[$__group][0]) ?>" aria-label="<?= e($__groupMore[$__group][0]) ?>"><i class="bi bi-three-dots" aria-hidden="true"></i><span><?= Lang::e('tool.out.more') ?></span></summary>
               <div class="dc-menu-list" role="menu">
-                <?php foreach ($__groupMore[$__group][1] as $__item): [$__act, $__label, $__title] = $__item; ?>
+                <?php $__twoBefore = false; foreach ($__groupMore[$__group][1] as $__item): [$__act, $__label, $__title] = $__item; ?>
                   <?php if (isset($__item[3])): ?>
-                  <hr>
+                  <?php if (empty($__twoBefore)): ?><hr><?php endif; ?>
                   <button type="button" role="menuitem" class="dc-menu-two" data-act="<?= e($__act) ?>" title="<?= e($__title) ?>"><span><?= e($__label) ?></span><small><?= e($__item[3]) ?></small></button>
                   <hr>
                   <?php else: ?>
                   <button type="button" role="menuitem" data-act="<?= e($__act) ?>" title="<?= e($__title) ?>"><?= e($__label) ?></button>
-                  <?php endif; ?>
+                  <?php endif; $__twoBefore = isset($__item[3]); ?>
                 <?php endforeach; ?>
               </div>
             </details>
@@ -230,6 +231,7 @@ $__tools = [
         <input type="text" id="dc-name" class="dc-input" maxlength="80" autocomplete="off" data-model-name>
       </div>
       <p class="dc-note"><?= Lang::e('page.left.model.note') ?></p>
+      <p><button type="button" class="dc-linkbtn" data-act="codes"><?= Lang::e('codes.title') ?></button></p>
     </section>
     <details class="dc-sec dc-fold" data-af-id="grids" open>
       <summary class="dc-h"><?= Lang::e('page.left.grids.title') ?></summary>
@@ -395,6 +397,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" data-of="check" tabindex="-1"><?= Lang::e('cong.tab') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bom" data-of="lists" tabindex="-1"><?= Lang::e('page.rep.bom') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="sheets" data-of="lists" tabindex="-1"><?= Lang::e('clist.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="masonry" data-of="lists" tabindex="-1"><?= Lang::e('mas.names') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="phases" data-of="lists" tabindex="-1"><?= Lang::e('rep.tab') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bending" data-of="lists" tabindex="-1"><?= Lang::e('page.rep.bending') ?></button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="nest" data-of="make" tabindex="-1"><?= Lang::e('nest.tab') ?></button>

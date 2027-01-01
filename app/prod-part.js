@@ -36,7 +36,7 @@ export function partOf({ state, built, marks }, ids, homes) {
   const want = new Set(ids), inIt = (id) => want.has(marks.asmOf.get(id)), some = (rows) => rows.map((r) => { const own = r.ids.filter(inIt); return own.length === r.ids.length ? r : { ...r, ids: own, count: own.length }; }).filter((r) => r.count);
   const keep = (map) => (map ? new Map([...map].filter(([id]) => inIt(id))) : map);
   const part = { ...built, parts: built.parts.filter((p) => inIt(p.id)), bolts: built.bolts.filter((b) => want.has(homes.of.get(b))), welds: built.welds.filter((w) => w.between.some(inIt)), studs: keep(built.studs), footings: [], ...(built.forms ? { forms: { ...built.forms, rods: keep(built.forms.rods) } } : {}) };
-  return { state: { ...state, footings: [], ...(state.genericWalls ? { genericWalls: undefined } : {}), ...(state.covers ? { covers: undefined } : {}), ...(state.spotWelds ? { spotWelds: state.spotWelds.filter((s) => inIt(s.on)) } : {}), ...(state.edgeWelds ? { edgeWelds: state.edgeWelds.filter((w) => inIt(w.on)) } : {}) }, built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
+  return { state: { ...state, footings: [], ...(state.genericWalls ? { genericWalls: undefined } : {}), ...(state.masonry ? { masonry: undefined } : {}), ...(state.covers ? { covers: undefined } : {}), ...(state.spotWelds ? { spotWelds: state.spotWelds.filter((s) => inIt(s.on)) } : {}), ...(state.edgeWelds ? { edgeWelds: state.edgeWelds.filter((w) => inIt(w.on)) } : {}) }, built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
 }
 
 export function jointsAcross(state, home, want, skip = new Set()) {

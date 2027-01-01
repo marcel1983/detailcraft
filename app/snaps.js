@@ -28,6 +28,8 @@ import { panelFrame } from './rc/elements.js';   // a concrete wall or slab
 import { boxSegs, ringSegs } from './winsel.js';
 import { geoOf, pointAt, topOf } from './gwall.js';
 
+import { bodyOf as masonryBody } from './mas/mas-rec.js';
+
 export const SNAP_KINDS = ['grid', 'end', 'mid', 'cross', 'perp', 'corner', 'edge', 'line'];
 const NEAR = 24, MEET = 5;   // so many pieces under the pointer are looked at; two lines this near (mm) meet
 const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 };
@@ -86,8 +88,8 @@ export function sourcesOf(state, built, { hidden = new Set(), off = null, concre
     solids.push({ part: { rc: e.id, panel: F }, c: add(add(add(F.O, mul(F.eu, F.U / 2)), mul(F.ev, F.V / 2)), mul(F.en, F.t / 2)), r: Math.hypot(F.U, F.V, F.t) / 2 + 1, e: null });
     if (e.kind === 'wall') for (const [a, b] of wallLines(e, F)) lines.push({ id: e.id, a, b, mid: mul(add(a, b), 0.5), bent: false });
   }
-  for (const w of (generic && state.genericWalls) || []) {
-    if (hidden.has(w.phase || 1) || off?.('gwall:' + w.id)) continue;
+  for (const [kind, w] of generic ? [...(generic === 'masonry' ? [] : state.genericWalls || []).map((x) => ['gwall', x]), ...(state.masonry || []).map((x) => ['masonry', { ...masonryBody(x), id: x.id, phase: x.phase }])] : []) {   // those of block and brick have the same body
+    if (hidden.has(w.phase || 1) || off?.(kind + ':' + w.id)) continue;
     const G = geoOf(w), on = G.of(w.a).off, at = (s, z) => pointAt(w, s, on, z), row = (z) => ({ id: w.id, a: at(0, z(0)), b: at(G.L, z(G.L)), mid: at(G.L / 2, z(G.L / 2)), bent: !!w.rise }); rc.add(w.id);
     solids.push({ part: { rc: w.id, generic: w }, c: pointAt(w, G.L / 2, 0, (w.z0 + w.z1) / 2), r: Math.hypot(G.L, w.t, w.z1 - w.z0) / 2 + 1, e: null });
     lines.push(row(() => w.z0), { ...row((s) => topOf(w, s)), ...(w.tops?.length === 4 ? { bent: true } : {}) });   // bent: only its ends and its middle are caught

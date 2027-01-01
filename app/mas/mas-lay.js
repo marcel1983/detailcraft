@@ -8,8 +8,8 @@
  *     fill   strips with no piece in them, to make up with mortar: h over course n. over, under: of which opening (its number in w.open) it is over the head or under the sill; neither: at the top
  *   countOf(w) → { whole, half, cuts: [{ l, h, n }] in whole mm, pieces, m2: net, mortar: m³ or null (not given); without waste }        netOf(w) → m²
  *   smallOf(w) → [l]     runs that are shorter than a quarter of a piece, each length once
- *   advise(w) → { cut, lower, upper, head, opens: [{ i, at, sill: [z], head: [z] }] }
- *     cut            is there a cut piece        lower, upper: the nearest lengths at which the line of the wall has none (null: there is no such length, as where course 1 begins at another place)
+ *   advise(w) → { cut, line, lower, upper, head, opens: [{ i, at, sill: [z], head: [z] }] }
+ *     cut            is there a cut piece        line: the length by itself needs none        lower, upper: the nearest lengths at which the line of the wall has none (null: there is no such length, as where course 1 begins at another place)
  *     head           the upright joint, 6 to 12, with which this wall has no cut piece at all, or null
  *     opens          where an opening would meet the joints: `at`, null when it does, or has no such place in the wall; sills and heads on a course, below and above, none when it is on one
  *
@@ -102,5 +102,5 @@ export function advise(w) {
     const at = near.some((v) => Math.abs(v - s0) <= SAME) ? null : near.map((v) => r3(turn ? L - v - o.w : v)).filter((v) => fits({ at: v })).sort((p, q) => Math.abs(p - o.at) - Math.abs(q - o.at))[0] ?? null;
     return { i, at, sill: two(o.sill).filter((v) => fits({ sill: v })), head: two(o.sill + o.h).filter((v) => v - o.sill >= 50 && fits({ h: r3(v - o.sill) })) };
   });
-  return { cut, lower, upper, head, opens };
+  return { cut, line: !cut || lineOk(w, L), lower, upper, head, opens };
 }

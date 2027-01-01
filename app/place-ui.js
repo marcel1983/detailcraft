@@ -92,6 +92,7 @@ export function mountPlace(ctx) {
     }
     if (ST.tool === 'wall' || ST.tool === 'slab') return ctx.rcPlace.click(n);   // rc-place-ui.js
     if (ST.tool === 'gwall') return ctx.gwall.click(n);   // gwall-ui.js
+    if (ST.tool === 'mwall') return ctx.masonry.click(n);   // mas/mas-ui.js
     if (ST.tool === 'cover') return ctx.cover.click(n);   // cover/cover-ui.js: a surface by points
     if (!['beam', 'brace', 'plate'].includes(ST.tool)) return;
     if (!ST.pending) {

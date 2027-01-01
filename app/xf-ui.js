@@ -24,7 +24,7 @@ export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many',
 const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx, l.name), null);
 
 /** Whether something of a selection can be moved, turned, mirrored or repeated. */
-export const canMove = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rc', 'rchand', 'rcbar', 'gwall', 'cover'].includes(r.kind));
+export const canMove = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rc', 'rchand', 'rcbar', 'gwall', 'masonry', 'cover'].includes(r.kind));
 
 export function mountXf(ctx) {
   const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, awaitMember } = ctx;
@@ -170,12 +170,12 @@ export function mountXf(ctx) {
       const c = copyClip(ctx.model.state, own, { connections: ctx.settings.conns, onThem: true }), left = staysText(own);
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
-      const things = clip.members.length + clip.footings.length + (clip.stairs || []).length + (clip.rc || []).length + (clip.hand || []).length + (clip.loose || []).length + (clip.genericWalls || []).length + (clip.covers || []).length;
+      const things = clip.members.length + clip.footings.length + (clip.stairs || []).length + (clip.rc || []).length + (clip.hand || []).length + (clip.loose || []).length + (clip.genericWalls || []).length + (clip.masonry || []).length + (clip.covers || []).length;
       if (things * xfs.length > ARRAY_MAX_PARTS) { print(tr('xf.array.bad.many', { n: ARRAY_MAX_PARTS })); return; }
       const r = edit(tr('xf.undo.array'), (tx) => arrayInto(tx, clip, xfs));
       if (!r) return;
       setSelection(r.refs);
-      const what = whatText(Object.fromEntries(['members', 'footings', 'stairs', 'rc', 'hand', 'loose', 'generic', 'covers'].map((k) => [k, (r[k] || 0) / xfs.length])));
+      const what = whatText(Object.fromEntries(['members', 'footings', 'stairs', 'rc', 'hand', 'loose', 'generic', 'masonry', 'covers'].map((k) => [k, (r[k] || 0) / xfs.length])));
       const more = notesText(r.notes) + left + overSaid(ctx, r.refs); print(said(what) + more + (c.counts.spotsLeft ? ' ' + spotsLeftText(c.counts) : '') + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'), !!more);
     }
     return f;
@@ -205,9 +205,9 @@ export function mountXf(ctx) {
     const more = notesText([...held, ...r.notes]) + left + (keep ? overSaid(ctx, r.refs) : '');
     print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + more + alone + ' ' + tr('xf.undo.hint'), !!more);
   }
-  /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc, hand, loose, generic, covers }; '' for nothing. */
-  function whatText({ members = 0, footings = 0, stairs = 0, rc = 0, hand = 0, loose = 0, generic = 0, covers = 0 }) {
-    const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc }), hand && tr('what.hand', { n: hand }), loose && tr('app.count.rcbars', { n: loose }), generic && tr('app.count.gwall', { n: generic }), covers && tr('app.count.cover', { n: covers })].filter(Boolean);
+  /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc, hand, loose, generic, masonry, covers }; '' for nothing. */
+  function whatText({ members = 0, footings = 0, stairs = 0, rc = 0, hand = 0, loose = 0, generic = 0, masonry = 0, covers = 0 }) {
+    const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc }), hand && tr('what.hand', { n: hand }), loose && tr('app.count.rcbars', { n: loose }), generic && tr('app.count.gwall', { n: generic }), masonry && tr('app.count.mwall', { n: masonry }), covers && tr('app.count.cover', { n: covers })].filter(Boolean);
     return [out.slice(0, -1).join(tr('app.count.sep')), ...out.slice(-1)].filter(Boolean).join(tr('what.and'));
   }
   const moves = canMove;

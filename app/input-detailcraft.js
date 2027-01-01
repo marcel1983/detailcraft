@@ -63,6 +63,7 @@ export const COMMANDS = [
   C('place.slab', 'place', 'bi-dc-slab', M('data-place-menu', 'rc:slab'), { label: 'rc.kind.slab' }),
   C('place.opening', 'place', 'bi-dc-opening', M('data-place-menu', 'tool:opening'), { label: 'rc.draw.opening' }),   // a door, a window or a plain opening in a wall or a slab
   C('place.gwall', 'place', 'bi-dc-gwall', M('data-place-menu', 'tool:gwall'), { label: 'gwall.name' }),   // a wall that only stands for something not detailed (gwall-ui.js)
+  C('place.mwall', 'place', 'bi-dc-mwall', M('data-place-menu', 'tool:mwall'), { label: 'mas.name' }),   // a wall laid by pieces, of block or brick (mas/mas-ui.js)
   C('place.rccolumn', 'place', 'bi-dc-rccolumn', M('data-place-menu', 'rc:column'), { label: 'rc.kind.column' }),   // the Concrete tab, ready to add one by the grid lines (rc-ui.js startAdd)
   C('place.rcbeam', 'place', 'bi-dc-rcbeam', M('data-place-menu', 'rc:beam'), { label: 'rc.kind.beam' }),
   C('place.grids', 'place', 'bi-dc-grids', M('data-place-menu', 'grids'), { label: 'page.left.grids.title' }),
@@ -182,6 +183,7 @@ export const COMMANDS = [
   C('review.clashes', 'output', 'bi-dc-clash', '[data-tab="clashes"]', { label: 'clash.tab' }),
   C('review.bom', 'output', 'bi-dc-bom', '[data-tab="bom"]', { label: 'page.rep.bom' }),
   C('review.sheets', 'output', 'bi-dc-sheetlist', '[data-tab="sheets"]', { label: 'clist.tab' }),   // cover/cover-list.js
+  C('review.masonry', 'output', 'bi-bricks', '[data-tab="masonry"]', { label: 'mas.names' }),   // mas/mas-list.js
   C('review.measure', 'output', 'bi-dc-measure', M('data-output-menu', 'measure'), { label: 'page.tool.measure' }),   // rmod-ui.js
 
   // the stage's view bar
@@ -205,6 +207,7 @@ export const COMMANDS = [
   C('view.problems', 'view', 'bi-exclamation-triangle', '[data-problems-open]', { defKeys: ['Ctrl+Shift+M'], keyOnly: true, optional: true }),   // 0.7.1: the shell's Problems panel (rebindable; docs/0.8-PROBLEMS-SPEC.md)
 
   C('app.settings', 'app', 'bi-gear', '[data-settings-open]', { defKeys: ['Ctrl+,'], keyOnly: true }),
+  C('app.codes', 'app', 'bi-journal-check', '[data-act="codes"]', { label: 'codes.title' }),   // codes/codes-ui.js
   C('app.palette', 'app', 'bi-search', '[data-palette-open]', { defKeys: ['Ctrl+K'], keyOnly: true }),
   C('app.help', 'app', 'bi-question-circle', '[data-help-open]', { defKeys: ['F1'], keyOnly: true }),
   C('app.about', 'app', 'bi-info-circle', '[data-about-open]', { keyOnly: true }),   // ABT.1: opens the shell's About dialog
@@ -230,15 +233,15 @@ const both = (a, b) => ({ split: [a, b], size: 'lg' });
 const HOME_CONN = ['endplates', 'baseplate', 'sheartabs', 'splice', 'gusset', 'clipangles'];
 const HOME = [
   ['do-model', [both('place.column', 'place.rccolumn'), both('place.beam', 'place.rcbeam'), lg('place.plate'), lg('place.bolt'), sm('place.footing'), sm('place.wall'), sm('place.slab'), lg('place.grids')],
-    ['place.brace', 'place.opening', 'place.gwall', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.stair', 'place.background', 'place.refmodel', 'place.cloud']],
+    ['place.brace', 'place.opening', 'place.gwall', 'place.mwall', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.stair', 'place.background', 'place.refmodel', 'place.cloud']],
   ['do-detail', [lg('connect.node'), ...HOME_CONN.map((k) => sm('connect.' + k)), lg('rebar.bar')],
     ['connect.autopilot', 'connect.similar', ...connectOrder().filter((k) => !HOME_CONN.includes(k)).map((k) => 'connect.' + k), 'connect.ownlist', ...REBAR.slice(1)]],
   ['modify', [lg('place.select'), lg('edit.move'), lg('edit.duplicate'), sm('edit.trim'), sm('edit.split'), sm('edit.profile')],
     ['edit.join', 'edit.holes-array', 'edit.rotate', 'edit.mirror', 'edit.array', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.select-similar', 'edit.select-filter', 'edit.group', 'edit.ungroup', 'edit.group-add', 'edit.group-take', 'edit.lock', 'edit.unlock', 'edit.delete']],
   ['review', [lg('review.problems'), lg('output.drawings'), lg('output.markrules'), lg('output.takeout'), sm('output.shop'), sm('review.bom'), sm('review.clashes')],
-    ['review.measure', 'review.sheets', 'output.rc-sheets', 'output.bending', 'output.weldlist', 'output.report', 'output.xlsx', 'output.nc', 'output.ifc']],
+    ['review.measure', 'review.sheets', 'review.masonry', 'output.rc-sheets', 'output.bending', 'output.weldlist', 'output.report', 'output.xlsx', 'output.nc', 'output.ifc']],
 ];
-const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'place.refmodel', 'place.cloud', 'file.sample', 'file.sample-tank', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
+const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'place.refmodel', 'place.cloud', 'file.sample', 'file.sample-tank', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.codes', 'app.palette', 'app.help', 'app.about'];
 
 export const STYLES = {
   detailcraft: {
@@ -252,7 +255,7 @@ export const STYLES = {
     quick: ['file.new', 'file.open', 'file.save', 'output.drawings', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('home', [
-        ['draw', ['place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.background', 'place.refmodel', 'place.cloud']],
+        ['draw', ['place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.mwall', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld', 'place.background', 'place.refmodel', 'place.cloud']],
         ['modify', ['place.select', 'edit.move', 'edit.copy', 'edit.paste', 'edit.duplicate', 'edit.trim', 'edit.split', 'edit.join', 'edit.profile', 'edit.rotate', 'edit.mirror', 'edit.array', 'edit.holes-array', 'edit.delete']],
         ['connections', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), ...APPLY, 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
         ['rebar', REBAR],
@@ -261,13 +264,13 @@ export const STYLES = {
       tab('assist', ASSIST),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation', 'view.fit', 'view.selection', 'view.connboxes']], ['visible', ['view.isolate', 'view.hide', 'view.showall', 'view.invert', 'view.generic']], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]]),
       tab('review', [['check', ['review.problems', 'review.clashes', 'review.measure']]]),
-      tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.takeout', 'review.bom', 'review.sheets', 'output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
+      tab('output', [['plot', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']], ['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['export', ['output.ifc', 'output.ids', 'output.usd', 'output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss', 'output.exchange', 'output.bcf']], ['reports', ['output.takeout', 'review.bom', 'review.sheets', 'review.masonry', 'output.bom', 'output.bending', 'output.rc-mesh', 'output.weldlist', 'output.weldreport', 'output.report', 'output.xlsx', 'output.ownreports']]]),
     ],
     labels: { 'output.drawings': 'input.lbl.drafting.drawings' },
     keys: { ...CTRL_KEYS },
     typed: {
       'place.select': ['SELECT'], 'place.beam': ['BEAM', 'BM'], 'place.column': ['COLUMN', 'COL'], 'place.brace': ['BRACE', 'BR'],
-      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.refmodel': ['REFMODEL', 'RM'], 'place.cloud': ['POINTCLOUD', 'PCLOUD'], 'place.footing': ['FOOTING', 'FTG'], 'place.wall': ['WALL'], 'place.slab': ['SLAB'], 'place.opening': ['OPENING', 'DOOR', 'WINDOW'], 'place.gwall': ['GENERICWALL', 'GWALL', 'MUROGENERICO'], 'place.grids': ['GRID', 'GRIDS'], 'rebar.bar': ['REBAR'], 'assist.portal': ['PORTALFRAME'], 'assist.truss': ['TRUSS'], 'assist.sheets': ['SHEETING', 'LAMINAS', 'TRIMS', 'REMATES', 'CUMBRERA'], 'assist.deck': ['STEELDECK', 'LOSACERO'], 'assist.studribs': ['STUDRIBS', 'PERNOSVALLES', 'CONECTORES'], 'assist.pourstop': ['POURSTOP', 'FRONTERA'], 'assist.gutter': ['GUTTER', 'DOWNSPOUT', 'CANALON', 'BAJADA', 'BAJANTE'], 'assist.profile': ['SHEETPROFILE', 'PERFILLAMINA'], 'assist.platform': ['PLATFORM'], 'connect.autopilot': ['AUTOPILOT'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
+      'place.plate': ['PLATE', 'PL'], 'place.shape': ['PLATEOUTLINE', 'PO'], 'place.taper': ['TAPERBEAM', 'TB'], 'place.bolt': ['BOLT', 'FREEBOLT'], 'place.weld': ['SPOTWELD', 'FREEWELD'], 'place.handweld': ['WELD', 'WELDPARTS'], 'place.background': ['BACKGROUND', 'BG', 'ATTACH'], 'place.refmodel': ['REFMODEL', 'RM'], 'place.cloud': ['POINTCLOUD', 'PCLOUD'], 'place.footing': ['FOOTING', 'FTG'], 'place.wall': ['WALL'], 'place.slab': ['SLAB'], 'place.opening': ['OPENING', 'DOOR', 'WINDOW'], 'place.gwall': ['GENERICWALL', 'GWALL', 'MUROGENERICO'], 'place.mwall': ['BLOCKWALL', 'BRICKWALL', 'MURODEBLOCK'], 'place.grids': ['GRID', 'GRIDS'], 'rebar.bar': ['REBAR'], 'assist.portal': ['PORTALFRAME'], 'assist.truss': ['TRUSS'], 'assist.sheets': ['SHEETING', 'LAMINAS', 'TRIMS', 'REMATES', 'CUMBRERA'], 'assist.deck': ['STEELDECK', 'LOSACERO'], 'assist.studribs': ['STUDRIBS', 'PERNOSVALLES', 'CONECTORES'], 'assist.pourstop': ['POURSTOP', 'FRONTERA'], 'assist.gutter': ['GUTTER', 'DOWNSPOUT', 'CANALON', 'BAJADA', 'BAJANTE'], 'assist.profile': ['SHEETPROFILE', 'PERFILLAMINA'], 'assist.platform': ['PLATFORM'], 'connect.autopilot': ['AUTOPILOT'], 'place.stair': ['STAIR'], 'place.concrete': ['CONCRETE', 'RCDETAIL'], 'output.rc-sheets': ['RCSHEETS', 'BBS'],
       'connect.node': ['CONNECT', 'CONN'], 'connect.endplates': ['ENDPLATE', 'EP'], 'connect.baseplate': ['BASEPLATE', 'BP'], 'connect.sheartabs': ['SHEARTAB', 'ST'], 'connect.clipangles': ['CLIPANGLE', 'CA'], 'connect.purlins': ['PURLINCLEAT', 'PC'], 'connect.moments': ['FLANGEPLATES', 'FP'],
       'connect.splice': ['SPLICE'], 'connect.gusset': ['GUSSET'], 'connect.slots': ['TUBESLOTS'], 'connect.tierod': ['TIEROD', 'CLEVIS'], 'connect.thruplates': ['THROUGHPLATE'], 'connect.tiefootings': ['TIEFOOTINGS'], 'connect.boltlengths': ['BOLTLENGTHS'], 'connect.weldflanges': ['WELDFLANGES'], 'connect.mitre': ['MITRE', 'MITER'], 'connect.similar': ['SIMILAR', 'MATCH'], 'connect.ownlist': ['MYCONN'], 'connect.ownsave': ['SAVECONN'], 'connect.ownapart': ['TAKEAPART'], ...Object.fromEntries(offeredKinds().map((k) => ['connect.' + k.type, k.offer.words || []])),
       'edit.undo': ['U', 'UNDO'], 'edit.redo': ['REDO'], 'edit.copy': ['COPYCLIP', 'CP'], 'edit.paste': ['PASTECLIP'], 'edit.cut': ['CUTCLIP'],
@@ -275,10 +278,10 @@ export const STYLES = {
       'edit.trim': ['TRIM', 'TR', 'EXTEND', 'EX'], 'edit.split': ['BREAK', 'BRK', 'SPLIT'], 'edit.join': ['JOIN', 'J'], 'edit.holes-array': ['HOLEARRAY', 'HA'], 'edit.profile': ['PROFILE'], 'edit.rotate': ['ROTATE', 'RO'], 'edit.mirror': ['MIRROR', 'MI'], 'edit.array': ['ARRAY', 'AR'], 'edit.select-filter': ['FILTER', 'FI', 'QSELECT'], 'edit.group': ['GROUP', 'G', 'GRUPO'], 'edit.ungroup': ['UNGROUP', 'DESAGRUPAR'],
       'output.ifc': ['IFCOUT', 'IFC'], 'output.ids': ['IDS', 'IDSCHECK'], 'output.usd': ['USDOUT', 'USD'], 'output.nc': ['NC', 'DSTV'], 'output.bom': ['BOM'], 'output.shop': ['SHOP', 'SHOPDRAWING'],
       'output.drawings': ['DRAWINGS', 'PLOT'], 'output.bending': ['BENDING'], 'output.takeout': ['TAKEOUT', 'SACAR'], 'output.report': ['REPORT'], 'output.xlsx': ['XLSX'], 'output.weldlist': ['WELDLIST'], 'output.kiss': ['KISS'], 'output.exchange': ['EXCHANGE'], 'output.bcf': ['BCF'], 'output.cutdxf': ['CUTDXF'], 'output.nc-check': ['NCCHECK'],
-      'review.problems': ['PROBLEMS'], 'review.clashes': ['CLASH'], 'review.measure': ['DIST', 'MEASURE'], 'review.bom': ['PARTSLIST'], 'review.sheets': ['SHEETLIST', 'LISTALAMINAS'],
+      'review.problems': ['PROBLEMS'], 'review.clashes': ['CLASH'], 'review.measure': ['DIST', 'MEASURE'], 'review.bom': ['PARTSLIST'], 'review.sheets': ['SHEETLIST', 'LISTALAMINAS'], 'review.masonry': ['BLOCKLIST', 'LISTABLOCKS'],
       'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'], 'view.selection': ['ZOOMSEL', 'ZS'], 'view.connboxes': ['CONNBOXES'], 'view.isolate': ['ISOLATE'], 'view.hide': ['HIDE'], 'view.showall': ['SHOWALL'], 'view.invert': ['INVERT'], 'view.steel-fill': ['STEELFILL'], 'view.steel-xray': ['STEELXRAY'], 'view.steel-wire': ['STEELWIRE'], 'view.concrete-fill': ['CONCFILL'], 'view.concrete-xray': ['CONCXRAY'], 'view.concrete-wire': ['CONCWIRE'], 'view.generic': ['GENERICWALLS'],
       'file.new': ['NEW'], 'file.open': ['OPEN'], 'file.import': ['IMPORT', 'IFCIN'], 'file.save': ['SAVE', 'QSAVE'], 'file.sample': ['SAMPLE'], 'file.sample-tank': ['SAMPLETANK'],
-      'app.settings': ['OPTIONS', 'SETTINGS'], 'app.help': ['HELP'],
+      'app.settings': ['OPTIONS', 'SETTINGS'], 'app.codes': ['CODES', 'CODIGOS'], 'app.help': ['HELP'],
     },
     // the classic program: the middle button pans the plan and elevations; in 3D the middle button pans, Shift + middle orbits
     mouse: { wheel: 1, zoomSpeed: 1, pan2d: ['middle'], orbit3d: { left: 'none', middle: 'pan', right: 'none' } },
@@ -289,12 +292,12 @@ export const STYLES = {
     quick: ['file.open', 'file.save', 'edit.undo', 'edit.redo'],
     tabs: [
       tab('home', HOME),
-      tab('modeling', [['select', ['place.select']], ['members', [lg('place.column'), lg('place.beam'), sm('place.brace'), sm('place.taper')]], ['plates', [lg('place.plate'), lg('place.bolt'), sm('place.shape'), sm('place.weld'), sm('place.handweld')]], ['concrete', [lg('place.footing'), lg('place.wall'), lg('place.slab'), sm('place.opening'), sm('place.rccolumn'), sm('place.rcbeam'), sm('place.gwall')]], ['grids', [lg('place.grids')]], ['background', [sm('place.background'), sm('place.refmodel'), sm('place.cloud')]]]),
+      tab('modeling', [['select', ['place.select']], ['members', [lg('place.column'), lg('place.beam'), sm('place.brace'), sm('place.taper')]], ['plates', [lg('place.plate'), lg('place.bolt'), sm('place.shape'), sm('place.weld'), sm('place.handweld')]], ['concrete', [lg('place.footing'), lg('place.wall'), lg('place.slab'), sm('place.opening'), sm('place.rccolumn'), sm('place.rcbeam'), sm('place.gwall'), sm('place.mwall')]], ['grids', [lg('place.grids')]], ['background', [sm('place.background'), sm('place.refmodel'), sm('place.cloud')]]]),
       tab('assist', ASSIST),
       tab('detailing', [['connections', [lg('connect.node'), 'connect.endplates', sm('connect.baseplate'), sm('connect.sheartabs'), { split: connectOrder().filter((k) => !['endplates', 'baseplate', 'sheartabs'].includes(k)).map((k) => 'connect.' + k), size: 'sm' }]], ['apply', [lg('connect.autopilot'), sm('connect.similar'), sm('connect.boltlengths')]], ['own', ['connect.ownlist', sm('connect.ownsave'), sm('connect.ownapart')]], ['rebar', REBAR.map((id, i) => (i < 2 ? lg(id) : sm(id)))]]),
       tab('modify', [['transform', [lg('edit.move'), lg('edit.duplicate'), lg('edit.trim'), lg('edit.split'), sm('edit.profile'), sm('edit.join'), sm('edit.delete'), sm('edit.rotate'), sm('edit.mirror'), sm('edit.array'), sm('edit.holes-array')]], ['clipboard', [lg('edit.copy'), lg('edit.paste'), sm('edit.cut'), sm('edit.paste-in-place')]], ['selection', ['edit.select-similar', 'edit.select-all', 'edit.select-material', 'edit.select-phase', 'edit.select-mark', 'edit.select-filter', 'edit.select-none', 'edit.my-objects', 'edit.lock', 'edit.unlock']], ['groups', [lg('edit.group'), sm('edit.ungroup'), sm('edit.group-add'), sm('edit.group-take')]]]),
       tab('drawings', [['drawings', ['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules']]]),
-      tab('review', [['check', [lg('review.problems'), lg('review.clashes'), lg('review.measure')]], ['reports', [lg('output.takeout'), lg('review.bom'), sm('review.sheets'), lg('output.report'), lg('output.xlsx'), sm('output.bending'), sm('output.rc-mesh'), sm('output.weldlist'), sm('output.weldreport'), sm('output.ownreports'), sm('output.bom')]]]),
+      tab('review', [['check', [lg('review.problems'), lg('review.clashes'), lg('review.measure')]], ['reports', [lg('output.takeout'), lg('review.bom'), sm('review.sheets'), sm('review.masonry'), lg('output.report'), lg('output.xlsx'), sm('output.bending'), sm('output.rc-mesh'), sm('output.weldlist'), sm('output.weldreport'), sm('output.ownreports'), sm('output.bom')]]]),
       tab('fabrication', [['production', ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts']], ['nc', ['output.nc', 'output.nc-check', 'output.nc-send', 'output.cutdxf', 'output.kiss']], ['exchange', ['output.ifc', 'output.ids', 'output.usd', 'output.exchange', 'output.bcf', 'file.import']]]),
       tab('view', [['views', ['view.3d', 'view.plan', 'view.elevation']], ['navigate', ['view.fit', 'view.selection', 'view.connboxes']], ['visible', [lg('view.isolate'), lg('view.hide'), sm('view.showall'), sm('view.invert'), sm('view.generic')]], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]]),
     ],
@@ -308,8 +311,8 @@ export const STYLES = {
 /** The tabs of classic, as these ribbons had them. What came later stands under the arrow of its old group (`more`), or in a group after the old ones: no button of before moves. */
 const LATER_VIEW = [['visible', ['view.isolate', 'view.hide', 'view.showall', 'view.invert', 'view.generic']], ['steel-look', ['view.steel-fill', 'view.steel-xray', 'view.steel-wire']], ['concrete-look', ['view.concrete-fill', 'view.concrete-xray', 'view.concrete-wire']]];
 const LATER_ASSIST = [...ASSIST.flatMap(([, list]) => list).filter((id) => id.startsWith('assist.') && !['assist.sheets', 'assist.gutter', 'assist.profile', 'assist.deck', 'assist.studribs', 'assist.pourstop'].includes(id)), 'assist.sheets', 'assist.gutter', 'assist.profile', 'assist.deck', 'assist.studribs', 'assist.pourstop'], LATER_REBAR = REBAR.filter((id) => id !== 'place.concrete');
-const LATER_CONCRETE = ['place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.rccolumn', 'place.rcbeam'], LATER_EDIT = ['edit.profile', 'edit.rotate', 'edit.mirror', 'edit.array'], LATER_GROUPS = ['edit.group', 'edit.ungroup', 'edit.group-add', 'edit.group-take'];
-const LATER_LISTS = ['output.takeout', 'output.ownreports', 'review.problems', 'review.clashes', 'review.bom', 'review.sheets'], LATER_MAKE = ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts'], LATER_SEE = ['view.selection', 'view.connboxes', 'review.measure'];
+const LATER_CONCRETE = ['place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.mwall', 'place.rccolumn', 'place.rcbeam'], LATER_EDIT = ['edit.profile', 'edit.rotate', 'edit.mirror', 'edit.array'], LATER_GROUPS = ['edit.group', 'edit.ungroup', 'edit.group-add', 'edit.group-take'];
+const LATER_LISTS = ['output.takeout', 'output.ownreports', 'review.problems', 'review.clashes', 'review.bom', 'review.sheets', 'review.masonry'], LATER_MAKE = ['output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts'], LATER_SEE = ['view.selection', 'view.connboxes', 'review.measure'];
 const CLASSIC = {
   drafting: [
     tab('home', [

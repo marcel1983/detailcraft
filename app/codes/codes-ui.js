@@ -20,7 +20,7 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
   function open() {
     if (dlg) return;
     from = document.activeElement; picked = {};
-    F = { view: el('div', { className: 'dc-codes-view' }), say: el('span', { className: 'dc-note', role: 'status' }) };
+    F = { view: el('div', { className: 'dc-codes-view dc-drule-body' }), say: el('span', { className: 'dc-note', role: 'status' }) };
     dlg = el('dialog', { className: 'dc-dialog dc-codes', 'aria-labelledby': 'dc-codes-h' }, el('div', { className: 'dc-dlg' },
       el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-codes-h' }, tr('codes.title')), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('page.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))),
       F.view,

@@ -20,6 +20,7 @@ import { rolledPoint, stations } from './curve.js';
 import { formed, breaks } from './bend.js';
 import { toWorld } from './geom.js';
 import { edgesOf } from './gwall.js';
+import { bodyOf as masonryBody } from './mas/mas-rec.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
 import { edgeOf } from './cover/body.js';
 import { pointAt } from './cover/cover-rec.js';
@@ -73,6 +74,7 @@ export function selectionItems(state, built, hiddenPhases = null, off = null) {
     push({ kind: 'footing', id: f.id }, boxSegs([f.x, f.y, 0], x, u, [0, 0, 1], [-f.L / 2, f.L / 2], [-f.B / 2, f.B / 2], [f.top - f.H, top]).concat(...boxes));
   }
   for (const w of state.genericWalls || []) if (shown(w.phase) && !off?.('gwall:' + w.id)) push({ kind: 'gwall', id: w.id }, edgesOf(w));
+  for (const w of state.masonry || []) if (shown(w.phase) && !off?.('masonry:' + w.id)) push({ kind: 'masonry', id: w.id }, edgesOf(masonryBody(w)));
   // concrete elements: the box, or the outline of a sloped wall or a slab by points, or the prisms of a beam with a dapped end; a column's corbels with it. Openings do not count, as in steel
   for (const { el, res } of built.rc?.items || []) {
     if (!shown(el.phase) || off?.('rc:' + el.id)) continue;

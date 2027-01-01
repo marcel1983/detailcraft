@@ -21,6 +21,7 @@ import { barOf as rcBarOf } from './rc-detail.js';   // MW.1795
 import { tieNotes } from './rc-ties.js';
 import { listFrame } from './rc-frame.js';
 import { coverTables, madeOf, NUMERIC, BY } from './cover/cover-list.js';
+import { masonryTables, wallsOf, NUMERIC as MASONRY_NUMBERS } from './mas/mas-list.js';
 import { coverMarks, isCoverMark } from './cover/marks.js';
 
 export function mountReportPanel(ctx) {
@@ -60,6 +61,8 @@ export function mountReportPanel(ctx) {
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts')), ST.built.bolts.length ? el('button', { type: 'button', className: 'dc-linkbtn', dataset: { siteBoltsOpen: '' }, title: tr('sbolt.menu.title'), onclick: () => ST.siteBolts.open() }, tr('sbolt.link')) : ''), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts, studList(ST.built)).map((n) => el('p', { className: 'dc-note' }, n)));
     } else if (ST.reportTab === 'sheets') {
       out.push(...coverPanel());
+    } else if (ST.reportTab === 'masonry') {
+      out.push(...masonryPanel());
     } else if (ST.reportTab === 'welds') {
       out.push(...(ST.welds ? ST.welds.panel() : []));   // MW.659
     } else if (ST.reportTab === 'clashes') {
@@ -145,6 +148,16 @@ export function mountReportPanel(ctx) {
       if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, g.fixing || tr(g.clips ? 'clist.fixing' : 'clist.screws'))), table(g.screws, NUMERIC.screws));
     }
     return [...out, ...notes.map(note)];
+  }
+  let blocksBy = 'all';   // how the walls of block and brick are counted
+  function masonryPanel() {
+    const X = { state: ST.model.state, built: ST.built }, list = wallsOf(X); if (!list.length) return [el('p', { className: 'dc-note', dataset: { masonryNone: '' } }, tr('mas.list.none', { menu: tr('mas.name') }))];
+    const can = ['all', ...(list.length > 1 ? ['wall'] : []), ...(new Set(list.map((w) => w.phase || 1)).size > 1 ? ['phase'] : [])]; if (!can.includes(blocksBy)) blocksBy = 'all';
+    const pick = el('select', { className: 'dc-select', 'aria-label': tr('clist.by'), dataset: { masonryBy: '' }, onchange: () => { blocksBy = pick.value; renderReport(); ui.report.querySelector('[data-masonry-by]')?.focus(); } }, ...can.map((k) => el('option', { value: k }, tr(k === 'wall' ? 'mas.list.by.wall' : 'clist.by.' + k)))); pick.value = blocksBy;
+    const T = masonryTables(X, { by: blocksBy, dims: ST.inForce.dims }), note = (s) => el('p', { className: 'dc-note' }, s), heading = (k) => el('div', { className: 'dc-rep-head', dataset: { masonryList: k } }, el('h3', {}, tr('mas.list.' + k)));
+    const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('mas.names')), ...(can.length > 1 ? [pick] : []), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { masonryCsv: '' }, onclick: () => ctx.exportMasonry(null, blocksBy) }, tr('app.rep.csv')), excel(), ownReports()), note(tr('mas.limits'))];
+    for (const g of T) { if (T.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, g.title))); const walls = list.filter((w) => blocksBy === 'all' || (blocksBy === 'wall' ? w.id === g.key : String(w.phase || 1) === g.key)); for (const k of ['walls', 'cuts', 'buy']) if (g[k].length > 1) out.push(heading(k), table(g[k], MASONRY_NUMBERS[k], ...(k === 'walls' ? [(row) => { const i = g.walls.indexOf(row) - 1; return walls[i] ? { kind: 'masonry', id: walls[i].id } : null; }] : []))); }
+    return [...out, ...[...new Set(T.flatMap((g) => g.notes.slice(1)))].map(note)];
   }
   /** A table's total row, in whichever words the reports wrote it (marks.js, rebar.js, report.js). */
   const isTotal = (c) => [tr('marks.total'), tr('rebar.total'), tr('rep.total')].includes(c);

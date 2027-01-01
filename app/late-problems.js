@@ -20,7 +20,7 @@ export function lateProblems({ ST, renderReport, rcProblems, dcInterfaces, const
   const L = lateChecks({ wait: afterFrame, onError: (id, e) => { console.error('late check ' + id, e); failed.add(id); if (LISTS[id]) ST[id]?.([], { failed: true }); },
     onState: (on) => { if (!on) ST.failSet?.([...failed].map((id) => ({ id: 'late:' + id, code: 'late.failed', severity: 'warning', acceptable: false, msg: { key: 'problems.late.failed', vars: { check: t(NAMES[id] || 'problems.src.build') } } }))); onState(on); } });
   const NAMES = { prodSet: 'prod.tab', extraSet: 'problems.src.erection', fndSet: 'problems.src.foundation', cbSet: 'problems.src.corbel', deSet: 'problems.src.dapped', frmSet: 'problems.src.framing', rcSet: 'problems.src.rebar', ifaceSet: 'problems.src.interfaces',
-    boltSet: 'problems.src.bolts', coverSet: 'cover.names', studSet: 'studs.check', autoSet: 'problems.src.autopilot', congSet: 'problems.src.congestion', consSet: 'problems.src.constructability' };
+    boltSet: 'problems.src.bolts', coverSet: 'cover.names', studSet: 'studs.check', masSet: 'mas.check', autoSet: 'problems.src.autopilot', congSet: 'problems.src.congestion', consSet: 'problems.src.constructability' };
   // [where its list goes, what makes it]
   const LISTS = {
     prodSet: () => [...ST.prodUi.problems(), ...ST.nestUi.problems()],
@@ -34,6 +34,7 @@ export function lateProblems({ ST, renderReport, rcProblems, dcInterfaces, const
     boltSet: () => boltWarnings(ST),
     coverSet: () => ST.coverUi.problems(),
     studSet: () => ST.studUi.problems(),
+    masSet: () => ST.masonryUi.problems(),
     autoSet: () => ST.autopilot.problemSteps(),
     congSet: () => ST.congestion.problemSteps(),
     consSet: () => constructSteps(ST.model.state, ST.built, { cache: ST.consCache, marks: ST.marks }),
