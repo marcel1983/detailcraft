@@ -286,7 +286,7 @@ export function mountCover(ctx) {
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
       const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const q = by.get(p.why); if (q) q.n++; else by.set(p.why, { ...p, n: 1 }); }
-      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
+      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
     } return out;
   }
   const showProblem = (p) => { const [, id0, w, k] = String(p.id).split(':'), m = madeOf(id0), q = m?.problems.find((x) => x.why === w && (x.key || '') === k) || m?.problems.find((x) => x.why === w); if (q) show({ ...q, id: id0 }); return !!q; };

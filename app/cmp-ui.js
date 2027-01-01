@@ -27,7 +27,7 @@ import { writeXlsx } from './xlsx.js';
 import { toPdf } from './pdf.js';
 import { localDay } from './numtext.js';
 
-const GROUPS = 25, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', LISTS = ['members', 'connections', 'footings', 'stairs', 'gens', 'plant', 'rc', 'bolts', 'welds', 'grids', 'moreGrids', 'levels', 'workPlanes', 'phases', 'profiles', 'ownConns', 'groups', 'genericWalls', 'covers', 'coverShapes', 'settings'];
+const GROUPS = 25, XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', LISTS = ['members', 'connections', 'footings', 'stairs', 'gens', 'plant', 'rc', 'bolts', 'welds', 'grids', 'moreGrids', 'levels', 'workPlanes', 'phases', 'profiles', 'ownConns', 'groups', 'genericWalls', 'covers', 'coverShapes', 'trimShapes', 'settings'];
 const pause = () => new Promise((r) => { setTimeout(r, 20); });
 /** A state with what is built of it: what a comparison needs. */
 export function madeOf(state) { const built = build(state), marks = markParts(built, markOpts(state)); marks.footingPits = pocketForms(built.footings); marks.footingMark = markFootings(state.footings, { ...markOpts(state), pits: marks.footingPits }); return { state, built, marks }; }

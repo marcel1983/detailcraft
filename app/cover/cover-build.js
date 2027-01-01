@@ -3,7 +3,8 @@
 /**
  * cover/cover-build.js — a surface of sheets as made: where it is now, what holds it, every sheet of it, screws and weight. No DOM. Millimetres, kg.
  *
- *   coversMade(state, built, { cache }) → Map id → made      once after build.js; a surface that nothing touched is taken from the cache (a Map that lives as long as the caller wants), so an edit lays only what it changed
+ *   coversMade(state, built, { cache, trims }) → Map id → made      once after build.js; a surface that nothing touched is taken from the cache (a Map that lives as long as the caller wants), so an edit lays only what it changed
+ *                                                            with their trims (trim-build.js); `trims: false` where these are not all the surfaces of the job, for an edge is what it is by what lies beside it
  *   makeCover(state, built, w, face) → made                  one, also of a record that is not in the model yet. face: what facesOf gave, when it is known
  *     made = { id, w, kind, plane, ring, holes, clear, supports, shape, rules, t, given, laid, fix, edges, slope, metre, metres, weight, longest, lost, problems: [{ why, vars, key? }] }
  *       holes    as they are cut: a door goes on through the overhang under it        clear    the same without that: their own sizes
@@ -23,6 +24,7 @@ import { placeOf, rulesOf, fixOf, pointAt } from './cover-rec.js';
 import { within, edgeOf } from './body.js';
 import { facesOf, faceOnSteel } from './faces.js';
 import { supportsOf } from './supports.js';
+import { trimsMade } from './trim-build.js';
 
 export { LAP };
 export const MOST_SHEETS = 200000;   // of a whole project: far more than any building has, and a file that asks for millions does not hold the page
@@ -36,7 +38,7 @@ function faceOf(state, built, w, known) {
   if (w.on?.steel) return faceOnSteel(built, w.on.steel, (w.was || w).plane);
   return undefined;
 }
-const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges'];
+const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges', 'trims'];   // no sheet lies otherwise for these
 const textOf = (w) => JSON.stringify(w, (k, v) => (SAID.includes(k) ? undefined : v));
 
 export function makeCover(state, built, w, face, { cache = null, full = false } = {}) {
@@ -66,11 +68,11 @@ function pastEdge(h, ring, over = {}) {
 }
 const inBox = (h, ring) => { const b = (P, k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }; return [0, 1].every((k) => { const p = b(h, k), q = b(ring, k); return p[1] > q[0] && p[0] < q[1]; }); };
 
-export function coversMade(state, built, { cache = null } = {}) {
+export function coversMade(state, built, { cache = null, trims = true } = {}) {
   const out = new Map(), faces = new Map(), known = (g) => { if (!faces.has(g.id)) faces.set(g.id, facesOf(state, g, built)); return faces.get(g.id); }; let n = 0;
   for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache, full: n >= MOST_SHEETS }); if (m) { out.set(w.id, m); n += m.laid.pieces.length; } }
   if (cache) for (const id of cache.keys()) if (!out.has(id)) cache.delete(id);
-  return sayTwice(out);
+  return trims ? trimsMade(sayTwice(out), state) : sayTwice(out);
 }
 /** Two surfaces in one place, as when two people each cover it: their sheets would be bought twice. It is said of the later one. */
 function sayTwice(out) {

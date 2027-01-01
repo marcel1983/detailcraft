@@ -2895,7 +2895,7 @@ export function anchorSheet(state, built, marks, i) {
 
 /** The same model without its generic walls (gwall.js) and its surfaces of sheets (cover/cover-rec.js), its groups without them, and without the phases that came with them: those with no name and nothing else in them. */
 function withoutGeneric(s) {
-  const { genericWalls = [], covers = [], coverShapes, ...rest } = s, walls = [...genericWalls, ...covers], gone = new Set(walls.map((w) => w.id)), { genericWalls: _, ...setup } = s.sheetSetup || {};
+  const { genericWalls = [], covers = [], coverShapes, trimShapes, ...rest } = s, walls = [...genericWalls, ...covers], gone = new Set(walls.map((w) => w.id)), { genericWalls: _, ...setup } = s.sheetSetup || {};
   if (s.sheetSetup?.genericWalls !== undefined) { if (Object.keys(setup).some((k) => k !== 'v')) rest.sheetSetup = setup; else delete rest.sheetSetup; }
   if (s.groups && gone.size) { const l = s.groups.map((g) => (g.of.some((q) => gone.has(q.p)) ? { ...g, of: g.of.filter((q) => !gone.has(q.p)) } : g)).filter((g) => g.of.length); if (l.length) rest.groups = l; else delete rest.groups; }
   if (walls.some((w) => w.phase > 1)) { const mine = new Set(walls.map((w) => w.phase)); rest.phases = (s.phases || []).filter((p) => p.n === 1 || p.name || !mine.has(p.n) || phaseCount(rest, p.n)); }
@@ -2911,7 +2911,7 @@ export function modelRef(state) {
   if (s.sendings) return modelRef({ ...s, sendings: undefined });   // nor what was sent to production
   if (s.barLists || barListOn(s)) return modelRef({ ...s, barLists: undefined, ...(barListOn(s) ? { sheetSetup: { ...s.sheetSetup, sheetGen: 2 } } : {}) });   // nor the lists of bars, sent or not: they are no sheets of the steel
   if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
-  if (s.genericWalls || s.covers || s.coverShapes || s.sheetSetup?.genericWalls !== undefined) return modelRef(withoutGeneric(s));   // nor the walls that only stand for what is not detailed: a faint line behind what the sheet is about; nor the sheets of its roofs, walls and decks, which no sheet of the steel shows
+  if (s.genericWalls || s.covers || s.coverShapes || s.trimShapes || s.sheetSetup?.genericWalls !== undefined) return modelRef(withoutGeneric(s));   // nor the walls that only stand for what is not detailed: a faint line behind what the sheet is about; nor the sheets of its roofs, walls and decks, which no sheet of the steel shows
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');
@@ -3208,7 +3208,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   for (const g of state.gens || []) if (roofSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(roofSheetId(g), { kind: 'gen' }, () => roofSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its roof
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   // the sheets of roofs and walls, after everything and with numbers of their own: no other drawing changes. Their ref is that of the steel and of them
-  const coverRef = state.covers?.length ? crc32(new TextEncoder().encode(ref + JSON.stringify([state.covers, state.coverShapes || []]))).toString(16).toUpperCase().padStart(8, '0') : '';
+  const coverRef = state.covers?.length ? crc32(new TextEncoder().encode(ref + JSON.stringify([state.covers, state.coverShapes || [], ...(state.trimShapes ? [state.trimShapes] : [])]))).toString(16).toUpperCase().padStart(8, '0') : '';
   for (const w of state.covers || []) raw.push(...make('cover:' + w.id, { kind: 'cover' }, () => coverSheets(KIT, state, built, w, raw.length)).map((s) => ({ ...s, ref: coverRef })));
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
   const blockK = new Map();
