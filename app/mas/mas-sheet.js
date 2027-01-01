@@ -55,6 +55,8 @@ function beside(a, b, boxes) {
   return L.map(([s, e]) => [on(a, b, s), on(a, b, e)]);
 }
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, holds = (B, b) => b.x0 >= B.x0 && b.x1 <= B.x1 && b.y0 >= B.y0 && b.y1 <= B.y1;
+/** kit.wrapped, with no break inside a figure such as 6'-10 11/16". */
+const wrap = (kit, s, room, size) => kit.wrapped(s.replace(/(\d) (?=\d+\/\d+")/g, '$1\u00a0'), room, size).map((q) => q.replace(/\u00a0/g, ' ').trim());
 const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > E);
 const steps = (to, by) => { const L = [0]; for (let v = by; v <= to; v += by) L.push(v, -v); return L; };
 
@@ -84,7 +86,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
 
   tiles.forEach((T, k) => {
     const S = start(t('mas.dwg.title', { name }) + (tiles.length > 1 ? '. ' + t('mas.dwg.part', { i: k + 1, n: tiles.length }) : ''), small), lost = view(S, T, k);
-    if (!small) { const from = S.items.length, x = A.x1 - SIDE, notes = lines([...facts, ...said, ...[...tags].filter(([o]) => T.tags.has(o)).map(([, s]) => s), ...missing(lost)], SIDE); rest = flow(S, k ? [] : rest, notes, [[x, A.y1 - 1, SIDE, A.y0]], k > 0); S.says('mas.list', k ? [facts] : [facts, rowsSaid()], from); } else T.lost = lost;
+    if (!small) { const from = S.items.length, x = A.x1 - SIDE, notes = lines([...facts, ...said, ...[...tags].filter(([o]) => T.tags.has(o)).map(([, s]) => s), ...missing(lost)], SIDE); if (!k && high2(rest) + high2(notes) > A.y1 - 1 - A.y0) { const tight = table(3.3); if (high2(tight) + high2(notes) <= A.y1 - 1 - A.y0) rest = tight; } rest = flow(S, k ? [] : rest, notes, [[x, A.y1 - 1, SIDE, A.y0]], k > 0); S.says('mas.list', k ? [facts] : [facts, rowsSaid()], from); } else T.lost = lost;
     push(S, kit.ratio(n));
   });
   if (small) rest = [...rest, null, ...lines([...facts, ...said, ...tags.values(), ...missing(tiles.flatMap((T) => T.lost))], SIDE)];
@@ -105,14 +107,16 @@ export function masonrySheets(kit, state, built, w, i = 0) {
 
   // ---- the count and the notes, as rows with a height
 
-  function lines(list, room) { return list.flatMap((s) => kit.wrapped(s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q.trim(), x, y - 2.3, H) }))); }
-  function table() {
-    const row = (a, b, c, o = {}) => ({ h: 3.9, draw(S, x, y, room) { [[a, x, 'left'], [b, x + room * 0.42, 'left'], [c, x + room, 'right']].forEach(([s, at, align]) => { if (s) S.T(s, at, y - 2.8, 2.2, { align, bold: !!o.bold }); }); if (o.line) S.P([[x, y - 3.7], [x + room, y - 3.7]], THIN); } });
+  function high2(rows) { return rows.reduce((s, r) => s + (r?.h || 0), 0); }
+  function lines(list, room) { return list.flatMap((s) => wrap(kit, s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q, x, y - 2.3, H) }))); }
+  /** tall: the height of a row, less where that saves a sheet. The total and what is under it stay together. */
+  function table(tall = 3.9) {
+    const row = (a, b, c, o = {}) => ({ h: tall, keep: o.keep, draw(S, x, y, room) { [[a, x, 'left'], [b, x + room * 0.42, 'left'], [c, x + room, 'right']].forEach(([s, at, align]) => { if (s) S.T(s, at, y - 2.8, 2.2, { align, bold: !!o.bold }); }); if (o.line) S.P([[x, y - tall + 0.2], [x + room, y - tall + 0.2]], THIN); } });
     const size = (a, b) => tenthText(a) + ' x ' + tenthText(b), plainCut = (q) => size(q.l, q.h), bought = (k) => Math.ceil(sum.pieces * (1 + k / 100) - 1e-9), W = w.waste || {};
     return [
       row(t('mas.dwg.count'), '', '', { bold: true }), row(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
       ...(sum.whole ? [row(t('mas.dwg.whole'), size(l, h), String(sum.whole))] : []), ...(sum.half ? [row(t('mas.dwg.half'), size((l - w.head) / 2, h), String(sum.half))] : []),
-      ...sum.cuts.map((q) => row(q.letter + '   ' + t('mas.dwg.cut.one'), plainCut(q), String(q.n))), row(t('rep.total'), '', String(sum.pieces), { bold: true }),
+      ...sum.cuts.map((q) => row(q.letter + '   ' + t('mas.dwg.cut.one'), plainCut(q), String(q.n))), row(t('rep.total'), '', String(sum.pieces), { bold: true, keep: tall * (2 + (W.pieces !== undefined) + !!w.mortar) }),
       row(t('mas.dwg.net'), '', areaText(sum.m2) + (dimStyle().units === 'ftin' ? ' ft²' : ' m²')),
       ...(W.pieces !== undefined ? [row(t('mas.dwg.waste', { p: W.pieces }), '', String(bought(W.pieces)))] : []),
       ...(w.mortar ? [row(t('mas.dwg.mortar'), '', volume(sum.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)))] : []), { h: 3, draw() {} },
@@ -121,9 +125,9 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   function volume(m3) { return dimStyle().units === 'ftin' ? (m3 / YD3).toFixed(3) + ' yd³' : m3.toFixed(3) + ' m³'; }
   /** Rows one under the other in columns [x, top, wide, bottom]; the notes after them, whole. null: the next column. → the rows that have no room */
   function flow(S, rows, notes, cols) {
-    const left = [...rows], need = notes.reduce((s, r) => s + r.h, 0); let k = 0, y = cols[0][1];
+    const left = [...rows], need = high2(notes); let k = 0, y = cols[0][1];
     const floor = () => cols[k][3] + (k === cols.length - 1 ? need : 0), put = (r) => { r.draw(S, cols[k][0], y, cols[k][2]); y -= r.h; };
-    while (left.length) { const r = left[0]; if (r === null || (y - r.h < floor() && y < cols[k][1])) { if (r === null) left.shift(); if (k === cols.length - 1) { if (r === null && left.reduce((s, q) => s + q.h, 0) <= y - floor()) continue; break; } k++; y = cols[k][1]; continue; } put(left.shift()); }
+    while (left.length) { const r = left[0]; if (r === null || (y - (r.keep || r.h) < floor() && y < cols[k][1])) { if (r === null) left.shift(); if (k === cols.length - 1) { if (r === null && left.reduce((s, q) => s + q.h, 0) <= y - floor()) continue; break; } k++; y = cols[k][1]; continue; } put(left.shift()); }
     for (const r of notes) put(r);
     return left;
   }
@@ -158,7 +162,8 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     for (const o of open) {
       const [a, b, c, d] = [o.at, o.at + o.w, o.sill, o.sill + o.h]; inPart(a, d, b, d, OPEN); if (c > E) inPart(a, c, b, c, OPEN); for (const s of [a, b]) inPart(s, c, s, d, OPEN); inPart(a, c, b, d, THIN); inPart(a, d, b, c, THIN);
     }
-    S.as('masonry', () => { for (const [a, b, o] of drawn) for (const q of beside(a, b, boxes)) S.P(q, o); });
+    const tighter = boxes.map((q) => ({ x0: q.x0 + 0.35, x1: q.x1 - 0.35, y0: q.y0 + 0.35, y1: q.y1 - 0.35 }));   // the edge of an opening goes on past a word that only comes near it
+    S.as('masonry', () => { for (const [a, b, o] of drawn) for (const q of beside(a, b, o === OPEN ? tighter : boxes)) S.P(q, o); });
     S.as('masonry', () => {
       const edge = (a, b, real) => { if (real) S.P([a, b], EDGE); else { const d = [Math.sign(b[0] - a[0]) * 4, Math.sign(b[1] - a[1]) * 4]; S.P([[a[0] - d[0], a[1] - d[1]], [b[0] + d[0], b[1] + d[1]]], MATCH); } };
       edge([ox, oy], [x1, oy], T.z0 < E); edge([ox, y1], [x1, y1], T.z1 > high - E); edge([ox, oy], [ox, y1], T.s0 < E); edge([x1, oy], [x1, y1], T.s1 > L - E);
@@ -169,11 +174,11 @@ export function masonrySheets(kit, state, built, w, i = 0) {
 
     /** A chain with the whole beyond it. A figure with no room between its ticks stands on the other side of the line, moved along it if it must be. */
     function chain(way, vals) {
-      const h1 = way === 'h', P = h1 ? X : Y, base = h1 ? oy : x1, side = h1 ? -1 : 1, near = base + side * Math.max(4.5, F + 2), far = base + side * 12;
+      const h1 = way === 'h', P = h1 ? X : Y, base = h1 ? oy : x1, side = h1 ? -1 : 1, near = base + side * Math.max(4.5, F + 2), far = base + side * 12, ends = [P(vals[0]), P(vals.at(-1))];   // the lines of the whole go past the figures of the parts
       S.track.begin(V, way, base, 'mas' + way + vals.map(Math.round).join(','));
       const put = (a, b, at) => {
         S[h1 ? 'dimH' : 'dimV'](P(a), P(b), at, base, b - a, V); const it = S.items.at(-1), r = () => textBox(it.s, it.x, it.y, it.h, it), long = Math.abs(P(b) - P(a)); if (textWidth(it.s, it.h) + 1 <= long || at === far) { boxes.push(r()); return; }
-        const along = h1 ? 'x' : 'y', c = it[along]; it[h1 ? 'y' : 'x'] = at + side * (it.h + 1.1); for (const d of steps(14, 1)) { it[along] = c + d; if (free(r())) { boxes.push(r()); if (Math.abs(d) > long / 2 + 1) S.P(h1 ? [[c, at], [c + d, at - 0.9]] : [[at, c], [at + 0.9, c + d]], THIN); return; } }
+        const along = h1 ? 'x' : 'y', c = it[along]; it[h1 ? 'y' : 'x'] = at + side * (it.h + 1.1); for (const d of steps(14, 1)) { it[along] = c + d; const q = r(); if (free(q) && !ends.some((v) => v > q[along + '0'] - 0.3 && v < q[along + '1'] + 0.3)) { boxes.push(r()); if (Math.abs(d) > long / 2 + 1) S.P(h1 ? [[c, at], [c + d, at - 0.9]] : [[at, c], [at + 0.9, c + d]], THIN); return; } }
         lost.push(it.s); S.items.pop();
       };
       if (vals.length > 2) for (let k = 1; k < vals.length; k++) put(vals[k - 1], vals[k], near); put(vals[0], vals.at(-1), vals.length > 2 ? far : near); S.track.end();
@@ -189,7 +194,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
       open.forEach((o, k) => {
         const B2 = { x0: Math.max(ox, X(o.at)) + 0.8, x1: Math.min(x1, X(o.at + o.w)) - 0.8, y0: Math.max(oy, Y(o.sill)) + 0.8, y1: Math.min(y1, Y(o.sill + o.h)) - 0.8 }, bw = B2.x1 - B2.x0, bh = B2.y1 - B2.y0; if (bw < 0.5 || bh < 0.5) return;
         const at = (v) => { const c = Math.floor((v + E) / C), over = v - c * C; return c < 1 ? '' : over < E ? t('mas.dwg.at', { n: c }) : t('mas.dwg.at.over', { d: lenText(over), n: c }); }, height = (key, v) => t('mas.dwg.' + key, { z: lenText(v) }) + (at(v) ? ', ' + at(v) : '');
-        const head = height('head', o.sill + o.h), foot = o.sill > E ? height('sill', o.sill) : '', kind = t('rc.draw.' + o.kind), size = lenText(o.w) + ' x ' + lenText(o.h), cutUp = (s) => (s ? kit.wrapped(s, bw - 0.9, H).map((q) => q.trim()) : []), groups = [cutUp(head), [...cutUp(kind), ...cutUp(size)], cutUp(foot)], rows = groups.flat(), cx = (B2.x0 + B2.x1) / 2, up = 3;
+        const head = height('head', o.sill + o.h), foot = o.sill > E ? height('sill', o.sill) : '', kind = t('rc.draw.' + o.kind), size = lenText(o.w) + ' x ' + lenText(o.h), cutUp = (s) => (s ? wrap(kit, s, bw - 0.9, H) : []), groups = [cutUp(head), [...cutUp(kind), ...cutUp(size)], cutUp(foot)], rows = groups.flat(), cx = (B2.x0 + B2.x1) / 2, up = 3;
         if (rows.every((s) => textWidth(s, H) + 0.9 <= bw) && rows.length * up + 3 <= bh) {
           groups[0].forEach((s, j) => say(s, cx, B2.y1 - 2.3 - j * up, H, { align: 'center' })); groups[2].forEach((s, j) => say(s, cx, B2.y0 + 0.9 + (groups[2].length - 1 - j) * up, H, { align: 'center' }));
           const top = B2.y1 - groups[0].length * up, low = B2.y0 + groups[2].length * up, mid = (top + low) / 2 + groups[1].length * up / 2; groups[1].forEach((s, j) => say(s, cx, mid - 2.2 - j * up, H, { align: 'center' })); return;
