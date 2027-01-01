@@ -3,14 +3,14 @@
  * cover/cover-ui.js — sheets of roofs and walls on the screen: the faces that can be covered light up, clicks choose them, one button makes them all; and the panel, the openings, the grips of a surface that is there.
  * cover/place.js has what each click means; this asks, shows and edits. mountCover(ctx) is called once by start(), after mountGwall.
  *
- *   click(n)  hover(n)      a point for a surface drawn by points          options()      the right-hand panel of the three tools: cover, coveropen, covercut
- *   key(e)                  Enter makes, Backspace takes the last point or face back → true when it was taken             back()   Escape → false when there is nothing to go back from
+ *   click(n)  hover(n)      a point for a surface drawn by points          options()      the right-hand panel of the tools: cover, coveropen, covercut, coverdrain
+ *   key(e)                  Enter makes, Backspace takes the last point or face back; the arrows move the downspout that is picked → true when it was taken             back()   Escape → false when there is nothing to go back from
  *   how()                   what the tool waits for now, or ''             toolStarted(t)  started()  refreshed()          as in gwall-ui.js
  *   typed()                 is a point asked for (by points), so that one may be typed          free()       the plane of the first three points once they are there, for the points that follow
  *   picked(ref, key)        a click on a sheet or a trim: its data in the panel      show(p)        a problem: its surface, and the sheet or the trim it is about        showSheet({ id, key })   a mark of the lists: its first sheet, or its trim
- *   trims                   its edges and their trims (trim-ui.js)        sky    its skylight sheets (sky-ui.js)
+ *   trims                   its edges and their trims (trim-ui.js)        sky    its skylight sheets (sky-ui.js)        drains    its gutters and downspouts (drain-ui.js)        drain()   the command for them: of the selected roof, or by clicking an eave
  *   props(w)  many(ids)     the panel of one surface, and of several together                     describe(id)   what the status line says of it
- *   grips                   of the one selected surface: its start line and its end laps
+ *   grips                   of the one selected surface: its start line, its end laps and its downspouts
  *   newProfile()            the assistant for a new sheet profile, from a command too (shape-ui.js)
  *   problems()              for the Problems panel                         askGone(ids, { title, text, off })   surfaces whose steel or building is about to be deleted → 'cancel' | 'keep' | 'delete'; the words are of who asks for another reason
  */
@@ -22,7 +22,10 @@ import { shapesFor as shapesIn, gaugesOf as gaugesIn, perMetre as kgText } from 
 import { mountSky } from './sky-ui.js';
 import { mountShapeUi } from './shape-ui.js';
 import { mountTrims } from './trim-ui.js';
+import { mountDrains } from './drain-ui.js';
 import { unitsOf } from './unit-box.js';
+import { lenText } from '../dim-style.js';
+import { sub, mul, dot, norm } from '../geom.js';
 import { pointAt, rulesOf, RANGE, LIMITS } from './cover-rec.js';
 import { makeCover, placeNow, LAP } from './cover-build.js';
 import { allFaces } from './faces.js';
@@ -41,6 +44,7 @@ export function mountCover(ctx) {
 
   const profiles = mountShapeUi({ ST, print, edit, ask: ctx.ask, root: ctx.root, restoreFocus: ctx.restoreFocus, storage: ctx.storage, download: ctx.download, fileHost: ctx.fileHost, dims: ctx.dims });   // the profiles of sheets of one's own
   const trims = mountTrims(ctx, { rec: (x) => rec(x), preview: (L) => preview(L, [], true) });   // the bent pieces at their edges
+  const drains = mountDrains(ctx, { rec: (x) => rec(x), preview: (L) => preview(L, [], true), words: (p) => words(p), mark: (x, k) => { piece = k ? { id: x, key: k } : null; layer()?.mark(piece?.id, piece?.key); ST.view?.drawOverlay?.(); } });   // the gutters and their downspouts
   const sky = mountSky(ctx, { set: (...a) => set(...a), draw: (id) => { O.open = 'skylight'; start('coveropen', id); } });   // and the sheets that let light through
   const O = opts.cover, S = () => ST.model.state, covers = () => S().covers || [], rec = (id) => covers().find((w) => w.id === id) || null, madeOf = (id) => ST.built?.covers?.get(id) || null, layer = () => ST.view?.coverLayer;
   const nf = (v, d = 0) => Number(v).toLocaleString(locale(), { maximumFractionDigits: d }), tell = (text) => { print(text); ST.workspace?.refresh(); }, points = () => ST.tool === 'cover' && O.how === 'points';
@@ -136,22 +140,32 @@ export function mountCover(ctx) {
   }
   const start = (tool, id) => { next = id; ctx.setTool(tool); };
 
+  // ---------------------------------------------------------------- a gutter for the edge that is clicked
+  const edgeUnder = (l) => { const ray = l && ST.view?.ray(l); return ray ? drains.near(ray) : null; }, edgeText = (r) => tr('drain.edge.' + r.use) + ', ' + coverName(rec(r.id), covers()) + '. ' + tr('drain.click.' + (r.on === 'trim' ? 'open' : 'put'));
+  function drainMove(l) { const r = edgeUnder(l), k = r ? r.id + '/' + r.edge + '/' + r.n : null, was = over; over = k; preview(r ? [[r.a, r.b]] : null, [], true); if (k !== was) tell(r ? edgeText(r) : waits()); }
+  function drainClick(hit, l) { const r = edgeUnder(l); if (!r) { tell(tr('drain.click.none')); return; } drains.begin(r); }
+  function drain() {
+    const m = ST.sel?.kind === 'cover' && !ST.multi?.length ? madeOf(ST.sel.id) : null; if (m?.kind === 'roof' && !m.lost) { if (ST.tool !== 'select') ctx.setTool('select'); drains.unfold(); return; }
+    if (![...(ST.built?.covers?.values() || [])].some((q) => q.kind === 'roof' && !q.lost)) { print(tr('drain.no-roof', { menu: tr('cover.menu') })); return; } ctx.setTool('coverdrain');
+  }
+
   // ---------------------------------------------------------------- the tools
   function waits() {
-    if (ST.tool === 'coveropen') return tr(first ? 'cover.open.second' : 'app.tool.how.coveropen'); if (ST.tool === 'covercut') return tr('app.tool.how.covercut');
+    if (ST.tool === 'coveropen') return tr(first ? 'cover.open.second' : 'app.tool.how.coveropen'); if (ST.tool === 'covercut' || ST.tool === 'coverdrain') return tr('app.tool.how.' + ST.tool);
     if (points()) return tr(pts.length < 3 ? 'cover.pts.' + (pts.length + 1) : 'cover.pts.more'); return tr(chosen.size ? 'cover.more' : offered().length ? 'app.tool.how.cover' : 'cover.none.at-all');
   }
-  const how = () => (['cover', 'coveropen', 'covercut'].includes(ST.tool) ? waits() : '');
+  const how = () => (['cover', 'coveropen', 'covercut', 'coverdrain'].includes(ST.tool) ? waits() : '');
   function drop() { chosen.clear(); pts = []; trial = []; over = null; first = null; preview(null); layer()?.show([]); }
-  function picks() { const v = ST.view; if (v) v.partPick = ST.tool === 'cover' && O.how === 'face' ? { click: faceClick, move: faceMove } : ST.tool === 'coveropen' ? { click: openClick, move: openMove } : ST.tool === 'covercut' ? { click: cutClick, move: cutMove } : null; }
+  function picks() { const v = ST.view; if (v) v.partPick = ST.tool === 'cover' && O.how === 'face' ? { click: faceClick, move: faceMove } : ST.tool === 'coveropen' ? { click: openClick, move: openMove } : ST.tool === 'covercut' ? { click: cutClick, move: cutMove } : ST.tool === 'coverdrain' ? { click: drainClick, move: drainMove } : null; }
   function toolStarted(t) {
     if (chosen.size || pts.length || trial.length || first || mine) drop(); hand = ['coveropen', 'covercut'].includes(t) ? next : null; next = null; first = null;
-    if (['cover', 'coveropen', 'covercut'].includes(t)) { picks(); if (t === 'cover' && !shapeOf(O.shape, S().coverShapes)) O.shape = 'R101'; if (hand) ST.view?.setSelection([{ kind: 'cover', id: hand }]); if (t === 'coveropen' && ((O.open === 'door' && rec(hand)?.kind === 'roof') || !sky.kinds(inHandOf(hand), OPENS).includes(O.open))) O.open = 'hole'; }   // a roof has no doors, a deck no skylight sheets
+    if (['cover', 'coveropen', 'covercut', 'coverdrain'].includes(t)) { picks(); if (t === 'cover' && !shapeOf(O.shape, S().coverShapes)) O.shape = 'R101'; if (hand) ST.view?.setSelection([{ kind: 'cover', id: hand }]); if (t === 'coveropen' && ((O.open === 'door' && rec(hand)?.kind === 'roof') || !sky.kinds(inHandOf(hand), OPENS).includes(O.open))) O.open = 'hole'; }   // a roof has no doors, a deck no skylight sheets
   }
   const started = () => tell(waits());
   function setHow(to) { O.how = to; drop(); picks(); ST.view?.updateHover(); ctx.renderProps(); tell(waits()); }
   function stepBack() { if (points()) pts.pop(); else { const k = [...chosen.keys()].at(-1); chosen.delete(k); } again(); }
   function key(e) {
+    if (ST.tool === 'select' && piece?.key.startsWith('d.') && ['ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key) && !e.target?.closest?.('input, select, textarea')) { e.preventDefault(); const { id: x, key: k } = piece; if (e.key !== 'Escape') return drains.step(x, k, e.key === 'ArrowLeft' ? -drains.STEP : drains.STEP); piece = null; drains.pick(x, null); layer()?.mark(null); ctx.renderProps(); return true; }   // a downspout goes along its gutter; Esc lets it go
     if (ST.tool !== 'cover' || !(chosen.size || pts.length)) return false;
     if (e.key === 'Backspace') { e.preventDefault(); stepBack(); return true; }
     if (e.key !== 'Enter' || e.target?.closest?.('button, summary, a, input, select, textarea')) return false; e.preventDefault(); put(); return true;
@@ -160,13 +174,14 @@ export function mountCover(ctx) {
   function back() {
     if (ST.tool === 'cover' && (chosen.size || pts.length)) { drop(); ctx.renderProps(); tell(tr('app.place.cancelled')); return true; }
     if (ST.tool === 'coveropen' && first) { first = null; preview(null); ctx.renderProps(); tell(waits()); return true; }
+    if (ST.tool === 'coverdrain') { ctx.setTool('select'); print(tr('edit.pick.cancel')); return true; }
     if (!['coveropen', 'covercut'].includes(ST.tool)) return false; const id = hand; ctx.setTool('select'); if (rec(id)) ctx.setSelection([{ kind: 'cover', id }]); print(tr('edit.pick.cancel')); return true;
   }
   function refreshed() {
     shown = ''; if (held && !heldNow()) held = null;
     if (ST.tool === 'cover' && (chosen.size || pts.length)) { const now = new Map(offered().map((f) => [faceKey(f), f])); for (const k of [...chosen.keys()]) if (now.has(k) && !taken(now.get(k), ST.built.covers?.values())) chosen.set(k, now.get(k)); else chosen.delete(k); lay(); }
     if (['coveropen', 'covercut'].includes(ST.tool) && !rec(hand)) { ctx.setTool('select'); print(tr('cover.err.gone')); }
-    if (piece && !madeOf(piece.id)?.laid.pieces.some((p) => p.key === piece.key) && !trims.find(madeOf(piece.id), piece.key)) piece = null;
+    if (piece && !madeOf(piece.id)?.laid.pieces.some((p) => p.key === piece.key) && !trims.find(madeOf(piece.id), piece.key) && !drains.find(madeOf(piece.id), piece.key)) piece = null;
   }
 
   // ---------------------------------------------------------------- the panel of the tools
@@ -177,7 +192,7 @@ export function mountCover(ctx) {
   const go = (label, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: { [data]: '' }, onclick }, tr(label));
   function options() {
     const note = (text, hard) => el('p', { className: 'dc-note' + (hard ? ' is-hard' : '') }, text);
-    if (ST.tool === 'covercut') return [note(tr('app.tool.how.covercut'))];
+    if (ST.tool === 'covercut' || ST.tool === 'coverdrain') return [note(tr('app.tool.how.' + ST.tool)), ...(ST.tool === 'coverdrain' ? [note(tr('drain.proposal'))] : [])];
     if (ST.tool === 'coveropen') return [el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn(sky.kinds(inHand(), OPENS).map((k) => [k, tr('cover.v.open.' + k)]), O.open, (v) => { O.open = v; ctx.renderProps(); }, id('open')))), note(waits()), ...(O.open === 'skylight' ? [note(tr('sky.draw.how'))] : [])];
     const set = (k) => (v) => { O[k] = v; again(); }, s = shapeOf(O.shape, S().coverShapes), seam = s?.form === 'seam', roof = points() ? trial[0]?.kind !== 'wall' : ![...chosen.values()].length || [...chosen.values()].some((f) => f.kind === 'roof');
     const how = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('cover.how') }, ...['face', 'points'].map((k) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(O.how === k), dataset: { cvHow: k }, onclick: () => setHow(k) }, tr('cover.how.' + k))));
@@ -219,7 +234,7 @@ export function mountCover(ctx) {
     if (seamed.length && seamed.length === f.length) row('cover.sum.k.clipscrews', n === null ? tr('cover.none') : nf(n)); else if (f.length) { row('cover.sum.k.screws', n === null ? tr('cover.none') : nf(n)); row('cover.sum.k.stitch', m === null ? tr('cover.none') : nf(m)); }
     if (every.length > f.length) row('cover.sum.k.theirs', tr('cover.sum.theirs')); return dl;
   }
-  const words = (p) => unitsOf(ctx.dims()).run(() => problemSays(p, covers()));
+  const words = (p) => unitsOf(ctx.dims()).run(() => problemSays(p, covers(), nameOf)), nameOf = (x) => { const m = S().members.find((q) => q.id === x); return !m ? '' : ST.marks?.partMark?.get(x) || m.profile || ''; };   // what a gutter runs into is said by its mark, or its profile
   /** The problems of these surfaces, each kind once, with how many sheets; then what is only good to know. */
   function said(list, link = false) {
     const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
@@ -258,7 +273,7 @@ export function mountCover(ctx) {
     out.push(el('p', { className: 'dc-note', dataset: { cvOn: '' } }, tr(w.on?.gen ? 'cover.on.gen' : w.on?.steel ? 'cover.on.steel' : w.on?.slab ? 'cover.on.slab' : 'cover.on.none', { gen: w.on?.gen || '' })),
       el('div', { className: 'dc-props' }, ...ctx.field(tr('app.f.name'), ctx.textIn(w.name || '', (v) => put({ name: v || null }), { ...id('w-name'), max: LIMITS.name })), ...F('finish', ctx.textIn(w.finish || '', (v) => put({ finish: v || null }), { ...id('w-finish'), max: 40 })), ...F('colour', ctx.textIn(w.colour || '', (v) => put({ colour: v || null }), { ...id('w-colour'), max: 40 }))), ...fields([w], put), ...shapeData(m.shape, w), shapeActs(w.shape, true),
       el('div', { className: 'dc-actions' }, ...(w.joints ? [go('cover.joints.back', 'cvJoints', () => put({ joints: null }))] : []), ...(m.laid.columns > 1 ? [go('cover.divide', 'cvDivide', () => start('covercut', w.id))] : []), ...(w.on ? [go('cover.points', 'cvPoints', () => letLoose(w, m))] : [])),
-      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).filter((o) => o.kind !== 'skylight').length })), ...(w.open || []).map((o, i) => (o.kind === 'skylight' ? null : opening(w, o, i, put, m))).filter(Boolean), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => { if (O.open === 'skylight') O.open = 'hole'; start('coveropen', w.id); })), ...sky.section(w, m, { put, row: (o, i) => opening(w, o, i, put, m) }), ...trims.section(w, m),
+      el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).filter((o) => o.kind !== 'skylight').length })), ...(w.open || []).map((o, i) => (o.kind === 'skylight' ? null : opening(w, o, i, put, m))).filter(Boolean), el('div', { className: 'dc-actions' }, go('rc.open.add', 'cvOpen', () => { if (O.open === 'skylight') O.open = 'hole'; start('coveropen', w.id); })), ...sky.section(w, m, { put, row: (o, i) => opening(w, o, i, put, m) }), ...trims.section(w, m), ...drains.section(w, m),
       el('div', { className: 'dc-props dc-block' }, ...ctx.phaseField([{ kind: 'cover', id: w.id }], w.phase || 1)), el('div', { className: 'dc-actions' }, go('app.btn.delete', 'cvDelete', () => ctx.deleteSelection(), 'btn-line btn-danger')), ...ctx.xfBlock([{ kind: 'cover', id: w.id }]), el('p', { className: 'dc-note' }, tr('cover.note')));
     return out;
   }
@@ -283,18 +298,19 @@ export function mountCover(ctx) {
   }
   function describe(id0) { const w = rec(id0), m = w && madeOf(id0); return !w ? '' : coverName(w, covers()) + ', ' + shapeName(w.shape, S().coverShapes) + (m ? '. ' + (m.lost ? tr('cover.prob.lost') : sumText(sumUp([m]))) : '.'); }
 
-  function picked(ref, k) { piece = ref?.kind === 'cover' && k && ST.sel?.kind === 'cover' && ST.sel.id === ref.id ? { id: ref.id, key: k } : null; layer()?.mark(piece?.id, piece?.key); if (piece) { trims.pick(piece.id, piece.key); ctx.renderProps(); const m = madeOf(piece.id), p = m?.laid.pieces.find((q) => q.key === piece.key), b = trims.find(m, piece.key); if (b) { trims.reveal(); print(coverName(m.w, covers()) + '. ' + trims.says(m, b)); } if (p) print(coverName(m.w, covers()) + '. ' + sheetText(m, p)); } }
+  function picked(ref, k) { piece = ref?.kind === 'cover' && k && ST.sel?.kind === 'cover' && ST.sel.id === ref.id ? { id: ref.id, key: k } : null; layer()?.mark(piece?.id, piece?.key); if (!piece) drains.pick(null, null); if (piece) { trims.pick(piece.id, piece.key); drains.pick(piece.id, piece.key); ctx.renderProps(); const m = madeOf(piece.id), p = m?.laid.pieces.find((q) => q.key === piece.key), b = trims.find(m, piece.key), q = drains.find(m, piece.key); if (q) { drains.reveal(); print(coverName(m.w, covers()) + '. ' + drains.says(m, q) + (q.d ? ' ' + tr('drain.move.how', { d: unitsOf(ctx.dims()).run(() => lenText(drains.STEP)) }) : '')); } if (b) { trims.reveal(); print(coverName(m.w, covers()) + '. ' + trims.says(m, b)); } if (p) print(coverName(m.w, covers()) + '. ' + sheetText(m, p)); } }
   function show(p, text = words(p)) {
-    const m = madeOf(p.id); if (!m) return; if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection([{ kind: 'cover', id: p.id }]); print(text); if (!p.key) return; const at = trims.pick(p.id, p.key), b = trims.find(m, p.key); piece = at && !b ? null : { id: p.id, key: p.key }; layer()?.mark(p.id, piece?.key); ctx.renderProps();
+    const m = madeOf(p.id); if (!m) return; if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection([{ kind: 'cover', id: p.id }]); print(text); if (!p.key) return; const wet = drains.pick(p.id, p.key), q0 = drains.find(m, p.key); if (wet) { piece = q0 ? { id: p.id, key: q0.d ? q0.d.key : q0.g.key } : null; layer()?.mark(p.id, piece?.key); ctx.renderProps(); drains.reveal(); if (q0) ST.view?.focusPoint(drains.at(q0), q0.d ? Math.max(4000, q0.d.H || 0) : Math.max(4000, q0.g.len)); return; }
+    const at = trims.pick(p.id, p.key), b = trims.find(m, p.key); piece = at && !b ? null : { id: p.id, key: p.key }; layer()?.mark(p.id, piece?.key); ctx.renderProps();
     if (at) { trims.reveal(); if (b) ST.view?.focusPoint(b.a.map((v, i) => (v + b.b[i]) / 2), Math.max(4000, b.len)); return; }   // one whose edge is gone has only its line in the panel
     const q = m.laid.pieces.find((x) => x.key === p.key); if (q) ST.view?.focusPoint(pointAt(m.plane, [(q.u0 + q.u1) / 2, (q.s0 + q.s1) / 2]), Math.max(4000, q.len));
   }
-  function showSheet({ id: id0, key: k }) { const m = madeOf(id0), p = m?.laid.pieces.find((q) => q.key === k), b = trims.find(m, k); if (b) show({ id: id0, key: b.key }, coverName(m.w, covers()) + '. ' + trims.says(m, b)); if (p) show({ id: id0, key: k }, coverName(m.w, covers()) + '. ' + sheetText(m, p)); }
+  function showSheet({ id: id0, key: k }) { const m = madeOf(id0), p = m?.laid.pieces.find((q) => q.key === k), b = trims.find(m, k), w = drains.find(m, k); if (w) show({ id: id0, key: k }, coverName(m.w, covers()) + '. ' + drains.says(m, w)); if (b) show({ id: id0, key: b.key }, coverName(m.w, covers()) + '. ' + trims.says(m, b)); if (p) show({ id: id0, key: k }, coverName(m.w, covers()) + '. ' + sheetText(m, p)); }
   /** One for each kind of problem of a surface: its first sheet, and how many. */
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
       const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const k = problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
-      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
+      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many', 'gut-gone', 'gut-twice', 'gut-hit', 'gut-side', 'gut-many', 'gut-miss', 'gut-cover', 'down-hit', 'down-off', 'down-none'].includes(p.why) && !p.note ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
     } return out;
   }
   const showProblem = (p) => { const [, id0, w, k] = String(p.id).split(':'), m = madeOf(id0), q = m?.problems.find((x) => x.why === w && (x.key || '') === k) || m?.problems.find((x) => x.why === w); if (q) show({ ...q, id: id0 }); return !!q; };
@@ -302,17 +318,20 @@ export function mountCover(ctx) {
   // ---------------------------------------------------------------- grips
   const heldNow = () => { const m = held && madeOf(held.g.id); return m && held.model === ST.model && JSON.stringify(m.w) === held.was ? m : null; };
   const strip = (m, a, b, c, d) => at3(m.plane, [[a, c], [b, c], [b, d], [a, d]], 40);
-  function dragged(m, g, p) { const [u, s] = flat(m.plane, p); if (g.part === 'start') { const patch = startAt(m, u); return { patch, loop: strip(m, patch.start - 15, patch.start + 15, g.s0, g.s1), text: tr('cover.v.start.at', { u: nf(patch.start - corner(m)[0]) }) }; } const r = moveJoint(m, g.j, s); return r && { patch: r.patch, loop: strip(m, g.u0, g.u1, r.s - Math.max(20, m.rules.lap / 2), r.s + Math.max(20, m.rules.lap / 2)), text: tr('cover.joint.at', { s: nf(r.s - corner(m)[1]) }) }; }
+  function dragged(m, g, p) {
+    if (g.part === 'down') { const q = drains.find(m, g.key); if (!q?.d) return null; const [lo, hi] = drains.room(m, q.g), near = drains.near10(q.g, drains.alongOf(q.g, p)), u = Math.max(lo, Math.min(hi, near)), a = q.d.pipe.a / 2, low = Math.min(...q.d.legs.map((l) => l.b[2]), g.p[2] - 1000), [A, B] = [u - a, u + a].map((v) => drains.gripAt(q.g, v)); return { u, loop: [A, B, [B[0], B[1], low], [A[0], A[1], low]], text: tr('drain.from', { d: unitsOf(ctx.dims()).run(() => lenText(drains.from(q.g, u))) }) }; }
+    const [u, s] = flat(m.plane, p); if (g.part === 'start') { const patch = startAt(m, u); return { patch, loop: strip(m, patch.start - 15, patch.start + 15, g.s0, g.s1), text: tr('cover.v.start.at', { u: nf(patch.start - corner(m)[0]) }) }; } const r = moveJoint(m, g.j, s); return r && { patch: r.patch, loop: strip(m, g.u0, g.u1, r.s - Math.max(20, m.rules.lap / 2), r.s + Math.max(20, m.rules.lap / 2)), text: tr('cover.joint.at', { s: nf(r.s - corner(m)[1]) }) }; }
   const grips = {
     list() {
       if (ST.tool !== 'select' || ST.multi.length || ST.sel?.kind !== 'cover') return []; const m = madeOf(ST.sel.id), w = m?.w; if (!m || !m.laid.pieces.length || ST.view?.hiddenPhases?.has(w.phase || 1) || ST.hidden?.off?.('cover:' + w.id)) return [];
       const E = edgeOf(m), span = (k) => { const v = E.map((q) => q[k]); return [Math.min(...v), Math.max(...v)]; }, [a, b] = span(0), [c, d] = span(1), u = typeof w.start === 'number' ? Math.min(b, Math.max(a, w.start)) : w.start === 'right' ? b : w.start === 'middle' ? (a + b) / 2 : a, n = at3({ ...m.plane, o: [0, 0, 0] }, [[0, 0]], 1)[0], put = (g, q) => ({ cv: true, id: w.id, n, p: at3(m.plane, [q], 40)[0], ...g });
-      return [put({ part: 'start', s0: c, s1: d, key: 'start' }, [u, c + (d - c) * 0.08]), ...jointsOf(m, piece?.id === w.id ? piece.key : null).slice(0, 40).map((j, i) => { const cols = m.laid.pieces.filter((q) => j.cols.includes(q.col)); return put({ part: 'joint', j, key: 'j' + i, u0: Math.min(...cols.map((q) => q.u0)), u1: Math.max(...cols.map((q) => q.u1)) }, [j.u, j.s]); })];
+      const dir = ST.view?.ray?.({ x: 1, y: 1, w: 2, h: 2 })?.d || [0, 1, 0], wet = (m.gutters || []).flatMap((g) => g.downs.filter((d) => d.legs.length).map((d) => { const l = norm(sub(g.b, g.a)), across = sub(dir, mul(l, dot(dir, l))), n1 = Math.hypot(...across) > 0.05 ? norm(across) : [0, 0, 1]; return { cv: true, id: w.id, n: n1, p: drains.gripAt(g, d.u), part: 'down', key: d.key }; })).slice(0, 40);   // moved in the plane through the gutter that one sees best
+      return [...wet, put({ part: 'start', s0: c, s1: d, key: 'start' }, [u, c + (d - c) * 0.08]), ...jointsOf(m, piece?.id === w.id ? piece.key : null).slice(0, 40).map((j, i) => { const cols = m.laid.pieces.filter((q) => j.cols.includes(q.col)); return put({ part: 'joint', j, key: 'j' + i, u0: Math.min(...cols.map((q) => q.u0)), u1: Math.max(...cols.map((q) => q.u1)) }, [j.u, j.s]); })];
     },
     begin(g) { const m = madeOf(g.id); held = m ? { model: ST.model, g, was: JSON.stringify(m.w), p: null } : null; },
     move(g, p) { const m = heldNow(); if (!m) { print(tr('drag.cancel')); return null; } held.p = p; const r = dragged(m, g, p); if (!r) return null; print(r.text); return r.loop; },
     end(g) {
-      const m = heldNow(), p = held?.p; held = null; if (!m) { print(tr('drag.cancel')); return; } const r = p && dragged(m, g, p); if (!r) return; const trial1 = makeCover(S(), ST.built, { ...m.w, ...r.patch }, m.w.on ? { plane: m.plane, ring: m.ring, holes: [], edges: null } : undefined);
+      const m = heldNow(), p = held?.p; held = null; if (!m) { print(tr('drag.cancel')); return; } const r = p && dragged(m, g, p); if (!r) return; if (g.part === 'down') { if (!drains.moveTo(m.id, g.key, r.u)) ST.view?.drawOverlay(); return; } const trial1 = makeCover(S(), ST.built, { ...m.w, ...r.patch }, m.w.on ? { plane: m.plane, ring: m.ring, holes: [], edges: null } : undefined);
       if (trial1?.problems.some((q) => q.why === 'joint-off')) { print(tr('cover.joint.no')); ST.view?.drawOverlay(); return; } const patch = g.part === 'start' ? { ...r.patch, joints: null } : r.patch; moved([m.id], patch, () => { set(m.w, patch, g.part === 'start' ? 'cover.undo.start' : 'cover.undo.joint'); print(r.text); });
     },
     cancel() { if (held?.p) print(tr('drag.cancel')); held = null; },
@@ -327,5 +346,5 @@ export function mountCover(ctx) {
   const standOn = (refs) => { const gone = new Set(refs.filter((r) => r.kind === 'member').map((r) => r.id)), out = new Set(refs.filter((r) => r.kind === 'cover').map((r) => r.id)), left = new Set(S().members.filter((m) => !gone.has(m.id)).map((m) => String(m.gen || '').split(':')[0])); return !gone.size ? [] : covers().filter((w) => !out.has(w.id) && (w.on?.gen ? !left.has(w.on.gen) : w.on?.steel ? w.on.steel.every((x) => gone.has(x)) : false)).map((w) => w.id); };
   const onGen = (g) => covers().filter((w) => w.on?.gen === g).map((w) => w.id);
 
-  return { newProfile: newShape, profiles, trims, sky, click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
+  return { newProfile: newShape, profiles, trims, sky, drains, drain, click, hover, options, how, key, endChain, back, toolStarted, started, refreshed, grips, props, many, describe, picked, show, showSheet, showProblem, problems, askGone, standOn, onGen, loosen, typed: points, free, start, inHand: () => (inHand() ? [{ kind: 'cover', id: hand }] : null), get trial() { return trial; }, get chosen() { return [...chosen.keys()]; }, get faces() { return offered(); } };
 }

@@ -765,6 +765,9 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-tr-in { display: grid; gap: .6rem; margin-top: .3rem; min-width: 0; }
 .dc-tr-in > * { margin: 0; }
 .dc-tr-in > .dc-props { border: 0; padding: 0; }
+.dc-dr-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: .35rem; font-size: .875rem; overflow-wrap: anywhere; }
+.dc-dr-short { color: var(--layer-red); font-weight: 600; }
+.dc-tr-in ol.dc-tr-list .dc-props { border: 0; padding: 0; }
 @media (max-width: 52rem) {
   .dc-sp .dc-own-left { display: contents; }
   .dc-sp .dc-own-cols { padding-top: 0; scroll-padding-top: 36vh; }

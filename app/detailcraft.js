@@ -979,6 +979,7 @@ async function start(root) {
       case 'connect-node': return nodeUi.start();
       case 'connboxes': { const on = !ST.settings.connBoxes; setSetting('connBoxes', on, tr(on ? 'conn.boxes.on' : 'conn.boxes.off')); ST.view?.connBoxes.show(on); renderBar(); return; }
       case 'cover:sheets': setTool('cover'); return;   // cover/cover-ui.js
+      case 'cover:drain': cover.drain(); return;   // cover/drain-ui.js
       case 'cover:profile': cover.newProfile(); return;   // cover/shape-ui.js
       case 'gwall-show': gwall.setShown(!ST.settings.genericWalls); print(tr(ST.settings.genericWalls ? 'gwall.view.on' : 'gwall.view.off')); return;
       case 'endplates': return addEndPlates();
@@ -1184,7 +1185,7 @@ async function start(root) {
     if (t === 'background' || t === 'refmodel' || t === 'cloud') return;   // ref-ui.js, rmod-ui.js say what they wait for
     if (t === 'bar') return;   // MW.1513: bar-ui.js says how
     if (t === 'gwall') { gwall.started(); return; }
-    if (t === 'cover' || t === 'coveropen' || t === 'covercut') { cover.started(); return; }
+    if (t === 'cover' || t === 'coveropen' || t === 'covercut' || t === 'coverdrain') { cover.started(); return; }
     const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld', 'wall', 'slab', 'opening', 'wallcut', 'walltrim', 'gwallcut'].includes(t) ? tr(t === 'slab' && opts.slab.shape === 'points' ? 'rc.draw.how.points' : 'app.tool.how.' + t) : '';
     print(how || ''); if (t === 'walltrim' || t === 'slab') told();
   }
@@ -2307,7 +2308,7 @@ async function start(root) {
   };
   // the menu styles (0.5 IP.3, input-detailcraft.js + the shell's app-input-ui.js): their messages go to the status line, and
   // letters stay DetailCraft's while a placement or a paste is under way
-  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || ST.tool === 'wallcut' || ST.tool === 'walltrim' || ST.tool === 'gwallcut' || ST.tool === 'coveropen' || ST.tool === 'covercut' || !!ST.pickMember };
+  window.ccInputHooks = { status: (text) => print(text || ''), busy: () => !!ST.pending || ST.tool === 'paste' || ST.tool === 'move' || ST.tool === 'split' || ST.tool === 'wallcut' || ST.tool === 'walltrim' || ST.tool === 'gwallcut' || ST.tool === 'coveropen' || ST.tool === 'covercut' || ST.tool === 'coverdrain' || !!ST.pickMember };
 
   // ---- autosave and crash recovery (0.4 1.2): the open model is the document ----
   const autosave = new Autosave({ app: 'detailcraft' });
