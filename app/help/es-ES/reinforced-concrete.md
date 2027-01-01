@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, placa de yeso, pladur, tabique, muro de ladrillo, muro de bloque, fábrica, fachada, muro curvo, muro de hormigón curvo, radio, arco, barras dobladas, horquillas, cercos cerrados, barras de borde, puerta, ventana, dividir un muro, dividir un pilar, pilar en tramos, muro inclinado, muro con pendiente, muro a dos aguas, muro piñón, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 73cd6e77
+from: 1a793ede
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -34,20 +34,20 @@ Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en e
 2. Haga clic en el inicio, en el final y en un punto del arco. El contorno del muro se ve antes del tercer clic. {{key:Backspace}} quita el segundo clic.
 3. Siga haciendo clic para el muro siguiente, o pulse {{key:Enter}}.
 
-Si escribe un radio, el tercer clic solo dice el lado. Si rellena también {{ui:Ángulo (grados), o vacío para marcar su final}}, haga clic hacia donde va el muro y después en el lado hacia el que se curva. Después de otro muro basta un clic: sigue sin esquina. Los muros curvos no se dibujan en un alzado.
+Si escribe un radio, el tercer clic solo dice el lado. Si rellena también {{ui:Ángulo (grados), o vacío para marcar su final}}, haga clic hacia donde va el muro y después en el lado hacia el que sale el arco. Después de otro muro basta un clic: hágalo en el lado hacia el que va su final, y sigue sin esquina. Estos clics pueden ser en cualquier lugar, no solo en un punto de la rejilla. Los muros curvos no se dibujan en un alzado.
 
 Para hacer curvo o recto un muro que ya existe, selecciónelo y cambie su {{ui:Forma}}. En {{ui:Curva}}, dentro de {{ui:Propiedades}}:
 
 - **Radio.** {{ui:Medido en}} dice dónde: en el eje del muro, en la cara exterior o en la cara interior. Lo que se guarda es el eje, así que elegir otro lugar cambia solo lo que lee y escribe, no el muro. La elección se guarda en este navegador.
-- **Lado.** Izquierda o derecha, yendo del inicio del muro a su final.
-- **Barras horizontales.** Son curvas. {{ui:Según la tabla}} dice de cada barra si se dobla en taller, o si llega recta y se curva en obra. La tabla es una propuesta inicial según el tamaño de la barra, su radio y su longitud: pregunte a quien dobla sus barras. {{ui:Dobladas en taller}} y {{ui:Rectas, se curvan en obra}} lo dicen para todo el muro.
-- **Huecos.** Su ancho se mide en el eje, o en una cara si así lo elige. Una puerta es más ancha en la cara exterior que en la interior; el plano da las dos medidas.
+- **{{ui:El arco sale hacia la}}.** Izquierda o derecha: el lado en que está la mitad del arco, yendo del inicio del muro a su final. Un muro que gira a la izquierda al recorrerlo tiene el arco hacia la derecha.
+- **{{ui:Cómo se curvan las barras horizontales}}.** {{ui:Según la tabla}} dice de cada barra si se dobla en taller, o si llega recta y se curva en obra. La tabla es una propuesta inicial según el tamaño de la barra, su radio y su longitud: pregunte a quien dobla sus barras. {{ui:Dobladas en taller}} y {{ui:Rectas, se curvan en obra}} lo dicen para todo el muro. Con un radio interior menor que 300 mm una comprobación le pide que mire las barras: es un valor inicial de DetailCraft, no una regla de norma.
+- **{{ui:Ancho de los huecos medido en}}.** El eje o una cara. El ancho que escribe se mide ahí, también con {{ui:Hueco, puerta o ventana}}; el lugar donde empieza el hueco va por el eje. Una puerta es más ancha en la cara exterior que en la interior; el plano da las dos medidas.
 
 Arrastre la mitad del arco para cambiar el radio, de 10 en 10 mm, o un extremo: el radio se conserva. Las puertas, los solapes, dividir, copiar, girar y reflejar funcionan como en un muro recto. Las distancias a lo largo del muro van por su eje.
 
-La tabla de doblado tiene una forma para las barras curvas: A es el radio en el exterior de la barra, B la cuerda y C la flecha. El plano del muro lo muestra desarrollado, como si fuera recto, con una planta, una sección y una tabla para replantearlo desde la cuerda. En un papel pequeño la tabla o la planta pueden faltar; una nota lo dice.
+La tabla de doblado tiene una forma para las barras curvas: A es el radio en el exterior de la barra, B la cuerda y C la flecha. En la hoja de doblado un asterisco después del código marca una barra que llega recta: no se dobla. El plano del muro lo muestra desarrollado, como si fuera recto, con una planta, una sección y una tabla para replantearlo desde la cuerda. En un papel pequeño la tabla o la planta pueden faltar; una nota lo dice.
 
-Un muro curvo es como mucho medio círculo. Su parte superior es horizontal: no se puede inclinar ni recortar a una viga. Lleva barras, no malla, y un muro cuyas barras vinieron de un archivo se queda recto. Las barras de espera, las de esquina y la tracción anular no se hacen ni se calculan, así que esto no es el proyecto de un depósito. Un proyecto con un muro de hormigón curvo necesita esta versión.
+Un muro curvo es menor que medio círculo: dibuje uno más largo como dos muros. Su parte superior es horizontal: no se puede inclinar ni recortar a una viga. Lleva barras, no malla, y un muro cuyas barras vinieron de un archivo se queda recto. Las barras de espera, las de esquina y la tracción anular no se hacen ni se calculan, así que esto no es el proyecto de un depósito. Un proyecto con un muro de hormigón curvo necesita esta versión.
 
 ### Losas {#slabs}
 
@@ -247,7 +247,7 @@ Si reduce el número de barras, se descartan los lugares de las que ya no existe
 
 {{ui:Las barras solapadas se dibujan}} elige {{ui:Lado a lado}} (la pieza solapada queda a un diámetro de barra junto a la otra), {{ui:Una línea, con una marca en cada extremo del solape}} o {{ui:Una línea, con una marca de solape}}. Esto también fija dónde se sitúan las barras en la vista 3D y en el archivo IFC, y las marcas se dibujan en la vista y en el plano de taller; las longitudes de corte y los pesos no cambian.
 
-No cubierto: barras de vigas, losas y muros dobladas hacia un solape (las de pilares sí: vea [Barras de pilar bajo un pilar más estrecho](topic:reinforced-concrete#column-bars-under-a-narrower-column)), acopladores en las barras de los elementos de hormigón, empalmes soldados, solapes en las barras curvadas de los elementos de hormigón. Una barra colocada a mano admite [ganchos, piezas de extremo y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split), y tiene sus propios solapes, sea recta, doblada o curvada: vea [Solapes en barras colocadas](topic:reinforced-concrete#laps-on-placed-bars).
+No cubierto: barras de vigas, losas y muros dobladas hacia un solape (las de pilares sí: vea [Barras de pilar bajo un pilar más estrecho](topic:reinforced-concrete#column-bars-under-a-narrower-column)), acopladores en las barras de los elementos de hormigón, empalmes soldados. Las barras curvas de un [muro curvo](#a-curved-concrete-wall) llevan solapes como las rectas. Una barra colocada a mano admite [ganchos, piezas de extremo y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split), y tiene sus propios solapes, sea recta, doblada o curvada: vea [Solapes en barras colocadas](topic:reinforced-concrete#laps-on-placed-bars).
 
 **ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el solape en tracción).
 

@@ -174,8 +174,8 @@ export function planLoops(w, z = null, tol = 1) {
   const G = geoOf(w), h = w.t / 2, cut = z === null ? [] : (w.open || []).filter((o) => w.z0 + o.sill < z && z < w.z0 + o.sill + o.h).sort((p, q) => p.at - q.at), S = stations(w, tol, cut.flatMap((o) => [o.at, o.at + o.w]), G);
   const loop = (p, q) => { const at = [p, ...S.filter((s) => s > p + 1e-3 && s < q - 1e-3), q]; return [...at.map((s) => G.at(s, -h)), ...at.reverse().map((s) => G.at(s, h))]; };
   const solid = [], gaps = []; let from = 0;
-  for (const o of cut) { solid.push(loop(from, o.at)); gaps.push({ kind: o.kind, loop: loop(o.at, o.at + o.w) }); from = o.at + o.w; }
-  solid.push(loop(from, G.L)); return { solid, gaps };
+  for (const o of cut) { if (o.at > from) solid.push(loop(from, o.at)); gaps.push({ kind: o.kind, loop: loop(o.at, o.at + o.w) }); from = Math.max(from, o.at + o.w); }   // those of a concrete wall can lie over one another
+  if (G.L > from) solid.push(loop(from, G.L)); return { solid, gaps };
 }
 /** Points all round it, in plan: enough for a box or a picture of where it is. */
 export function footprint(w) { return planLoops(w, null, 50).solid[0]; }
@@ -184,7 +184,7 @@ export function meshOf(w, tol = 1) {
   const G = geoOf(w), S = stations(w, tol, jambs(w), G), P = asPanel(w), h = w.t / 2, n = S.length - 1, pos = [], idx = [], edges = [], known = new Map(), peak = w.tops?.length === 4 ? w.tops[2] : null;
   const top = S.map((s) => w.z0 + topAt(P, s));
   /** What is full in a column, from below; null is the top. */
-  const runs = Array.from({ length: n }, (_, i) => { const m = (S[i] + S[i + 1]) / 2, out = []; let from = w.z0; for (const o of (w.open || []).filter((q) => q.at < m && m < q.at + q.w).sort((p, q) => p.sill - q.sill)) { if (o.sill > 0) out.push([from, w.z0 + o.sill]); from = w.z0 + o.sill + o.h; } out.push([from, null]); return out; });
+  const runs = Array.from({ length: n }, (_, i) => { const m = (S[i] + S[i + 1]) / 2, out = []; let from = w.z0; for (const o of (w.open || []).filter((q) => q.at < m && m < q.at + q.w).sort((p, q) => p.sill - q.sill)) { if (w.z0 + o.sill > from) out.push([from, w.z0 + o.sill]); from = Math.max(from, w.z0 + o.sill + o.h); } out.push([from, null]); return out; });
   const breaks = S.map((_, i) => [...new Set([w.z0, top[i], ...[runs[i - 1], runs[i]].flatMap((l) => (l || []).flat()).filter((z) => z !== null)])].sort((p, q) => p - q));
   /** The corner at a station and a height; side 1 is the left face. */
   const V = (i, z, side) => { const k = i + '|' + z + '|' + side; let v = known.get(k); if (v === undefined) { v = pos.length / 3; known.set(k, v); pos.push(...G.at(S[i], side * h), z); } return v; };

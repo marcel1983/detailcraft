@@ -27,7 +27,8 @@ export function gather(sets) {
     if (op.o === 'g') continue; const k = at(op);   // what a step belongs to in the window's own undo
     if (op.o === 'del') { let made = false; drop(k, (x, here) => { if (here && x.o === 'add') made = true; return !(here && x.o === 'del'); }); if (made) continue; }   // made here and gone again: as before, or deleted if it was there before that
     else if (op.o === 'put') { let was = null; drop(k, (x, here) => { if (here && x.o === 'put') was = x.if; return !here || x.o === 'put'; }); if (was?.was) op = { ...op, if: { ...op.if, was: was.was, known: was.known } };
-      if (op.if?.arc) { const on = was?.arc || ['a', 'b'].flatMap((q) => [...under.get(op.path.slice(0, 3).join('/') + '/' + q) || []].map((i) => out[i]?.if?.was)).find(Boolean); if (on) op = { ...op, if: { ...op.if, arc: { a: on.a, b: on.b, rise: on.rise || 0 } } }; } }   // the first of them was made on what is there now (live.js wallInTheWay)
+      if (op.if?.arc) { const on = was?.arc || ['a', 'b'].flatMap((q) => [...under.get(op.path.slice(0, 3).join('/') + '/' + q) || []].map((i) => out[i]?.if?.was)).find(Boolean); const before = (q) => [...under.get(op.path.slice(0, 3).join('/') + '/' + q) || []].some((i) => out[i]), arc = was?.arc ? { ...on } : on ? { ...op.if.arc, a: on.a, b: on.b, rise: on.rise || 0 } : { ...op.if.arc }; if (!was?.arc) for (const q of ['z0', 'z1', 't', 'open']) if (before(q)) delete arc[q];   // set by a step of the same request while the wall was straight: what it was then is not known
+        op = { ...op, if: { ...op.if, arc } }; } }   // the first of them was made on what is there now (live.js wallInTheWay)
     else if (op.o === 'ord') drop(k, (x, here) => here && x.o === 'ord');
     push(op, k);
   }

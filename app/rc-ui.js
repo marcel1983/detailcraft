@@ -23,14 +23,14 @@ import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { shaped, topsOf, ringPoint } from './rc/outline.js';
 import { peakAdd, fitOpening, cornersOf, outlinePatch, changesCorners, levelOnly, handPast, handWatch } from './rc-place.js';
-import { topDone, handSaid, measured, setMeasured, measuredChoices } from './rc-place-ui.js';
-import { isArc, arcSays, arcRadius, lengthOf, toCentre, fromCentre, widthToCentre, widthFromCentre } from './rc/wall-arc.js';
+import { topDone, handSaid, measured, setMeasured, measuredChoices, arcWhy, widthIn, widthSaid } from './rc-place-ui.js';
+import { isArc, arcSays, arcRadius, lengthOf, toCentre, fromCentre, widthFromCentre } from './rc/wall-arc.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { diagonalOf } from './rc/mesh-ring.js';
 import { toCsv } from './csv.js';
 import { checkDapped, dappedDrawing } from './dapped.js';
 import { checkCorbel, corbelDrawing } from './corbel.js';
-import { elementSheet, bendingSheets, bendingPages, placedSheet } from './rc/sheets.js';
+import { elementSheet, bendNotes, bendingSheets, bendingPages, placedSheet } from './rc/sheets.js';
 import { tieNotes } from './rc-ties.js';
 import { barNames, fewNames } from './bar-rows.js';
 import { sentHead } from './bar-sent-ui.js';
@@ -210,7 +210,7 @@ export function mountRc(app) {
   /** What a curved wall is measured by (wall-arc.js). The record has the centre line; where a radius or a width is measured is only how it is shown and typed. */
   function curveBlock(e) {
     if (!isArc(e)) return [];
-    const A = arcSays(e), at = measured.radius, put = (r) => { if (r.why) { app.print(t('gwall.err.' + r.why, r.vars || {})); app.renderProps(); } else if (editEl(e.id, r.patch) !== null) app.print(saidOf(e)); }, sel = (key, opts, v, fn, id) => app.field(t(key), app.selectIn(opts, v, fn, { id: 'dc-rc-' + id })), again = (k) => (v) => { setMeasured(k, v); app.renderProps(); };
+    const A = arcSays(e), at = measured.radius, put = (r) => { if (r.why) { app.print(arcWhy(r, e.t)); app.renderProps(); } else if (editEl(e.id, r.patch) !== null) app.print(saidOf(e)); }, sel = (key, opts, v, fn, id) => app.field(t(key), app.selectIn(opts, v, fn, { id: 'dc-rc-' + id })), again = (k) => (v) => { setMeasured(k, v); app.renderProps(); };
     const rows = [...app.field(t('rc.arc.radius'), app.numIn(Math.round(fromCentre(A.R, e.t, at) * 10) / 10, (v) => put(arcRadius(e, toCentre(v, e.t, at))), { id: 'dc-rc-arc-R', min: 1 })), ...sel('rc.arc.at', measuredChoices(), at, again('radius'), 'arc-at'),
       ...sel('rc.arc.side', ['left', 'right'].map((k) => [k, t('rc.arc.side.' + k)]), e.rise < 0 ? 'right' : 'left', (v) => put({ patch: { rise: (v === 'right' ? -1 : 1) * Math.abs(e.rise) } }), 'arc-side'),
       ...sel('rc.arc.bend', ['auto', 'shop', 'site'].map((k) => [k, t('rc.arc.bend.' + k)]), e.bend || 'auto', (v) => editEl(e.id, { bend: v === 'auto' ? null : v }), 'arc-bend'), ...sel('rc.arc.width', measuredChoices(), measured.width, again('width'), 'arc-width'),
@@ -392,12 +392,12 @@ export function mountRc(app) {
     const list = e.open || [];
     const wall = e.kind === 'wall';
     const keys = wall ? ['at', 'sill', 'w', 'h'] : ['x', 'y', 'w', 'h'];
-    const R = isArc(e) && measured.width !== 'centre' ? arcSays(e).R : 0, shown = (k, v) => (R && k === 'w' ? Math.round(widthFromCentre(v, R, e.t, measured.width) * 10) / 10 : v), typed = (k, v) => (R && k === 'w' ? widthToCentre(v, R, e.t, measured.width) : v);   // the width of an opening of a curved wall, where it is measured
+    const R = isArc(e) && measured.width !== 'centre' ? arcSays(e).R : 0, shown = (k, v) => (R && k === 'w' ? Math.round(widthFromCentre(v, R, e.t, measured.width) * 10) / 10 : v), typed = (k, v) => (k === 'w' ? widthIn(e, v) : v);   // the width of an opening of a curved wall, where it is measured
     const rows = list.map((o, i) => el('tr', {}, ...keys.map((k) => el('td', {}, app.numIn(shown(k, o[k]), (v) => { const next = list.map((x) => ({ ...x })); next[i][k] = typed(k, v); editEl(e.id, { open: next }, t('rc.undo.opening')); }, { id: 'dc-rc-op' + i + '-' + k }))),
       el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => editEl(e.id, { open: list.filter((_, j) => j !== i) }, t('rc.undo.opening-remove')) }, t('rc.open.remove')))));
     const addOne = () => {
       let o = wall ? { at: Math.max(e.cover + 100, 500), sill: 900, w: 900, h: 1200 } : { x: 0, y: 0, w: 600, h: 600 };
-      if (shaped(e) || isArc(e)) { if (!wall) [o.x, o.y] = ringPoint(e.outline).map(Math.round); const r = fitOpening(e, o); if (r.why) { app.print(t('rc.draw.err.' + r.why, r.vars || {})); return; } o = r.open; }
+      if (shaped(e) || isArc(e)) { if (!wall) [o.x, o.y] = ringPoint(e.outline).map(Math.round); o.w = widthIn(e, o.w); const r = fitOpening(e, o); if (r.why) { app.print(t('rc.draw.err.' + r.why, widthSaid(e, r.vars))); return; } o = r.open; }
       if (editEl(e.id, { open: [...list, o] }, t('rc.undo.opening')) !== undefined) app.print(t('rc.open.added'));
     };
     return [el('h4', { className: 'dc-sub' }, t('rc.open.title', { n: list.length })),
@@ -590,7 +590,7 @@ export function mountRc(app) {
     const lapped = only ? [] : [...new Set((rb.hand || []).filter((g) => g.part).map((g) => g.recId))].map((id) => rb.hand.filter((g) => g.recId === id));
     // one element alone: the bending schedule counts that element's bars only (rowsOf)
     const rows = !only ? sch.rows : items[0] ? rowsOf(sch, items[0]) : sch.rcRows.filter((r) => r.elements.includes(only)), fittings = fittingsOf(sch, only);
-    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], before = items.length + tables + kinds.length, more = newer(sch, only), total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes, true, null, !!more.names).length;
+    const listNotes = [...tieNotes(rb, app.barLabel, only), ...bendNotes(rows, t), ...base.frame], before = items.length + tables + kinds.length, more = newer(sch, only), total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes, true, null, !!more.names).length;
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),

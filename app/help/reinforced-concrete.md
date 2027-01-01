@@ -35,20 +35,20 @@ Each wall is one undo step. The points are caught or typed as for steel: grid cr
 2. Click the start, the end, and a point on the arc. The outline of the wall shows before the third click. {{key:Backspace}} takes the second click back.
 3. Go on clicking for the next wall, or press {{key:Enter}}.
 
-With a radius typed in, the third click only says the side. With {{ui:Angle (degrees), or empty to click its end}} filled in too, click which way the wall goes, then the side it curves to. After another wall one click is enough: it goes on without a corner. Curved walls are not drawn in an elevation.
+With a radius typed in, the third click only says the side. With {{ui:Angle (degrees), or empty to click its end}} filled in too, click which way the wall goes, then the side it bulges to. After another wall one click is enough: click the side its end goes to, and it goes on without a corner. These clicks can be anywhere, not only at a grid point. Curved walls are not drawn in an elevation.
 
 To make a wall that is there curved or straight, select it and change its {{ui:Shape}}. Under {{ui:Curve}}, in {{ui:Properties}}:
 
 - **Radius.** {{ui:Measured at}} says where: at the center line, the outer face or the inner face. The center line is what is kept, so choosing another place changes only what you read and type, not the wall. The choice is kept in this browser.
-- **Side.** Left or right, going from the start of the wall to its end.
-- **Horizontal bars.** They are curved. {{ui:By the table}} says for each bar if it is bent in the shop, or comes straight and is sprung into the curve on site. The table is a starting proposal that goes by the size of the bar, its radius and its length: ask who bends your bars. {{ui:Bent in the shop}} and {{ui:Straight, sprung on site}} say it for the whole wall.
-- **Openings.** Their width is measured at the center line, or at a face if you choose so. A door is wider at the outer face than at the inner one; the drawing gives both.
+- **{{ui:Bulges to the}}.** Left or right: the side the middle of the arc is on, going from the start of the wall to its end. A wall that turns to the left as you walk along it bulges to the right.
+- **{{ui:How the horizontal bars are curved}}.** {{ui:By the table}} says for each bar if it is bent in the shop, or comes straight and is sprung into the curve on site. The table is a starting proposal that goes by the size of the bar, its radius and its length: ask who bends your bars. {{ui:Bent in the shop}} and {{ui:Straight, sprung on site}} say it for the whole wall. Under an inner radius of 300 mm a check asks you to look at the bars: that is a starting value of DetailCraft, not a rule of a code.
+- **{{ui:Width of openings measured at}}.** The center line, or a face. The width you type is measured there, also with {{ui:Opening, door or window}}; where the opening starts goes along the center line. A door is wider at the outer face than at the inner one; the drawing gives both.
 
 Drag the middle of the arc to change the radius, in steps of 10 mm, or an end: the radius stays. Doors, laps, dividing, copying, turning and mirroring work as with a straight wall. Distances along the wall go along its center line.
 
-The bending list has a shape for the curved bars: A is the radius at the outside of the bar, B the chord and C the rise. The drawing of the wall shows it unrolled, as if it were straight, with a plan, a section and a table to set it out from the chord. On small paper the table or the plan can be left out; a note says so.
+The bending list has a shape for the curved bars: A is the radius at the outside of the bar, B the chord and C the rise. On the bar-bending sheet a star after the code marks a bar that comes straight: it is not to be bent. The drawing of the wall shows it unrolled, as if it were straight, with a plan, a section and a table to set it out from the chord. On small paper the table or the plan can be left out; a note says so.
 
-A curved wall is at most half a circle. Its top is level: it cannot be sloped or trimmed to a beam. It has bars, not mesh, and a wall whose bars came from a file stays straight. Dowels, corner bars and ring tension are not made or worked out, so this is not a design of a tank. A project with a curved concrete wall needs this version.
+A curved wall is less than half a circle: draw a longer one as two walls. Its top is level: it cannot be sloped or trimmed to a beam. It has bars, not mesh, and a wall whose bars came from a file stays straight. Dowels, corner bars and ring tension are not made or worked out, so this is not a design of a tank. A project with a curved concrete wall needs this version.
 
 ### Slabs
 
@@ -248,7 +248,7 @@ If you lower the number of bars, the places of bars that no longer exist are dro
 
 {{ui:Lapped bars are drawn}} chooses {{ui:Side by side}} (the lapped piece sits one bar diameter beside the other), {{ui:One line, a tick at each end of the lap}} or {{ui:One line, a lap mark}}. This also sets where the bars sit in the 3-D view and the IFC file, and the marks are drawn in the view and on the shop drawing; cut lengths and weights do not change.
 
-Not covered: bars of beams, slabs and walls cranked into a lap (those of columns are: see [Column bars under a narrower column](topic:reinforced-concrete#column-bars-under-a-narrower-column)), couplers in the bars of concrete elements, welded splices, laps in the curved bars of concrete elements. A bar placed by hand takes [hooks, end fittings and cranks](topic:reinforced-concrete#ends-cranks-flip-and-split), and has its own laps, straight, bent or curved: see [Laps on placed bars](topic:reinforced-concrete#laps-on-placed-bars).
+Not covered: bars of beams, slabs and walls cranked into a lap (those of columns are: see [Column bars under a narrower column](topic:reinforced-concrete#column-bars-under-a-narrower-column)), couplers in the bars of concrete elements, welded splices. The curved bars of a [curved wall](#a-curved-concrete-wall) have laps as straight ones do. A bar placed by hand takes [hooks, end fittings and cranks](topic:reinforced-concrete#ends-cranks-flip-and-split), and has its own laps, straight, bent or curved: see [Laps on placed bars](topic:reinforced-concrete#laps-on-placed-bars).
 
 **ACI 318-19** (SI): straight bars in tension 25.4.2.3 (the table, with ψt, ψe, ψg, λ), standard hooks 25.4.3.1 ([their two factors](topic:reinforced-concrete#the-two-factors-of-a-hook) by Table 25.4.3.2), bars in compression 25.4.9.2, tension laps 25.5.2.1 (Class B, or Class A in the settings), compression laps 25.5.5.1 (over fy 550 MPa, not less than the tension lap).
 

@@ -17,7 +17,7 @@
  *   signsNow()       a text that changes when signAt gives other places
  *   startCut(id)     the tool that divides this wall
  *   startTrim(id)    the tool that takes the top of this wall to a beam or a plane
- *   thirdPlane()     where the third point of a curved wall falls: anywhere on the level of its ends; null otherwise        thirdOff(p)  no arc goes through this place, so it is not caught
+ *   thirdPlane()     where the third point of a curved wall falls, and a click that only says a way or a side: anywhere on the level of its ends; null otherwise        thirdOff(p)  this place says nothing there (no arc goes through it), so it is not caught
  *   inHand()         the refs of the wall being divided or trimmed, and of the first of the two beams, for the view's highlight; null with any other tool
  *
  * Walls go in a chain: each starts where the last one ended, on the base of the first click, and each is one undo step. A slab goes from corner to corner across, or by points:
@@ -29,7 +29,7 @@ import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { gridTurnAt, straightLines } from './grids.js';
 import { panelFrame } from './rc/elements.js';
-import { isArc, MEASURED, toCentre, fromCentre, arcEnds, arcRadius, lengthOf } from './rc/wall-arc.js';
+import { isArc, MEASURED, toCentre, fromCentre, widthToCentre, widthFromCentre, arcEnds, arcRadius, lengthOf } from './rc/wall-arc.js';
 import { geoOf, sOf, pointAt, arcRise, arcOfRadius, planLoops, LIMITS } from './gwall.js';
 import { levelPlane } from './work-plane.js';
 import { slabBox, topAt, topsOf, wallRing, nextCorner } from './rc/outline.js';
@@ -54,6 +54,15 @@ export const measured = { ...MEASURED };
 try { const o = JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}'); for (const k of ['radius', 'width']) if (['centre', 'outer', 'inner'].includes(o[k])) measured[k] = o[k]; } catch { /* the usual ones */ }
 export function setMeasured(k, v) { measured[k] = v; try { localStorage.setItem(KEY, JSON.stringify(measured)); } catch { /* not kept */ } }
 export const measuredChoices = (list = ['centre', 'outer', 'inner']) => list.map((k) => [k, tr('rc.arc.at.' + k)]);
+
+/** Why an arc cannot be, for a wall t thick. The least radius is given where a radius is read and typed, and that place is named when it is a face. */
+export function arcWhy(r, t) {
+  const at = measured.radius, v = r.vars || {}; if (r.why !== 'radius' || at === 'centre') return tr('gwall.err.' + r.why, v);
+  return tr('gwall.err.radius', { min: Math.max(0, fromCentre(v.min, t, at)) }) + ' ' + tr('rc.arc.at') + ': ' + tr('rc.arc.at.' + at) + '.';
+}
+/** The width of an opening as it is typed, along the centre line of a wall: only on a curved one they differ. widthSaid: the most it can be (rc-place.js 'large'), back where it is typed. */
+export const widthIn = (e, w) => (isArc(e) && measured.width !== 'centre' && Number.isFinite(w) ? Math.round(widthToCentre(w, geoOf(e).R, e.t, measured.width) * 1000) / 1000 : w);
+export const widthSaid = (e, v = {}) => (isArc(e) && measured.width !== 'centre' && Number.isFinite(v.w) ? { ...v, w: Math.floor(widthFromCentre(v.w, geoOf(e).R, e.t, measured.width)) } : v);
 
 /** What is said once the top of a wall was changed. */
 export function topDone(e, mm) { const [a, b, at, peak] = topsOf(e); return at === undefined ? tr('rc.draw.top.done', { a: mm(a), b: mm(b) }) : tr('rc.draw.top.done-peak', { a: mm(a), b: mm(b), p: mm(peak) }); }
@@ -90,7 +99,7 @@ export function mountRcPlace(ctx) {
   const plan = () => ST.view?.mode === 'plan';
   const levelZ = () => ST.view.modeOpts.level?.z ?? 0;
   const kindWord = (k) => tr('rc.kind.' + k);
-  const why = (r) => r.arc ? tr('gwall.err.' + r.why, r.vars || {}) : r.why === 'gap' ? tr('app.num.range', GAP) : tr((/^(gone|tops|outline|size)$/.test(r.why) ? 'rc.err.' : 'rc.draw.err.') + r.why, r.vars || {});
+  const why = (r) => r.arc ? arcWhy(r, r.t ?? opts.wall.t) : r.why === 'gap' ? tr('app.num.range', GAP) : tr((/^(gone|tops|outline|size)$/.test(r.why) ? 'rc.err.' : 'rc.draw.err.') + r.why, r.vars || {});
   const away = (key, e) => !!ST.view?.hiddenPhases?.has(e.phase || 1) || !!ST.hidden?.off?.(key);
 
   /** The lines of the view and the faces between them (mark: on concrete, in the colour of the grips; path: a line with its corners, whole and not dashed). Others use the lines too (follow-lines-ui.js): while theirs are up nothing is drawn, and only what was put there here is taken off. → false when nothing was drawn for that reason */
@@ -131,11 +140,11 @@ export function mountRcPlace(ctx) {
     const [x, y] = chain.way, side = x * d[1] - y * d[0] < 0 ? -1 : 1, c = Math.cos(half), s = Math.sin(half) * side; return { b: [a[0] + (x * c - y * s) * C, a[1] + (x * s + y * c) * C, chain.z], rise: -side * R * (1 - c) };   // a wall that turns to the right has its arc on the left of its chord
   }
   /** What a curved wall waits for now; a straight one has its usual text. */
-  const waits = () => tr(!chain ? 'gwall.how.arc' : chain.end ? (typedR() ? 'gwall.which' : 'gwall.third') : turned() ? (chain.way ? 'rc.arc.turn' : 'rc.arc.way') : chain.n ? 'gwall.next' : 'gwall.first');
+  const waits = () => tr(!chain ? 'gwall.how.arc' : chain.end ? (typedR() ? 'rc.arc.which' : 'gwall.third') : turned() ? (chain.way ? 'rc.arc.turn' : 'rc.arc.way') : chain.n ? 'rc.arc.next' : 'gwall.first', { b: tr('rc.draw.end-chain') });
   const tell = (text) => { print(text); ST.workspace?.refresh(); };
   /** The end of the arc is let go: its start stays. */
   function dropEnd() { const a = ST.pending.p; chain.end = null; begin(a); show(null); hover(ST.view?.hoverNode || null); ST.view?.drawOverlay(); ctx.renderProps(); tell(waits()); }
-  const thirdPlane = () => (ST.tool === 'wall' && chain?.end && !flatView() ? levelPlane({ z: chain.z }) : null), thirdOff = (p) => ST.tool === 'wall' && !!chain?.end && !!arcTo({ p }).why;
+  const anywhere = () => ST.tool === 'wall' && !!chain && !!ST.pending && !flatView() && (!!chain.end || turned()), thirdPlane = () => (anywhere() ? levelPlane({ z: chain.z }) : null), thirdOff = (p) => anywhere() && (chain.end ? !!arcTo({ p }).why : !aimed({ p }));
   function wallClick(n) {
     const o = opts.wall, levels = ST.model.state.levels;
     if (curved() && flatView()) { print(tr('gwall.err.elev')); return; }
@@ -248,7 +257,7 @@ export function mountRcPlace(ctx) {
     const hit = v.pickRef(l, plan() ? (r, mat) => concrete(r, mat) && rec(r.id)?.kind === 'slab' : concrete, 'concrete'), e = hit.ref && rec(hit.ref.id);   // in plan the walls were asked for above: one met here is of the storey below
     return e ? { e, p: hit.point } : null;
   }
-  const openingOf = (at) => openingAt(at.e, at.p, { ...opts.opening, inPlan: plan() });
+  const openingOf = (at) => { const r = openingAt(at.e, at.p, { ...opts.opening, w: widthIn(at.e, opts.opening.w), inPlan: plan() }); return r.why === 'large' ? { ...r, vars: widthSaid(at.e, r.vars) } : r; };
   function openMove(l) {
     if (planShown !== plan()) ctx.renderProps();   // the sill of a plain opening is asked for in plan only
     const at = l && under(l), g = l && ctx.generic?.over(l, at); if (g) { const s = ctx.generic.openShown(g); showNow(s?.lines, s?.quads); return; }   // a generic wall is nearer (gwall-ui.js)
@@ -438,9 +447,10 @@ export function mountRcPlace(ctx) {
     if (ST.tool === 'wall') {
       const o = opts.wall, lv = ST.model.state.levels.map((l) => [l.name, l.name]);
       const again = () => { if (!chain) return; show(null); hover(ST.view?.hoverNode || null); ST.view?.drawOverlay(); }, said = () => { again(); tell(waits()); };
+      const byR = o.shape === 'arc' ? [selectIn(measuredChoices(), measured.radius, (v) => { setMeasured('radius', v); again(); }, { id: 'dc-rcp-at' }), numIn(o.angle, (v) => { o.angle = v; said(); }, { id: 'dc-rcp-angle', min: 1, max: 179, empty: true })] : [], on = (yes) => byR.forEach((b) => { b.disabled = !yes; }); on(o.R > 0);   // only with a radius; they come on while it is typed, so that Tab goes to them
       p.append(...field(tr('gwall.shape'), selectIn([['line', tr('gwall.shape.line')], ['arc', tr('gwall.shape.arc')]], o.shape, (v) => { o.shape = v; if (chain?.end) { chain.end = null; begin(ST.pending.p); } ctx.renderProps(); again(); tell(v === 'arc' ? waits() : tr(chain ? chain.n ? 'rc.draw.next' : 'rc.draw.first' : 'app.tool.how.wall')); }, { id: 'dc-rcp-shape' })),
-        ...(o.shape === 'arc' ? [...field(tr('gwall.radius.if'), numIn(o.R, (v) => { o.R = v; ctx.renderProps(); said(); }, { id: 'dc-rcp-R', min: LIMITS.inner, max: LIMITS.radius, empty: true })),
-          ...(o.R > 0 ? [...field(tr('rc.arc.at'), selectIn(measuredChoices(), measured.radius, (v) => { setMeasured('radius', v); again(); }, { id: 'dc-rcp-at' })), ...field(tr('rc.arc.angle.if'), numIn(o.angle, (v) => { o.angle = v; said(); }, { id: 'dc-rcp-angle', min: 1, max: 179, empty: true }))] : [])] : []),
+        ...(o.shape === 'arc' ? [...field(tr('gwall.radius.if'), (() => { const b = numIn(o.R, (v) => { o.R = v; ctx.renderProps(); said(); }, { id: 'dc-rcp-R', min: LIMITS.inner, max: LIMITS.radius, empty: true }); b.addEventListener('input', () => on(b.value.trim() !== '')); return b; })()),
+          ...field(tr('rc.arc.at'), byR[0]), ...field(tr('rc.arc.angle.if'), byR[1])] : []),
         ...field(tr('rc.f.t'), numIn(o.t, (v) => { o.t = v; }, { id: 'dc-rcp-t', min: 100, max: 3000 })),
         ...field(tr('rc.draw.base'), selectIn([['', tr('rc.draw.base.click')], ...lv], o.base, (v) => { o.base = v; }, { id: 'dc-rcp-base' })),
         ...field(tr('app.f.up-to'), selectIn([['', tr('app.f.up-to.next')], ...lv, [TO_HEIGHT, tr('rc.draw.to.height')]], o.to, (v) => { o.to = v; ctx.renderProps(); }, { id: 'dc-rcp-to' })),
@@ -460,7 +470,8 @@ export function mountRcPlace(ctx) {
       planShown = plan();
       p.append(...field(tr('rc.draw.kind'), selectIn(Object.keys(KINDS).map((k) => [k, tr('rc.draw.' + k)]), o.kind, (v) => { Object.assign(o, KINDS[v], { kind: v }); ctx.renderProps(); }, { id: 'dc-rcp-kind' })),
         ...num('w', 'rc.open.wall.w', OPEN_MIN), ...num('h', 'rc.open.wall.h', OPEN_MIN), ...(o.kind !== 'hole' || planShown ? num('sill', 'rc.draw.sill', 0) : []));
-      return [p, note('app.tool.how.opening')];
+      const curve = measured.width !== 'centre' && ST.model.state.rc?.elements.some(isArc);
+      return [p, ...(curve ? [el('p', { className: 'dc-note', dataset: { rcArcWidth: '' } }, tr('rc.arc.width') + ': ' + tr('rc.arc.at.' + measured.width) + '.')] : []), note('app.tool.how.opening')];
     }
     if (ST.tool === 'walltrim') {
       const o = opts.walltrim, now = planeIn(ST), again = () => { armed = said = ''; trimMove(null); }; if (o.plane === 'use' && now !== 'use') o.plane = now;
@@ -489,7 +500,7 @@ export function mountRcPlace(ctx) {
   }
   /** The line a grip dragged to p gives: { ok, patch } or why not. The radius of the arc goes in whole centimeters, where it is measured. */
   function lineTo(g, e, p) {
-    if (g.part !== 'arc') { const q = catchEnd(p, e), r = g.part === 'a' ? arcEnds(e, q, e.b) : arcEnds(e, e.a, q); return r.why ? { ...r, arc: true } : r; }
+    if (g.part !== 'arc') { const q = catchEnd(p, e), r = g.part === 'a' ? arcEnds(e, q, e.b) : arcEnds(e, e.a, q); return r.why ? { ...r, arc: true, t: e.t } : r; }
     const A = arcRise(e.a, e.b, p); if (A.why) return { ...A, arc: true };
     const r = arcRadius(e, toCentre(ten(fromCentre(A.R, e.t, measured.radius)), e.t, measured.radius), A.rise < 0 ? 'right' : 'left'); return r.ok ? r : { ok: true, patch: { rise: A.rise } };
   }

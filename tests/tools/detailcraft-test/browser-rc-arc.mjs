@@ -151,6 +151,14 @@ try {
   // ================ a bar by hand, caught at the curve ================
   await dc(() => window.detailcraft.setTool('bar')); await settle(); w = await el(id); for (const q of [[w.a[0], w.a[1], 0], [(w.a[0] + w.b[0]) / 2, w.a[1] + w.rise, w.z1], [(w.a[0] + w.b[0]) / 2 + 1500, w.a[1] + w.rise - 300, 2000]]) await over(q); ok(!problems.length, 'the bar tool goes over the curve', problems[0]); await key('Escape'); await dc(() => window.detailcraft.setTool('select'));
 
+  // ================ radius and angle: the clicks that say a way or a side are caught nowhere ================
+  for (const mode of ['3d', 'plan']) {
+    await view(mode); const had = (await all()).length; await dc(() => window.detailcraft.setTool('wall')); await settle(); await set('dc-rcp-shape', 'arc'); await set('dc-rcp-R', ''); ok(await dc(() => document.getElementById('dc-rcp-angle')?.disabled === true), mode + ': the angle is there, off without a radius'); await set('dc-rcp-R', 4000); await set('dc-rcp-angle', 60); ok(await dc(() => !document.getElementById('dc-rcp-angle').disabled), mode + ': and on with one');
+    await hit(A); await hit([A[0] + 2137, A[1] + 1311, 0]); await hit([A[0] + 463, A[1] + 2291, 0]); const now = await all(), g = now.at(-1); ok(now.length === had + 1 && near(geo(g).R, 4000, 0.1) && near(geo(g).c, 4000, 0.1), mode + ': two free clicks make a wall of 60 degrees', [now.length - had, await status()]);
+    await hit([g.b[0] + 1777, g.b[1] + 1413, 0]); ok((await all()).length === had + 2, mode + ': one more goes on from it', await status()); await key('Escape'); await key('Escape'); await undo(); await undo(); ok((await all()).length === had, mode + ': undone');
+  }
+  await dc(() => window.detailcraft.setTool('wall')); await set('dc-rcp-R', ''); await dc(() => window.detailcraft.setTool('select')); await view('3d');
+
   // ================ its sheet ================
   await pick(id); await dc(() => window.detailcraft.act('rc-sheets')); ok(await until(() => !!document.querySelector('dialog[data-rc-sheets][open] [data-rc-canvas]')), 'its drawing opens'); await settle(1500); await shot('10-sheet.png');
   const ink = await dc(() => { const c = document.querySelector('[data-rc-canvas]'), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let m = 0; for (let j = 0; j < q.length; j += 4) if (q[j] < 128) m++; return m; }); ok(ink > 2000, 'and is drawn', ink); await press('[data-rc-close]');

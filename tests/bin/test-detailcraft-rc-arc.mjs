@@ -177,4 +177,37 @@ await part('a beam on it', () => {
   });
 });
 
+await part('over 2000 thick', () => {   // the line of a wall goes through gwall.js, whose own walls are at most 2000 thick
+  const a = Math.PI / 6, e = wall({ b: [20000 * Math.sin(a), 0], rise: 10000 * (1 - Math.cos(a)), t: 2500, open: [] }), r = Pl.splitWall(e, 5000, {}), two = r.ok ? [r.first, r.second].map((q) => El.cleanElement(q, BARS).element) : [];
+  eq([r.ok, two.map((q) => Wa.isArc(q)), two.map((q) => Math.round(Gw.geoOf(q).R))], [true, [true, true], [10000, 10000]], 'divided: two arcs of the same radius'); near(two.reduce((s, q) => s + volume(q), 0), volume(e), 'and the same concrete', 1e-4); near(volume(e), 10.47198 * 2.5 * 3, 'by hand: 10000 x pi/3 x 2.5 x 3', 1e-3);
+  const n = Wa.arcEnds(e, [0, 0], [9000, 0]); ok(n.ok, 'other ends', n); near(Gw.geoOf({ ...e, ...n.patch }).R, 10000, 'keep the radius', 0.05); const q = Wa.arcRadius(e, 12000); ok(q.ok, 'another radius', q);
+  const near2 = wall({ b: [2000, 0], rise: 300, t: 1000, open: [] }); eq(Wa.arcRadius(near2, 1100).ok, true, '1100 less 500 is enough at the inner face'); eq([Wa.arcRadius({ ...near2, t: 2200 }, 1100).why, Wa.arcRadius({ ...near2, t: 2200 }, 1149).why, Wa.arcRadius({ ...near2, t: 2200 }, 1150).ok], ['inner', 'inner', true], 'and it is asked with the real thickness: 50 is the least');
+});
+
+await part('a radius that ends in half a millimeter', () => {
+  const e = { id: 'r1', phase: 1, ...wall({ t: 225, u: { bar: 'H10', s: 200 }, v: { bar: 'H12', s: 300 }, open: [] }) }, forms = new Set(), ids = []; near(levels(bars(e))[0].rc[0] % 1, 0.5, '4112.5 - 40 - 5', 1e-4);
+  const turned = Array.from({ length: 18 }, (_, i) => Rm.movedRc(e, T.rotateXf([0, 0, 0], i * 10))); for (const q of turned) forms.add(levels(bars(q)).map((g) => g.form + ' ' + g.dims.A).sort().join('/')); eq([...forms].length, 1, 'the same forms however it is turned');
+  const { m } = modelOf(...turned.slice(0, 6).map(({ id, phase, ...q }) => q)), rows = Rd.rcBuild(m.state).schedule.rows.filter((r) => r.shape === 'arc'); eq(rows.map((r) => r.count).sort(), [rows[0].count, rows[0].count], 'six equal walls: two rows of curved bars');
+});
+
+await part('one layer of bars', () => {
+  const at = (R, deg, o) => { const a = deg * Math.PI / 360; return wall({ b: [2 * R * Math.sin(a), 0], rise: (o.side || 1) * R * (1 - Math.cos(a)), open: [], faces: 1, ...o }); };
+  const a = at(500, 90, { u: { bar: 'H16', s: 300 }, v: { bar: 'H20', s: 300 } }), up = bars(a).groups.filter((g) => g.bar === 'H20'); ok(up.length && up.every((g) => covers(a, g).end > 39.9), 'the cover at the ends is kept, curved to the left', up.map((g) => covers(a, g)));
+  for (const side of [1, -1]) { const e = at(800, 175, { side, t: 400, u: { bar: 'H16', s: 300 }, v: { bar: 'H20', s: 300 } }), G = Gw.geoOf(e), P = bars(e).groups.filter((g) => g.bar === 'H20').flatMap((g) => g.polys.map((p) => G.of(p[0]))).sort((p, q) => p.s - q.s), gaps = P.slice(1).map((p, i) => (p.s - P[i].s) * (G.R + G.sgn * p.off) / G.R); ok(gaps.length > 3 && Math.max(...gaps) <= 300.01, 'no farther apart than typed, side ' + side, Math.max(...gaps)); }
+});
+
+await part('two openings one over the other', () => {
+  const e = wall({ open: [DOOR, { at: 2500, sill: 1000, w: 900, h: 1000 }] }), area = (l) => Math.abs(l.reduce((s, a, i) => { const b = l[(i + 1) % l.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0)) / 2e6, { solid, gaps } = Gw.planLoops(e, 1200); eq([solid.length, gaps.length], [2, 2], 'in plan two pieces of wall'); near(solid.reduce((s, l) => s + area(l), 0), (6.2832 - 1.4) * 0.25, 'without the 1400 of both', 1e-3);
+  const M = Gw.meshOf(e), P = (i) => M.pos.slice(3 * i, 3 * i + 3), on = new Map(); let v = 0; for (let i = 0; i < M.idx.length; i += 3) { const q = M.idx.slice(i, i + 3), [a, b, c] = q.map(P); v += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6e9; q.forEach((x, k) => { const y = q[(k + 1) % 3]; on.set(x + '>' + y, (on.get(x + '>' + y) || 0) + 1); }); }
+  eq([...on].filter(([k, n]) => (on.get(k.split('>').reverse().join('>')) || 0) !== n).length, 0, 'its body is closed'); near(v, volume(e), 'and has the concrete of the list', 0.003); near(volume(e), 4.2399 - (0.9 * 1 - 0.4 * 1) * 0.25, 'by hand', 1e-4);
+});
+
+await part('the sheet for the bender', async () => {
+  const Sh = await load('rc/sheets.js'), Su = await load('bar-sent-ui.js'), { textWidth } = await load('pdf.js'), { paperOf } = await load('paper.js'), rows = (o) => Rd.rcBuild(modelOf(RAW({ open: [], ...o })).m.state).schedule.rows, o = { paper: paperOf('a3'), textWidth, w: t, model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: (s) => s, scheduleDims: Rb.scheduleDims, codesName: '', n: 1, total: 1 };
+  const said = (o2) => { const r = rows(o2); return Sh.bendingSheets(r, { ...o, listNotes: Sh.bendNotes(r, t) })[0].items.filter((i) => i.k === 'text').map((i) => i.s); }, whole = (l) => l.join(' '), A = said({ bend: 'site' }), B = said({ bend: 'shop' });
+  eq([A.filter((s) => s === 'arc *').length, B.filter((s) => s === 'arc *').length, B.filter((s) => s === 'arc').length], [2, 0, 2], 'a star at each bar that comes straight'); ok(whole(A).includes('comes straight. Do not bend it') && !whole(B).includes('comes straight'), 'and what it says'); ok([A, B].every((l) => whole(l).includes('A is the radius to the outside of the bar')), 'and what A, B and C are');
+  eq(Sh.bendNotes(rows({ rise: 0 }), t), [], 'nothing of it with straight walls'); eq(typeof Su.changeSheets, 'function', 'the sheet of changes');
+  const R = rows({ bend: 'site' }).filter((r) => r.site), ch = Su.changeSheets({ rows: R.map((r) => ({ m: r.mark, row: { m: r.mark, b: r.bar, s: r.shape, d: r.dims, L: r.length, n: r.count, site: true }, was: 1, now: 2, why: 'count' })) }, { ...o, title: 'x', sub: 'y' }); ok(JSON.stringify(ch).includes('arc *') && whole(ch[0].items.filter((i) => i.k === 'text').map((i) => i.s)).includes('Do not bend it'), 'also on the sheet of what changed');
+});
+
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -227,10 +227,13 @@ function wholeWalls(ops, was, now) {
   });
 }
 /** The line of a curved concrete wall (rc/wall-arc.js) is one thing too: its ends, its rise, its heights, its thickness and its openings. So a step that writes some of it writes all of it, where the wall is
- *  curved before or after; a wall that is straight in both goes setting by setting, as ever. The first of these steps says what line it was made on (`if`): who opened the session refuses it where that is
- *  another by now (arcMeanwhile), and also one that was made on a straight wall and would give a curved one other ends. So nobody gets the ends of one with the curve of another. */
+ *  curved before or after; a wall that is straight in both goes setting by setting, as ever. The first of these steps says what shape it was made on (`if`): who opened the session refuses it where that is
+ *  another by now (arcMeanwhile), and also one that was made on a straight wall and would give a curved one other ends. So nobody gets the ends of one with the curve of another, and a window or a thickness that
+ *  somebody else has just given the wall is not written over without a word: the second one is asked again. */
 const ARC_SHAPE = ['rise', 'a', 'b', 'z0', 'z1', 't', 'open'], rcStep = (o) => (o.o === 'put' && o.path.length === 4 && o.path[0] === 'rc' && o.path[1] === 'elements' ? o.path[2].slice(1) : null);
-const arcOf = (w) => ({ a: w.a, b: w.b, rise: w.rise || 0 });
+const arcOf = (w) => ({ a: w.a, b: w.b, rise: w.rise || 0, z0: w.z0, z1: w.z1, t: w.t, open: w.open });
+/** The rest of the shape, as far as the step says it. */
+const sameBody = (on, w) => ['z0', 'z1', 't'].every((k) => !Number.isFinite(on[k]) || Math.abs(on[k] - w[k]) <= 0.01) && (!Array.isArray(on.open) || JSON.stringify(on.open) === JSON.stringify(w.open || []));
 function wholeArcs(ops, was, now) {
   const done = new Map(), arced = (id) => { if (!done.has(id)) { const a = was(id), b = now(id); done.set(id, a && b && (isArc(a) || isArc(b)) ? { a, b, out: false } : null); } return done.get(id); };
   if (!ops.some((o) => o.path && rcStep(o) && arced(rcStep(o)))) return ops;
@@ -247,7 +250,7 @@ function arcMeanwhile(ops, now) {
     if (o.path?.[0] !== 'rc' || o.path[1] !== 'elements') return false;
     if (o.path.length === 2 && (o.o === 'add' || o.o === 'del')) { at.set(o.id, o.o === 'add' && o.v?.kind === 'wall' ? { ...o.v } : null); return false; }
     const id = rcStep(o), w = id && get(id), k = id && o.path[3]; if (!w) return false;
-    if (k === 'rise') { if (isPlace({ z0: 0, z1: 0, t: 0, ...o.if?.arc }) && !sameEnds(o.if.arc, w)) return true; }
+    if (k === 'rise') { if (isPlace({ z0: 0, z1: 0, t: 0, ...o.if?.arc }) && !(sameEnds(o.if.arc, w) && sameBody(o.if.arc, w))) return true; }
     else if ((k === 'a' || k === 'b') && isPlace(o.if?.was) && !o.if.was.rise !== !w.rise && !arced.has(id)) return true;
     if (o.x) delete w[k]; else w[k] = o.v; return false;
   });

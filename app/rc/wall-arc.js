@@ -49,15 +49,16 @@ export function cleanRise(a, b, rise, t) {
   const { R } = geoOf({ a, b, rise: h }); if (R > LIMITS.radius) return { rise: 0 };
   return R - t / 2 < LIMITS.inner - 0.01 ? { why: 'inner', vars: {} } : { rise: h };
 }
-/** Only the line of it: what gwall.js asks of a whole wall is then always met. */
-const lineOf = (el, over = {}) => ({ type: 'other', a: el.a, b: el.b, ...(el.rise ? { rise: el.rise } : {}), z0: 0, z1: 1000, t: el.t, ...over });
+/** Only the line of it: what gwall.js asks of a whole wall is then always met. Its thickness too, which goes to 2000 there and to 3000 here: what the thickness has to do with the radius is asked after that (made). */
+const lineOf = (el, over = {}) => ({ type: 'other', a: el.a, b: el.b, ...(el.rise ? { rise: el.rise } : {}), z0: 0, z1: 1000, t: LIMITS.tMin, ...over });
+const made = (r, t, patch) => (!r.ok ? r : r.w.rise && geoOf(r.w).R - t / 2 < LIMITS.inner - 0.01 ? { why: 'inner', vars: {} } : { ok: true, patch: { ...patch, rise: r.w.rise } });
 export function arcEnds(el, a, b) {
   if (!isArc(el)) return { ok: true, patch: { a, b } };
-  const r = withEnds(lineOf(el), a, b); return r.ok ? { ok: true, patch: { a, b, rise: r.w.rise } } : r;
+  return made(withEnds(lineOf(el), a, b), el.t, { a, b });
 }
 export function arcRadius(el, R, side = el.rise < 0 ? 'right' : 'left') {
   if (!R) return { ok: true, patch: { rise: 0 } };
-  const r = withRadius(lineOf(el, { rise: undefined }), R, side); return r.ok ? { ok: true, patch: { rise: r.w.rise } } : r;
+  return made(withRadius(lineOf(el, { rise: undefined }), R, side), el.t, {});
 }
 
 export function flatOf(el) { const { rise, bend, ...rest } = el; return { ...rest, a: [0, 0], b: [lengthOf(el), 0] }; }
@@ -100,16 +101,17 @@ export function arcPieces(el) {
 export function layerAt(G, t, n) { const off = t / 2 - n, r = G.R + G.sgn * off; return { off, r, k: r / G.R }; }
 
 export function uprightK(el, G, du, db) {
-  const d = el.cover + du + db / 2, ks = (el.faces === 2 ? [d, el.t - d] : [el.t / 2 - db / 2]).map((n) => layerAt(G, el.t, n).k); return { lo: Math.min(...ks), hi: Math.max(...ks) };
+  const d = el.cover + du + db / 2, ks = (el.faces === 2 ? [d, el.t - d] : [el.t / 2 + du / 2]).map((n) => layerAt(G, el.t, n).k); return { lo: Math.min(...ks), hi: Math.max(...ks) };
 }
 export function levelBar(G, s0, s1, off, z) {
   const r = G.R + G.sgn * off, turn = (s1 - s0) / G.R, n = Math.max(1, Math.ceil(turn / (Math.PI / 2) - 1e-9)), step = (s1 - s0) / n, out = (r / Math.cos(turn / n / 2) - G.R) * G.sgn;
   return { pts: [[...G.at(s0, off), z], ...Array.from({ length: n }, (_, i) => [...G.at(s0 + (i + 0.5) * step, out), z]), [...G.at(s1, off), z]], rc: Array(n).fill(r), r, turn, length: r * turn };
 }
 
+const HALF = 0.01;   // radii often end in exactly half a millimetre (a cover of 40 and a bar of 25), and what the six decimals of the record leave must not say which way they are rounded: a wall that is turned keeps its marks
 export function arcForm(r, length, db, site = false) {
-  const half = length / r / 2, out = r + db / 2;
-  return { dims: { A: Math.round((out + 0.001) / 10) * 10, B: 2 * out * Math.sin(half), C: out - (r - db / 2) * Math.cos(half) }, length, radii: [Math.round(r)], form: 'R' + Math.round(r) + (site ? ' site' : ''), arc: true, ...(site ? { site: true } : {}) };
+  const half = length / r / 2, out = r + db / 2, near = Math.round(r + HALF);
+  return { dims: { A: Math.round((out + HALF) / 10) * 10, B: 2 * out * Math.sin(half), C: out - (r - db / 2) * Math.cos(half) }, length, radii: [near], form: 'R' + near + (site ? ' site' : ''), arc: true, ...(site ? { site: true } : {}) };
 }
 
 export const legGap = (leg, r) => leg * leg / (8 * r);

@@ -502,6 +502,9 @@ export function bendingPages(rows, paper, notes = null, bySize = true, label = n
   return pages;
 }
 
+/** What the sheets say of the shapes whose letters are no legs: Z, and a bar of a curved wall. One that comes straight and is sprung on site has a star at its code. */
+export const bendNotes = (rows, w) => [['rc.sheet.bbs.z', (r) => r.shape === 'Z'], ['rc.sheet.bbs.arc', (r) => r.shape === 'arc'], ['rc.sheet.bbs.arc.site', (r) => !!r.site]].filter(([, is]) => rows.some(is)).map(([k]) => w(k));
+
 /** Bar-bending sheets: as many as the rows need. o.bySize false: one total for all, no line for each size (a list of what changed). */
 export function bendingSheets(rows, o) {
   const k = o.paper.k || 1;
@@ -537,7 +540,7 @@ export function bendingSheets(rows, o) {
       }
       const y = top - 9;
       const d = o.scheduleDims(r.shape, r.dims);
-      const cells = [r.mark, o.barLabel(r.bar), '', o.shapeCode(r.shape), d.A === undefined ? '' : fmt(d.A), d.B === undefined ? '' : fmt(d.B), d.C === undefined ? '' : fmt(d.C), ...(four ? [r.shape === 'Z' && d.D !== undefined ? fmt(d.D) : ''] : []), String(r.count), fmt(r.length), (r.totalLength / 1000).toFixed(2), rowVolume(r, o.bar).toFixed(3), r.totalWeight.toFixed(1), o.label ? o.label(r) : (r.roles || []).join('; ')];
+      const cells = [r.mark, o.barLabel(r.bar), '', o.shapeCode(r.shape) + (r.site ? ' *' : ''), d.A === undefined ? '' : fmt(d.A), d.B === undefined ? '' : fmt(d.B), d.C === undefined ? '' : fmt(d.C), ...(four ? [r.shape === 'Z' && d.D !== undefined ? fmt(d.D) : ''] : []), String(r.count), fmt(r.length), (r.totalLength / 1000).toFixed(2), rowVolume(r, o.bar).toFixed(3), r.totalWeight.toFixed(1), o.label ? o.label(r) : (r.roles || []).join('; ')];
       if (o.names) {
         const used = cells.pop().replace(/∠/g, o.w('bar2.list.turned') + ' '), steel = r.grade || o.w('bar2.list.no-steel'), two = (l, x) => l.forEach((s, i) => T(s, x, y + (l.length > 1 ? 5.1 - i * 3.3 : 3), 2.1));
         cells.forEach((c, i) => { if (i !== 2) T(c, xs[i] + 1, y + (roomy ? 3 : 5.3), 2.3, { bold: i === 0 }); });

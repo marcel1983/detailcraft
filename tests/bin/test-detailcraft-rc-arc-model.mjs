@@ -65,7 +65,7 @@ await part('comparing, and Save for 0.10', () => {
 
 /** The tool and the panel on a stand-in page. */
 const place = (...els) => {
-  const M = modelOf(...els), said = [], opts = { wall: { t: 250, base: '', to: '', height: 3000, shape: 'line', R: NaN, angle: NaN }, slab: { t: 200, shape: 'rect' }, cut: {} }, panel = new Node('div'), ST = { model: M.m, tool: 'select', sel: null, multi: [], curPhase: 1, hidden: {} };
+  const M = modelOf(...els), said = [], opts = { wall: { t: 250, base: '', to: '', height: 3000, shape: 'line', R: NaN, angle: NaN }, slab: { t: 200, shape: 'rect' }, opening: { kind: 'door', w: 900, h: 2100, sill: 0 }, cut: {} }, panel = new Node('div'), ST = { model: M.m, tool: 'select', sel: null, multi: [], curPhase: 1, hidden: {} };
   ST.view = { mode: '3d', canvas: { clientWidth: 1000, clientHeight: 800, addEventListener() {}, removeEventListener() {} }, hoverNode: null, drawOverlay() {}, updateHover() {}, setSelection() {}, activeNodes: () => [], toScreen: (p) => ({ x: p[0] / 10, y: -p[1] / 10 }), camera: {}, rayPlane: (l) => l.p };
   const box = (kind) => (a, v, set, o = {}) => { const b = new Node('input'); b.setAttribute('id', o.id); b.list = a; b.value = v; b.type = (x) => set(x); return b; };
   const app = { print: (x) => said.push(x), edit(label, fn) { let r; try { r = M.m.change(label, fn); } catch (e) { said.push(e.message); return null; } ui?.refreshed(); panel.draw?.(); return r === undefined ? true : r; }, field: (l, input) => { const b = new Node('label'); b.append(l); return [b, input]; }, numIn: (v, set, o) => { const b = Nb.numBox((x) => said.push(x), v, set, o); b.setAttribute('id', o.id); b.type = (x) => { b.value = String(x); b.dispatchEvent({ type: 'change' }); }; return b; }, selectIn: box('select'), textIn: (v, set, o = {}) => { const b = new Node('input'); b.setAttribute('id', o.id); b.value = v; return b; }, renderProps() { panel.draw?.(); }, rerender() {}, setTool(k) { ST.tool = k; ui.toolStarted(k); }, setSelection() {}, mm: (v) => String(Math.round(v)), cutWall() {}, trimWall() {} };
@@ -80,7 +80,7 @@ await part('three ways to draw one wall', () => {
   const A = place(); A.start({ shape: 'arc' }); eq(A.ui.how(), t('gwall.how.arc'), 'it says how'); A.hit(0, 0); eq(A.last(), t('gwall.first'), 'asks for the other end'); A.hit(C, 0); eq(A.last(), t('gwall.third'), 'then for a point of the arc'); eq(A.count(), 0, 'nothing is made yet');
   A.over(C / 2, H); ok(A.ST.view.previewFill.quads.length > 8, 'the curve is seen before it is made', A.ST.view.previewFill); ok(!!A.ui.thirdPlane(), 'the third point is on the level'); A.hit(C / 2, H); eq([A.count(), shape(A.wall())], [1, want], 'three clicks'); eq(A.m.undoStack.length, 2, 'in one step');
   A.hit(C + 4000, 2000); eq(A.last(), t('gwall.third'), 'it goes on from its end'); A.key('Backspace'); eq([A.count(), A.ui.thirdPlane()], [1, null], 'Backspace takes the last click back'); A.hit(C + 4000, 2000); A.hit(C + 4000, 2000); ok(A.last() !== t('gwall.third') && A.count() === 1, 'a third point on an end is refused', A.last());
-  const B = place(); B.start({ shape: 'arc', R: 4000 }); B.hit(0, 0); B.hit(C, 0); eq(B.last(), t('gwall.which'), 'with a radius only the side is asked'); B.hit(2000, 300); eq(shape(B.wall()), want, 'a radius and a side');
+  const B = place(); B.start({ shape: 'arc', R: 4000 }); B.hit(0, 0); B.hit(C, 0); eq(B.last(), t('rc.arc.which'), 'with a radius only the side is asked'); B.hit(2000, 300); eq(shape(B.wall()), want, 'a radius and a side');
   const R = place(); R.start({ shape: 'arc', R: 4000 }); R.hit(0, 0); R.hit(C, 0); R.hit(2000, -300); near(R.wall().rise, -H, 'the other side');
   const D = place(); D.start({ shape: 'arc', R: 4000, angle: 90 }); D.hit(0, 0); eq(D.last(), t('rc.arc.way'), 'with an angle the way is asked'); D.hit(900, 0); D.hit(900, 400); eq(shape(D.wall()), want, 'a radius and an angle');
   eq(D.last().endsWith(t('rc.arc.turn')), true, 'then only the side'); D.hit(C + 100, -3000); const w = D.wall(), G0 = Gw.geoOf(D.wall(0)), G = Gw.geoOf(w); near(G0.T(G0.L)[0] * G.T(0)[0] + G0.T(G0.L)[1] * G.T(0)[1], 1, 'and it goes on without a corner', 1e-5); near(G.R, 4000, 'with the same radius', 0.01);
@@ -112,6 +112,38 @@ await part('words', () => {
   for (const k of keys) for (const l of LANGS) { const v = words[l][k]; ok(!!v, l + ' has ' + k); const holes = (x) => [...new Set(JSON.stringify(x ?? '').match(/\{\w+\}/g) || [])].sort(); eq(holes(v), holes(words.en[k]), l + ': the same blanks in ' + k); if (v?.one) ok(v.one.includes('{n}'), l + ': one of ' + k + ' has its number'); }
   const used = new Set(); for (const f of ['rc-place-ui.js', 'rc-ui.js', 'rc/arc-sheet.js', 'rc/sheets.js', 'rc/elements.js', 'rc/wall-arc.js', 'rc/shape-sheet.js', 'rebar.js', 'older-copy.js']) for (const m of fs.readFileSync(path.join(APP, f), 'utf8').matchAll(/'((?:rc|gwall|file)\.[\w.-]*arc[\w.-]*[\w])'/g)) used.add(m[1]);
   eq([...used].filter((k) => !(k in words.en) && !Object.keys(words.en).some((q) => q.startsWith(k))), [], 'every word that is used is there');
+});
+
+await part('two people change other things of one wall', () => {
+  const S = modelOf(WALL()), id = S.ids[0], open = () => new Md.Model(copy(S.m.state)), steps = (patch) => { const m = open(); m.change('x', (tx) => tx.updateRc(id, patch)); return Lv.stepsBetween(S.m.state, m.state); }, WIN = { at: 4000, sill: 900, w: 600, h: 600 };
+  const two = (one, other) => { const m = open(), L = Lv.createLive(() => m), no = [one, other].map((ops) => { const why = L.validate(copy(ops)); if (!why) L.apply(copy(ops), 'remote'); return why; }); return { no, w: m.state.rc.elements[0] }; };
+  for (const [a, b, what] of [[{ t: 300 }, { z1: 3500 }, 'the thickness, then the height'], [{ open: [DOOR, WIN] }, { z1: 3500 }, 'a window, then the height'], [{ z0: -500 }, { rise: 900 }, 'the foot, then the curve']]) { const r = two(steps(a), steps(b)); eq(r.no, [null, 'invalid'], what + ': the second is asked again'); for (const [k, v] of Object.entries(a)) eq(r.w[k], v, what + ': the first is not lost'); }
+  const m = open(), L = Lv.createLive(() => m), high = steps({ z1: 3500 }), back = L.invert(copy(high)); L.apply(copy(high), 'remote'); eq(L.validate(copy(back)), null, 'who changed it can take it back');
+  { const f = modelOf(straight()), q = new Md.Model(copy(f.m.state)), sets = []; for (const patch of [{ t: 300 }, { open: [DOOR, WIN] }, { rise: 700 }, { z1: 3600 }]) { const was = copy(q.state); q.change('x', (tx) => tx.updateRc(f.ids[0], patch)); sets.push(Lv.stepsBetween(was, q.state)); }
+    const h = new Md.Model(copy(f.m.state)), G = Lv.createLive(() => h), all = Ra.gather(sets); eq(G.validate(copy(all)), null, 'several changes in one request, made curved on the way'); G.apply(copy(all), 'remote'); eq(h.state.rc.elements[0], q.state.rc.elements[0], 'give the same wall'); }
+});
+
+await part('a click that only says a side', () => {
+  const D = place(); D.start({ shape: 'arc', R: 4000, angle: 90 }); eq(D.ui.thirdPlane(), null, 'the start is caught as ever'); D.hit(0, 0); ok(!!D.ui.thirdPlane(), 'the way can be clicked anywhere on the level'); eq([D.ui.thirdOff([0, 0, 0]), D.ui.thirdOff([900, 20, 0])], [true, false], 'but at the start itself it says nothing'); D.hit(900, 0); ok(!!D.ui.thirdPlane(), 'the side too'); D.hit(900, 400); ok(D.count() === 1 && !!D.ui.thirdPlane(), 'and that of the next wall'); D.ST.view.mode = 'elevation'; eq(D.ui.thirdPlane(), null, 'not in an elevation');
+  const A = place(); A.start({ shape: 'arc' }); A.hit(0, 0); eq(A.ui.thirdPlane(), null, 'without an angle the end is a place'); A.hit(C, 0); A.hit(C / 2, H); ok(A.last().includes(t('rc.draw.end-chain')), 'how to stop is said with the name of its button', A.last());
+});
+
+await part('the least radius, where it is measured', () => {
+  const draw = (at, R) => { Pu.setMeasured('radius', at); const F = place(); F.start({ shape: 'arc', R }); F.hit(0, 0); F.hit(5000, 0); F.hit(2000, 300); const r = [F.count(), F.last()]; Pu.setMeasured('radius', 'centre'); return r; };
+  eq(draw('centre', 2450), [0, t('gwall.err.radius', { min: 2500 })], 'at the center line'); for (const [at, R, min] of [['outer', 2550, 2625], ['inner', 2350, 2375]]) { const [n, s] = draw(at, R); eq(n, 0, at + ': nothing is made'); ok(s.startsWith(t('gwall.err.radius', { min })) && s.includes(t('rc.arc.at.' + at)), at + ': its own limit, and the place', s); eq(draw(at, min + 50)[0], 1, at + ': over it there is a wall'); }
+});
+
+await part('a door where its width is measured', () => {
+  const X = place(WALL({ open: [] })), G = Gw.geoOf(X.el()); let p = null; X.ST.view.pickRef = () => ({ ref: p && { kind: 'rc', id: X.ids[0] }, point: p }); X.ST.view.partPick = null; X.app.setTool('opening');
+  const click = (s, z) => { p = [...G.at(s, -125), z]; X.ST.view.partPick.click(null, {}); return X.el().open.at(-1)?.w; }; eq(click(1500, 1000), 900, '900 at the center line'); Pu.setMeasured('width', 'inner'); near(click(4000, 1000), 900 * 4000 / 3875, '900 at the inner face is 929.03 at the center line', 0.01); ok(JSON.stringify(X.ui.options().map((n) => n.textContent)).includes(t('rc.arc.at.inner')), 'the form of the tool says where');
+  X.opts.opening.w = 7000; click(3000, 1000); eq(X.el().open.length, 2, 'one that is too wide'); ok(X.last().includes(String(Math.floor((G.L - 80) * 3875 / 4000))), 'is refused with the most at that face', X.last()); Pu.setMeasured('width', 'centre');
+  const F = place(straight()); Pu.setMeasured('width', 'inner'); eq(Pu.widthIn(F.el(), 900), 900, 'a straight wall has one width'); Pu.setMeasured('width', 'centre');
+});
+
+await part('its form', () => {
+  const X = place(); X.start({ shape: 'arc', R: NaN }); const by = (list, id) => list.flatMap((n) => [...n.walk()]).find((n) => n.getAttribute?.('id') === id), off = by(X.ui.options(), 'dc-rcp-angle'); ok(!!off && off.disabled === true && by(X.ui.options(), 'dc-rcp-at')?.disabled === true, 'without a radius the angle is there and off');
+  const list = X.ui.options(), R = by(list, 'dc-rcp-R'); R.value = '5000'; R.dispatchEvent({ type: 'input' }); eq([by(list, 'dc-rcp-angle').disabled, by(list, 'dc-rcp-at').disabled], [false, false], 'and on while the radius is typed, so that Tab goes to them'); X.opts.wall.R = 5000; eq(by(X.ui.options(), 'dc-rcp-angle').disabled, false, 'with a radius it is on');
+  for (const l of LANGS) { const w = words[l]; ok(!Object.entries(w).some(([k, v]) => v === w['rc.arc.bend'] && k !== 'rc.arc.bend'), l + ': how the bars are curved has a label of its own'); ok(!w['rc.arc.turn'].includes(w['rc.arc.side']), l + ': the click for the next wall does not use the word of the other side'); ok(w['rc.chk.arc-tight'].includes('DetailCraft'), l + ': the least radius says whose value it is'); }
 });
 
 console.log(`rc-arc-model: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

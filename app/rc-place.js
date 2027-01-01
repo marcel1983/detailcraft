@@ -32,7 +32,7 @@
  *   trimTo(el, planes, gap = 0)              → { ok, tops, patch, reach: [{ from, to, whole }] } | { why, vars }      a wall's top taken to the underside of one beam, or of two, one for each slope (the lower of the two lines).
  *       planes: of underOf, or { P } of a plane with no ends. gap: square to it. Across the thickness the lower side counts. reach: what each beam covers of the wall; whole: all of its own slope
  *       A curved wall has a level top: to all these, and to trimTo, it is { why: 'arc-top' } or 'arc-trim', and it has no grips there
- *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'peak' (min) | 'kind' | 'imported' }
+ *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'peak' (min) | 'kind' | 'imported' | 'curve' }
  *       splice = how far its upright bars go on over its top, db = their diameter; first and second are records without id and phase; filled: fewer than 2 of a
  *       number of upright bars at a spacing fell in a piece, and it has the usual rule at that spacing instead. A sloped top goes on as it was over both; it is
  *       not cut near its higher point ('peak'), only right at it, and there each piece has one slope. Of such a wall lost also has `levels`: its level bars may be at other heights in the two pieces
@@ -64,7 +64,7 @@ export const MIN_WALL = 300, STEP = 10, OPEN_MOST = 50, OPEN_MIN = 50, TO_HEIGHT
 /** What an opening starts with; which of them it was is not kept. */
 export const KINDS = Object.freeze({ door: Object.freeze({ w: 900, h: 2100, sill: 0 }), window: Object.freeze({ w: 1200, h: 1200, sill: 900 }), hole: Object.freeze({ w: 600, h: 600, sill: 900 }) });
 /** The word (rc.draw.err.<word>) of each refusal of splitWall. */
-export const CUT_WORD = Object.freeze({ short: 'cut-short', opening: 'cut-open', peak: 'cut-peak', kind: 'what', imported: 'cut-imported' });
+export const CUT_WORD = Object.freeze({ short: 'cut-short', opening: 'cut-open', peak: 'cut-peak', kind: 'what', imported: 'cut-imported', curve: 'cut-curve' });
 
 const NEAR = 0.01;   // a limit missed by less than this is met: what is left over from rounding
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r6 = (v) => Math.round(v * 1e6) / 1e6 + 0, step = (v) => Math.round(v / STEP) * STEP + 0;
@@ -431,9 +431,9 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
   if (Math.abs(s - peak) <= AT_PEAK) s = peak;   // right at it, or the short part of its slope would be steeper than the rest
   if (!(s >= MIN_WALL - NEAR && F.U - s >= MIN_WALL - NEAR)) return short;
   if (s !== peak && Math.abs(s - peak) < PEAK_OFF - NEAR) return { why: 'peak', vars: { min: PEAK_OFF } };
-  let cut, L, rises;
+  let cut, L, rises = null;
   for (const by of [0, s < F.U / 2 ? 0.002 : -0.002]) {   // on the limit, a slanting wall's piece can come out a hair under it
-    cut = F.arc ? F.arc.at(s + by).map(r6) : [0, 1].map((i) => r6(el.a[i] + F.eu[i] * (s + by))); rises = F.arc ? [arcEnds(el, el.a, cut), arcEnds(el, cut, el.b)].map((r) => r.patch?.rise || 0) : null;   // the radius stays
+    cut = F.arc ? F.arc.at(s + by).map(r6) : [0, 1].map((i) => r6(el.a[i] + F.eu[i] * (s + by))); if (F.arc) { const two = [arcEnds(el, el.a, cut), arcEnds(el, cut, el.b)]; if (two.some((r) => !r.patch?.rise)) return { why: 'curve' }; rises = two.map((r) => r.patch.rise); }   // the radius stays, and a part is never straight instead
     L = rises ? [{ a: el.a, b: cut, rise: rises[0] }, { a: cut, b: el.b, rise: rises[1] }].map((e) => geoOf(e).L) : [flat(el.a, cut), flat(cut, el.b)];
     if (L[0] >= MIN_WALL && L[1] >= MIN_WALL) break;
   }
