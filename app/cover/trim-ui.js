@@ -106,7 +106,7 @@ export function mountTrims(ctx, { rec, preview = () => {} }) {
   /** The edge that is open: its section, its legs, what it makes, and the rest folded. */
   function detail(w, made, r0, q, list) {
     const U = units(), { edge } = r0, mine = ownTrim(r0.trim, own()), set = (patch) => put(w.id, edge, { ...r0, ...patch }), out = [], range = ([min, max]) => ({ min, max }), box = (label, k, value, onSet, o) => ctx.field(o.kind === 'num' ? label : U.label(label), U.box(value, onSet, { ...id(k), label, wrong: print, ...o }));
-    const svg = q.legs && newSvg('dc-tr-svg', tr('trim.picture', { name: trimName(r0.trim, own()) })), draw = (mark = null) => { const scene = trimScene(q.legs, { len: (v) => (U.ft ? U.len(v) : nf(v, 1)), say: (k) => tr('trim.d.' + k), hem: q.hem, tilt: tiltOf(q), back: q.back, seat: q.seat, mark }); return scene && sceneOn(svg, scene); };
+    const svg = q.legs && newSvg('dc-tr-svg', tr('trim.picture', { name: trimName(r0.trim, own()) })), draw = (mark = null) => { const scene = trimScene(q.legs, { len: (v) => (U.ft ? U.len(v) : nf(v, 1)), say: (k) => tr('trim.d.' + k), hem: q.hem, tilt: tiltOf(q), back: q.back, seat: q.seat, bend: q.bend, mark }); return scene && sceneOn(svg, scene); };
     if (q.legs) { if (draw()) out.push(svg); } else out.push(note(tr('trim.rough')));
     if (q.legs && !mine) {
       const base = legsOf({ trim: r0.trim }, q.turn, made.shape?.depth || 0).legs.map((l) => l[0]), now = q.legs.map((l) => l[0]);

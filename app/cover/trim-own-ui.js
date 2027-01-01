@@ -71,7 +71,7 @@ export function mountTrimOwn(ctx) {
       if (k === null) { say(tr('cover.sp.not-saved'), true); return; } dlg.close(); print(tr('trim.own.kept', { name: r.s.name })); done?.(at || k);
     }
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); void leave(); });
-    dlg.addEventListener('close', () => { window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); dlg.remove(); ctx.restoreFocus(); });
+    dlg.addEventListener('close', () => { window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true); dlg.remove(); const a = ST.lastFocus, b = a?.isConnected === false && a.id ? document.getElementById(a.id) : null; if (b) ST.lastFocus = b; ctx.restoreFocus(); });   // the panel was made again: the same button of the new one
     ST.lastFocus = document.activeElement; root.append(dlg); picture(); render(); dlg.showModal(); [...body.querySelectorAll('input')].find((x) => x.id === 'dc-tr-name')?.focus(); return dlg;
   }
   return { open };

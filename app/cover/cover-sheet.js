@@ -237,7 +237,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
       const lo = Math.max(a, d.right ? d.at : Math.min(p.u0, p.u1 - p.wide)), hi = Math.min(b, d.right ? p.u1 : d.at), at0 = fromOf(made, p) + lo - p.u0, L = []; for (const [x0, h0, x1, h1] of foldsOf(made.shape, ((at0 % per) + per) % per, hi - lo)) { if (!L.length) L.push([X(lo + x0), Y(h0)]); L.push([X(lo + x1), Y(h1)]); }
       Q.P(L, { w: 0.4 }); const sup = made.supports.find((q) => q.u0 < hi && q.u1 > lo && q.s > p.s0 && q.s < p.s1); if (sup) { const sec = sectionOf(sup), deep = Math.max(-80, Math.min(-20, ...sec.flat().map((q) => q[1]))), l = Math.max(a, sup.u0), r = Math.min(b, sup.u1); Q.P([[X(l), Y(0)], [X(r), Y(0)], [X(r), Y(deep)], [X(l), Y(deep)]], { w: 0.2, closed: true }); if (!d.right && sup.u1 < b && Math.abs(sup.u1 - d.at) > 1) Q.chainH(uniq([sup.u1, d.at]), X, Y(top) + 6, Y(top) + 1.5, 5, V); }
       if (Z) Q.P(bend.map(([u, , v]) => [X(u), Y(v)]), { w: 0.6 });
-      if (d.right || Math.abs(d.over) > 1) Q.P([[X(d.right ? d.at : d.line), Y(made.shape.depth) + 3], [X(d.right ? d.at : d.line), Y(-60)]], THIN); return k1;
+      if (d.right || (Math.abs(d.over) > 1 && d.line >= a)) Q.P([[X(d.right ? d.at : d.line), Y(made.shape.depth) + 3], [X(d.right ? d.at : d.line), Y(-60)]], THIN); return k1;   // a line far inside is not in the part that is drawn: how far is said in words
     }
   }
   /** The trim that is where a detail is cut. */

@@ -90,6 +90,7 @@ await part('in feet and inches', () => { const H = hall(); H.shown.units = 'ftin
 await part('the drawing', () => {
   const draw = (o = {}) => Dr.trimScene([[100, 0], [60, -90], [12, -45]], { len: String, say: (k) => k, ...o }), s = draw({ seat: 'over', hem: [0, 12] }), T = s.items.filter((i) => i.k === 'text').map((i) => i.s); for (const x of ['100', '60', '12', '90°', '135°']) ok(T.includes(x), 'it has ' + x, T); ok(s.items.every((i) => (i.k === 'text' ? [[i.x, i.y]] : i.pts).every(([x, y]) => x >= 0 && y >= 0 && x <= s.w && y <= s.h)), 'nothing is out of it'); eq(Dr.trimScene([[null, 0]], { len: String, say: String }), null, 'a leg without a length is not drawn');
   const side = (o) => s2(o).pts, s2 = (o) => draw(o).items.find((i) => i.c === 'other'); ok(JSON.stringify(side({})) !== JSON.stringify(side({ back: true })), 'the painted side of a J strip is the other one');
+  const lip = [[20, 50], [225, 0], [225, -11.4], [20, -60]], slope = (o) => { const i = Dr.trimScene(lip, { len: String, say: (k) => k, seat: 'over', ...o }).items.find((q) => q.c === 'ext'), [p, q] = i.pts; return Math.round(Math.atan2(p[1] - q[1], q[0] - p[0]) * 180 / Math.PI) + 0; }; eq([slope({ bend: 3 }), slope({ bend: 3, tilt: 6 })], [0, 6], 'the sheet lies along the long leg, not along the lip before it');
 });
 
 await part('the bodies', () => {
@@ -124,6 +125,7 @@ await part('the painted side goes along', async () => {
 
 await part('the sizes in the drawing have room', () => {
   for (const k of Object.keys(Tr.TRIMS)) for (const turn of [11.4, 84.3, 90]) { const q = Tr.legsOf({ trim: k }, turn, 38); if (!q) continue; const T1 = Dr.trimScene(q.legs, { len: (v) => String(Math.round(v * 10) / 10), say: (x) => t('trim.d.' + x), seat: 'over' }).items.filter((i) => i.k === 'text'), box = (i) => { const w = i.s.length * 7.2, x = i.at === 'middle' ? i.x - w / 2 : i.at === 'end' ? i.x - w : i.x; return [x, x + w, i.y - 10, i.y]; }, B = T1.filter((i) => i.s !== t('trim.d.sheet')).map(box); ok(!B.some((a, i) => B.slice(i + 1).some((b) => a[0] < b[1] && a[1] > b[0] && a[2] < b[3] && a[3] > b[2])), k + ' at ' + turn + ': no size over another', T1.map((i) => i.s)); }
+  for (const [k, turn, bend, legs] of [['cap', 11.4], ['drip', 84.3], ['rake', 90], ['corner', 90], ['lips', 11.4, 3, [[20, 50], [225, 0], [225, -11.4], [20, -60]]]]) { const I = Dr.trimScene(legs || Tr.legsOf({ trim: k }, turn, 38).legs, { len: String, say: (x) => t('trim.d.' + x), seat: 'over', bend }).items, L = I.filter((i) => i.k === 'line').flatMap((i) => i.pts.slice(1).map((p, j) => [i.pts[j], p])); eq(I.filter((i) => i.k === 'text' && /^[\d.]+°?$/.test(i.s) && L.some(([a, b]) => Dr.hits(a, b, { x0: i.x - i.s.length * 3.3, x1: i.x + i.s.length * 3.3, y0: i.y - 9, y1: i.y }))).map((i) => i.s), [], k + ': no size on a line'); }
 });
 
 console.log(`test-detailcraft-cover-trim-ui: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

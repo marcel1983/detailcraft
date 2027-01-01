@@ -91,6 +91,11 @@ await part('no text over another and none outside', () => {
     } } speak('en'); }
 });
 
+await part('the line of the steel stays in its detail', () => {
+  const far = (over) => { const H = hall({}, () => ({ over: { left: over, right: over } })); propose(H); const D = covers(H.m, { paper: 'A3' }).flatMap((s) => ['gable', 'corner'].map((k) => s.items.filter((i) => i.k === 'path' && i.vw === 'cover:' + k)).filter((l) => l.length)); return [D.length, D.filter((l) => { const X = l.filter((i) => i.w >= 0.4).flatMap((i) => i.pts.map((p) => p[0])); return l.some((i) => i.w === 0.13 && i.pts.some((p) => p[0] < Math.min(...X) - 3 || p[0] > Math.max(...X) + 3)); }).length, D.filter((l) => l.some((i) => i.w === 0.13)).length]; };
+  const A = far(305), B = far(60); ok(A[0] > 1 && A[1] === 0, 'sheets far past the steel: no loose line', A); ok(B[2] > 0 && B[1] === 0, 'a little past it: the line is there', B);
+});
+
 await part('a section whose sizes have no room', () => {
   const many = { trim: 'l1', name: 'Zig', legs: Array.from({ length: 11 }, (_, i) => [8, i % 2 ? 60 : -60]), hem: [0, 0], turn: 90, out: [1, 0, 0] }, scale = (k) => () => k, R = Ts.sectionAt2(many, [40, 14], scale(10)); eq(R.lost, true, 'it says so'); const Q = Ts.sectionAt2({ ...many, legs: [[225, 0], [225, -11.4]] }, [56, 24], scale(10)); eq([Q.lost, Q.labels.length], [false, 3], 'two legs and one angle have'); const box = (q) => { const w = textWidth(q.s, 2.1) / 2; return [q.c[0] - w, q.c[0] + w, q.c[1] - 1, q.c[1] + 1]; }, B = Q.labels.map(box); ok(B.every((a, i) => B.every((c, j) => i === j || a[0] >= c[1] || a[1] <= c[0] || a[2] >= c[3] || a[3] <= c[2])), 'each in its own place', Q.labels);
   const H = hall(); H.m.change('o', (tx) => { const k = tx.addTrimShape({ name: 'Cap with a very long name of our press', legs: many.legs }); tx.editCover(H.id.S1, { trims: [{ edge: 'ridge', trim: k }] }); }); const S = covers(H.m).filter((s) => s.number.startsWith('SH-01')); ok(S.flatMap(texts).join(' ').includes('Cap with a very long name'), 'an own one has its name', S.flatMap(texts).filter((s) => /Cap/.test(s))); eq(S.flatMap(overs).filter((s) => /TR|°|Cap/.test(s)), [], 'without a text over another');

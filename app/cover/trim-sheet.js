@@ -21,7 +21,7 @@ import { edgeOf, within } from './body.js';
 import { pointsOf } from './legs.js';
 import { EDGE_KEYS } from './trims.js';
 import { sectionAt, OFF, WING } from './trim-body.js';
-import { tiltOf, angleSays } from './trim-draw.js';
+import { tiltOf, angleSays, hits } from './trim-draw.js';
 import { pieceId } from './marks.js';
 import { edgeName, trimName } from './cover-words.js';
 
@@ -62,11 +62,6 @@ export function edgeMarks(kit, S, list, { X, Y, E, shut, inner = [], boxes }) {
   return list.filter((q) => !marked.has(nameOf(q)));
 }
 export const heavyEdges = (S, list, X, Y) => { for (const q of list) for (const seg of q.segs) S.P(seg.map(([u, s]) => [X(u), Y(s)]), HEAVY); };
-
-/** Does a stretch a–b touch a box. */
-function hits(a, b, z) {
-  let lo = 0, hi = 1; for (const [p, d, x0, x1] of [[a[0], b[0] - a[0], z.x0, z.x1], [a[1], b[1] - a[1], z.y0, z.y1]]) { if (Math.abs(d) < 1e-9) { if (p < x0 || p > x1) return false; continue; } const u = (x0 - p) / d, v = (x1 - p) / d; lo = Math.max(lo, Math.min(u, v)); hi = Math.min(hi, Math.max(u, v)); } return lo <= hi;
-}
 
 export function sectionAt2(q, [w, h], scaleOf) {
   const legs = q.legs || [[WING, 0], [WING, -q.turn]], tilt = tiltOf(q), P0 = pointsOf(legs.map(([l, a]) => [l, a + tilt])), size = [0, 1].map((i) => Math.max(...P0.map((p) => p[i])) - Math.min(...P0.map((p) => p[i]))), low = [0, 1].map((i) => Math.min(...P0.map((p) => p[i]))), k = scaleOf(size[0], size[1]), P = P0.map((p) => p.map((v, i) => (v - low[i] - size[i] / 2) / k));
