@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: be1c86ca
+from: bca27882
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -53,7 +53,7 @@ Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto h
 Con [chapas, canalones](topic:sheeting) o [chapa colaborante](topic:deck) en el proyecto hay once más. Siete están activas: chapas contra acero, hormigón y zapatas, canalones y bajantes contra los mismos tres, y todo ello, con los remates, contra los modelos de referencia. Cuatro están desactivadas: chapas contra tornillos y muros genéricos, y remates contra acero y tornillos.
 
 - Una chapa es una interferencia solo cuando algo la **atraviesa**. Su línea dice {{ui:atraviesa la chapa}} en lugar de una profundidad.
-- El acero que sostiene las chapas, lo que solo se apoya en ellas y la losa sobre la chapa colaborante no se avisan.
+- El acero que sostiene las chapas, lo que solo se apoya en ellas y la losa sobre la chapa colaborante no se avisan. Tampoco los pilares de acero que suben a través de una chapa colaborante: la chapa se corta alrededor de ellos en obra. Un pilar de hormigón sí se avisa.
 - Donde pasa un conducto, un tubo o la ménsula de una marquesina, corte un hueco en las chapas ([Cambiarlas](topic:sheeting#change-them)); entonces ya no es interferencia.
 - Los 5 mm de estas reglas son propuesta nuestra; escriba los suyos. La placa de base de una jamba de puerta puede subir hasta 25 mm sobre el pie de una chapa de fachada, donde la chapa se corta en obra; también es propuesta nuestra. No se ve una cosa de menos de 10 mm de grueso que esté en el plano de la chapa.
 - Un proyecto con reglas propias no las recibe automáticamente: pulse {{ui:Añadir las reglas de chapas}}. {{ui:Causas y propuestas}} no comprueba las chapas.

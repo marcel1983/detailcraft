@@ -495,7 +495,7 @@ The cover check reads the mesh at its face and at the edges and names the layer.
 
 ### Mesh in a slab by points
 
-The form and the list are the same. Each sheet is cut along the sides of the slab, sloped or not, and around its openings, less the cover. Every shape of cut piece has a mark of its own, and the drawing shows each piece with its diagonal and mark.
+The form and the list are the same. Each sheet is cut along the sides of the slab, sloped or not, and around its openings, less the cover. Every shape of cut piece has a mark of its own, and the drawing shows each piece with its diagonal and mark. The top layer is dashed. With mesh in both layers, its marks and laps also say "top".
 
 - **No wires or bars are added along a cut**, nor around an opening in the mesh. The checks say so. Add them if your engineer asks for them.
 - A piece narrower than one wire spacing is left out, and the checks give its area.

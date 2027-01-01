@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: be1c86ca
+from: bca27882
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -53,7 +53,7 @@ Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto h
 Con [láminas, canalones](topic:sheeting) o [losacero](topic:deck) en el proyecto hay once más. Siete están activas: láminas contra acero, concreto y zapatas, canalones y bajadas contra los mismos tres, y todo ello, con los remates, contra los modelos de referencia. Cuatro están desactivadas: láminas contra pernos y muros genéricos, y remates contra acero y pernos.
 
 - Una lámina es una interferencia solo cuando algo la **atraviesa**. Su renglón dice {{ui:atraviesa la lámina}} en lugar de una profundidad.
-- El acero que sostiene las láminas, lo que solo se apoya en ellas y la losa sobre la losacero no se avisan.
+- El acero que sostiene las láminas, lo que solo se apoya en ellas y la losa sobre la losacero no se avisan. Tampoco las columnas de acero que suben a través de una losacero: la losacero se corta alrededor de ellas en obra. Una columna de concreto sí se avisa.
 - Donde pasa un ducto, un tubo o la ménsula de una marquesina, corte una abertura en las láminas ([Cambiarlas](topic:sheeting#change-them)); entonces ya no es interferencia.
 - Los 5 mm de estas reglas son propuesta nuestra; escriba los suyos. La placa base de una jamba de puerta puede subir hasta 25 mm sobre el pie de una lámina de muro, donde la lámina se corta en obra; también es propuesta nuestra. No se ve una cosa de menos de 10 mm de grueso que esté en el plano de la lámina.
 - Un proyecto con reglas propias no las recibe solo: presione {{ui:Agregar las reglas de láminas}}. {{ui:Causas y propuestas}} no revisa las láminas.

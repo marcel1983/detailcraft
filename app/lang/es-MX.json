@@ -7427,6 +7427,8 @@
   "rc.mesh.menu.title": "Las hojas de malla electrosoldada de toda la estructura, hojas completas y piezas cortadas por tamaño, con número, área y peso, como archivo de hoja de cálculo",
   "input.cmd.output.rc-mesh": "Lista de malla",
   "rc.sheet.mesh.lap": "Traslape de malla {len}",
+  "rc.sheet.mesh.top": "{what} sup.",
+  "rc.sheet.mesh.top.note": "Las marcas y los traslapes de malla con \"{word}\" son de la capa superior; los que no lo llevan, de la inferior",
   "rc.sheet.mesh.sheet": "{mark}  {n} de {len} × {wid}",
   "rc.sheet.mesh.layer": "Malla, {layer}: alambres {dl} a {pl} a lo largo, {dc} a {pc} a lo ancho, hoja {len} × {wid}, traslapes {end} / {side}, recubrimiento libre {cover}",
   "rc.sheet.mesh.heights": "Centro del alambre exterior a {outer} de la cara; alambre interior a {inner}",

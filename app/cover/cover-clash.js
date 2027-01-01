@@ -65,9 +65,13 @@ export function coverPieces(state, built, { keep = () => true, put, marks = fals
   }
 }
 
+/** Is it a column of steel, or the web or a flange of one that is welded of plates. */
+const isColumn = (p, built) => p?.type === 'column' || (!!p?.builtRole && built.byId.get(p.attachTo)?.type === 'column');
+
 export function meantToMeet(a, b, built) {
   const [c, x] = OURS.has(a.group) ? [a, b] : [b, a]; if (!OURS.has(c.group)) return false; if (OURS.has(x.group)) return true;   // trims lie on sheets, and two surfaces meet at every corner
   if (x.group === 'concrete') return c.deck && !!c.slab && x.key === 'rc' + c.slab; if (!STEEL.has(x.group) || c.group === 'gutters') return false; if (x.member && c.on.has(x.member)) return true;
+  if (c.deck && isColumn(built.byId.get(x.part), built)) return true;   // the deck is cut round the columns that go on up, on site: every floor has them
   return !!c.sheet && c.wall && x.group === 'plates' && !!built.byId.get(x.part)?.attachTo && x.box.hi[2] - c.box.lo[2] <= FOOT;
 }
 

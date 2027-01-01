@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, placa de yeso, pladur, tabique, muro de ladrillo, muro de bloque, fábrica, fachada, muro curvo, horquillas, cercos cerrados, barras de borde, puerta, ventana, dividir un muro, dividir un pilar, pilar en tramos, muro inclinado, muro con pendiente, muro a dos aguas, muro piñón, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 3e67a372
+from: a5f81754
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -260,7 +260,7 @@ La comprobación de recubrimiento lee la malla en su cara y en los bordes y nomb
 
 ### Malla en una losa por puntos {#mesh-in-a-slab-by-points}
 
-El formulario y la lista son los mismos. Cada panel se corta a lo largo de los lados de la losa, inclinados o no, y alrededor de sus huecos, menos el recubrimiento. Cada forma de pieza cortada tiene su propia marca, y el plano muestra cada pieza con su diagonal y su marca.
+El formulario y la lista son los mismos. Cada panel se corta a lo largo de los lados de la losa, inclinados o no, y alrededor de sus huecos, menos el recubrimiento. Cada forma de pieza cortada tiene su propia marca, y el plano muestra cada pieza con su diagonal y su marca. La capa superior va con líneas discontinuas. Con malla en las dos capas, sus marcas y solapes dicen además "sup.".
 
 - **No se añaden alambres ni barras a lo largo de un corte**, ni alrededor de un hueco en la malla. Las comprobaciones lo dicen. Añádalos si su ingeniero los pide.
 - Una pieza más estrecha que un paso de alambre se omite, y las comprobaciones dan su área.

@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 65b63d68
+from: eebf063e
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -43,7 +43,7 @@ La etiqueta de cada pieza es su marca de pieza. Cada elemento lleva además un c
 Cada chapa, remate, canalón y bajante lleva sus marcas, su superficie, su forma y espesor, y su peso. Los tornillos no van en el archivo.
 
 - **Una losa sobre chapa colaborante va maciza en el archivo**, sin los nervios. No tome de ahí volúmenes de hormigón. La barra de estado lo dice después de exportar, y la losa lo dice en el archivo. El volumen sin los nervios está en las listas de hormigón de DetailCraft.
-- Al importar otra vez el archivo, cada superficie se rehace desde el registro que DetailCraft escribió en él, con sus huecos y remates. Entra **por puntos**: ya no sigue a la forma del edificio ni al acero donde se colocó. Una chapa colaborante sigue bajo su losa. Si otro programa cambió las chapas, esos cambios no se leen. En un archivo de una sola fase, una cumbrera o limahoya cuya otra superficie no está en el archivo no recupera su remate ni su canalón; el informe dice cuántos.
+- Al importar otra vez el archivo, cada superficie se rehace desde el registro que DetailCraft escribió en él, con sus huecos y remates. Entra **por puntos**: ya no sigue a la forma del edificio ni al acero donde se colocó. Una chapa colaborante sigue bajo su losa. Si otro programa cambió las chapas, esos cambios no se leen. En un archivo de una sola fase, una cumbrera o limahoya cuya otra superficie no está en el archivo no recupera su remate ni su canalón; el informe dice cuántos. Una bajante sin muro detrás, como en una limahoya, se mide después desde el pie de su pilar; su altura sobre el pie se cambia para que termine donde terminaba.
 - Las chapas no van en una exportación por nivel.
 - La malla electrosoldada no va en el archivo.
 

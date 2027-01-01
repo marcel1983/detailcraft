@@ -54,7 +54,7 @@ With [generic walls](topic:reinforced-concrete#generic-walls) in the project the
 With [sheets, gutters](topic:sheeting) or [steel deck](topic:deck) in the project there are eleven more. Seven are on: sheets against steel, concrete and footings, gutters and downspouts against the same three, and all of them, with the trims, against reference models. Four are off: sheets against bolts and generic walls, and trims against steel and bolts.
 
 - A sheet is a clash only when something goes **through** it. Its line says {{ui:goes through the sheet}} in place of a depth.
-- The steel that holds the sheets, what only lies against them and the slab over a deck are not told.
+- The steel that holds the sheets, what only lies against them and the slab over a deck are not told. Nor are steel columns that go up through a deck: the deck is cut round them on site. A concrete column is told.
 - Where a duct, a pipe or the bracket of a canopy goes through, cut an opening in the sheets ([Change them](topic:sheeting#change-them)); then it is no clash any more.
 - The 5 mm of these rules is our proposal; type your own. The base plate of a door jamb may stand up to 25 mm over the foot of a wall sheet, where the sheet is cut on site; this too is our proposal. A thing thinner than 10 mm that lies in the plane of a sheet is not seen.
 - A project with rules of its own does not get them by itself: press {{ui:Add the sheet rules}}. {{ui:Causes and proposals}} does not look at sheets.

@@ -7434,6 +7434,8 @@
   "rc.mesh.menu.title": "Los paneles de malla electrosoldada de toda la estructura, paneles completos y trozos cortados por tamaño con número, superficie y peso, como archivo de hoja de cálculo",
   "input.cmd.output.rc-mesh": "Lista de malla",
   "rc.sheet.mesh.lap": "Solape de malla {len}",
+  "rc.sheet.mesh.top": "{what} sup.",
+  "rc.sheet.mesh.top.note": "Las marcas y los solapes de malla con \"{word}\" son de la capa superior; los que no lo llevan, de la inferior",
   "rc.sheet.mesh.sheet": "{mark}  {n} de {len} × {wid}",
   "rc.sheet.mesh.layer": "Malla, {layer}: alambres {dl} cada {pl} a lo largo, {dc} cada {pc} a lo ancho, panel {len} × {wid}, solapes {end} / {side}, recubrimiento libre {cover}",
   "rc.sheet.mesh.heights": "Centro del alambre exterior a {outer} de la cara, alambre interior a {inner}",

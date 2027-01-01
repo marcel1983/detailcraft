@@ -27,6 +27,7 @@ import { coverMarks, pieceId } from './marks.js';
 import { cleanShape } from './shapes.js';
 import { cleanTrimShape, trimShapesUsed } from './trims.js';
 import { sectionAt, OFF } from './trim-body.js';
+import { DRAIN } from './drains.js';
 import { ringOf, sectionOf, pointOf, dropAt, stations } from './gutter-body.js';
 import { add, sub, mul, dot, cross, norm } from '../geom.js';
 
@@ -113,10 +114,22 @@ export function trimSection(q, d, d2) { const S = sectionAt(q, d - OFF, d2 === n
 
 /** What the file says of a surface, to make it again from. */
 function recordOf(m, state, seed, lost = 0) {
-  const { id: _, phase: _p, ...w } = m.w, { on } = w; let cover = w;
+  const { id: _, phase: _p, ...w } = structuredClone(m.w), { on } = w; let cover = w;
   if (on && !on.slab) { const { plane: _a, outline: _b, ...rest } = w, own = holesOf(w).length; cover = letGo({ ...rest, was: wasOf({ plane: m.plane, ring: m.ring, holes: m.clear.slice(0, m.clear.length - own) }, w) }, []) || w; }
   const shapes = shapesUsed([w], state.coverShapes), trims = trimShapesUsed([w], state.trimShapes);
   return { format: FORMAT, version: VERSION, ...(on ? { on: on.slab ? 'slab' : on.gen ? 'form' : 'steel' } : {}), ...(on?.slab ? { slab: seed('rc' + on.slab) } : {}), cover, ...(shapes.length ? { shapes } : {}), ...(trims.length ? { trimShapes: trims } : {}), ...(lost ? { lost } : {}) };
+}
+
+/** The records of all the surfaces of the file. Under a form a downspout with no wall behind it ends over the floor of the building; by points, over the foot of its column. Where that is another height, the record says another one over the foot, and the pipe ends where it did. A member comes back as long as it is cut, so its foot is that of the piece. */
+function recordsOf(list, state, built, J, seed, lost) {
+  const out = new Map(list.map((m) => [m.id, recordOf(m, J.state, seed, lost.get(m.id))])), wet = list.filter((m) => m.w.on?.gen && m.gutters?.some((g) => g.downs.some((d) => d.legs.length))); if (!wet.length) return out;
+  const then = coversMade({ ...state, members: state.members.map((q) => { const p = built.byId.get(q.id); return p?.start && p.end ? { ...q, start: p.start, end: p.end } : q; }), covers: state.covers.map((c) => { const r = out.get(c.id)?.cover; return r && !r.on ? { ...r, id: c.id, phase: c.phase } : c; }) }, { ...built, parts: [...built.parts] } /* a list of its own: gutter-build.js keeps what it knows of the steel by its list */), end = (d) => d.legs.at(-1)?.b[2];
+  for (const m of wet) for (const r of out.get(m.id).cover.drains || []) {
+    const was = new Map(m.gutters.flatMap((g) => g.downs.map((d) => [d.key, d]))), by = (then.get(m.id)?.gutters || []).filter((g) => g.edge === r.edge).flatMap((g) => g.downs).flatMap((d) => { const k = was.has(d.key) ? end(d) - end(was.get(d.key)) : NaN; return Number.isFinite(k) ? [{ d, k: r3(k) }] : []; }).sort((a, b) => a.k - b.k), mid = by[by.length >> 1]?.k || 0, less = (up, k) => r3(Math.max(0, up - k));   // columns with unlike base plates: the one in the middle
+    for (const q of r.downs || []) { const x = by.find((y) => Math.abs(y.d.u - q.u) < 0.01); if (x && Math.abs(x.k) > 0.01 && (q.up !== undefined || Math.abs(x.k - mid) > 0.01)) q.up = less(x.d.up, x.k); }
+    if (Math.abs(mid) > 0.01) r.pipe = { ...r.pipe, up: less(r.pipe?.up ?? DRAIN.pipe.up, mid) };
+  }
+  return out;
 }
 
 /** Of a part of the job: how many trims and gutters of each surface need one beside it that is not in the file. They are in the file, and cannot be made again from it. */
@@ -171,9 +184,10 @@ export function writeCovers(state, built, { w, S, R, seed, storeyFor, place, bod
     props('coverset' + pid, ids, 'DetailCraft', all);
     if (cls !== 'IFCPIPESEGMENT') props('covercommon' + pid, ids, cls === 'IFCPLATE' ? 'Pset_PlateCommon' : 'Pset_CoveringCommon', [['Reference', 'IFCIDENTIFIER', mark], ...(cls === 'IFCPLATE' ? [] : [['Finish', 'IFCTEXT', all.find(([n]) => n === 'Finish')?.[2]], ['IsExternal', 'IFCBOOLEAN', true]])]);
   }
+  const records = recordsOf(groups.map((q) => q.m), state, built, J, seed, lost);
   for (const { m, ids, name, what, phase } of groups) {
     const id = w.add('IFCGROUP(' + [S(seed('covergroup' + m.id)), '$', S(name), '$', S(what)].join(',') + ')'); if (ids.length) w.add('IFCRELASSIGNSTOGROUP(' + S(seed('covergroup' + m.id + ':of')) + ',$,$,$,(' + ids.join(',') + '),$,' + id + ')');   // one of which no sheet could be laid is there too: it has to come back
-    props('coverdef' + m.id, [id], 'DetailCraft', [['Definition', 'IFCTEXT', JSON.stringify(recordOf(m, J.state, seed, lost.get(m.id)))], ['Phase', 'IFCINTEGER', phase]]);
+    props('coverdef' + m.id, [id], 'DetailCraft', [['Definition', 'IFCTEXT', JSON.stringify(records.get(m.id))], ['Phase', 'IFCINTEGER', phase]]);
   }
   for (const [st, list] of inside) w.add('IFCRELCONTAINEDINSPATIALSTRUCTURE(' + S(seed('covercontain' + st.lv.name)) + ',$,$,$,(' + list.join(',') + '),' + st.id + ')');
 }

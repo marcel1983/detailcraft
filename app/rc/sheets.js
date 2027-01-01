@@ -202,6 +202,7 @@ function drawn(item, o) {
     meshNotes.push(o.w('rc.sheet.mesh.layer', { layer: o.w('rc.mesh.layer.' + L.key), dl: fine(T.dL), pl: fmt(T.pL), dc: fine(T.dC), pc: fmt(T.pC), len: fmt(T.length), wid: fmt(T.width), end: fmt(L.lapEnd), side: fmt(L.lapSide), cover: fmt(L.cover) }));
     meshNotes.push(o.w('rc.sheet.mesh.heights', { outer: fine(L.heights.outer, 10), inner: fine(L.heights.inner, 10) }));
   }
+  if (new Set((res.info?.mesh || []).filter((L) => L.cells).map((L) => L.face)).size > 1) meshNotes.push(o.w('rc.sheet.mesh.top.note', { word: o.w('rc.sheet.mesh.top', { what: '' }).trim() }));   // as shape-sheet.js writes them
   // dimensions: overall, zones of stirrups / ties, laps
   if (el.kind !== 'column' && !joined && !o.at) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
   const runs = el.kind === 'column' && !!res.info?.runs; if (long && !runs && !ring) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
