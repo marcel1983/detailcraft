@@ -178,6 +178,8 @@ import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams,
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
 import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and downspouts of roofs
 import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
+import { usesMeshPoints } from './rc/mesh-ring.js';
+import { usesCoverRules } from './clash-rules.js';
 import { refitDeck } from './cover/deck-refit.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
@@ -290,7 +292,8 @@ export const VERSION_WINDOW = 70;   // written only when a form of a building ha
 export const VERSION_SKY = 71;   // written only when a surface of sheets has skylight sheets, or says what they are of (cover/cover-rec.js usesSkylights): an older build would leave a hole there and drop their material without a word. It says it cannot read the file
 export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gutters or says that it has none, or a trim in a valley (cover/drains.js usesDrains), or a report format lists them (orep-rec.js usesDrainFormats): an older build would drop them without a word. It says it cannot read the file
 export const VERSION_DECK = 73;   // written only when a surface of sheets is a steel deck, or a slab has no bottom bars (cover/deck.js usesDecks): an older build would leave the deck where it was while its slab grows, count the slab solid and bring the bars back. It says it cannot read the file
-export const VERSION_LAST = VERSION_DECK, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file. 74 is of another branch
+export const VERSION_LAST = VERSION_LAY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 74];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -655,7 +658,8 @@ export class Model {
     if (usesWindows(this.state)) out.version = VERSION_WINDOW;
     if (usesSkylights(this.state)) out.version = VERSION_SKY;
     if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;
-    if (usesDecks(this.state)) out.version = VERSION_DECK;   // the highest last
+    if (usesDecks(this.state)) out.version = VERSION_DECK;
+    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

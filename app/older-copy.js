@@ -57,6 +57,7 @@ import { usesReact } from './end-force.js';
 import { usesCovers } from './cover/cover-rec.js';
 import { usesDecks } from './cover/deck.js';
 import { usesTrims } from './cover/trims.js';
+import { usesCoverRules, COVER_GROUPS } from './clash-rules.js';
 
 export function olderModel(model, { built, marks }) {
   if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
@@ -85,6 +86,7 @@ export function olderModel(model, { built, marks }) {
   if (usesConnRules(out.state)) { const { connRules, ...rest } = out.state; out = new Model({ ...rest, connections: rest.connections.map(({ by, ...c }) => c) }); }   // the rules for the connections, and what each remembers of its own: said by detailcraft.js saveOlder
   if (usesReact(out.state)) out = new Model({ ...out.state, members: out.state.members.map(({ react, ...m }) => m) });   // the forces given at the ends: said by detailcraft.js saveOlder
   if (usesCovers(out.state) || usesTrims(out.state)) { const { covers, coverShapes, trimShapes, ...rest } = out.state; out = new Model(rest); }   // the surfaces of sheets with their trims and gutters: no steel is another without them. Said by detailcraft.js saveOlder, with how many
+  if (usesCoverRules(out.state)) { const { clashRules, ...rest } = out.state, rules = clashRules.filter((r) => !COVER_GROUPS.includes(r.a) && !COVER_GROUPS.includes(r.b)); out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}) }); }   // the clash rules that name those surfaces, with them
   if (out.state.titleFields) { const { titleFields, ...rest } = out.state; out = new Model(rest); }   // the model's own title block fields (title-fields.js): said by detailcraft.js saveOlder
   if (usesGeneric(out.state)) {   // the generic walls, that the sheets are without them and the clash rules that name them: they stand for what is not detailed, and no list misses them. Said by detailcraft.js saveOlder
     const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
