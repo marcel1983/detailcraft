@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, ventana, antepecho, láminas, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 945b24e4
+from: ca2d89a3
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -53,7 +53,8 @@ Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un sol
 El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Una línea bajo las casillas dice cuántas láminas se hacen así y cuánto pesan. Acero, zapatas, láminas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero. No se hacen canalones.
 
 - Al abrir de nuevo el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
-- **Los campos son para superficies nuevas.** Una que ya está sigue a la bodega, con sus huecos, traslapes y remates. Solo donde la tocan láminas nuevas, y con los remates marcados, cambia también su remate de ese borde, y sus láminas se alargan hasta él. Si usted cambió esa superficie a mano, sus láminas se quedan y el programa dice a qué remate no llegan.
+- **Los campos son para superficies nuevas.** Una que ya está sigue a la bodega, con sus huecos, traslapes y remates. Sin la marca de los remates no cambia nada más de ella. Con la marca, un borde sin remate recibe el suyo, también entre dos superficies que ya están; si la bodega ya tenía remates, solo lo reciben los bordes nuevos, así que un remate que usted quitó no regresa. Donde quedan láminas nuevas junto a una superficie que ya está, cambia también su remate de ese borde, y sus láminas se alargan hasta él.
+- **Una superficie que usted cambió a mano se deja como está**: no se le agrega, cambia ni quita ningún remate por las láminas nuevas, y sus láminas se quedan. El formulario dice cuáles son, y usted las termina en su propio panel. Cambiada a mano es la que tiene nombre, huecos, juntas, línea de inicio o medidas de remate propias, o un color, acabado, tornillos, espesor, largo máximo, forma o volado que las demás no tienen. Cuando dos superficies tienen el mismo color, acabado o tornillos, el formulario entiende que se eligió para la bodega.
 - Una casilla a medias quiere decir que solo una parte tiene láminas. Lo que usted quitó no regresa hasta que la marque.
 - Quite la marca para quitar las láminas. Si usted cambió alguna a mano, el programa pregunta antes.
 

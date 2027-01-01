@@ -13,7 +13,8 @@
  * A skylight sheet is drawn as a sheet, hatched, and each sheet of a surface that has one says not to step on it. Without one not a line is another.
  *
  * On a surface with openings or skylights no figure of a chain lies on another: one that has no room between its ticks stands beside the chain, read level, with a line to its own span, and the next chain begins where they end. What does not fit in an
- * opening or in a sheet stands under the surface with a line to it, and the lines stop beside what is written on them. The room for all of it is known before the scale is (roomAt).
+ * opening or in a sheet stands under the surface with a line to it, and the lines stop beside what is written on them. The room for all of it is known before the scale is (roomAt). What has no room there either is not written over
+ * other words: a note names it and asks for a larger paper.
  *
  * The sizes of the ribs are drawn as they are on file; where no two papers print them the detail says "indicative". Nothing here says that the screws resist the wind, and the drawing says so.
  */
@@ -90,7 +91,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
   const { of } = coverMarks(state, built), all = state.covers || [], name = coverName(w, all), own = shapeOf(w.shape, state.coverShapes), wall = made.kind === 'wall', G = layoutOf(made, of), marks = new Map(), A = kit.area(), S = kit.sheetBuilder(), E = edgeOf(made), n3 = cross(made.plane.u, made.plane.s);
   for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, ripped: p.wide < made.shape.cover - 0.5, notch: p.notches.some((h) => !h.site), site: p.site, ...(p.sky ? { sky: skySays(w) } : {}) }); }
   const SKY = made.laid.pieces.filter((p) => p.sky), skyMarks = [...marks.values()].filter((q) => q.sky).map((q) => q.mark);
-  const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), BARE = [], bent = byMark(ON), D = [...detailsOf(made), ...bent], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
+  const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), BARE = [], LOST = [], bent = byMark(ON), D = [...detailsOf(made), ...bent], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
   const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.clear.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
   const busy = holes.length > 0 || SKY.length > 0, CUTS = gridCuts(), one = tall > 130 && D.length ? line : 0, scaleIn = (q) => Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - q.left - q.right), kit.pickScale(es1 - es0, tall - one - 4 - q.top - q.foot)); let n = scaleIn(roomAt(0)); if (busy) for (let k = 0; k < 6; k++) { const m = scaleIn(roomAt(n)); if (m <= n) break; n = m; }
   n = sheetScale('views', n); const ROOM = roomAt(n), { left, right, top, foot } = ROOM;
@@ -158,9 +159,9 @@ export function coverSheets(kit, state, built, w, i = 0) {
   /** The room around the surface at 1:k, and where the figures of its chains stand, from its lower left corner. k 0: as if all had room between their ticks. */
   function roomAt(k) {
     if (!busy || !k) return { left: 26, right: holes.length ? 22 : 14, top: holes.length ? 24 : 16, foot: 25 }; const X = (u) => (u - eu0) / k, Y = (s) => (s - es0) / k, flat = CUTS.filter((c) => c.flat).map((c) => Y(c.p[1])), up = CUTS.filter((c) => !c.flat).flatMap((c) => [X(c.p[0]), X(c.q[0])]), wide = (L) => Math.max(0, ...L.filter((q) => !q.fits).map((q) => q.tw));
-    const ends = alongIn(), L = ends.length > 2 ? aside(ends, Y, [...flat, 0, Y(es1)], false) : [], held = supportsIn(), R = held.length > 2 ? aside(held, Y) : [], wl = wide(L), wr = wide(R), total = Math.max(11, wl ? 6 + LEAD + wl + 1.4 + far(3) : 0);
-    const shut = shutIn(X, Y), count = holes.filter((h, i) => !inOpening(h, shut[i]).fits).length + marksAt(X, Y, shut, k).filter((g) => g.where === 'out').length, drop = count ? ROW * Math.min(5, count + 1) : 0, q = { L, R, all: figured([es0, es1], Y, flat), total, left: Math.max(26, total + (flat.length ? 15 : 5)), drop, count, foot: 25 + drop }; if (!holes.length) return { ...q, right: Math.max(14, wr ? 6 + LEAD + wr + 1.5 : 0), top: 16 };
-    const next = wr ? 6 + LEAD + wr + 6.8 : 14, O = aside(opensIn(1), Y), T = above(opensIn(0), X, up), wo = wide(O); return { ...q, O, T, next, right: Math.max(next + 8, wo ? next + LEAD + wo + 1.5 : 0), top: 24 + Math.max(0, ...T.map((z) => z.row - 1)) * far(3.4) };
+    const ends = alongIn(), L = ends.length > 2 ? aside(ends, Y, [...flat, 0, Y(es1)], false) : [], held = supportsIn(), R = held.length > 2 ? aside(held, Y) : [], wl = wide(L), wr = wide(R), total = Math.max(11, wl ? 6 + LEAD + wl + 1.4 + far(3) : 0), all = figured([es0, es1], Y, flat).map((q) => (q.q - q.p < q.tw + 2 ? q : { ...q, fits: true })), wt = wide(all);   // where a grid line has to go through the whole, it stops beside it
+    const shut = shutIn(X, Y), count = holes.filter((h, i) => !inOpening(h, shut[i]).fits).length + marksAt(X, Y, shut, k).filter((g) => g.where === 'out').length, drop = count ? ROW * Math.min(count > 20 ? 7 : 5, count + 1) : 0, q = { L, R, all, total, left: Math.max(26, total + (flat.length ? 15 : 5), wt ? total + LEAD + wt + (flat.length ? 9.5 : 1) : 0), drop, count, foot: 25 + drop }; if (!holes.length) return { ...q, right: Math.max(14, wr ? 6 + LEAD + wr + 1.5 : 0), top: 16 };
+    const next = wr ? 6 + LEAD + wr + 6.8 : 14, O = aside(opensIn(1), Y), T = above(opensIn(0), X, up), wo = wide(O); return { ...q, O, T, next, right: Math.max(next + 8, wo ? next + LEAD + wo + 1.5 : 0), top: T[0]?.up ? Math.max(24, 15 + far(4.2) + Math.max(...T.map((z) => z.tw))) : 24 + Math.max(0, ...T.map((z) => z.row - 1)) * far(3.4) };
   }
   /** What the chains go through: the ends of the sheets with their laps, what holds them, and the openings up (k 1) and across (k 0). */
   function alongIn() { const at = E.map((p) => p[1]).filter((s) => s > es0 + 1 && s < es1 - 1), col = [...new Map(made.laid.pieces.filter((p) => !p.site).map((p) => [p.col, 0])).keys()].map((c) => made.laid.pieces.filter((p) => p.col === c)).sort((a, b) => b.length - a.length)[0] || []; return uniq([es0, es1, ...at, ...(made.laid.joints.length ? col.flatMap((p) => [p.s0, p.s1]) : [])]); }
@@ -179,23 +180,27 @@ export function coverSheets(kit, state, built, w, i = 0) {
     const L = figured(vals, Y, lines, same), gap = dimStyle().h + 0.9, at = [-Infinity, ...[...lines].sort((a, b) => a - b), Infinity], of = (a, b) => L.filter((q) => !q.fits && q.mid > a && q.mid <= b), edges = at.slice(1).some((b, i) => of(at[i], b).length * gap > b - at[i] + 0.01) ? [-Infinity, Infinity] : at;
     for (let i = 1; i < edges.length; i++) { const some = of(edges[i - 1], edges[i]), all = gap * (some.length - 1), lo = edges[i - 1] + gap / 2, hi = Math.min(edges[i] - gap / 2, Math.max(Y(es1) + 3, lo + all)); spread(some.map((q) => q.mid), gap, Math.max(Math.min(0, hi - all), lo), hi).forEach((v, k) => { some[k].c = v; }); } return L;
   }
-  /** The figures of the chain over the surface: those without room in rows over it, clear of each other, of their lines and of the grid. */
+  /** The figures of the chain over the surface: those without room in rows over it, clear of each other, of their lines and of the grid. When not all of them find a place so, all stand upright side by side, each with a line to its span. */
   function above(vals, X, lines) {
     const L = figured(vals, X, lines), half = (q) => q.tw / 2 + 0.6, put = L.filter((q) => q.fits), on = (q, c, row, r) => q.mid + (Math.max(c - q.tw / 2, Math.min(c + q.tw / 2, q.mid)) - q.mid) * r / row;
     for (const q of L) if (!q.fits) {
       const all = [1, 2, 3, 4].flatMap((row) => steps(36, 1.5).map((v) => ({ row, c: q.mid + v, cost: Math.abs(v) + row * 3 }))).sort((a, b) => a.cost - b.cost);
-      Object.assign(q, (({ row, c }) => ({ row, c }))(all.find(({ row, c }) => !lines.some((g) => Math.abs(g - c) < half(q)) && !put.some((z) => (z.row === row ? Math.abs(z.c - c) < half(q) + half(z) : z.row < row ? Math.abs(on(q, c, row, z.row) - z.c) < half(z) : Math.abs(on(z, z.c, z.row, row) - c) < half(q)))) || all[0])); put.push(q);
+      Object.assign(q, (({ row, c }) => ({ row, c }))(all.find(({ row, c }) => !lines.some((g) => Math.abs(g - c) < half(q)) && !put.some((z) => (z.row === row ? Math.abs(z.c - c) < half(q) + half(z) : z.row < row ? Math.abs(on(q, c, row, z.row) - z.c) < half(z) : Math.abs(on(z, z.c, z.row, row) - c) < half(q)))) || { row: 0 })); put.push(q);
+      if (!q.row) { const at = spread(L.map((z) => z.mid), dimStyle().h + 0.9); return L.map((z, i) => ({ ...z, fits: false, up: true, row: 1, c: at[i] })); }
     }
     return L;
   }
-  /** Draws them: the chain at `line` with its thin lines from `from`; o: where the surface begins on paper. */
-  function figures(dir, L, o, line, from, V) {
-    const R = S.row(dir, V), sg = line < from ? -1 : 1, v = dir === 'v', pt = (a, b) => (v ? [b, a] : [a, b]), h = dimStyle().h; for (const r of L) {
-      const id = S.dimId(), dim = [id], [p, q, c, m] = [r.p, r.q, r.c, r.mid].map((z) => o + z), thin = { ...kit.STYLE.thin, dim }, d = r.b - r.a; R.begin(dir, from, 'd' + sigOf([d])); for (const e of [p, q]) R.P([pt(e, from), pt(e, line + sg * 1.5)], thin);
+  /** Where the figure of one is written: [x, y, how] as S.T takes it, and its box. */
+  function figureAt(dir, r, o, line, sg) {
+    const h = dimStyle().h, c = o + r.c, y = line + far(0.8) + r.row * far(3.4), w = r.tw / 2, up = h * 0.72; if (dir === 'v') return r.fits ? { at: [line - far(0.8), c, { align: 'center', rot: Math.PI / 2 }], box: [line - far(0.8) - up, line - far(0.8), c - w, c + w] } : { at: [line + sg * LEAD, c - h * 0.36, { align: sg > 0 ? 'left' : 'right' }], box: [line + (sg > 0 ? LEAD : -LEAD - r.tw), line + (sg > 0 ? LEAD + r.tw : -LEAD), c - up / 2, c + up / 2] };
+    return r.up ? { at: [c + up / 2, y, { align: 'left', rot: Math.PI / 2 }], box: [c - up / 2, c + up / 2, y, y + r.tw] } : { at: [c, y, { align: 'center' }], box: [c - w, c + w, y, y + up] };
+  }
+  /** Draws them: the chain at `line` with its thin lines from `from`; o: where the surface begins on paper. The thin lines stop beside the figures of all the chains, `boxes`. */
+  function figures(dir, L, o, line, from, V, boxes, Q = S) {
+    const R = Q.row(dir, V), sg = line < from ? -1 : 1, v = dir === 'v', pt = (a, b) => (v ? [b, a] : [a, b]), h = dimStyle().h, thinTo = (a, b, o) => { for (const l of cutBy(a, b, boxes)) R.P(l, o); }; for (const r of L) {
+      const id = Q.dimId(), dim = [id], [p, q, c, m] = [r.p, r.q, r.c, r.mid].map((z) => o + z), thin = { ...kit.STYLE.thin, dim }, d = r.b - r.a; R.begin(dir, from, 'd' + sigOf([d])); const at = figureAt(dir, r, o, line, sg).at; for (const e of [p, q]) thinTo(pt(e, from), pt(e, line + sg * 1.5), thin);
       R.P([pt(p, line), pt(q, line)], { ...thin, dimRec: dimRec(id, dir, from, d, q - p) }); for (const e of [p, q]) { const [x, y] = pt(e, line); R.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim }); }
-      if (r.fits) R.T(r.label, ...(v ? [line - far(0.8), c] : [c, line + far(0.8)]), h, { align: 'center', ...(v ? { rot: Math.PI / 2 } : {}), dim });
-      else if (v) { R.P([[line, m], [line + sg * (LEAD - 0.5), c]], { ...THIN, dim }); R.T(r.label, line + sg * LEAD, c - h * 0.36, h, { align: sg > 0 ? 'left' : 'right', dim }); }
-      else { const y = line + far(0.8) + r.row * far(3.4); R.P([[m, line], [Math.max(c - r.tw / 2, Math.min(c + r.tw / 2, m)), y - 0.5]], { ...THIN, dim }); R.T(r.label, c, y, h, { align: 'center', dim }); }
+      if (!r.fits) thinTo(...(v ? [[line, m], [line + sg * (LEAD - 0.5), c]] : [[m, line], [r.up ? c : Math.max(c - r.tw / 2, Math.min(c + r.tw / 2, m)), at[1] - 0.5]]), { ...THIN, dim }); R.T(r.label, at[0], at[1], h, { ...at[2], dim });
       R.rec(Math.round(d)); R.end();
     }
   }
@@ -224,7 +229,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
 
   /**
    * Words without room where they belong, [{ say, h, bold, box, sheet: it is a sheet, and the line begins on it and in no opening }]: in a row under the surface, the first at y, or on the sheets beside their box when that is far, with a line from the box that goes through no other word. It goes straight, or down to
-   * `edge` first. In the order that leaves the fewest lines through words, and those stop beside them. `boxes`: what is written on the sheets, and then those of them too; `by`: what is written beside them. → how many rows it took
+   * `edge` first. In the order that leaves the fewest lines through words, and those stop beside them. One without a place is not written: it goes to LOST. `boxes`: what is written on the sheets, and then those of them too; `by`: what is written beside them. → how many rows it took
    */
   function outside(list, { lo, hi, edge, y, rows, P, shut, boxes, by }) {
     const on = (q) => [[q[0], q[2]], [q[1], q[2]], [q[1], q[3]], [q[0], q[3]]].every(([u, v]) => within(P, u, v)) && !shut.some((z) => meets(z, q)), known = [...S.taken.map((z) => [z.x0, z.x1, z.y0, z.y1]), ...boxes, ...by];
@@ -234,20 +239,20 @@ export function coverSheets(kit, state, built, w, i = 0) {
       const tips = [0.5, 0.38, 0.62, 0.26, 0.74, 0.14, 0.86, 0.06, 0.94].flatMap((f) => (q.sheet ? [0.12, 0.3, 0.5, 0.8, 0.93] : [0.5, 0.2, 0.8]).map((g) => [x0 + (x1 - x0) * f, y0 + (y1 - y0) * g])), dry = q.sheet ? tips.filter(([u, v]) => !shut.some((z) => u > z[0] && u < z[1] && v > z[2] && v < z[3])) : tips;
       return { ...q, tw, m, spots: spots.sort((a, b) => a.far - b.far), tips: dry.length ? dry : tips, end: (p, z) => [Math.max(p.x - tw / 2 + 1, Math.min(p.x + tw / 2 - 1, z[0])), p.y + big / 2 < m[1] ? p.y + big + 0.5 : p.y - 0.6] };
     });
-    const lay = (order) => {
+    const many = all.length > 24, lay = (order) => {   // of very many not every way is tried
       const lines = [], put = [], words = [...known]; let bad = 0; for (const q of order) {
-        let best = null; for (const p of q.spots) {
-          if (put.some((z) => meets(z.p.box, p.box)) || lines.some(([a, b]) => passes(a, b, p.box))) continue; let way = null;
+        let best = null, left = many ? 30 : Infinity; for (const p of q.spots) {
+          if (put.some((z) => meets(z.p.box, p.box)) || lines.some(([a, b]) => passes(a, b, p.box))) continue; if (!left--) break; let way = null;
           for (const z of q.tips) { const e = q.end(p, z); way = [[z, e], ...(p.row < 0 ? [] : [[z, [z[0], edge], e], [z, [e[0], edge], e]])].find((l) => l.slice(1).every((b, i) => !words.some((w) => passes(l[i], b, w)) && !lines.some(([c, d]) => crossing(c, d, l[i], b)))); if (way) break; }
           if (way || !best) best = { q, p, way: way || [q.tips[0], q.end(p, q.tips[0])], bad: way ? 0 : 1 }; if (way) break;
         }
-        if (!best) { const p = q.spots[0] || { x: q.m[0], y, row: 0, box: [0, 0, 0, 0] }; best = { q, p, way: [q.tips[0], q.end(p, q.tips[0])], bad: 5 }; }
+        if (!best) { bad += 5; continue; }
         bad += best.bad; put.push(best); words.push(best.p.box); best.way.slice(1).forEach((b, i) => lines.push([best.way[i], b]));
       }
-      return { put, bad };
+      return { put, bad, lost: order.filter((q) => !put.some((z) => z.q === q)) };
     };
-    const sorted = (f) => [...all].sort((a, b) => f(a) - f(b)); let best = null; for (const order of [(q) => -q.box[2], (q) => q.m[0], (q) => -q.m[0], (q) => q.tw, (q) => -q.tw, (q) => q.box[2]].map(sorted)) { const r = lay(order); if (!best || r.bad < best.bad) best = r; if (!r.bad) break; }
-    const words = [...known, ...best.put.map((z) => z.p.box)]; for (const { q, p, way, bad } of best.put) { S.C(way[0], 0.4, { w: 0.18, fill: true }); for (const l of bad ? way.slice(1).flatMap((b, i) => cutBy(way[i], b, words)) : [way]) S.P(l, { w: 0.18 }); S.label(q.say, p.x, p.y, q.h, { align: 'center', bold: !!q.bold }); if (p.row < 0) boxes.push(p.box); } return Math.max(0, ...best.put.map((z) => z.p.row + 1));
+    const sorted = (f) => [...all].sort((a, b) => f(a) - f(b)); let best = null; for (const order of [(q) => -q.box[2], (q) => q.m[0], (q) => -q.m[0], (q) => q.tw, (q) => -q.tw, (q) => q.box[2]].slice(0, many ? 2 : 6).map(sorted)) { const r = lay(order); if (!best || r.bad < best.bad) best = r; if (!r.bad) break; }
+    LOST.push(...best.lost.map((q) => q.say)); const words = [...known, ...best.put.map((z) => z.p.box)]; for (const { q, p, way, bad } of best.put) { S.C(way[0], 0.4, { w: 0.18, fill: true }); for (const l of bad ? way.slice(1).flatMap((b, i) => cutBy(way[i], b, words)) : [way]) S.P(l, { w: 0.18 }); S.label(q.say, p.x, p.y, q.h, { align: 'center', bold: !!q.bold }); if (p.row < 0) boxes.push(p.box); } return Math.max(0, ...best.put.map((z) => z.p.row + 1));
   }
 
   /** The surface in the room x0 … x1, y0 … y1, at 1:n. */
@@ -270,7 +275,8 @@ export function coverSheets(kit, state, built, w, i = 0) {
         S.C(p, 0.4, { w: 0.18, fill: true }); S.P([p, e], { w: 0.18 }); if (busy) led.push(S.items.at(-1)); S.label(say, e[0] + (r ? 0.4 : -0.4), up ? e[1] : e[1] - 1.4, 2, { align: r ? 'left' : 'right', bold: true });
       } else if (busy) outs.push({ say, h: 2.2, bold: true, sheet: true, box: [a, b, Y(g.s0), Y(g.s1)] }); else S.labelFree(say, [[b + 1, Y(g.s1) + 1.2, {}]], 2.2, [[mid, Y(g.s0 + (g.s1 - g.s0) * 0.8)]], true);
     }
-    const tall = dimStyle().h * 0.36 + 0.4, by = busy ? ROOM.L.filter((q) => !q.fits).map((q) => [X(u0) - 6.5 - LEAD - q.tw, X(u0) - 5.5 - LEAD, oy + q.c - tall, oy + q.c + tall]) : [];   // the figures to the left
+    const tall = dimStyle().h * 0.36 + 0.4, chains = busy ? [['v', ROOM.L, oy, X(u0) - 6], ['v', ROOM.all, oy, ROOM.L.length ? X(u0) - ROOM.total : X(u0) - 6], ['v', ROOM.R, oy, X(u1) + 6], ...(holes.length ? [['h', ROOM.T, ox, Y(s1) + 5], ['v', ROOM.O, oy, X(u1) + ROOM.next]] : [])] : [], figs = chains.flatMap(([dir, L, o, line], i) => L.map((r) => figureAt(dir, r, o, line, i < 2 ? -1 : 1).box.map((z, k) => z + (k % 2 ? 0.1 : -0.1)))),
+      by = busy ? ROOM.L.filter((q) => !q.fits).map((q) => [X(u0) - 6.5 - LEAD - q.tw, X(u0) - 5.5 - LEAD, oy + q.c - tall, oy + q.c + tall]) : [];   // the figures of the chains, and those to the left
     const trims = S.items.length; if (ON.length) BARE.push(...edgeMarks(kit, S, ON, { X, Y, E, shut, boxes, inner: inner.map((q) => ({ lines: q.lines, texts: q.fits ? [q.at] : [] })) }));
     if (busy) led.push(...S.items.slice(trims).filter((i) => i.k === 'path')); led.forEach((i) => loose.add(i)); inner.forEach((q, i) => { if (!q.fits) outs.push({ say: q.say + ' ' + q.size, h: 2.2, box: shut[i] }); }); if (outs.length) low = ROW * outside(outs, { lo: x0 + 1, hi: X(u1) + 2, edge: Y(s0) - 1.1, y: Y(s0) - 4.2, rows: Math.round(ROOM.drop / ROW) - 1, P: E.map(([u, s]) => [X(u), Y(s)]), shut, boxes, by });
     if (busy) {   // the grid, the lines of the trims and the arrows once more, beside what is written
@@ -291,12 +297,12 @@ export function coverSheets(kit, state, built, w, i = 0) {
     // the first sheet and the way of laying, under the words that are there
     const fy = Y(s0) - 3.4 - low;
     S.P([[fx, Y(s0) - 0.3], [fx - 1.1, Y(s0) - 2.3], [fx + 1.1, Y(s0) - 2.3]], { w: 0.18, closed: true, fill: true }); S.P([...(low ? [[fx, Y(s0) - 2.3]] : []), [fx, fy], [ax + way * 10, fy]], { w: 0.25 }); S.P([[ax + way * 10, fy], [ax + way * 7.6, fy + 0.8], [ax + way * 7.6, fy - 0.8]], { w: 0.1, closed: true, fill: true }); S.T(first, tx, fy - 0.8, 2.2, { align: (way > 0) !== back ? 'left' : 'right' });
+    let said = figs; if (busy) { const all = said = [...figs, ...S.items.slice(before).filter((i) => i.k === 'text').map((i) => { const b = kit.textBox(i.s, i.x, i.y, i.h, i), w = textWidth(i.s, i.h, i.bold) / 2, m = (b.x0 + b.x1) / 2, c = (b.y0 + b.y1) / 2, up = i.h * 0.36; return i.rot ? [m - up, m + up, c - w, c + w] : [m - w, m + w, i.y - 0.1, i.y + 2 * up]; })]; for (const i of S.items.splice(before)) { const L = i.k !== 'path' || i.fill || i.closed || i.w >= 0.5 || !i.pts.slice(1).some((b, k) => all.some((q) => passes(i.pts[k], b, q))) ? null : i.pts.slice(1).flatMap((b, k) => cutBy(i.pts[k], b, all)); if (L) L.forEach((pts) => S.items.push({ ...i, pts })); else S.items.push(i); } }   // what still goes through a word
     // across: the columns, the start when it is inside, the whole width; the openings above. Along: sheets and laps, supports, openings
     const fromY = Y(s0) - 6 - low, B = Y(s0) - 12 - low, avoid = []; if (G.columns.length > 1 || G.columns[0].n > 1) for (const c of G.columns) S.dimH(X(c.u0), X(c.u1), B, fromY, c.u1 - c.u0, V, c.u0 < (u0 + u1) / 2 ? -1 : 1, avoid, equal(c.n, c.wide, c.u1 - c.u0, X(c.u1) - X(c.u0)));
     if (Math.abs(start - u0) > 1 && Math.abs(start - u1) > 1) { S.chainH([u0, start, u1], X, B - 5, fromY, -5, V); } else S.dimH(X(u0), X(u1), B - 5, fromY, u1 - u0, V);
     const L = X(u0) - 6; if (!busy) { const held = supportsIn(); S.chainV(alongIn(), Y, L, X(u0) - 1.5, -5, V); if (held.length > 2) chain('dimV', held, Y, X(u1) + 6, X(u1) + 1.5, V); } else {
-      figures('v', ROOM.L, oy, L, X(u0) - 1.5, V); figures('v', ROOM.all, oy, ROOM.L.length ? X(u0) - ROOM.total : L, X(u0) - ([s0, s1].some((s) => by.some((q) => q[2] < Y(s) && q[3] > Y(s))) ? ROOM.total - 3 : 1.5), V); figures('v', ROOM.R, oy, X(u1) + 6, X(u1) + 1.5, V);
-      if (holes.length) { figures('h', ROOM.T, ox, Y(s1) + 5, Y(s1) + (marked.some((g) => g.where === 'end') ? 3.5 : 1.5), V); figures('v', ROOM.O, oy, X(u1) + ROOM.next, X(u1) + ROOM.next - 6, V); }
+      const from = [X(u0) - 1.5, X(u0) - ([s0, s1].some((s) => by.some((q) => q[2] < Y(s) && q[3] > Y(s))) ? ROOM.total - 3 : 1.5), X(u1) + 1.5, Y(s1) + (marked.some((g) => g.where === 'end') ? 3.5 : 1.5), X(u1) + ROOM.next - 6]; chains.forEach(([dir, L, o, line], i) => figures(dir, L, o, line, from[i], V, said));
     }
     S.toView(null);
   }
@@ -319,6 +325,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
     if (!made.fix?.theirs && (!made.fix?.support || (!made.fix.side && made.laid.columns > 1))) put(seam ? 'clip.none' : 'none', {});
     if (ON.length) { out1.push([t('cdwg.t.title'), true]); out1.push([t('cdwg.t.note', { marks: bent.map((d) => d.mark).join(', ') }), false]); if (BARE.length) out1.push([t('cdwg.t.no-room', { list: [...new Set(BARE.map((z) => z.mark + ' (' + edgeName(z.edge) + ')'))].join(', ') }), false]); }
+    if (LOST.length) { const N = new Map(); for (const s of LOST) N.set(s, (N.get(s) || 0) + 1); out1.push([t('cdwg.no-room', { list: [...N].sort((a, b) => byWord(a[0], b[0])).map(([s, n]) => (n > 1 ? s + ' (' + n + ')' : s)).join(', ') }), true]); }
     if (made.problems.length) out1.push([t('cdwg.problems'), true]);
     out1.push([t('cover.note'), false]); return out1;
   }
@@ -364,7 +371,8 @@ export function coverSheets(kit, state, built, w, i = 0) {
       if (Z) Q.P(bend.map(([, s, v]) => pt([s, v])), { w: 0.6 });
       if (made.shape.form !== 'seam') for (const q of sup) { const p = pt([q.s, depth], lapped && d.lap ? 1 : 0), e = pt([q.s, -18]); Q.P([p, e], { w: 0.35 }); const m = wall ? [[0, -0.8], [0, 0.8], [-0.8, 0.8], [-0.8, -0.8]] : [[-0.8, 0], [0.8, 0], [0.8, 0.8], [-0.8, 0.8]]; Q.P(m.map(([a, b]) => [p[0] + a, p[1] + b]), { w: 0.18, closed: true, fill: true }); }
       if (d.key === 'ridge') Q.P([pt([d.line, depth + 60]), pt([d.line, deep])], kit.STYLE.center); if (d.key === 'base' || d.key === 'head') Q.P([pt([d.line, depth + 30]), pt([d.line, deep])], THIN);
-      if (dims.length > 1) { if (wall) Q.chainV(dims, (s) => Y(s, 0), X(0, top) - 6, X(0, top) - 1.5, -5, V); else Q.chainH(dims, (s) => X(s, 0), Y(0, top) + 6, Y(0, top) + 1.5, 5, V); }
+      const tight = d.key === 'head' && wall && dims.length > 1 && aside(dims, (s) => Y(s, 0), [], false); if (tight && tight.some((q) => !q.fits)) { const x = X(0, top) - 6, o = 0, figs = tight.map((r) => figureAt('v', r, o, x, -1).box); figures('v', tight, o, x, X(0, top) - 1.5, V, figs, Q); if (dims.length > 2) Q.dimV(Y(dims[0], 0), Y(dims.at(-1), 0), x - LEAD - 2.4 - Math.max(...tight.map((q) => (q.fits ? 0 : q.tw))) - far(3), X(0, top) - 1.5, dims.at(-1) - dims[0], V); }
+      else if (dims.length > 1) { if (wall) Q.chainV(dims, (s) => Y(s, 0), X(0, top) - 6, X(0, top) - 1.5, -5, V); else Q.chainH(dims, (s) => X(s, 0), Y(0, top) + 6, Y(0, top) + 1.5, 5, V); }
       return k1;
     }
     /** A cut across the ribs at the edge of the surface or of an opening. */

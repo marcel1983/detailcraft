@@ -24,7 +24,7 @@ import { unitsOf } from './unit-box.js';
 const EMPTY = () => ({ faces: [], free: [], ids: [], on: 'none' });
 export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(), refuse = () => {} }) {
   const { ST, field, selectIn } = ctx, S = ST.model.state, built = !id ? null : ST.built?.covers ? ST.built : (() => { const b = build(S); b.covers = coversMade(S, b); return b; })();
-  const was = id ? groupsOf(S, built, id) : { roof: EMPTY(), side: EMPTY(), end: EMPTY(), trims: false, first: {} }, tick = Object.fromEntries(GROUPS.map((k) => [k, was[k].on === 'some' ? null : was[k].on === 'all'])), typed = {}, edges = id ? edgesIn(built.covers) : new Set(), surfaces = S.covers || [], rec = (k) => surfaces.find((w) => w.id === k);
+  const was = id ? groupsOf(S, built, id) : { roof: EMPTY(), side: EMPTY(), end: EMPTY(), trims: false, first: {} }, tick = Object.fromEntries(GROUPS.map((k) => [k, was[k].on === 'some' ? null : was[k].on === 'all'])), typed = {}, edges = id ? edgesIn(built.covers) : new Set(), surfaces = S.covers || [], changedBy = (w) => byHand(w, { all: surfaces, own: S.coverShapes || [] }), rec = (k) => surfaces.find((w) => w.id === k);
   let trims = was.trims, now = null, keep = false, drawn = ''; const top = el('div'), sum = el('p', { className: 'dc-note', dataset: { fsSum: '' } }), fields = el('div'), low = el('div'), box = el('div', { dataset: { fsBox: '' } }, top, sum, fields, low);
   const going = () => GROUPS.filter((k) => tick[k] === false).flatMap((k) => was[k].ids), want = () => ({ on: { ...tick }, remove: keep ? [] : going(), fields: { ...typed }, first: was.first, trims, hadTrims: was.trims, edges });
   const changed = () => Object.keys(typed).length > 0 || trims !== was.trims || GROUPS.some((k) => tick[k] !== (was[k].on === 'some' ? null : was[k].on === 'all')), idle = () => !GROUPS.some((k) => tick[k] || was[k].ids.length);
@@ -42,7 +42,7 @@ export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(
       if (was[k].ids.length) out.push(el('ul', { className: 'dc-list', dataset: { fsList: k } }, ...was[k].ids.map((x) => { const name = coverName(rec(x), surfaces); return el('li', {}, el('span', {}, name + ' '), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { fsOpen: x }, 'aria-label': tr('shed.sheets.open.of', { name }), onclick: () => leave(() => ST.coverUi?.show({ id: x }, name)) }, tr('shed.sheets.open'))); })));
     }
     if (now && !GROUPS.some((k) => tick[k] || now[k].faces.length)) out.push(note(tr('shed.sheets.none'), 'fsNone', ' is-warn'));
-    const away = going(), hand = away.filter((x) => byHand(rec(x))); if (away.length) out.push(note(tr('shed.sheets.gone', { n: away.length }) + (hand.length ? ' ' + tr('shed.sheets.hand', { list: hand.map((x) => coverName(rec(x), surfaces)).join(', ') }) : ''), 'fsGone', ' is-warn'));
+    const away = going(), hand = away.filter((x) => changedBy(rec(x))); if (away.length) out.push(note(tr('shed.sheets.gone', { n: away.length }) + (hand.length ? ' ' + tr('shed.sheets.hand', { list: hand.map((x) => coverName(rec(x), surfaces)).join(', ') }) : ''), 'fsGone', ' is-warn'));
     top.replaceChildren(...out);
   }
   function draw() { held(all); }
@@ -59,25 +59,26 @@ export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(
         ...(s?.gauges ? F('label', tr('cover.f.gauge'), selectIn(gaugesOf(s, q.label, ST.inForce?.dims), q.label || '', (v) => put('label', v || null), { id: 'dc-fs-label' })) : []), ...(s?.gauges && q.label ? [] : num('t', q.t, { min: RANGE.t[0], max: RANGE.t[1], empty: true })),
         ...F('start', tr('cover.f.start'), selectIn(['left', 'right'].map((k) => [k, tr('cover.v.start.' + k)]), q.start, (v) => put('start', v), { id: 'dc-fs-start' })), ...num('max', q.max, { min: RANGE.max[0], max: RANGE.max[1] }), ...(tick.roof ? num('eave', q.over.eave, { min: RANGE.over[0], max: RANGE.over[1] }) : [])));
     }
-    if (!idle() || trims) { const c = el('input', { type: 'checkbox', checked: trims, dataset: { fs: 'trims' } }); c.addEventListener('change', () => { trims = c.checked; draw(); again(); }); end.push(el('label', { className: 'dc-tick dc-gen-tick' }, c, ' ' + tr('shed.sheets.trims')), ...(trims ? [note(tr('shed.sheets.reach'), 'fsReach')] : was.trims ? [note(tr('shed.sheets.bare'), 'fsBare')] : [])); }
+    if (!idle() || trims) { const c = el('input', { type: 'checkbox', checked: trims, dataset: { fs: 'trims' } }); c.addEventListener('change', () => { trims = c.checked; draw(); again(); }); end.push(el('label', { className: 'dc-tick dc-gen-tick' }, c, ' ' + tr('shed.sheets.trims')), ...(trims ? [note(tr(was.trims ? 'shed.sheets.reach' : 'shed.sheets.reach.all'), 'fsReach')] : was.trims ? [note(tr('shed.sheets.bare'), 'fsBare')] : [])); }
     if (GROUPS.some((k) => tick[k])) end.push(note(tr('cover.note'), 'fsNote'));
     fields.replaceChildren(...out); low.replaceChildren(...end); for (const k of [...bad.keys()]) if (k.startsWith('fs.') && !box.querySelector(`[data-fs="${k.slice(3)}"]`)) bad.delete(k);   // a field that is gone holds nothing up
   }
-  function show(T = null) { if (T?.ok) { const s = T.model.state; now = groupsOf(s, { ...T.built, covers: coversMade(s, T.built) }, T.made.id); } if (faces() !== drawn) held(ticks); const r = T?.ok && !idle() && tried(T); sum.textContent = r && r.ok && r.made.length ? tr('shed.out.sheets') + ': ' + sheets(r, false) : ''; }
+  function show(T = null) { if (T?.ok) { const s = T.model.state; now = groupsOf(s, { ...T.built, covers: coversMade(s, T.built) }, T.made.id); } if (faces() !== drawn) held(ticks); const r = T?.ok && !idle() && tried(T); sum.textContent = r && r.ok && r.made.length ? tr('shed.out.sheets') + ': ' + sheets(r) : ''; }
   /** What the ticks make on that copy, worked out once; and in words. Whole kilograms, as for the steel. */
   let last = null; const tried = (T) => (last?.T === T ? last.r : (last = { T, r: trySheets(T.model.state, T.made.id, want()) }).r);
-  const sheets = (r, all = true) => { const q = sumUp(r.made); return tr('shed.out.sheets.v', { n: r.made.length }) + ' ' + sumSays({ ...q, weight: q.weight === null ? null : Math.round(q.weight), ...(all ? {} : { noSky: 0 }) }, r.state.covers); };
+  const sheets = (r) => { const q = sumUp(r.made); return tr('shed.out.sheets.v', { n: r.made.length }) + ' ' + sumSays({ ...q, weight: q.weight === null ? null : Math.round(q.weight) }, r.state.covers); };
 
   function says(T) {
     const rows = [], notes = []; if (idle()) return { rows: [['shed.out.sheets', '0']], notes, stop: false }; const r = tried(T); if (!r.ok) return { rows, notes: [{ text: r.error, hard: true }], stop: true };
     const q = sumUp(r.made), by = new Map(), fresh = new Set(r.put.ids); for (const p of q.problems) { const k = problemKind(p), b = by.get(k); if (b) b.n++; else by.set(k, { ...p, n: 1 }); }
     const stop = q.problems.some((p) => p.why === 'wide' && fresh.has(p.id)), L = [...by.values()], words = (p) => unitsOf(ST.inForce?.dims).run(() => problemSays(p, r.state.covers)) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : '');
     rows.push(['shed.out.sheets', r.made.length ? sheets(r) : '0']); if (r.put.trims) rows.push(['shed.out.trims', Number(r.put.trims).toLocaleString(locale())]);
-    for (const k of r.put.none) notes.push({ text: tr('shed.sheets.no.' + k), hard: false });
+    for (const k of r.put.none) notes.push({ text: tr('shed.sheets.no.' + k), hard: false }); if (r.put.left.length) notes.push({ text: leftSays(r.put), hard: false });
     for (const p of L.slice(0, 6)) notes.push({ text: words(p), hard: p.why === 'wide' && stop }); if (L.length > 6) notes.push({ text: tr('shed.sheets.more', { n: L.length - 6 }), hard: false }); return { rows, notes, stop };
   }
-  const hand = () => going().map(rec).filter(byHand);
+  const leftSays = (p) => tr('shed.sheets.left', { list: p.left.map((x) => coverName(rec(x), surfaces)).join(', ') });
+  const hand = () => going().map(rec).filter(changedBy);
   const ask = async () => { const l = hand(), k = await ST.coverUi.askGone(l.map((w) => w.id), { title: tr('shed.sheets.ask.title'), text: tr('shed.sheets.ask', { list: l.map((w) => coverName(w, surfaces)).join(', ') }), off: tr('shed.sheets.ask.off') }); keep = k === 'keep'; return k; };
-  const done = (p) => (!p ? [] : [...(p.ids.length ? [tr('cover.done', { n: p.ids.length })] : []), ...(p.trims ? [tr('trim.put.done', { n: p.trims })] : []), ...(p.gone ? [tr('shed.sheets.removed', { n: p.gone })] : []), ...(p.kept ? [tr('shed.sheets.kept', { n: p.kept })] : [])]);
+  const done = (p) => (!p ? [] : [...(p.ids.length ? [tr('cover.done', { n: p.ids.length })] : []), ...(p.trims ? [tr('trim.put.done', { n: p.trims })] : []), ...(p.gone ? [tr('shed.sheets.removed', { n: p.gone })] : []), ...(p.kept ? [tr('shed.sheets.kept', { n: p.kept })] : []), ...(p.left.length ? [leftSays(p)] : [])]);
   draw(); return { box, want, changed, show, says, ask, hand, done, put: (tx, gen) => putSheets(tx, gen, want()) };
 }
