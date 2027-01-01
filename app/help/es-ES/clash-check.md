@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: f71874a9
+from: ad378bac
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -49,6 +49,8 @@ El título de la pestaña indica cuántas interferencias encontró la última co
 Una regla puede ser para todo el acero o solo para sus elementos, chapas o escaleras; para tornillos, anclajes, zapatas, hormigón y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí. En un proyecto con las [barras de vigas junto a las de pilares](topic:reinforced-concrete#beams-at-the-columns) hay una más, armaduras contra armaduras. Deja fuera los cercos y estribos contra las barras de otro elemento, y las barras que se solapan en un pilar o sobre una zapata.
 
 Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto hay seis más, para el grupo {{ui:Muros genéricos}}. Tres están activas: acero, tornillos y sitio para la llave. Tres están desactivadas: anclajes, zapatas y hormigón, que bien pueden estar dentro de un muro que ya existe. Un proyecto con reglas propias no las recibe automáticamente: pulse {{ui:Añadir las reglas de muros genéricos}}. {{ui:Causas y propuestas}} no comprueba los muros genéricos.
+
+Con [muros de bloque o ladrillo](topic:block-walls) hay tres más, para el grupo {{ui:Muros de bloque y ladrillo}}. Dos están activas: acero y modelos de referencia. La de hormigón está desactivada, porque un muro así se apoya en él y queda junto a él. Un proyecto con reglas propias las recibe con {{ui:Añadir las reglas de muros de bloque}}.
 
 Con [chapas, canalones](topic:sheeting) o [chapa colaborante](topic:deck) en el proyecto hay once más. Siete están activas: chapas contra acero, hormigón y zapatas, canalones y bajantes contra los mismos tres, y todo ello, con los remates, contra los modelos de referencia. Cuatro están desactivadas: chapas contra tornillos y muros genéricos, y remates contra acero y tornillos. Donde una losa tiene [remates de borde](topic:deck#pour-stops) hay cuatro más: contra acero, hormigón y zapatas, activas, y contra tornillos, desactivada.
 

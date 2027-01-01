@@ -2,7 +2,7 @@
 title: Teclas y acciones del ratón
 summary: Cada atajo de teclado y cada acción del ratón, trackpad y pantalla táctil en DetailCraft, según el código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 94289843
+from: 4044d18d
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Command; en los demás equipos es Ctrl.
@@ -22,8 +22,8 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o de nú
 | {{key:S}} | {{ui:Escalera}} |
 | {{key:M}} | Desplaza la selección al designar dos puntos ([Seleccionar por ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
 | {{key:Esc}} | Suelta la ventana de selección que se está arrastrando, o devuelve las piezas arrastradas a su sitio; cancela un desplazamiento, el primer punto de una viga, un contraviento, una placa o una losa, todas las esquinas de una losa por puntos, o un pegado; regresa a su lugar la parte superior de un muro que se está arrastrando; termina una cadena de muros; púlselo de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quita la selección. Con el menú {{ui:Más}} abierto, lo cierra |
-| {{key:Enter}} | Con {{ui:Muro}} o {{ui:Muro genérico}}: termina la cadena de muros. Con {{ui:Losa}}, {{ui:Por puntos}}: termina la losa |
-| {{key:Backspace}} | Mientras dibuja una losa {{ui:Por puntos}}: quita la última esquina. Con {{ui:Muro genérico}}: deshace el último clic, o el último muro |
+| {{key:Enter}} | Con {{ui:Muro}}, {{ui:Muro genérico}} o {{ui:Muro de block o tabique}}: termina la cadena de muros. Con {{ui:Losa}}, {{ui:Por puntos}}: termina la losa |
+| {{key:Backspace}} | Mientras dibuja una losa {{ui:Por puntos}}: quita la última esquina. Con {{ui:Muro genérico}} o {{ui:Muro de block o tabique}}: deshace el último clic, o el último muro |
 | {{key:Delete}} o {{key:Backspace}} | Elimina la selección (todo lo seleccionado, en un solo paso de deshacer) |
 
 ## Archivo y edición

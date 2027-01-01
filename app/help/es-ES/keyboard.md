@@ -2,7 +2,7 @@
 title: Acciones de teclas y ratón
 summary: Todos los atajos de teclado y las acciones de ratón, trackpad y pantalla táctil de DetailCraft, a partir del código.
 keywords: teclado, atajos, teclas de acceso rápido, teclas, ratón, trackpad, táctil, ctrl, comando, chuleta
-from: 94289843
+from: 4044d18d
 ---
 
 Cómo se escriben las teclas en esta ayuda: [Teclas, ratones y trackpads](common:keys). En un Mac, {{key:Mod}} es la tecla Comando; en los demás equipos es Ctrl.
@@ -22,8 +22,8 @@ Estas acciones funcionan cuando el cursor no está en un campo de texto o numér
 | {{key:S}} | {{ui:Escalera}} |
 | {{key:M}} | Mover la selección eligiendo dos puntos ([Seleccionar con ventana, mover, girar, reflejar, cambiar varios](topic:select-and-change)) |
 | {{key:Esc}} | Suelte una ventana de selección que se esté arrastrando, o devuelva las piezas arrastradas a su sitio; cancele un desplazamiento, el primer punto de una viga, diagonal, placa o losa, todas las esquinas de una losa por puntos, o un pegado; devuelva a su sitio la parte superior de un muro que se esté arrastrando; termine una cadena de muros; pulse de nuevo para volver a {{ui:Seleccionar}}; en {{ui:Seleccionar}}, quite la selección. Con el menú {{ui:Más}} abierto, ciérrelo |
-| {{key:Enter}} | Con {{ui:Muro}} o {{ui:Muro genérico}}: termina la cadena de muros. Con {{ui:Losa}}, {{ui:Por puntos}}: termina la losa |
-| {{key:Backspace}} | Mientras dibuja una losa {{ui:Por puntos}}: quita la última esquina. Con {{ui:Muro genérico}}: deshace el último clic, o el último muro |
+| {{key:Enter}} | Con {{ui:Muro}}, {{ui:Muro genérico}} o {{ui:Muro de bloque o ladrillo}}: termina la cadena de muros. Con {{ui:Losa}}, {{ui:Por puntos}}: termina la losa |
+| {{key:Backspace}} | Mientras dibuja una losa {{ui:Por puntos}}: quita la última esquina. Con {{ui:Muro genérico}} o {{ui:Muro de bloque o ladrillo}}: deshace el último clic, o el último muro |
 | {{key:Delete}} o {{key:Backspace}} | Borra la selección (todo lo seleccionado, en un único paso de deshacer) |
 
 ## Archivo y edición
