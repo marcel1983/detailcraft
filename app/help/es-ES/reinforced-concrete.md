@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, placa de yeso, pladur, tabique, muro de ladrillo, muro de bloque, fábrica, fachada, muro curvo, muro de hormigón curvo, radio, arco, barras dobladas, horquillas, cercos cerrados, barras de borde, puerta, ventana, dividir un muro, dividir un pilar, pilar en tramos, muro inclinado, muro con pendiente, muro a dos aguas, muro piñón, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 1a793ede
+from: 40b900dc
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -46,6 +46,8 @@ Para hacer curvo o recto un muro que ya existe, selecciónelo y cambie su {{ui:F
 Arrastre la mitad del arco para cambiar el radio, de 10 en 10 mm, o un extremo: el radio se conserva. Las puertas, los solapes, dividir, copiar, girar y reflejar funcionan como en un muro recto. Las distancias a lo largo del muro van por su eje.
 
 La tabla de doblado tiene una forma para las barras curvas: A es el radio en el exterior de la barra, B la cuerda y C la flecha. En la hoja de doblado un asterisco después del código marca una barra que llega recta: no se dobla. El plano del muro lo muestra desarrollado, como si fuera recto, con una planta, una sección y una tabla para replantearlo desde la cuerda. En un papel pequeño la tabla o la planta pueden faltar; una nota lo dice.
+
+Las horquillas de los dos extremos de un muro curvo tienen tramos rectos, así que hay menos sitio para ellas que en un muro recto. Las que no se pueden doblar en ese sitio no se dibujan, y una comprobación dice cuántas son. Otra dice a qué distancia quedan los tramos rectos de las barras curvas, y si chocan con barras verticales.
 
 Un muro curvo es menor que medio círculo: dibuje uno más largo como dos muros. Su parte superior es horizontal: no se puede inclinar ni recortar a una viga. Lleva barras, no malla, y un muro cuyas barras vinieron de un archivo se queda recto. Las barras de espera, las de esquina y la tracción anular no se hacen ni se calculan, así que esto no es el proyecto de un depósito. Un proyecto con un muro de hormigón curvo necesita esta versión.
 

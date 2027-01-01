@@ -48,6 +48,8 @@ Drag the middle of the arc to change the radius, in steps of 10 mm, or an end: t
 
 The bending list has a shape for the curved bars: A is the radius at the outside of the bar, B the chord and C the rise. On the bar-bending sheet a star after the code marks a bar that comes straight: it is not to be bent. The drawing of the wall shows it unrolled, as if it were straight, with a plan, a section and a table to set it out from the chord. On small paper the table or the plan can be left out; a note says so.
 
+The U-bars at the two ends of a curved wall have straight legs, so there is less room for them than in a straight wall. Those that cannot be bent in that room are not drawn, and a check says how many. Another says how far the legs are from the curved bars, and if they run into vertical bars.
+
 A curved wall is less than half a circle: draw a longer one as two walls. Its top is level: it cannot be sloped or trimmed to a beam. It has bars, not mesh, and a wall whose bars came from a file stays straight. Dowels, corner bars and ring tension are not made or worked out, so this is not a design of a tank. A project with a curved concrete wall needs this version.
 
 ### Slabs

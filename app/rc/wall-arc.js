@@ -20,10 +20,11 @@
  *   uprightK(el, G, du, db)           { lo, hi }      k of the inner and the outer layer of upright bars, db thick, behind level ones of du: one layer when the wall has one
  *   levelBar(G, s0, s1, off, z)       { pts, rc, r, length, turn }      from s0 to s1 along the centre line; a vertex where the tangents meet, one for each 90 degrees or less
  *   arcForm(r, length, db, site)      { dims: { A, B, C }, length, radii, form, arc: true, site? }      A: radius to the outside, to 10 mm; B: chord and C: rise, out to out
- *   endU(o)                           { pts, leg, width } | null      a U-bar at an end: plain, turned so that its legs lie along the chord, as wide as the curve leaves room for. o: { G, t, low (the start), m (its web from the end), leg, cover, db, least }
+ *   endU(o)                           { pts, leg, width } | null      a U-bar at an end: plain, turned so that its legs lie along the chord, as wide as the curve leaves room for. o: { G, t, low (the start), m (its web from the end), leg, cover, db, least (between its legs, center to center) }
  *   endRoom(o, jamb)                  the longest leg, o.leg at most, that ends at the cover before a side on the ray `jamb` from this end (along the centre line)
  *   endTie(o, jamb)                   { o, along, out, w, h }      the closed tie of a pier from this end to `jamb`, square to the ray of its middle; w, h between centre lines
  *   legGap(leg, r)                    how far the middle of a straight leg is from the arc through its ends
+ *   legHits(groups, dbOf)             at how many places the straight legs of the U-bars run into an upright bar; their bends are not looked at
  *   arcChecks(el, info, note)         what is said of it beside the checks of any wall
  */
 import { geoOf, stations, withEnds, withRadius, LIMITS } from '../gwall.js';
@@ -116,6 +117,16 @@ export function arcForm(r, length, db, site = false) {
 
 export const legGap = (leg, r) => leg * leg / (8 * r);
 
+/** An upright bar is a point in plan. Less than a millimetre is none: in a straight wall the legs touch these bars. */
+export function legHits(groups, dbOf) {
+  const up = groups.filter((g) => /-v$/.test(g.role)).flatMap((g) => g.polys.map((p) => ({ x: p[0][0], y: p[0][1], z: [p[0][2], p.at(-1)[2]].sort((a, b) => a - b), r: dbOf(g.bar) / 2 }))); let n = 0;
+  for (const g of groups) if (g.role === 'edge') for (const p of g.polys) for (const [a, b] of [[p[0], p[1]], [p[3], p[2]]]) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), r = dbOf(g.bar) / 2 - 1;
+    for (const q of up) { if (a[2] < q.z[0] || a[2] > q.z[1]) continue; const k = ((q.x - a[0]) * dx + (q.y - a[1]) * dy) / l; if (k > 0 && k < l - g.rc && Math.abs((q.x - a[0]) * dy - (q.y - a[1]) * dx) / l < q.r + r) n++; }
+  }
+  return n;
+}
+
 /** The plan at a place along the centre line: x along it from a to b, y from the centre of the arc. */
 function onRay(G, s) { const p = G.at(s, 0), o = [(p[0] - G.c[0]) / G.R, (p[1] - G.c[1]) / G.R], T = G.T(s); return { o, T, at: (x, y) => [G.c[0] + o[0] * y + T[0] * x, G.c[1] + o[1] * y + T[1] * x] }; }
 const rims = ({ G, t, cover, db }) => [G.R - t / 2 + cover + db / 2, G.R + t / 2 - cover - db / 2];
@@ -147,6 +158,7 @@ export function arcChecks(el, info, note) {
   for (const bar of A.unknown || []) out.push({ ...note('arc-size:' + bar, 'arc-size', '', { bar }), ask: true });
   if (A.ends) out.push({ id: 'arc-ends', code: 'arc-ends', clause: '', status: 'fail', severity: 'warning', vars: { bar: el.ends.bar, count: A.ends } });
   if (A.gap > GAP_SAID) out.push({ ...note('arc-gap', 'arc-gap', '', { gap: Math.round(A.gap * 10) / 10 }), ask: true });
+  if (A.gap > GAP_SAID && A.legs) out.push({ ...note('arc-legs', 'arc-legs', '', { n: A.legs }), ask: true });
   if (el.faces === 2 && G.R < PUSH * el.t) out.push(note('arc-push', 'arc-push', ''));
   (el.open || []).forEach((o, i) => { if (o.w > LINTEL * el.t) out.push(note('arc-lintel:' + i, 'arc-lintel', '', { n: i + 1 })); });
   return out;

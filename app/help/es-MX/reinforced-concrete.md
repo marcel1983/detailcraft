@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, tablaroca, muro de tabique, muro de block, mampostería, fachada, muro curvo, muro de concreto curvo, radio, arco, varillas dobladas, varillas en U, estribos cerrados, varillas de borde, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 1a793ede
+from: 40b900dc
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -46,6 +46,8 @@ Para hacer curvo o recto un muro que ya existe, selecciónelo y cambie su {{ui:F
 Arrastre la mitad del arco para cambiar el radio, de 10 en 10 mm, o un extremo: el radio se conserva. Las puertas, los traslapes, dividir, copiar, girar y reflejar funcionan como en un muro recto. Las distancias a lo largo del muro van por su eje.
 
 La tabla de doblado tiene una forma para las varillas curvas: A es el radio en el exterior de la varilla, B la cuerda y C la flecha. En la hoja de doblado un asterisco después del código marca una varilla que llega recta: no se dobla. El plano del muro lo muestra desarrollado, como si fuera recto, con una planta, una sección y una tabla para trazarlo desde la cuerda. En un papel pequeño la tabla o la planta pueden faltar; una nota lo dice.
+
+Las varillas en U de los dos extremos de un muro curvo tienen tramos rectos, así que hay menos lugar para ellas que en un muro recto. Las que no se pueden doblar en ese lugar no se dibujan, y una revisión dice cuántas son. Otra dice a qué distancia quedan los tramos rectos de las varillas curvas, y si chocan con varillas verticales.
 
 Un muro curvo es menor que medio círculo: dibuje uno más largo como dos muros. Su parte superior es horizontal: no se puede inclinar ni recortar a una viga. Lleva varillas, no malla, y un muro cuyas varillas vinieron de un archivo se queda recto. Las varillas de espera, las de esquina y la tensión anular no se hacen ni se calculan, así que esto no es el diseño de un tanque. Un proyecto con un muro de concreto curvo necesita esta versión.
 

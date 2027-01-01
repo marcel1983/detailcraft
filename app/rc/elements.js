@@ -69,7 +69,7 @@ import { layRing } from './mesh-ring.js';
 import { cleanTops, cleanOutline, roofAt, rectInside, slabBox, ringOf, ringRuns, innerCorner, MISS } from './outline.js';   // a sloped top, a slab by points
 import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, pastOthers, slopeBars, APART } from './panel-shape.js';   // and their bars
 import { geoOf } from '../gwall.js';
-import { isArc, cleanRise, flatOf, arcBox, layerAt, uprightK, levelBar, arcForm, legGap, endU, endRoom, endTie, arcChecks } from './wall-arc.js';   // a curved wall
+import { isArc, cleanRise, flatOf, arcBox, layerAt, uprightK, levelBar, arcForm, legGap, legHits, endU, endRoom, endTie, arcChecks } from './wall-arc.js';   // a curved wall
 import { sprung, inBendTable } from './bend-rule.js';
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
@@ -910,7 +910,7 @@ function panelBars(el, ctx, C, laps, info, W) {
     const edges = wall ? [['u0'], ['u1']] : [['u0'], ['u1'], ['v0'], ['v1']], inOpen = opens.map(() => 0);   // of a wall: at how many places each opening leaves no room for the whole leg
     const rcT = bend(eb, 'tie').rc, tail = hookTail(eb, 135, S.code, 'tie'), short = new Map();   // short: where the legs have no room for the lap, by the opening that is in their way (-1: the other edge)
     const lack = (by, dir, room, what) => { const k = by < 0 ? dir : by, m = short.get(k) || { opening: by, dir, room, ties: 0, none: 0 }; m[what]++; m.room = Math.min(m.room, room); short.set(k, m); };
-    const bent = arc ? { G: arc, t, cover, db: eb.db, m: ce + eb.db / 2, leg, least: mid >= 2 * rcE + eb.db ? 2 * rcE : 0 } : null;   // on a curve: the legs are straight, along the chord, and a little nearer to one another
+    const bent = arc ? { G: arc, t, cover, db: eb.db, m: ce + eb.db / 2, leg, least: 2 * rcE } : null;   // on a curve: the legs are straight, along the chord, and a little nearer to one another; never nearer than its two bends let them be
     let made = 0, out = 0;   // under a slope: how many there are, and how many were left out because their legs would come out of it
     for (const [k] of edges) {
       const alongU = k[0] === 'v';   // the edge runs along u (edges v0, v1)
@@ -931,7 +931,7 @@ function panelBars(el, ctx, C, laps, info, W) {
         const at = (r, n) => (alongU ? P(q, r, n) : P(r, q, n));
         if (own !== leg && by >= 0) inOpen[by]++;
         if (own && arc) {
-          const q0 = endU({ ...bent, low, leg: own }); if (!q0) { info.arc.ends++; continue; }   // the curve leaves no room for it
+          const q0 = endU({ ...bent, low, leg: own }); if (!q0) { info.arc.ends++; continue; }   // it cannot be bent in the room there is
           const pts = q0.pts.map((p) => [...p, el.z0 + q]); info.arc.gap = Math.max(info.arc.gap, legGap(own, arc.R - t / 2 + cover + info.arc.db / 2)); C.add('edge', eb.name, 'U', pts, rcE, {}, { flat: unroll(pts) }); continue;
         }
         if (own) { C.add('edge', eb.name, 'U', [at(e0 + inward * (own - eb.db / 2), n0), at(e0, n0), at(e0, n1), at(e0 + inward * (own - eb.db / 2), n1)], rcE); continue; }
@@ -950,6 +950,7 @@ function panelBars(el, ctx, C, laps, info, W) {
   }
   for (const [role, line, rc] of late) put('add', role, el.trim.bar, ...line, rc, { late: true });
   if (C.were.length) info.were = C.were;
+  if (arc) info.arc.legs = legHits(C.list, (bar) => bars.get(bar).db);
   info.frame = F;
 }
 const roleOf = (ly, dir, wall) => (wall ? (ly.face === 1 ? 'f2-' : 'f1-') + (dir === 'u' ? 'h' : 'v') : (ly.face === 1 ? 'top-' : 'bot-') + dir);

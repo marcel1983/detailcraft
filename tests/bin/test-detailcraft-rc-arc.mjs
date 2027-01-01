@@ -98,6 +98,14 @@ await part('the ends', () => {
   const low = bars(wall({ open: [], ends: { on: true, bar: '#4' }, rise: -H })); eq(list(low), list(res), 'curved the other way: the same bars');
 });
 
+await part('end bars that cannot be bent, and those that run into others', () => {
+  const at = (R, deg, o) => { const a = deg * Math.PI / 360; return wall({ b: [2 * R * Math.sin(a), 0], rise: R * (1 - Math.cos(a)), open: [], ...o }); }, us = (r) => r.groups.filter((g) => g.role === 'edge'), count = (r) => us(r).reduce((n, g) => n + g.polys.length, 0);
+  for (const [R, t, bar] of [[1500, 200, '#5'], [1500, 200, '#4'], [4000, 150, '#5'], [2000, 150, '#4'], [8000, 200, '#5']]) { const e = at(R, 45, { t, faces: 1, ends: { on: true, bar } }), r = bars(e), c = El.checkElement(e, r, ctx).find((x) => x.code === 'arc-ends'), flat = bars(wall({ a: [0, 0], b: [Gw.geoOf(e).L, 0], rise: 0, open: [], t, faces: 1, ends: { on: true, bar } })); eq([count(r), c?.status, c?.vars.count], [0, 'fail', count(flat)], [R, t, bar].join(' ') + ': none is drawn, and it is said'); ok(!El.checkElement(e, r, ctx).some((x) => x.code === 'edge') && !r.info.arc.legs, 'nothing more is said of them'); }   // out to out a U of #5 needs 2 x 47.6 + 2 x 15.9 = 127
+  for (const t of [200, 225, 250, 300]) for (const bar of ['#3', '#4', '#5']) for (const R of [2000, 4000, 8000]) { const e = at(R, 45, { t, ends: { on: true, bar } }), b = BARS.get(bar); for (const g of us(bars(e))) ok(g.dims.A >= 2 * g.rc + b.db - 0.01 && covers(e, g).face > 39.9, [t, bar, R].join(' ') + ': wide enough for its two bends, with its cover', [g.dims, g.rc]); }
+  const e = wall({ open: [], ends: { on: true, bar: '#4' } }), r = bars(e); eq(r.info.arc.legs, 88, 'legs of 825 at 4000: in each of the 22 U-bars both legs run into 2 vertical bars'); eq(El.checkElement(e, r, ctx).find((c) => c.code === 'arc-legs')?.vars, { n: 88 }, 'and it is said');
+  const far = wall({ b: [20000, 0], rise: 500, open: [], ends: { on: true, bar: '#4' } }); ok(!codes(far, bars(far)).some((c) => c === 'arc-legs' || c === 'arc-gap'), 'nothing is said on a wide curve'); const s = wall({ rise: 0, open: [], ends: { on: true, bar: '#4' } }); ok(!codes(s, bars(s)).some((c) => c.startsWith('arc-')), 'nor of a straight wall');
+});
+
 await part('laps', () => {
   const e = wall({ a: [0, 0], b: [14142.1, 0], rise: 2929, open: [] }), res = bars(e), g = levels(res); ok(g.length >= 2 && g.every((q) => q.length <= SET.stock + 1), 'no bar longer than the stock', g.map((q) => q.length)); const P = bars({ ...e, lapPlan: { mode: 'at', at: [7000], free: [], draw: 'ticks' } }), G = Gw.geoOf(e); ok(P.marks.length > 0 && P.marks.every((m) => m.pts.every((p) => Math.abs(G.of(p).off) < 90)), 'the marks of laps, in the wall', P.marks.length);
   const mid = P.marks.map((m) => G.of(m.pts[0]).s), c = (Math.min(...mid) + Math.max(...mid)) / 2; near(c, 7000, 'a lap typed at 7000 is there, along the centre line', 1);
