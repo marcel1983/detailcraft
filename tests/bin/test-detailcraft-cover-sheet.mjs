@@ -26,6 +26,7 @@ await part('the mark of a sheet beside a door', () => {
 });
 
 const flat = (o = {}) => { const m = new Md.Model(Md.starterState('S')); m.change('made', (tx) => tx.addCover({ phase: 1, kind: 'roof', shape: 'R101', plane: { o: [0, 0, 5000], u: [1, 0, 0], s: [0, 0.8, 0.6] }, outline: [[0, 0], [10500, 0], [10500, 6000], [0, 6000]], t: 0.49, ...o })); return m; };
+const Fp = await load('frame/frame-pdf.js');
 const keysOf = (m, k) => { const b = built(m); return Cs.detailsOf(b.covers.get(m.state.covers[k].id)).map((d) => d.key); };
 
 await part('one drawing for each surface', () => {
@@ -41,6 +42,17 @@ await part('true lengths, square on', () => {
   const D = flat({ open: [{ kind: 'door', u: 4032, s: 0, w: 1008, h: 2000 }] }), H = covers(setOf(D))[0], g = Cs.layoutOf([...built(D).covers.values()][0], Mk.coverMarks(D.state, built(D)).of).groups; eq(g.map((q) => q.n), [4, 5, 1, 1], 'an opening parts them'); ok(texts(H).some((s) => s.includes('1008 x 2000')) && [4032, 1008, 2000].every((v) => H.dims.some((d) => d.value === v)), 'with its size and its place');
   for (const [kind, s] of [['window', 1000], ['door', 1000], ['hole', 0]]) { const said = texts(covers(setOf(flat({ open: [{ kind, u: 2016, s, w: 4032, h: 3000 }] })))[0]); eq(['window', 'door', 'hole'].filter((k) => said.includes(t('cover.v.open.' + k))), [kind], 'called what the person said, wherever it is: ' + kind); }
   const Y = flat({ start: 3000 }), Q = covers(setOf(Y))[0]; ok([3000, 7500].every((v) => Q.dims.some((d) => d.value === v)), 'a start line inside has its dimensions', Q.dims);
+});
+
+await part('what is done to each sheet, in the table', () => {
+  const list = (S) => { const A = S.items.filter((i) => i.k === 'text' && i.vw === 'cover:list'); return A.length ? A : S.items.filter((i) => i.k === 'text'); };
+  const A = list(covers(setOf(flat()))[0]), row = (k) => { const m = A.find((i) => i.s === k); return A.filter((i) => Math.abs(i.y - m.y) < 0.01).map((i) => i.s); };
+  ok(row('RS2').includes('ripped to width') && !row('RS1').includes('ripped to width'), 'the last one is ripped, the whole ones are not', [row('RS1'), row('RS2')]);
+  for (const l of ['en', 'es-MX', 'es-ES']) { I.init({ locale: l, strings: { ...words.en, ...words[l] } });
+    const S = covers(setOf(flat({ open: [{ kind: 'door', u: 9000, s: 0, w: 1300, h: 2000 }] })))[0], Q = list(S), edge = Math.max(...S.items.flatMap((i) => (i.pts || []).map((p) => p[0])));
+    ok(Q.some((i) => i.s.includes(t('clist.cut.notch'))) && Q.every((i) => i.align === 'right' || i.x + Fp.textWidth(i.s, i.h || 2.2) < edge + 0.5), l + ': long words stay on the sheet', Q.map((i) => i.s)); }
+  I.init({ strings: words.en });
+  const wave = texts(covers(setOf(flat({ shape: 'C78', wide: 812.8 })))[0]); ok(wave.some((s) => /^Waves every /.test(s)) && !wave.some((s) => /^Ribs every /.test(s)), 'a wavy sheet has waves', wave.filter((s) => /every/.test(s)));
 });
 
 await part('only the details that are there', () => {

@@ -701,9 +701,9 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-own-spare { grid-column: 1 / -1; margin: 0; }
 [data-own-set]::placeholder, .dc-own ::placeholder { color: var(--ink-2); opacity: .7; }
 .dc-own-thumb .dc-own-line { stroke-width: .6; }
-/* the profile of a sheet: its window, its list and its questions (cover/shape-ui.js) */
+/* the profile of a sheet: its window of one screen, its list and its questions (cover/shape-ui.js) */
 .dc-sp-svg, .dc-sp-thumb { display: block; width: 100%; background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); }
-.dc-sp-svg { max-height: 58vh; }
+.dc-sp-svg { aspect-ratio: 7 / 4; max-height: 58vh; }   /* always as high: what is under it does not move when another part is drawn */
 .dc-sp-thumb { border-color: var(--grid); }
 .dc-sp-svg polyline, .dc-sp-thumb polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .dc-sp-sheet { stroke: var(--ink); stroke-width: 1.8; }
@@ -718,12 +718,28 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-sp-svg text.dc-sp-mark { fill: var(--layer-red); font-weight: 700; }
 .dc-sp-facts { align-items: baseline; gap: .15rem .8rem; margin: .4rem 0; }
 .dc-sp-facts dt, .dc-sp-facts dd { margin: 0; padding: 0; }
-.dc-sp-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
-.dc-sp-form { display: grid; gap: .2rem; padding: .5rem; text-align: left; font: inherit; color: inherit; background: none; border: var(--pen-1) solid var(--line); border-radius: var(--radius); cursor: pointer; }
-.dc-sp-form[aria-pressed="true"] { border-color: var(--layer); outline: var(--pen-2, 2px) solid var(--layer); }
-.dc-sp-form .dc-note { margin: 0; }
-.dc-sp .dc-own-tab.is-bad .dc-own-tabn { color: var(--layer-red); border-color: var(--layer-red); }
-.dc-sp-sum { font-weight: 600; margin: .4rem 0; }
+.dc-sp-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: .4rem; margin: .5rem 0; }
+.dc-sp-form { padding: .45rem .3rem; text-align: center; font: inherit; color: inherit; background: none; border: var(--pen-1) solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.dc-sp-form[aria-pressed="true"] { font-weight: 700; border-color: var(--layer); outline: var(--pen-2, 2px) solid var(--layer); }
+.dc-sp-seg { display: flex; border: var(--pen-1) solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.dc-sp-seg button { flex: 1 1 0; min-width: 0; padding: .35rem .3rem; font: inherit; color: inherit; background: none; border: 0; border-left: var(--pen-1) solid var(--line); cursor: pointer; }
+.dc-sp-seg button:first-child { border-left: 0; }
+.dc-sp-seg button[aria-pressed="true"] { background: var(--layer); color: var(--paper, var(--sheet)); font-weight: 700; }
+.dc-sp-seg button:focus-visible { outline-offset: -3px; }
+.dc-sp-gauge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: .35rem; margin-bottom: .35rem; }
+.dc-sp-gauge > :nth-child(3):last-child { grid-column: 3 / -1; }
+.dc-sp .dc-own-row { align-items: start; }
+.dc-sp .dc-own-row > label, .dc-sp .dc-own-lab { padding-top: .3rem; }
+.dc-sp .dc-own-in .dc-note { margin: .2rem 0 0; }
+.dc-sp-near { border-left: var(--pen-3) solid var(--layer-red); padding: 0 0 .1rem .6rem; margin: .4rem 0; }
+.dc-sp-near .dc-note { margin: .3rem 0; }
+.dc-sp-fold { border-top: var(--pen-1) solid var(--grid); }
+.dc-sp-fold > summary { cursor: pointer; padding: .5rem 0; overflow-wrap: anywhere; }
+.dc-sp-fold > summary > span { color: var(--ink-2); margin-left: .5rem; }
+.dc-sp-fold[open] > summary > span { display: none; }
+.dc-sp-fold.is-bad > summary > strong { color: var(--layer-red); }
+.dc-sp-in { padding: 0 0 .7rem .9rem; }
+.dc-sp .dc-own-says .is-ok { border-left: var(--pen-3) solid var(--layer-green); padding: .3rem .6rem; }
 .dc-sp .dc-points tr.is-on th { color: var(--layer-red); font-weight: 700; }
 .dc-legs .dc-actions .dc-input { width: 4rem; }
 .dc-sp-ask.is-wide { width: min(60rem, calc(100vw - 2rem)); }
@@ -736,7 +752,6 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
   .dc-sp .dc-own-cols { padding-top: 0; scroll-padding-top: 36vh; }
   .dc-sp-svg { max-height: 34vh; }
 }
-@media (max-width: 40rem) { .dc-sp-forms .dc-note { display: none; } }
 /* work planes, further grids, points (work-plane-ui.js, grids-ui.js, snap-ui.js) */
 .dc-wplane { display: inline-flex; gap: .25rem; align-items: center; }
 .dc-wplane select { max-width: 13rem; }

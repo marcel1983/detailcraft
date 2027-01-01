@@ -1,8 +1,8 @@
 ---
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape longitudinal, solape transversal, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 04f51c25
+keywords: chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
+from: df0d74ca
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -15,12 +15,12 @@ Las chapas y los tornillos solo se cuentan. El programa no comprueba que resista
 
 1. Inicie la orden y mueva el puntero sobre la nave. Se iluminan los faldones, las fachadas laterales y los testeros que tienen correas.
 2. Pulse una o más caras. Las chapas se muestran antes de crearlas, y el panel dice cuántas son, la más larga y el peso. Si la pulsa otra vez, la cara se quita.
-3. Elija el perfil, el espesor, el lado donde va la primera chapa y la chapa más larga que acepta. {{ui:Solape y fijación}} tiene el solape transversal, el vuelo en el alero y los tornillos.
+3. Elija el perfil, el espesor, el lado donde va la primera chapa y la chapa más larga que acepta. {{ui:Solape y fijación}} tiene el solape de extremo, el vuelo en el alero y los tornillos.
 4. Pulse {{ui:Colocar las chapas}} o Intro. Todas las caras se crean en un solo paso de deshacer.
 
 Los faldones y las fachadas salen de [un pórtico o de correas hechos con un formulario](topic:forms), con una o varias luces, marquesinas, limahoyas, testeros y puertas. También sirven las correas y vigas que usted colocó a mano, si dos o más van una junto a otra en un mismo plano.
 
-Un valor que deja vacío queda **sin dato**. Sin el espesor no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
+Un valor que deja vacío queda **sin dato**. Sin el espesor, o sin un espesor nominal con su peso, no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
 
 ## Dibujar una por puntos
 
@@ -29,7 +29,8 @@ Elija {{ui:Por puntos}} cuando no hay acero que pulsar. Los tres primeros puntos
 ## Cómo se colocan
 
 - Las grecas suben con la pendiente, y suben por la fachada. La primera chapa empieza en el lado que usted elige y la última se corta a lo largo. También puede pedir que lleve más solape.
-- Si el faldón es más largo que la chapa más larga, los solapes transversales van en las líneas de tornillos de las correas. Si ninguna correa permite acortar una chapa, se avisa como problema.
+- Si el faldón es más largo que la chapa más larga, los solapes de extremo van en las líneas de tornillos de las correas. Si ninguna correa permite acortar una chapa, se avisa como problema.
+- Todas las chapas van con la misma cara hacia arriba. El solape lateral es entre chapas vecinas, y el solape de extremo va a lo largo de la pendiente.
 - Las puertas de la nave quedan libres. La chapa junto a una puerta lleva un recorte y dice que se corta en obra.
 - Los largos se redondean hacia arriba, al milímetro. En {{ui:Largos redondeados a}} puede pedir otro paso.
 
@@ -37,7 +38,7 @@ Elija {{ui:Por puntos}} cuando no hay acero que pulsar. Los tres primeros puntos
 
 Pulse una chapa para seleccionar su superficie. {{ui:Propiedades}} muestra el largo y el ancho de esa chapa, y los datos de toda la superficie.
 
-- Arrastre el cuadro del borde para mover la línea donde empiezan las chapas. Arrastre un cuadro de un solape para llevarlo a otra correa; {{ui:Solapes como se calculan}} los devuelve a su sitio.
+- Arrastre el cuadro del borde para mover la línea donde empiezan las chapas. Arrastre un cuadro de un solape de extremo para llevarlo a otra correa; {{ui:Solapes de extremo como se calculan}} los devuelve a su sitio.
 - {{ui:Añadir un hueco}} pide dos esquinas. {{ui:Dividir}} crea dos superficies con las mismas chapas, para que cada una tenga sus propios datos.
 - {{ui:Soltar del edificio}} deja las chapas donde están. Desde entonces ya no siguen al acero.
 - Otro perfil no conserva el peso por metro que escribió para el anterior, ni su solape y tornillos propuestos.
@@ -51,28 +52,62 @@ La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Los fabricantes no coin
 
 Las grecas de algunos perfiles se dibujan solo como idea, porque su documento no da todas las medidas. El panel lo dice cuando es así. El ancho útil y los largos no dependen de eso.
 
+### Chapa de junta alzada
+
+Las chapas de junta alzada se unen con un pliegue vertical, cerrado a 90 o 180 grados o a presión, y se sujetan con clips, fijos o deslizantes. Ningún tornillo atraviesa una chapa con clips. Las listas y el plano cuentan los clips y sus tornillos. Si no se indicaron los clips de un perfil, no se cuentan, y una nota lo dice.
+
+Algunas no llevan clips. Entonces no se cuentan clips ni tornillos, y las listas y el plano dicen que la fijación es la del proveedor y no se cuenta.
+
+Cada chapa es de una pieza, del alero a la cumbrera. Si resulta más larga que la chapa más larga, {{ui:Problemas}} lo dice: divida la superficie o pida chapas más largas. El detalle de la junta, con su clip si lo lleva, es un esquema.
+
+### Apoyos demasiado separados
+
+Cuando un perfil dice la separación máxima de apoyos que recomienda su proveedor, para el perfil o para cada espesor, {{ui:Problemas}} avisa si las correas de una superficie están más separadas. Solo se compara ese dato. No se comprueba la resistencia.
+
 ## Hacer un perfil de chapa propio
 
-{{ui:Nuevo perfil de chapa}} es un asistente de cuatro pasos. Está en la lista de perfiles y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de delineación puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas discontinuas, como ejemplo.
+{{ui:Nuevo perfil de chapa}} es una sola pantalla. Está en la lista de perfiles y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de delineación puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas discontinuas, como ejemplo.
 
 :::warning
-No se dan ni se comprueban la resistencia ni la luz admisible. Tómelas de las tablas de carga del proveedor.
+No se comprueba la resistencia ni se da la luz admisible. Tómelas de las tablas de carga del proveedor.
 :::
 
-1. {{ui:Forma}}: grecada, ondulada, colaborante o libre. {{ui:Empezar con}} copia un perfil del programa, del proyecto o de su lista. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la chapa. De una chapa dibujada con su espesor se toma la línea media.
-2. {{ui:Medidas}}: ancho útil, separación, altura y anchos de las grecas. Un perfil libre se escribe tramo a tramo, cada uno con su longitud y su ángulo. Un perfil que se cruza, o que retrocede demasiado, se rechaza y se dice por qué. Escriba también lo que publica el proveedor, y se le avisa cuando el perfil dibujado no coincide.
-3. {{ui:Solapes}}: cuántas grecas u ondas quedan sobre la chapa siguiente. La chapa es la misma, así que el ancho útil es el ancho total menos el solape. Si el ancho útil termina en media onda, una chapa sí y otra no va volteada, y el plano lo dice. El solape transversal va según la pendiente, fila a fila. Aquí están también la pendiente mínima y la chapa más larga.
-4. {{ui:Espesores y fijación}}: el nombre de cada espesor con su medida real y su peso, los tornillos, y de dónde salen los datos. La fuente es obligatoria.
+Rellene lo que está siempre a la vista. Deje plegado lo demás si el proveedor no lo dice.
+
+1. Elija el tipo: grecada, ondulada, de junta alzada o colaborante.
+2. Escriba el nombre, el {{ui:Ancho útil}} y cuántas grecas u ondas caben en él. Cuéntelas en el dibujo del proveedor: siempre es un número entero. El programa calcula su separación.
+3. Escriba la altura y elija el {{ui:Solape lateral}}: una o dos grecas u ondas, o {{ui:Por ancho total}}. Con el ancho total, el solape lateral es el ancho total menos el ancho útil. La de junta alzada pide en su lugar cómo se cierra: 90°, 180° o {{ui:A presión}}.
+4. Escriba el espesor nominal con su medida real, o con el peso de un metro de chapa, y la fuente. Basta uno de los dos. Con solo el peso, el programa dice que el espesor queda sin dato. {{ui:Otro espesor}} añade más. La fuente es obligatoria; el espesor, no.
+5. Cuando diga {{ui:Listo para guardar.}}, pulse {{ui:Guardar el perfil}}.
+
+Una parte plegada muestra en una línea lo que tiene. Se abre sola cuando algo en ella se debe corregir.
+
+- {{ui:Empezar con una copia o un archivo}}: un perfil del programa, del proyecto o de su lista, o un archivo de perfiles.
+- {{ui:Medidas exactas de la greca}}: la separación impresa, los anchos de la greca arriba y en la base, la chapa lisa y los pesos. Escriba también lo que publica el proveedor, y se le avisa cuando el perfil dibujado no coincide. {{ui:Escribirla tramo a tramo}} hace un perfil libre, cada tramo con su longitud y su ángulo. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la chapa. De una chapa dibujada con su espesor se toma la línea media. Un perfil que se cruza, o que retrocede demasiado, se rechaza y se dice por qué.
+- {{ui:Solape de extremo y pendiente}}: un solape de extremo, o varios según la pendiente, y la pendiente mínima. La pendiente mínima queda vacía hasta que usted la escribe.
+- {{ui:Tornillos}}: cuántos en cada apoyo y a qué separación en el solape lateral. La de junta alzada tiene {{ui:Clips}} en su lugar, donde usted elige {{ui:Con clips}} o {{ui:Sin clips}}.
+- {{ui:Límites del proveedor}}: la separación máxima de apoyos y la chapa más larga.
+- {{ui:Uso y dónde guardarlo}}: cubierta, fachada o losa, y el proyecto o su lista.
 
 En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
 
-Lo que dice el perfil es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando el perfil tiene espesores, la superficie tiene una lista para elegir uno.
+### Una separación impresa que no coincide
+
+Algunos proveedores imprimen una separación que no da su ancho útil. Por ejemplo, siete grecas a 140 mm dan 980 mm, y el ancho útil impreso es de 1000 mm. Escríbala en {{ui:Separación impresa}}, dentro de {{ui:Medidas exactas de la greca}}. Si difieren en más de 1 mm, usted ve los dos anchos y la diferencia, y elige {{ui:Cuál manda}}.
+
+Manda el ancho útil hasta que usted elige la separación. Las chapas, su cantidad, el peso y el plano usan lo que manda. El otro dato se guarda con el perfil. Si difieren en más de 5 %, puede ser un error del catálogo: consulte al proveedor. De todos modos puede guardarlo.
+
+Lo que dice el perfil es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando el perfil tiene espesores, la superficie tiene una lista para elegir uno, y la medida real, o el peso, viene con él.
 
 Guarde el perfil en el proyecto, en su lista de este ordenador, o en los dos. {{ui:Guardar como archivo…}} hace un archivo para enviarlo a otra persona, que lo abre con {{ui:Abrir un archivo de perfiles…}}.
 
+### Un perfil anterior que termina en media onda
+
+Las chapas nunca se voltean, así que en el ancho útil debe caber un número entero de ondas. Un perfil guardado antes con 10.5 ondas, por ejemplo, se abre igual y no cambia solo. {{ui:Problemas}} nombra las superficies que lo usan, y el asistente no lo guarda hasta que se corrige. Le ofrece 10 u 11 ondas: pulse la que tiene el ancho útil o la separación de su chapa.
+
 ### Cambiar, copiar o eliminar uno
 
-{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de este ordenador. Un proyecto con tabla de espesores, solapes según la pendiente o un perfil libre necesita esta versión del programa.
+{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de este ordenador. Un proyecto con tabla de espesores, solapes según la pendiente, un perfil libre, chapa de junta alzada, separación impresa, un espesor nominal con solo su peso o separación máxima de apoyos necesita esta versión del programa.
 
 - Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas chapas, la más larga y el peso, antes y después. También se listan los problemas nuevos, aunque ninguna chapa cambie. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
 - Un perfil en uso no se elimina hasta que usted elige con qué perfil se harán sus superficies.
@@ -89,7 +124,7 @@ Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superf
 
 {{ui:Planos}} tiene un plano de cada superficie, con número SH-01, SH-02… La muestra de frente, para que las longitudes en una pendiente sean reales: los apoyos, el lado donde va la primera chapa, las marcas, los solapes, los huecos y sus cotas. Las chapas iguales que van juntas se escriben una vez, como `12 x RS1`.
 
-El mismo plano trae la tabla de sus chapas, la regla de los tornillos y los detalles que tiene esa superficie: solape longitudinal, solape transversal, alero, cumbrera, bordes, y parte alta y lado de un hueco. Los detalles que no caben pasan a un segundo plano, SH-01.2. Cuando los fabricantes no publican las medidas de la greca, el detalle dice que su forma es indicativa.
+El mismo plano trae la tabla de sus chapas, la regla de los tornillos y los detalles que tiene esa superficie: solape lateral, solape de extremo, alero, cumbrera, bordes, y parte alta y lado de un hueco. Los detalles que no caben pasan a un segundo plano, SH-01.2. Cuando los fabricantes no publican las medidas de la greca, el detalle dice que su forma es indicativa.
 
 Si mueve el inicio de las chapas en una superficie cuyo plano ya se emitió, el programa pregunta antes, porque las chapas se numeran de nuevo.
 

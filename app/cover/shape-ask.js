@@ -46,7 +46,7 @@ export function mountShapeAsks(ctx) {
   }
   async function change(id, shape, name) {
     const plan = changeOf(S(), ST.built, id, shape); if (!plan.ok || (!plan.changed && !plan.uses.some((q) => q.worse.length))) return 'same';
-    const covers = S().covers || [], bad = plan.uses.flatMap((q) => (q.says || []).map((p) => coverName(covers.find((w) => w.id === q.id) || {}, covers) + ': ' + problemSays(p, covers)));
+    const covers = S().covers || [], bad = plan.uses.flatMap((q) => (q.says || []).map((p) => coverName(covers.find((w) => w.id === q.id) || {}, covers) + ': ' + U().run(() => problemSays(p, covers))));
     return askWith({ title: tr('cover.sp.change.title', { name }), wide: true, data: { spChange: '' }, body: [el('p', {}, plan.changed ? tr('cover.sp.change.text', { n: plan.changed }) : tr('cover.sp.change.only-bad')), tableOf(plan), ...(bad.length ? [el('p', { className: 'dc-note is-hard' }, tr('cover.sp.change.bad')), el('ul', { className: 'dc-msgs' }, ...bad.slice(0, 12).map((s) => el('li', { className: 'is-hard' }, s)))] : []),
       ...(plan.issued.length ? [el('p', { className: 'dc-note is-hard', dataset: { spIssued: '' } }, tr('cover.sp.change.issued', { n: plan.issued.length, list: plan.issued.slice(0, 20).join(', ') }))] : plan.uses.some((q) => q.issued && !q.same) ? [el('p', { className: 'dc-note is-hard', dataset: { spIssued: '' } }, tr('cover.sp.change.issued.some'))] : []), el('p', { className: 'dc-note' }, tr('cover.sp.change.undo'))],
       buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['new', tr('cover.sp.change.new'), 'btn-line'], ['go', tr('cover.sp.change.go'), 'btn-plot']] });

@@ -10,7 +10,7 @@
  *       t        how thick: typed, or from the table of its shape; null: not given        given    its screws as they are counted, typed or from its shape (cover-rec.js fixOf)
  *       slope    in per cent; null for a wall        metre   kg of one metre of a sheet, or null: not given, and then weight is null too        metres, weight, longest   as ordered, whole sheets
  *       lost     'face' when what it stands on has no such surface now: it is shown where it was, as an outline, and no sheets are laid        key   of the sheet it is about
- *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'longest' (a sheet longer than its maker makes), 'twice' (another surface, vars.other, has sheets in the same place)
+ *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'longest' (a sheet longer than its maker makes), 'half' (its cover ends at half a wave, so its sheets do not meet: shapes.js halfWave), 'spacing' (supports farther apart than its supplier says: once, at the worst sheet), 'twice' (another surface, vars.other, has sheets in the same place)
  *   placeNow(state, built, w) → { plane, outline, doors? } | null      for `was`: the place it has now, and the doors of its host      wasOf(face, w)
  *   refreshPlaces(tx, genId)       after a form is made again: where its surfaces were is where they are now, so that they stay there when the building goes (cover-rec.js letGo)
  */
@@ -18,7 +18,7 @@ import { build } from '../build.js';
 import { tagOf } from '../gen-kinds.js';
 import { layCover } from './lay.js';
 import { countFix } from './fix.js';
-import { LAP, shapeOf, shapeWith, kgPerMetre, lapFor, thickOf } from './shapes.js';
+import { SHAPES, LAP, shapeOf, shapeWith, kgPerMetre, lapFor, thickOf, spanFor, halfWave } from './shapes.js';
 import { placeOf, rulesOf, fixOf, pointAt } from './cover-rec.js';
 import { within, edgeOf } from './body.js';
 import { facesOf, faceOnSteel } from './faces.js';
@@ -53,6 +53,8 @@ export function makeCover(state, built, w, face, { cache = null, full = false } 
     const least = lapFor(own, slope) ?? (own.lap || LAP); if (w.kind === 'roof' && rules.ends === 'lap' && laid.joints.length && rules.lap < least - 0.5) problems.push({ why: 'lap', vars: { is: rules.lap, min: least } });
   }
   if (own?.maxLen) for (const p of laid.pieces) if (p.order > own.maxLen + 0.5 && !(p.long && rules.max <= own.maxLen)) problems.push({ why: 'longest', vars: { len: p.order, max: own.maxLen }, key: p.key });   // the surface allows more than its maker makes, or it is ordered in steps that go past it. One that no support cuts short is told as such already
+  const half = own && !Object.hasOwn(SHAPES, own.key) ? halfWave(own) : null; if (half) problems.push({ why: 'half', vars: { n: half.n, a: Math.floor(half.n), b: Math.ceil(half.n) } });
+  const most = own ? spanFor(own, w) : null, worst = most === null ? null : laid.pieces.reduce((a, p) => (p.gap > (a?.gap ?? 0) ? p : a), null); if (worst && worst.gap > most + 1) problems.push({ why: 'spacing', vars: { is: Math.round(worst.gap), max: most }, key: worst.key });   // only what its supplier says is compared: no strength
   const metre = own ? kgPerMetre(shape, w) : null, metres = laid.pieces.reduce((t, p) => t + p.order, 0) / 1000, fix = laid.pieces.length ? countFix({ laid, supports, shape, fix: given, ends: rules.ends, lap: rules.lap, deck: w.kind === 'deck' ? w.deck || {} : null }) : null;
   const made = { ...base, plane: at.plane, ring: at.outline, holes: open, clear, supports, shape, rules, t: w.t ?? thickOf(own, w), given: given || null, laid, fix, edges: face && !w.outline ? face.edges : null, slope: slope === null ? null : Math.round(slope * 100) / 100, metre, metres, weight: metre === null ? null : metres * metre, longest: laid.pieces.reduce((m, p) => Math.max(m, p.order), 0), lost, problems };
   cache?.set(w.id, { key, made }); return made;

@@ -21,7 +21,7 @@ export const usesOf = (state, id) => (state.covers || []).filter((w) => w.shape 
 const countOf = (m) => ({ n: m.laid.pieces.length, longest: m.longest, metres: m.metres, weight: m.weight, screws: m.fix?.support && (m.fix.side || m.laid.columns < 2) ? m.fix.support.n + (m.fix.side?.n || 0) : null });
 const none = () => ({ n: 0, longest: 0, metres: 0, weight: 0, screws: 0 }), plus = (a, b) => ({ n: a.n + b.n, longest: Math.max(a.longest, b.longest), metres: a.metres + b.metres, weight: a.weight === null || b.weight === null ? null : a.weight + b.weight, screws: a.screws === null || b.screws === null ? null : a.screws + b.screws });
 /** What a drawing or a list says of its sheets: two that agree in this are the same work. */
-const saysOf = (m) => JSON.stringify([m.laid.pieces.map((p) => [p.key, p.u0, p.u1, p.s0, p.s1, p.order, p.wide]), m.metre, m.t, m.given, m.fix && [m.fix.support?.n, m.fix.side?.n], ['form', 'pitch', 'depth', 'top', 'base', 'legs', 'lapped', 'sideLap'].map((k) => m.shape?.[k] ?? null)]);
+const saysOf = (m) => JSON.stringify([m.laid.pieces.map((p) => [p.key, p.u0, p.u1, p.s0, p.s1, p.order, p.wide]), m.metre, m.t, m.given, m.fix && [m.fix.support?.n, m.fix.side?.n], ['form', 'pitch', 'depth', 'top', 'base', 'legs', 'lapped', 'sideLap', 'seam', 'clips'].map((k) => m.shape?.[k] ?? null)]);
 
 export function changeOf(state, built, id, shape) {
   const list = state.coverShapes || []; if (!list.some((q) => q.id === id)) return { why: 'what', vars: {} };

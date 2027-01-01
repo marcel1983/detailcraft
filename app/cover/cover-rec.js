@@ -24,7 +24,7 @@
  *   rulesOf(w, shape, slope) → rules for lay.js: what the surface says itself, else what its shape says (shapes.js), at this slope in per cent (null: a wall)      fixOf(w, shape) → its screws, the same way
  *        usesCovers(state)      shapesUsed(covers, own) → those of state.coverShapes that they are made of
  */
-import { SHAPES, LAP, lineText, proposed, lapFor } from './shapes.js';
+import { SHAPES, LAP, lineText, proposed, lapFor, isBare } from './shapes.js';
 import { numberedGeneric, numberOf } from '../gwall.js';   // the same way of giving the next number
 
 export const LIMITS = Object.freeze({ covers: 1000, outline: 200, steel: 2000, open: 200, edges: 300, columns: 5000, joints: 50, name: 40, far: 1e7, side: 100 });
@@ -179,8 +179,9 @@ export function settleCovers(state) {
 
 export function rulesOf(w, shape, slope = 0) {
   const p = proposed(shape), { start, way, last = 'cut', ends = 'lap', lap = p.follows ? lapFor(shape, w.kind === 'wall' ? null : slope) ?? (w.kind === 'deck' ? 0 : LAP) : p.lap ?? 0, bearing = 0, max = p.max ?? 12000, min = 0, step = 1, siteHole = 0, over = {}, joints = {} } = w;
-  return { ...(start === undefined ? {} : { start }), ...(way ? { way } : {}), last, ends, lap, bearing, max, min, step, siteHole, over, joints, spans3: w.kind === 'deck' };
+  return { ...(start === undefined ? {} : { start }), ...(way ? { way } : {}), last, ends, lap, bearing, max, min, step, siteHole, over, joints, spans3: w.kind === 'deck', ...(shape?.form === 'seam' ? { one: true } : {}) };
 }
-export const fixOf = (w, shape) => { const p = proposed(shape); return p.follows && w.kind !== 'deck' ? { ...p.fix, ...w.fix } : w.fix; };   // a deck has its fasteners in `deck`
+/** Of a standing seam only the name of the screw of its clips counts: what the surface says of screws through the sheet is kept, for another shape, and not used. */
+export const fixOf = (w, shape) => { const p = proposed(shape); if (shape?.form === 'seam') { const screw = isBare(shape) ? null : w.fix?.screw || p.fix.screw; return screw ? { screw } : undefined; } return p.follows && w.kind !== 'deck' ? { ...p.fix, ...w.fix } : w.fix; };   // a deck has its fasteners in `deck`
 export const usesCovers = (s) => !!(s?.covers?.length || s?.coverShapes?.length);
 export const shapesUsed = (covers, own = []) => { const ids = new Set(covers.map((w) => w.shape)); return (own || []).filter((q) => ids.has(q.id)); };

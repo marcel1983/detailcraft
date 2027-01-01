@@ -1,8 +1,8 @@
 ---
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape longitudinal, traslape transversal, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: 04f51c25
+keywords: láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
+from: df0d74ca
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -15,12 +15,12 @@ Las láminas y los tornillos solo se cuentan. El programa no revisa que resistan
 
 1. Inicie el comando y mueva el puntero sobre la nave. Se iluminan las aguas del techo, los muros laterales y las cabeceras que tienen largueros.
 2. Haga clic en una o más caras. Las láminas se muestran antes de hacerlas, y el panel dice cuántas son, la más larga y el peso. Un segundo clic quita la cara.
-3. Elija la forma, el espesor, el lado donde va la primera lámina y la lámina más larga que acepta. {{ui:Traslape y fijación}} tiene el traslape transversal, el vuelo en el alero y los tornillos.
+3. Elija la forma, el espesor, el lado donde va la primera lámina y la lámina más larga que acepta. {{ui:Traslape y fijación}} tiene el traslape de extremo, el vuelo en el alero y los tornillos.
 4. Oprima {{ui:Poner las láminas}} o Enter. Todas las caras se hacen en un solo paso de deshacer.
 
 Las aguas y los muros salen de [un marco rígido o de largueros hechos con un formulario](topic:forms), con uno o varios claros, marquesinas, limahoyas, cabeceras y puertas. También sirven los largueros y las vigas que usted colocó a mano, si dos o más van lado a lado en un mismo plano.
 
-Un valor que deja vacío queda **sin dato**. Sin el espesor no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
+Un valor que deja vacío queda **sin dato**. Sin el espesor, o sin un calibre con su peso, no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
 
 ## Dibujar una por puntos
 
@@ -29,7 +29,8 @@ Elija {{ui:Por puntos}} cuando no hay acero en que hacer clic. Los tres primeros
 ## Cómo se colocan
 
 - Las crestas suben con la pendiente, y suben por el muro. La primera lámina empieza en el lado que usted elige y la última se corta a lo largo. También puede pedir que lleve más traslape.
-- Si el agua es más larga que la lámina más larga, los traslapes transversales van en las líneas de tornillos de los largueros. Si ningún larguero permite acortar una lámina, se avisa como problema.
+- Si el agua es más larga que la lámina más larga, los traslapes de extremo van en las líneas de tornillos de los largueros. Si ningún larguero permite acortar una lámina, se avisa como problema.
+- Todas las láminas van con la misma cara hacia arriba. El traslape lateral es entre láminas vecinas, y el traslape de extremo va a lo largo de la pendiente.
 - Las puertas de la nave quedan libres. La lámina junto a una puerta lleva un recorte y dice que se corta en obra.
 - Los largos se redondean hacia arriba, al milímetro. En {{ui:Largos redondeados a}} puede pedir otro paso.
 
@@ -37,7 +38,7 @@ Elija {{ui:Por puntos}} cuando no hay acero en que hacer clic. Los tres primeros
 
 Haga clic en una lámina para seleccionar su superficie. {{ui:Propiedades}} muestra el largo y el ancho de esa lámina, y los datos de toda la superficie.
 
-- Arrastre el cuadro del borde para mover la línea donde empiezan las láminas. Arrastre un cuadro de un traslape para llevarlo a otro larguero; {{ui:Traslapes como se calculan}} los regresa.
+- Arrastre el cuadro del borde para mover la línea donde empiezan las láminas. Arrastre un cuadro de un traslape de extremo para llevarlo a otro larguero; {{ui:Traslapes de extremo como se calculan}} los regresa.
 - {{ui:Agregar una abertura}} pide dos esquinas. {{ui:Dividir}} hace dos superficies con las mismas láminas, para que cada una tenga sus propios datos.
 - {{ui:Soltar del edificio}} deja las láminas donde están. Desde entonces ya no siguen al acero.
 - Otra forma no conserva el peso por metro que escribió para la anterior, ni su traslape y tornillos propuestos.
@@ -47,32 +48,66 @@ Cuando cambia el formulario de la nave, las láminas se acomodan de nuevo. Si el
 
 ## Formas de lámina
 
-La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Los fabricantes no coinciden en el ancho efectivo de la última, así que usted lo escribe. {{ui:Nuevo perfil de lámina…}}, al final de la lista, hace cualquier otra: vea [Hacer un perfil de lámina propio](#make-a-sheet-profile-of-your-own).
+La lista tiene R-101, R-72, PBR y la ondulada de 7/8 in. Los fabricantes no coinciden en el ancho útil de la última, así que usted lo escribe. {{ui:Nuevo perfil de lámina…}}, al final de la lista, hace cualquier otra: vea [Hacer un perfil de lámina propio](#make-a-sheet-profile-of-your-own).
 
-Las crestas de algunas formas se dibujan solo como idea, porque su documento no da todas las medidas. El panel lo dice cuando es así. El ancho efectivo y los largos no dependen de eso.
+Las crestas de algunas formas se dibujan solo como idea, porque su documento no da todas las medidas. El panel lo dice cuando es así. El ancho útil y los largos no dependen de eso.
+
+### Lámina engargolada
+
+Las láminas engargoladas se unen con un doblez vertical, cerrado a 90 o 180 grados o a presión, y se sujetan con clips, fijos o deslizantes. Ningún tornillo atraviesa una lámina con clips. Las listas y el plano cuentan los clips y sus tornillos. Si no se dieron los clips de una forma, no se cuentan, y una nota lo dice.
+
+Algunas no llevan clips. Entonces no se cuentan clips ni tornillos, y las listas y el plano dicen que la fijación es la del proveedor y no se cuenta.
+
+Cada lámina es de una pieza, del alero a la cumbrera. Si resulta más larga que la lámina más larga, {{ui:Problemas}} lo dice: divida la superficie o pida láminas más largas. El detalle del engargolado, con su clip si lo lleva, es un esquema.
+
+### Apoyos muy separados
+
+Cuando una forma dice la separación máxima de apoyos que recomienda su proveedor, para la forma o para cada calibre, {{ui:Problemas}} avisa si los largueros de una superficie están más separados. Solo se compara ese dato. No se revisa la resistencia.
 
 ## Hacer un perfil de lámina propio
 
-{{ui:Nuevo perfil de lámina}} es un asistente de cuatro pasos. Está en la lista de formas y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de dibujo puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas punteadas, como ejemplo.
+{{ui:Nuevo perfil de lámina}} es una sola pantalla. Está en la lista de formas y también en {{ui:Asistentes}} › {{ui:Más}}; en el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}, y en los menús de dibujo puede escribir `PERFILLAMINA`. El dibujo junto a las casillas se rehace con cada cambio y nunca se deforma. Una medida que aún no ha escrito se dibuja con líneas punteadas, como ejemplo.
 
 :::warning
-No se dan ni se revisan la resistencia ni el claro permitido. Tómelos de las tablas de carga del proveedor.
+No se revisa la resistencia ni se da el claro permitido. Tómelos de las tablas de carga del proveedor.
 :::
 
-1. {{ui:Forma}}: con crestas, ondulada, para losa o libre. {{ui:Empezar con}} copia una forma del programa, del proyecto o de su lista. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media.
-2. {{ui:Medidas}}: ancho efectivo, separación, altura y anchos de las crestas. Una forma libre se escribe tramo por tramo, cada uno con su largo y su ángulo. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide.
-3. {{ui:Traslapes}}: cuántas crestas u ondas quedan sobre la lámina siguiente. La lámina es la misma, así que el ancho efectivo es el ancho total menos el traslape. Si el ancho efectivo termina en media onda, una lámina sí y otra no va volteada, y el plano lo dice. El traslape transversal va según la pendiente, renglón por renglón. Aquí están también la pendiente mínima y la lámina más larga.
-4. {{ui:Calibres y fijación}}: el nombre de cada calibre con su espesor real y su peso, los tornillos, y de dónde salen los datos. La fuente es obligatoria.
+Llene lo que está siempre a la vista. Deje plegado lo demás si el proveedor no lo dice.
+
+1. Elija el tipo: con crestas, ondulada, engargolada o para losa.
+2. Escriba el nombre, el {{ui:Ancho útil}} y cuántas crestas u ondas caben en él. Cuéntelas en el dibujo del proveedor: siempre es un número entero. El programa calcula su separación.
+3. Escriba la altura y elija el {{ui:Traslape lateral}}: una o dos crestas u ondas, o {{ui:Por ancho total}}. Con el ancho total, el traslape lateral es el ancho total menos el ancho útil. La engargolada pide en su lugar cómo se cierra: 90°, 180° o {{ui:A presión}}.
+4. Escriba el calibre con su espesor real, o con el peso de un metro de lámina, y la fuente. Basta uno de los dos. Con solo el peso, el programa dice que el espesor queda sin dato. {{ui:Otro calibre}} agrega más. La fuente es obligatoria; el calibre, no.
+5. Cuando diga {{ui:Listo para guardar.}}, oprima {{ui:Guardar el perfil}}.
+
+Una parte plegada muestra en un renglón lo que tiene. Se abre sola cuando algo en ella se debe corregir.
+
+- {{ui:Empezar con una copia o un archivo}}: una forma del programa, del proyecto o de su lista, o un archivo de perfiles.
+- {{ui:Medidas exactas de la cresta}}: la separación impresa, los anchos de la cresta arriba y en la base, la lámina lisa y los pesos. Escriba también lo que publica el proveedor, y se le avisa cuando la forma dibujada no coincide. {{ui:Escribirla tramo por tramo}} hace una forma libre, cada tramo con su largo y su ángulo. {{ui:Leer el contorno de un DXF…}} toma la forma de un dibujo: indique sus unidades si el archivo no las dice, y elija la línea que es la lámina. De una lámina dibujada con su espesor se toma la línea media. Una forma que se cruza, o que regresa demasiado, se rechaza y se dice por qué.
+- {{ui:Traslape de extremo y pendiente}}: un traslape de extremo, o varios según la pendiente, y la pendiente mínima. La pendiente mínima queda vacía hasta que usted la escribe.
+- {{ui:Tornillos}}: cuántos en cada apoyo y a qué separación en el traslape lateral. La engargolada tiene {{ui:Clips}} en su lugar, donde usted elige {{ui:Con clips}} o {{ui:Sin clips}}.
+- {{ui:Límites del proveedor}}: la separación máxima de apoyos y la lámina más larga.
+- {{ui:Uso y dónde guardarlo}}: techo, muro o losa, y el proyecto o su lista.
 
 En un proyecto en pies y pulgadas, un número sin unidad está en pulgadas.
 
-Lo que dice la forma es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando la forma tiene calibres, la superficie tiene una lista para elegir uno, y el espesor viene con él.
+### Una separación impresa que no coincide
+
+Algunos proveedores imprimen una separación que no da su ancho útil. Por ejemplo, siete crestas a 140 mm dan 980 mm, y el ancho útil impreso es de 1000 mm. Escríbala en {{ui:Separación impresa}}, dentro de {{ui:Medidas exactas de la cresta}}. Si difieren en más de 1 mm, usted ve los dos anchos y la diferencia, y elige {{ui:Cuál manda}}.
+
+Manda el ancho útil hasta que usted elige la separación. Las láminas, su cantidad, el peso y el plano usan lo que manda. El otro dato se guarda con la forma. Si difieren en más de 5 %, puede ser un error del catálogo: pregunte al proveedor. De todos modos puede guardarla.
+
+Lo que dice la forma es el valor inicial de una superficie. Un valor que usted escribe en la superficie manda. Cuando la forma tiene calibres, la superficie tiene una lista para elegir uno, y el espesor, o el peso, viene con él.
 
 Guarde el perfil en el proyecto, en su lista de esta computadora, o en los dos. {{ui:Guardar como archivo…}} hace un archivo para enviarlo a otra persona, que lo abre con {{ui:Abrir un archivo de perfiles…}}.
 
+### Un perfil anterior que termina en media onda
+
+Las láminas nunca se voltean, así que en el ancho útil debe caber un número entero de ondas. Un perfil guardado antes con 10.5 ondas, por ejemplo, se abre igual y no cambia solo. {{ui:Problemas}} nombra las superficies que lo usan, y el asistente no lo guarda hasta que se corrige. Le ofrece 10 u 11 ondas: oprima la que tiene el ancho útil o la separación de su lámina.
+
 ### Cambiar, copiar o eliminar uno
 
-{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de esta computadora. Un proyecto con tabla de calibres, traslapes según la pendiente o una forma libre necesita esta versión del programa.
+{{ui:Mis perfiles…}} tiene los perfiles del proyecto y los de esta computadora. Un proyecto con tabla de calibres, traslapes según la pendiente, una forma libre, lámina engargolada, separación impresa, un calibre con solo su peso o separación máxima de apoyos necesita esta versión del programa.
 
 - Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas láminas, la más larga y el peso, antes y después. También se listan los problemas nuevos, aunque ninguna lámina cambie. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
 - Un perfil en uso no se elimina hasta que usted elige con qué forma se harán sus superficies.
@@ -89,7 +124,7 @@ Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superf
 
 {{ui:Planos}} tiene un plano de cada superficie, con número SH-01, SH-02… La muestra de frente, para que los largos en una pendiente sean reales: los apoyos, el lado donde va la primera lámina, las marcas, los traslapes, los huecos y sus cotas. Las láminas iguales que van juntas se escriben una vez, como `12 x RS1`.
 
-El mismo plano trae la tabla de sus láminas, la regla de los tornillos y los detalles que tiene esa superficie: traslape longitudinal, traslape transversal, alero, cumbrera, orillas, y parte alta y lado de un hueco. Los detalles que no caben pasan a un segundo plano, SH-01.2. Cuando los fabricantes no publican las medidas de la cresta, el detalle dice que su forma es indicativa.
+El mismo plano trae la tabla de sus láminas, la regla de los tornillos y los detalles que tiene esa superficie: traslape lateral, traslape de extremo, alero, cumbrera, orillas, y parte alta y lado de un hueco. Los detalles que no caben pasan a un segundo plano, SH-01.2. Cuando los fabricantes no publican las medidas de la cresta, el detalle dice que su forma es indicativa.
 
 Si mueve el inicio de las láminas en una superficie cuyo plano ya se emitió, el programa pregunta antes, porque las láminas se numeran de nuevo.
 

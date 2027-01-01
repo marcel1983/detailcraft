@@ -159,7 +159,7 @@ function sheets({ state, built }) {
     const k = kinds.get(of.get(pieceId(m, p))), kg = m.metre === null ? null : p.order / 1000 * m.metre;
     rows.push({ mark: k.mark, use: m.kind, surface: coverName(m.w, state.covers), pos: p.key, shape: k.shape, tmm: num(k.t), gauge: k.label, finish: k.finish, colour: k.colour, length: p.order, across: p.wide, count: 1, run: p.order, acover: p.area / 1e6, abuy: p.order * m.shape.cover / 1e6, each: kg, weight: kg, cuts: cutsText(k), phase: String(m.w.phase || 1) });
   }
-  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: [...(rows.length ? [t('cover.note')] : []), ...(rows.length ? [{ f: 'weight', s: t('clist.note.steel') }] : [])] };
+  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: [...(rows.length ? [t('cover.note')] : []), ...(rows.length ? [{ f: 'weight', s: t('clist.note.steel') }] : []), ...(rows.some((q) => q.tmm === null) ? [{ f: 'tmm', s: t('clist.note.no-t') }] : [])] };
 }
 
 const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets };

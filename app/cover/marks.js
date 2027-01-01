@@ -25,7 +25,7 @@ const ORDER = Object.values(PREFIX), r1 = (v) => Math.round(v * 10) / 10 + 0, r0
 /** What the sheet is as it is ordered. */
 function kindOf(made, p, own) {
   const { w, shape: s } = made, shape = shapeOf(w.shape, own);
-  return { prefix: PREFIX[made.kind], shape: shape?.name || '', own: w.shape, cover: r1(made.shape.cover), ...(isProfile(s) ? { folds: [s.form, s.pitch, s.depth, s.top ?? null, s.base ?? null, s.lapped ?? null, s.sideLap ?? null, s.legs || null] } : {}), t: made.t ?? null, label: w.label || '', finish: w.finish || '', colour: w.colour || '', len: r1(p.order), wide: r1(p.wide), ripped: p.wide < made.shape.cover - 0.5, metre: made.metre,
+  return { prefix: PREFIX[made.kind], shape: shape?.name || '', own: w.shape, cover: r1(made.shape.cover), ...(isProfile(s) ? { folds: [s.form, s.pitch, s.depth, s.top ?? null, s.base ?? null, s.lapped ?? null, s.sideLap ?? null, s.legs || null, ...(s.form === 'seam' ? [s.seam] : [])] } : {}), t: made.t ?? null, label: w.label || '', finish: w.finish || '', colour: w.colour || '', len: r1(p.order), wide: r1(p.wide), ripped: p.wide < made.shape.cover - 0.5, metre: made.metre,
     cuts: p.notches.filter((h) => !h.site).map((h) => [h.u0 - p.u0, h.u1 - p.u0, h.s0 - p.s0, h.s1 - p.s0].map(r0)).sort((a, b) => a[2] - b[2] || a[0] - b[0]), site: !!p.site };
 }
 /** What makes two of them the same. */
