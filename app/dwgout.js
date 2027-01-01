@@ -25,6 +25,7 @@
  *                         one layer in every set, so line weights and dashes by layer are the same whichever is chosen.
  */
 import { jpegBytes, fitText } from './title-block.js';
+import { pngBytes } from './logo.js';
 import { WEIGHTS } from './cad-set.js';
 import { dimRec as namedRec } from './dim-style.js';
 
@@ -132,7 +133,7 @@ export const logoFile = (sheets) => logoFiles(sheets).values().next().value || n
 /** All of them, when sheets issued at different times have another logo each: Map(the picture → { name, data }); its names go to sheetModel as `logos`. */
 export function logoFiles(sheets) {
   const out = new Map();
-  for (const s of sheets) for (const it of s.items) if (it.k === 'image' && it.data && !it.cloud && !out.has(it.data)) { const data = jpegBytes(it.data); if (data) out.set(it.data, { name: out.size ? 'logo-' + (out.size + 1) + '.jpg' : LOGO_FILE, data }); }
+  for (const s of sheets) for (const it of s.items) if (it.k === 'image' && it.data && !it.cloud && !out.has(it.data)) { const jpeg = jpegBytes(it.data), data = jpeg || pngBytes(it.data); if (data) out.set(it.data, { name: 'logo' + (out.size ? '-' + (out.size + 1) : '') + (jpeg ? '.jpg' : '.png'), data }); }
   return out;
 }
 const LOGO_FILE = 'logo.jpg';

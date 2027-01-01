@@ -61,11 +61,13 @@ export function mountDrawings(ctx) {
   /** The drawing settings: the browser's (`set`), under the project's own (state.sheetSetup). */
   const opts = (state = ctx.model.state, set = ctx.settings) => drawOptions(state, set);
   function makeDrawings(paper = opts().paper, titleBlock = null, state = ctx.model.state, marks = ctx.marks, set = ctx.settings) { const o = opts(state, set); return drawingSet(state, ctx.built, marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: o.block, asmDims: o.asmDims, approval: o.approval, places: o.places, sections: o.sections, below: o.below, layout: o.layout, splices: ctx.splices(state, set), dims: o.dims, office: officeFor(ctx.office(o.block), state.titleFields), titleBlock }); }
+  /** What a PDF had to do without: letters its font lacks, a logo that could not be read. */
+  const lacks = ({ missing, lost }) => (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : '') + (lost ? ' ' + tr('app.pdf.no-logo') : '');
   /** The whole set as one PDF and its download (true when it was saved): the drawings dialog's "all sheets" button, and the export set's entry (exportSet). */
   async function saveSetPdf(set) {
-    const { bytes, missing } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });
+    const { bytes, missing, lost } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });
     if (!(await download(safeName() + ' ' + tr('app.dwg.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return false;
-    print(tr('app.dwg.saved.pdf', { n: set.sheets.length, ref: set.ref }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
+    print(tr('app.dwg.saved.pdf', { n: set.sheets.length, ref: set.ref }) + lacks({ missing, lost }));
     return true;
   }
   /**
@@ -190,7 +192,7 @@ export function mountDrawings(ctx) {
     if (f === 'dxf') {
       const left = new Map();   // what is left out, by kind
       const files = sheets.map((sh) => { const r = sheetDxf(sh, { title: sh.title, layers }); for (const n of r.notes) left.set(n.key, (left.get(n.key) || 0) + n.n); return { name: name(sh), data: latin1(r.text) }; });
-      return { files: distinctNames(files).files, notes: [...left].map(([key, n]) => tr(key, { n })) };
+      return { files: distinctNames(files).files, notes: [...[...left].map(([key, n]) => tr(key, { n })), ...(sheets.some((sh) => sh.items.some((it) => it.k === 'image' && it.data && !it.cloud)) ? [tr('dwg.note.logo')] : [])] };
     }
     if (!(await writer())) { print(tr('dwg.nowriter')); return null; }
     const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), scans = sheets.reduce((a, sh) => a + scansBehind(sh), 0), notes = [...(n ? [tr('dxf.note.images', { n })] : []), ...(scans ? [tr('pc.sheet.cad', { n: scans })] : [])], logos = logoFiles(sheets);
@@ -218,9 +220,9 @@ export function mountDrawings(ctx) {
     if (!ctx.dwgSet) return;
     const sh = ctx.dwgSet.sheets[Number(ui.dwgSheet.value)];
     if (ui.dwgFormat.value !== 'pdf') return saveCad([sh], false);
-    const { bytes, missing } = await toPdf(sh, { title: sh.number + ' ' + sh.title });
+    const { bytes, missing, lost } = await toPdf(sh, { title: sh.number + ' ' + sh.title });
     if (!(await download(safeName() + ' ' + sh.number + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
-    print(tr('app.dwg.saved.sheet', { number: sh.number }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
+    print(tr('app.dwg.saved.sheet', { number: sh.number }) + lacks({ missing, lost }));
   });
 
   // ---- shop drawing dialog ----
@@ -316,16 +318,16 @@ export function mountDrawings(ctx) {
   ui.shopPdf.addEventListener('click', async () => {
     if (!shopList) return;
     const mark = shopMark;   // another part can be chosen while this one is written
-    const { bytes, missing } = await toPdf(shopList, { title: tr('app.shop.title', { mark }) });
+    const { bytes, missing, lost } = await toPdf(shopList, { title: tr('app.shop.title', { mark }) });
     if (!(await download(safeName() + ' ' + mark + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
-    print(tr('app.shop.saved', { mark }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
+    print(tr('app.shop.saved', { mark }) + lacks({ missing, lost }));
   });
   ui.shopAll.addEventListener('click', async () => {
     if (!shopSheets) return;
     const n = shopSheets.length;   // the dialog can close while they are written
-    const { bytes, missing } = await toPdf(shopSheets, { title: tr('app.shop.set-title', { name: ctx.model.state.name }) });
+    const { bytes, missing, lost } = await toPdf(shopSheets, { title: tr('app.shop.set-title', { name: ctx.model.state.name }) });
     if (!(await download(safeName() + ' ' + tr('app.shop.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' })))) return;
-    print(tr('app.shop.saved.all', { n }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : ''));
+    print(tr('app.shop.saved.all', { n }) + lacks({ missing, lost }));
   });
   ui.shopClose.addEventListener('click', () => ui.shop.close());
   ui.shop.addEventListener('close', () => { shopSheets = null; shopPlain = null; shopList = null; restoreFocus(); });

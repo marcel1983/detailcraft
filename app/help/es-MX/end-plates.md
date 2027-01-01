@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: ff820683
+from: b8841917
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -14,7 +14,7 @@ DetailCraft no diseña conexiones. La configuración son valores iniciales para 
 ## Qué puede conectar
 
 - Una viga de perfil en I en posición vertical (rotación 0), a nivel o con pendiente de hasta 30°. La placa queda a plomo sobre la columna, sus pernos son horizontales y una viga con pendiente se corta a plomo contra ella.
-- Hacia el **ala** o el **alma** de una columna en I **vertical**. También sirve una viga en ángulo en planta: la placa y sus pernos se centran donde la viga llega a la columna.
+- Hacia el **ala** o el **alma** de una columna en I **vertical**. También sirve una viga en ángulo en planta: la placa se apoya plana en el patín o en el alma, la cara respecto a la que la viga esté más cerca de la escuadra, con sus pernos centrados donde llega la viga, y el extremo de la viga se corta según la placa.
 - El extremo de la viga debe estar sobre la línea de la columna, entre la base y la parte superior de la columna.
 
 Una viga puede tener pendiente y además llegar a la columna en ángulo en planta. La placa queda a plomo y plana sobre la columna, el extremo de la viga se corta contra ella en los dos sentidos, y los patines se sueldan con filete, no con ranura. Una columna de tubo cuadrado o rectangular recibe [una placa en el alma de la viga](topic:end-plates#to-a-tube-column). Las vigas que no son en I se rechazan con un motivo: para esos casos use [placas de cortante](topic:shear-tabs); para una unión atornillada simple a una viga a escuadra, vea [Ángulos de alma](topic:clip-angles). En un alma, la placa y los patines de la viga deben caber entre los patines de la columna; DetailCraft advierte cuando no caben.

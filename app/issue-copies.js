@@ -26,6 +26,10 @@
  */
 import { idsHash } from './ids/record.js';
 import { cleanLogo } from './title-block.js';
+import { cleanLogo as officeLogo } from './logo.js';
+
+/** A logo of a title block: the JPEG of a template, or the PNG or JPEG of Settings (logo.js); { data, w, h } or null. */
+const logoOf = (v) => { if (typeof v !== 'string') return null; const a = cleanLogo(v); if (a) return a; const b = officeLogo(v); return b && { data: b.src, w: b.w, h: b.h }; };
 
 export const COPIES_ROOM = 20e6;       // characters of copies one file takes: about five thousand sheets
 const COPY_MAX = 4e6, READ_MAX = 64e6, OPEN_MAX = 40e6, ITEMS_MAX = 400000;
@@ -112,14 +116,14 @@ export async function packSheet(sheet, more = {}) {
 export const cleanCopy = (text) => (typeof text === 'string' && text.length <= COPY_MAX && HEAD.test(text) ? text : null);
 export const copyPictures = (text) => (/^DCS1\.[zp]\./.test(text) ? text.slice(7, text.indexOf('.', 7)).split(',').filter((h) => /^cc53-[0-9a-f]{14}$/.test(h)) : []);   // not HEAD: it would read all of a long text
 export const sheetPictures = (sheet) => [...new Set(sheet.items.filter((it) => it.k === 'image' && it.data).map((it) => it.data))];
-export const cleanStored = (text) => cleanCopy(text) || (typeof text === 'string' && cleanLogo(text)?.data) || null;
+export const cleanStored = (text) => cleanCopy(text) || logoOf(text)?.data || null;
 export async function readCopy(text, pictureOf = null) {
   const m = cleanCopy(text) && HEAD.exec(text);
   if (!m) return null;
   try {
     const bytes = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0));
     const sheet = decode(new TextDecoder().decode(m[1] === 'z' ? await through(bytes, new DecompressionStream('deflate'), OPEN_MAX) : bytes));
-    for (const it of sheet?.items || []) if (it.k === 'image') { const p = cleanLogo(pictureOf?.(it.hash)); if (p) Object.assign(it, { data: p.data, pw: p.w, ph: p.h }); }
+    for (const it of sheet?.items || []) if (it.k === 'image') { const p = logoOf(pictureOf?.(it.hash)); if (p) Object.assign(it, { data: p.data, pw: p.w, ph: p.h }); }
     return sheet;
   } catch { return null; }
 }
@@ -165,6 +169,6 @@ export function readCopies(list, issues, hashOf) {
   let left = READ_MAX;
   const take = (v, clean, of) => { const text = clean(v); if (!text || (left -= text.length) < 0 || !of.has(hashOf(text))) return; out.push(text); if (of === named) copyPictures(text).forEach((h) => pics.add(h)); };
   for (const v of all) take(v, cleanCopy, named);
-  if (pics.size) for (const v of all) take(v, (q) => (typeof q === 'string' && cleanLogo(q)?.data) || null, pics);
+  if (pics.size) for (const v of all) take(v, (q) => logoOf(q)?.data || null, pics);
   return out;
 }

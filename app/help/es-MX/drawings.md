@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, concreto en las plantas, vigas de concreto en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro, cajetín lateral, nombre de la oficina, dirección, dibujado por
-from: 39b84205
+from: 719fdda8
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -203,6 +203,12 @@ La lista de partes de un plano de ensamble da el peso y la superficie a pintar d
 ## Poner su oficina en el cuadro de datos {#put-your-office-on-the-title-block}
 
 Escriba el nombre de su oficina, hasta tres líneas de dirección y quién dibuja en {{ui:Su oficina}}, en [Configuración de DetailCraft](topic:settings#your-office). Los planos de disposición general, de ensamble y de taller los llevan entonces. Con el cuadro de datos en la esquina, el nombre y la dirección ocupan una casilla en su extremo derecho, y quién dibujó va junto a la fecha (en un plano de taller con esa casilla, al pie). Con el cuadro de datos en el lateral, el nombre y la dirección encabezan la franja y quién dibujó va en su casilla {{ui:Dibujado}}. El cuadro de datos conserva su tamaño, así que un texto largo se parte en líneas, se escribe más pequeño o, si es larguísimo, se recorta. Con las casillas vacías las hojas quedan como antes. Rellenarlas no hace que una hoja emitida aparezca como cambiada. Un cajetín propio o uno con logotipo, elegido en {{ui:Cajetines…}}, imprime en su lugar la empresa y los datos escritos en esa ventana. Los planos de armado de los elementos de concreto y las hojas de paneles de entramado todavía no los llevan.
+
+Su logotipo va con ellos: elija una imagen PNG o JPEG junto a {{ui:Logotipo}} en la misma configuración. Queda arriba del nombre y la dirección, en el recuadro del extremo derecho del cajetín o al principio de la franja del costado. Sin nombre ni dirección, tiene ese recuadro para él solo.
+
+- Conserva sus proporciones y nunca tapa una palabra ni una línea. Un logotipo ancho se imprime más grande que uno alto, porque en la esquina comparte con las palabras un recuadro de 48 mm de ancho: si no caben los dos, se escriben más pequeñas.
+- Está en las vistas previas y en los archivos PDF. Junto a un DWG se guarda como archivo de imagen, y el plano lo enlaza. Un DXF no lleva imagen: están el nombre y la dirección, y el lugar del logotipo queda vacío.
+- Igual que las palabras, no hace que un plano emitido aparezca como cambiado, así que vuelva a emitirlo usted si importa.
 
 ## Agregar un número de obra, un cliente o un campo propio {#add-a-job-number-a-client-or-a-field-of-your-own}
 

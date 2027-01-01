@@ -43,6 +43,17 @@ export function printsOf(state, entry) {
   for (const [k, [list, how]] of Object.entries(LISTS)) { const by = new Map((state[list] || []).map((x) => [x.id, x])); out[k] = Object.fromEntries(Object.entries(entry.made[k]).filter(([, v]) => by.has(v[0])).map(([key, v]) => [key, [v[0], how(by.get(v[0]))]])); }
   return out;
 }
+/** Before something changes what the forms made without being somebody's change to it (a profile with another name): call what this gives after it, and they know their pieces again. */
+export function keepPrints(state) {
+  const was = (state.gens || []).filter((e) => e.made).map((e) => [e.id, printsOf(state, e)]);
+  return () => {
+    for (const [id, old] of was) {
+      const e = state.gens.find((g) => g.id === id), now = printsOf(state, e);
+      for (const k of Object.keys(now.m)) if (e.made.m[k] !== undefined && e.made.m[k] === old.m[k]) e.made.m[k] = now.m[k];
+      for (const l of Object.keys(LISTS)) for (const [k, v] of Object.entries(now[l])) if (old[l][k] && e.made[l][k][1] === old[l][k][1]) e.made[l][k] = v;
+    }
+  };
+}
 const same = (state, entry) => { const now = printsOf(state, entry), was = entry.made, det = new Set(entry.detached || []); return { now, det, m: (k) => now.m[k] === was.m[k], other: (list, k) => now[list][k] && now[list][k][1] === was[list][k][1] }; };
 
 export function genLosses(state, entry, result = null) {

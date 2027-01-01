@@ -51,7 +51,7 @@
  *           or platform makes REAL members, each tagged `gen: '<plant id>:<key>'` (a member's own id stays m<n>: a file reload renumbers any other
  *           form of id, which would orphan its connections); a guard, a ladder and a platform's deck are parts build.js makes from the record.
  *           Optional: an older build drops the key and the `gen` tags (same file version)
- *   profiles: [custom parametric profiles]
+ *   profiles: [custom parametric profiles]   (profiles.js cleanCustom; rev: how often one was changed here, see sizesSaid there)
  *   uid: 16 hex digits, the model's own number: the IFC ids start from it; a file from before it has none (its name is used)
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
  *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, qty?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
@@ -131,7 +131,7 @@ import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
 import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { BARS, FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
-import { STAIR_DEFAULTS, cleanStair } from './stair.js';
+import { STAIR_DEFAULTS, cleanStair, stairError } from './stair.js';
 import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
 import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames, usesLongFrames, usesJoists, usesWindows } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
@@ -155,6 +155,9 @@ import { cleanTemplate, withTemplate, MAX_TEMPLATES } from './conn-templates.js'
 import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';   // FX.852: plates with any outline
 import { usesFiller, cleanFiller, MAX_FILLERS } from './weld-filler.js';   // the filler metal of the welds
 import { cleanEdgeWeld, MAX_EDGE_WELDS } from './edge-weld.js';   // FX.1358
+import { sameProfile, sameSizes } from './profiles.js';
+import { keepPrints } from './gen-make.js';
+import { profileKey, profileUsers, usersText, eachSection, eachText, NAMED } from './profile-edit.js';
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
@@ -1722,7 +1725,7 @@ class Tx {
   addStair(x) {
     const id = this.nextId('s');
     const r = cleanStair(x.gen > 1 ? x : { ...STAIR_DEFAULTS, ...x, tread: { ...STAIR_DEFAULTS.tread, ...(x.tread || {}) } });
-    if (!r.ok) throw new Error(t('stair.err.field', { name: r.error }));
+    if (!r.ok) throw new Error(stairError(r));
     const phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
     if (!Array.isArray(this._s.stairs)) this._s.stairs = [];
@@ -1735,7 +1738,7 @@ class Tx {
     if (i < 0) throw new Error(t('stair.err.gone'));
     const x = this._s.stairs[i];
     const r = cleanStair(x.gen > 1 || patch.gen > 1 ? stairPatch(x, patch) : { ...x, ...patch, tread: { ...x.tread, ...(patch.tread || {}) } });
-    if (!r.ok) throw new Error(t('stair.err.field', { name: r.error }));
+    if (!r.ok) throw new Error(stairError(r));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : x.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);
@@ -1860,25 +1863,54 @@ class Tx {
     const r = cleanCustom(p);
     if (!r.ok) throw new Error(r.error);
     if (this._s.profiles.some((x) => x.name.toUpperCase() === r.profile.name.toUpperCase())) throw new Error(t('model.err.profile-taken', { name: r.profile.name }));
+    if (this._s.issues?.length || this._s.keptMarks?.length) r.profile.rev = 1;   // the name may have been another section's on a drawing that was issued (profiles.js sizesSaid)
     this._s.profiles.push(r.profile);
   }
-  /** Changes a custom profile that nothing uses: its shape, sizes or name. One in use would change steel that is already drawn: it is refused. */
-  updateProfile(name, p) {
-    const i = this._freeProfile(name), old = this._s.profiles[i];
-    const same = String(p?.name || '').trim().toUpperCase() === old.name.toUpperCase();
-    const r = cleanCustom({ ...(old.density ? { density: old.density } : {}), ...p }, { saved: same });
-    if (!r.ok) throw new Error(r.error);
-    if (this._s.profiles.some((x, j) => j !== i && x.name.toUpperCase() === r.profile.name.toUpperCase())) throw new Error(t('model.err.profile-taken', { name: r.profile.name }));
-    this._s.profiles[i] = r.profile;
+  /** A profile that comes along with something placed (a framing panel): added, or the model's own of that name when the sizes are the same. */
+  shareProfile(p) {
+    const own = this._s.profiles.find((x) => profileKey(x.name) === profileKey(p.name));
+    if (!own) this.addProfile(p); else if (!sameSizes(own, p)) throw new Error(t('model.err.profile-other', { name: own.name }));
   }
-  /** Takes a custom profile that nothing uses out of the model. */
-  removeProfile(name) { this._s.profiles.splice(this._freeProfile(name), 1); }
-  /** Index of the custom profile of that name; throws when it is not there or something uses it. */
-  _freeProfile(name) {
-    const key = String(name || '').trim().toUpperCase(), i = this._s.profiles.findIndex((x) => x.name.toUpperCase() === key);
-    if (i < 0) throw new Error(t('model.err.profile-unknown', { name }));
-    if (usedProfiles(this._s).has(key)) throw new Error(t('model.err.profile-used', { name: this._s.profiles[i].name }));
+  _profileAt(name) {
+    const i = this._s.profiles.findIndex((x) => profileKey(x.name) === profileKey(name));
+    if (i < 0) throw new Error(t('model.err.profile-gone', { name }));
     return i;
+  }
+  /**
+   * Changes a profile of the model's own: its sizes, its name, or both. Every member, stair, plant steel record, connection and form that has it follows; its shape
+   * stays as long as anything does. Returns { profile, users } (users: see profileUsers; undefined when nothing has it), or null when nothing changed.
+   */
+  updateProfile(name, p) {
+    const list = this._s.profiles, i = this._profileAt(name), was = list[i], r = cleanCustom({ density: was.density, ...p }, { saved: profileKey(p.name) === profileKey(was.name) });
+    if (!r.ok) throw new Error(r.error);
+    const next = r.profile, key = profileKey(was.name), users = profileUsers(this._s).get(key);
+    if (list.some((x, n) => n !== i && profileKey(x.name) === profileKey(next.name))) throw new Error(t('model.err.profile-taken', { name: next.name }));
+    if (users && next.kind !== was.kind) throw new Error(t('model.err.profile-shape', { name: was.name, what: usersText(users) }));
+    if (next.name === was.name && sameProfile(next, was)) return null;
+    next.rev = (was.rev || 0) + 1;   // the prints of its parts say their sizes from now on (profiles.js sizesSaid)
+    const members = (users?.members || []).map((id) => this._mem(id)), tied = new Map(members.filter((m) => m.type === 'plate' && this.hasTied(m.id)).map((m) => [m, tiedFrame(m, list)]));
+    const known = users && next.name !== was.name ? keepPrints(this._s) : null;
+    list[i] = next;
+    const rename = (rec, k) => { if (profileKey(rec[k]) === key) rec[k] = next.name; };
+    for (const m of members) {
+      if (profileKey(m.profile) === key) m.profile = next.name;
+      if (m.joist) eachText(m.joist, rename);
+      checkMember({ ...m }, list);   // a bent plate whose bends no longer fit: refused, as when its thickness is typed
+      if (tied.has(m)) this.carryTied(m.id, tied.get(m), tiedFrame(m, list));
+    }
+    for (const x of [...(this._s.stairs || []), ...(this._s.plant || []).map((w) => w.rec)]) eachSection(x, rename);
+    for (const x of this._s.stairs || []) if (x.gen > 1) eachText(x, rename);
+    for (const k of Object.keys(NAMED)) for (const x of this._s[k] || []) eachText(k === 'gens' ? x.rec || {} : x, rename);
+    if (next.name !== was.name) for (const g of this._s.gens || []) if (g.sections?.some((n) => profileKey(n) === key)) { g.sections = g.sections.filter((n) => profileKey(n) !== key); if (!g.sections.length) delete g.sections; }   // under another name it is the person's
+    known?.();
+    this.full = true;
+    return { profile: next, users };
+  }
+  /** Takes a profile nothing uses out of the model. */
+  removeProfile(name) {
+    const i = this._profileAt(name), own = this._s.profiles[i], users = profileUsers(this._s).get(profileKey(own.name));
+    if (users) throw new Error(t('model.err.profile-used', { name: own.name, what: usersText(users) }));
+    this._s.profiles.splice(i, 1);
   }
 }
 
@@ -2269,7 +2301,7 @@ export function readModel(text) {
   s.stairs = [];
   for (const x of first(j.stairs, FILE_MAX.stairs)) {
     const r = cleanStair(x);
-    if (r.ok) s.stairs.push({ id: uid(x.id, 's'), ...r.stair, phase: cleanPhase(x.phase) || 1 }); else warnings.push(t('model.warn.stair', { name: r.error }));
+    if (r.ok) s.stairs.push({ id: uid(x.id, 's'), ...r.stair, phase: cleanPhase(x.phase) || 1 }); else warnings.push(t('model.warn.stair', { name: r.box ? t(r.box) : r.error }));
   }
   dropPicked(s, (id) => !memberIds.has(id));
   for (const x of first(j.plant, FILE_MAX.plant)) {   // 0.13 FX.745: plant steel records (plantsteel/plantsteel.js checks every field); the key exists only when there is one

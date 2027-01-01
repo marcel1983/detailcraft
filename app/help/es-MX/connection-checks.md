@@ -2,7 +2,7 @@
 title: Revisar una conexión según EN 1993-1-8
 summary: Escriba las fuerzas en una placa de cortante, placa de extremo, placa base o placa de nudo atornillada y vea revisados sus pernos, placas y soldaduras, o revise todas las conexiones a la vez con las fuerzas del análisis.
 keywords: revisión de conexión, EN 1993-1-8, Eurocódigo 3, cortante en pernos, aplastamiento, desgarro en bloque, placa de cortante, placa de extremo, placa base, anclas, soldadura, JRC, resistencia, utilización, ingeniero
-from: 3aaf3528
+from: e4164211
 ---
 
 :::warning
@@ -26,10 +26,13 @@ En una placa de cortante, la tabla empieza por la resistencia del grupo de perno
 | Placa de extremo, solo cortante | cortante del alma de la viga, pernos a cortante, aplastamiento en la placa y en la columna, soldaduras del alma |
 | Placa base | concreto bajo la placa, y con momento la sección en T y el concreto juntos; al levantarse, las anclas a tensión y la flexión de la placa; cortante en la base por fricción y por las anclas |
 | Placa de nudo con angular o pletina atornillados | pernos, aplastamiento en la diagonal y en la placa de nudo, sección bruta y neta de la diagonal, la soldadura al soporte como una fuerza repartida en su longitud |
+| Placa de nudo con un tubo ranurado sobre ella y soldado | sección bruta y neta del tubo, las soldaduras a lo largo de sus ranuras y la soldadura al apoyo, cada una como una fuerza repartida en su longitud; no la propia placa de nudo |
 
 ### Qué no se revisa
 
 - Una placa de extremo que transmite momento (necesita el método de componentes). Dice "no revisado".
+- El ángulo de una viga que llega sesgada o con pendiente a su apoyo. Su placa de cortante o placa de extremo se calcula como si la viga llegara a escuadra y a nivel, y la tabla no lo indica: haga que su ingeniero revise esa conexión.
+- Una placa de cortante en el alma de otra viga. Dice "no revisado".
 - [Placas de patín](topic:flange-plates), ángulos de alma, placas de larguero, empalmes e ingletes. Dicen "no revisado".
 - Una placa base con tensión y momento juntos, o con un momento que el método no cubre. Dice "no revisado", salvo que falle una parte que sí se revisó.
 - Una placa base con un momento alrededor del eje débil de la columna. Dice "no revisado".
@@ -39,6 +42,7 @@ En una placa de cortante, la tabla empieza por la resistencia del grupo de perno
 - Un solo angular atornillado por un ala pierde resistencia por su excentricidad; esa reducción no está incorporada.
 - Un tubo atornillado a su placa de nudo con una placa en su extremo. Dice "no revisado".
 - Una conexión con un diámetro de perno o de ancla de 0, un agujero más pequeño que su perno o su ancla, dos de ellos más juntos que el diámetro de uno o de su agujero, o una soldadura sin tamaño (0 o PENDIENTE); y una conexión que no se pudo formar. Dice "no revisado" y nombra lo que no se revisó; una fila por encima de 1 sigue sin pasar.
+- Una conexión en el extremo de un miembro [demasiado corto para sus conexiones](topic:troubleshooting#this-member-is-too-short-for-its-connections), cuando sus propias soldaduras, pernos o placas están entre lo que no tiene espacio; y todas las conexiones de un miembro del que no queda nada. Dice "no revisado" y por qué; una fila por encima de 1 sigue sin pasar. Las demás conexiones del miembro se revisan como antes.
 
 ## Valores EN
 

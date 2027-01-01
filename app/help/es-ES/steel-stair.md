@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura entre plantas, la longitud y el ancho: el desnivel y la huella según un conjunto de normas que elija, descansillos, barandillas y balaustres, planos de taller y una lista de corte con pesos. Cuando un descansillo o un tramo tiene más notas o piezas de las que caben en su hoja de conjunto, van en hojas aparte (A-ST3 N, A-ST3 L), con la posición de cada pieza.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, chapa estriada, rejilla, bandeja plegada, descansillo, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descansillo sobre postes, tensores, altura libre, hueco, bandeja con hormigón
-from: c2d7a698
+from: ee08ede7
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos pocos datos: las zancas, los peldaños, descansillos cuando el tramo es demasiado alto, pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (véase Escaleras), con un interruptor más.
@@ -89,5 +89,6 @@ Lo que todavía no hace:
 ## Conviene saber
 
 - Es un punto de partida, no un diseño. El conjunto de normas solo limita la forma. La resistencia y la flecha se comprueban solo en una escalera con giros, descansillos y niveles, y solo cuando se pide: véase [Comprobar la resistencia de una escalera](topic:stair-strength).
-- Los extremos de las zancas se cortan a nivel en el forjado y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el forjado no se detalla, salvo en las escaleras con giros, descansillos y niveles.
+- {{ui:Extremos de las zancas cortados a los forjados}}, marcado al empezar, corta el pie de la zanca a nivel sobre el forjado inferior y su extremo superior a plomo en el borde del forjado de arriba; sin marcar, los extremos van a escuadra. Una zanca con los extremos cortados no tiene archivo NC: envíe su plano de taller. La fijación de las zancas a los forjados no se detalla, salvo en las escaleras con giros, descansillos y niveles.
+- Los postes de descansillo se apoyan en el forjado inferior. {{ui:Placas base bajo los pilares del descansillo}}, marcado al empezar, pone bajo cada uno una placa con cuatro agujeros de anclaje; los anclajes, el espesor de la placa y el forjado no se comprueban.
 - Colocar la escalera como un único elemento en BimCraft todavía no está conectado.

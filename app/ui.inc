@@ -286,7 +286,7 @@ $__tools = [
         </select>
         <div class="span dc-props" data-pdims></div>
         <div class="span dc-row"><label class="dc-row"><input type="checkbox" data-pkeep checked> <?= Lang::e('page.left.profile.keep') ?></label></div>
-        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc" data-padd><?= Lang::e('page.left.profile.add') ?></button><button type="button" class="btn-line btn-sm-dc" data-pcancel hidden><?= Lang::e('page.left.profile.cancel') ?></button></div>
+        <div class="span dc-row"><button type="submit" class="btn-line btn-sm-dc" data-padd><?= Lang::e('page.left.profile.add') ?></button></div>
       </form>
       <ul class="dc-list" data-custom-list></ul>
       <h3 class="dc-h"><?= Lang::e('page.left.mine.title') ?></h3>

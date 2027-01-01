@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: 5d12e797
+from: 127a96b2
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -89,6 +89,8 @@ Es una advertencia. Las conexiones dejan algo del miembro, pero menos de lo que 
 
 Lo que necesitan los dos extremos en la misma cara del miembro se suma. El mensaje habla del "lado más corto" cuando un extremo está cortado en ángulo, porque la soldadura lo rodea por completo.
 
+La revisión según EN 1993-1-8 no da por buenas las conexiones que no tienen espacio: dicen "no revisado" ([Qué no se revisa](topic:connection-checks#what-is-not-checked)).
+
 Revise primero los {{ui:Extremos (x, y, z mm)}} del miembro: un número equivocado ahí es la causa habitual. Si no, use una placa, una soldadura o un grupo de pernos más pequeño, u otra conexión.
 
 No se revisa: las placas de los dos extremos que chocan entre sí (las encuentra [Revisar interferencias](topic:clash-check)), el espacio para una llave o una antorcha ([Revisiones de constructibilidad](topic:constructability)), las anclas, un inglete sin placas, la placa que sujeta una correa, lo que las conexiones de otros miembros necesitan de este ni la resistencia. Que un miembro no tenga este mensaje no quiere decir que se haya revisado nada de esto.
@@ -123,6 +125,16 @@ Sea cual sea el código de diseño, DetailCraft también advierte de lo que ning
 | La separación de varillas debe estar entre 50–1000 mm. | Escriba una separación dentro de ese rango |
 | La longitud debe estar entre 300 y 50000 mm. | Las zapatas tienen límites de tamaño: longitud y ancho de 300 a 50000, profundidad de 150 a 10000 |
 | Rotación (°): escriba un número de -360 a 360. | El mensaje empieza con el nombre de la casilla y da su rango. {{ui:Centro x}} y {{ui:Centro y}} aceptan de -10000000 a 10000000 mm; {{ui:z superior}}, de -1000000 a 1000000 mm |
+
+## Se rechaza una escalera, un perfil personalizado o un recubrimiento
+
+No se cambia ni se agrega nada. El mensaje indica la casilla en la que escribió.
+
+| Mensaje | Qué hacer |
+|---|---|
+| Contrahuella máxima permitida: escriba un número de 100 a 300. | Cada número de una escalera tiene su rango: el mensaje empieza con el nombre de la casilla y lo indica. El generador de escaleras de acero tiene sus propios rangos |
+| La medida "Peralte d (mm)" debe ser un número positivo de milímetros. / Peralte d (mm): escriba un número mayor que 0, hasta 5000. | Una dimensión de un perfil personalizado está vacía, es 0 o pasa de 5000 mm. Solo el radio de empalme puede ser 0 |
+| Recubrimiento inferior (mm): escriba un número de 5 a 150. | Las losas y los muros de concreto aceptan un recubrimiento de 5 a 150 mm; las vigas y las columnas, de 10 a 150 mm |
 
 ## Se rechazan ejes y niveles
 
@@ -198,7 +210,7 @@ Si está sin conexión y el botón no dice {{ui:Lista sin conexión}}, no recarg
 
 ## Trabajo sin guardar
 
-Si el navegador pregunta si desea salir de la página, DetailCraft tiene cambios sin guardar. Elija quedarse en la página y luego pulse {{key:Mod+S}}. Si la pestaña o el navegador se detuvieron antes de que guardara, abra DetailCraft otra vez en el mismo navegador: pregunta **¿Recuperar su trabajo?** y le devuelve la copia que conservó. Vea [Recuperar su trabajo](common:recover).
+Si el navegador pregunta si desea salir de la página, DetailCraft tiene cambios sin guardar. Elija quedarse en la página y luego pulse {{key:Mod+S}}. Mientras el modelo tenga cambios que no ha guardado, DetailCraft conserva una copia en este navegador. Si la pestaña o el navegador se detienen antes de que guarde, la próxima vez que abra DetailCraft preguntará **¿Recuperar su trabajo?**: recupere la copia o descártela. Vea [Recuperar su trabajo](common:recover).
 
 ## Sigue sin funcionar
 

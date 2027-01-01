@@ -2,7 +2,7 @@
 title: Comprobar una unión según EN 1993-1-8
 summary: Escriba los esfuerzos en una cartela de cortante, chapa de testa, placa base o cartela atornillada y vea comprobados sus tornillos, placas y soldaduras, o compruebe todas las uniones a la vez con los esfuerzos del análisis.
 keywords: comprobación de unión, EN 1993-1-8, Eurocódigo 3, cortante en tornillos, aplastamiento, desgarro en bloque, cartela de cortante, chapa de testa, placa base, barras de anclaje, soldadura, JRC, resistencia, aprovechamiento, ingeniero
-from: 3aaf3528
+from: e4164211
 ---
 
 :::warning
@@ -26,10 +26,13 @@ En una cartela de cortante, la tabla empieza por la resistencia del grupo de tor
 | Chapa de testa, solo cortante | cortante del alma de la viga, tornillos a cortante, aplastamiento en la placa y en el pilar, soldaduras del alma |
 | Placa base | hormigón bajo la placa, y con momento el perfil en T y el hormigón juntos; al levantarse, las barras de anclaje a tracción y la flexión de la placa; cortante en la base por rozamiento y por las barras |
 | Cartela con angular o pletina atornillados | tornillos, aplastamiento en la diagonal y en la cartela, sección bruta y neta de la diagonal, la soldadura al apoyo como una fuerza repartida en su longitud |
+| Cartela con un tubo ranurado sobre ella y soldado | sección bruta y neta del tubo, las soldaduras a lo largo de sus ranuras y la soldadura al apoyo, cada una como una fuerza repartida en su longitud; no la propia cartela |
 
 ### Qué no se comprueba
 
 - Una chapa de testa que transmite momento (necesita el método de componentes). Dice "no comprobado".
+- El ángulo de una viga que llega sesgada o con pendiente a su apoyo. Su cartela de cortante o chapa de testa se calcula como si la viga llegara a escuadra y a nivel, y la tabla no lo indica: haga que su ingeniero compruebe esa unión.
+- Una cartela de cortante en el alma de otra viga. Dice "no comprobado".
 - [Chapas de ala](topic:flange-plates), ángulos de alma, placas de correa, empalmes e ingletes. Dicen "no comprobado".
 - Una placa base con tracción y momento juntos, o con un momento que el método no cubre. Dice "no comprobado", salvo que falle una parte que sí se comprobó.
 - Una placa base con un momento alrededor del eje débil del pilar. Dice "no comprobado".
@@ -39,6 +42,7 @@ En una cartela de cortante, la tabla empieza por la resistencia del grupo de tor
 - Un solo angular atornillado por un ala pierde resistencia por su excentricidad; esa reducción no está incorporada.
 - Un tubo atornillado a su cartela con una placa en su extremo. Dice "no comprobado".
 - Una unión con un diámetro de tornillo o de barra de 0, un agujero más pequeño que su tornillo o su barra, dos de ellos más juntos que el diámetro de uno o de su agujero, o una soldadura sin tamaño (0 o PENDIENTE); y una unión que no se pudo formar. Dice "no comprobado" y nombra lo que no se comprobó; una fila por encima de 1 sigue sin cumplir.
+- Una unión en el extremo de un elemento [demasiado corto para sus conexiones](topic:troubleshooting#this-member-is-too-short-for-its-connections), cuando sus propias soldaduras, tornillos o chapas están entre lo que no tiene sitio; y todas las uniones de un elemento del que no queda nada. Dice "no comprobado" y por qué; una fila por encima de 1 sigue sin cumplir. Las demás uniones del elemento se comprueban como antes.
 
 ## Valores EN
 

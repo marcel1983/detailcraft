@@ -39,7 +39,7 @@ For an I-shape:
 - **Weld**, when the part has plates welded to it. When plates with one mark are welded differently, the sheet gives the weld in each assembly; a member's sheet, and that of a plate welded in two ways under one assembly mark, says that they differ.
 - **Camber**, on a [beam that has it](topic:place-members#camber-a-beam): the note in capitals, and a small sketch when the sheet has room. The views show the beam straight.
 - **View as rolled**, for a rolled member: its true shape with radius, chord, rise and distances to check it, on the sheet or on one of its own ([Rolled members on the drawings](topic:drawings#rolled-members-on-the-drawings)). The elevation shows the bar straight, as cut.
-- **Title block:** part mark, assembly mark, profile, material, length, quantity, weight each and total, model name and date. A part used in several assemblies names each with how many go to it, for example "B1 ×6, B2 ×2"; where they do not all fit, it says how many more there are. It also carries [your office's name, address and drawn by](topic:drawings#put-your-office-on-the-title-block), when you have typed them in.
+- **Title block:** part mark, assembly mark, profile, material, length, quantity, weight each and total, model name and date. A part used in several assemblies names each with how many go to it, for example "B1 ×6, B2 ×2"; where they do not all fit, it says how many more there are. It also carries [your office's logo, name, address and drawn by](topic:drawings#put-your-office-on-the-title-block), when you have set them.
 
 For a channel, angle or hollow section the sheet is the same, looking at the web or the side: a tube's walls are hidden (dashed) lines, the section gives the wall thickness.
 
@@ -48,6 +48,8 @@ For a plate: the plate face with its holes, and its edge as the section. An end 
 ## Scales
 
 The scale is picked from a list (1:1 up to 1:200) so the part fits the sheet. A long, shallow part would be too thin to read at one scale, so when the depth would come out under 30 mm on paper the depth is drawn at a larger scale than the length. The view title then says so, for example "length 1:20, depth 1:5 (not to one scale; dimensions govern)". Always read sizes from the dimensions, not by measuring the sheet.
+
+On a small sheet such as A4, the views and notes would reach down to the title block in the corner for some parts. They are then drawn closer together: the top flange plan (or a beveled plate's list of edges) moves up, the plan gets a smaller scale when it has to, and long notes run on beside or below. The view title says the scale it is drawn at. Drawings with nothing in the way stay as they are, and so does one where you moved or hid the dimension that was in the way. A part with very many dimensions can need more room than a small sheet has: choose a larger sheet for it, or look its drawing over before you issue it.
 
 To choose the paper or the scale of one part drawing, see [Give one sheet its own paper or scale](topic:drawings#give-one-sheet-its-own-paper-or-scale).
 

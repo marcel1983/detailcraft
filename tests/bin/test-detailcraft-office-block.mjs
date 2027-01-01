@@ -200,7 +200,7 @@ for (const block of ['corner', 'side']) {
 // ---- the Drawings and Shop drawing windows print what the settings hold, or the project's own title block (drawings-ui.js)
 {
   const page = read('detailcraft.js'), win = read('drawings-ui.js');
-  ok(page.includes('const officeOf = (block) => ST.titles.office(block) || ST.settings.office;') && page.includes('office: officeOf,') && (win.match(/office: officeFor\(ctx\.office\(o\.block\)/g) || []).length === 2, 'the Drawings and Shop drawing windows: the office from the settings');
+  ok(page.includes('const officeOf = (block) => ST.titles.office(block) || (ST.settings.office || []).concat(logoField());') && page.includes('office: officeOf,') && (win.match(/office: officeFor\(ctx\.office\(o\.block\)/g) || []).length === 2, 'the Drawings and Shop drawing windows: the office from the settings');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

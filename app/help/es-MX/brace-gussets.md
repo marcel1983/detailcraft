@@ -2,7 +2,7 @@
 title: Placas de nudo para contraventeos
 summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: 774a09ab
+from: d554efd1
 ---
 
 Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
@@ -60,4 +60,4 @@ Un tubo rectangular necesita una pared a escuadra con la placa de nudo: si está
 - La placa de nudo pertenece al ensamble del apoyo (soldada en taller). El contraviento sale con sus agujeros perforados y va a su propio archivo NC.
 - La [verificación de interferencias](topic:clash-check) deja fuera un contraviento y su propia placa de nudo.
 - Esta placa de unión no se suelda a una viga con la que toca. Para una sola placa en la viga y la columna, para los contravientos de un chevrón o para trazarla desde un punto de trabajo, use una [placa de unión de contravientos](topic:bracing-gussets); un botón del panel convierte esta.
-- DetailCraft no diseña la placa de nudo ni los pernos (no hay verificaciones de resistencia); las advertencias son de separación y de ajuste.
+- DetailCraft no diseña la placa de nudo ni los pernos; las advertencias son de separación y de ajuste. Su resistencia se revisa cuando usted lo pide, según [AISC 360-22](topic:connection-checks-aisc) o [EN 1993-1-8](topic:connection-checks).

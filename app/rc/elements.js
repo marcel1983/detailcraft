@@ -106,6 +106,8 @@ const vec = (v, n) => (Array.isArray(v) && v.length === n && v.every((x) => Numb
 const bad = (code, vars = {}) => ({ ok: false, code, vars });
 /** A number from a box of the page, refused: the box (its language key) and the range; `code` when it is not a number at all. */
 const outside = (code, box, v, lo, hi) => (Number.isFinite(Number(v)) ? bad('range', { box, lo, hi }) : bad(code));
+/** The cover of a slab or a wall (mm), and its refusal. A beam's and a column's starts at 10, which is what bad('cover') says. */
+const THIN_COVER = [5, 150], thinCover = (v) => num(v, ...THIN_COVER), badThin = (box) => bad('range', { box, lo: THIN_COVER[0], hi: THIN_COVER[1] });
 /** An opening's four numbers, [name, lowest, highest], as the columns of its table: from the middle of a slab, from the start and base of a wall. */
 const SLAB_OPENING = [['x', -1e5, 1e5], ['y', -1e5, 1e5], ['w', 50, 1e5], ['h', 50, 1e5]], WALL_OPENING = [['at', 0, 1e5], ['sill', 0, 1e5], ['w', 50, 1e5], ['h', 50, 1e5]];
 /** { ok, open } or the refusal of the first number that cannot be; `box`: the start of the columns' language keys. */
@@ -191,8 +193,8 @@ export function cleanElement(e, bars) {
     if (by?.ok === false) return by;
     const least = by?.outline ? 300 - MISS : 300, L = num(by ? by.L : e.L, least, 1e5), B = num(by ? by.B : e.B, least, 1e5);
     if ([x, y, rot].some((v) => v === null)) return bad('position'); if (z === null) return outside('position', 'rc.f.z', e.z, -1e6, 1e6); if (L === null || B === null || t === null) return bad('size');
-    const cb = num(e.cover?.bot ?? D.cover.bot, 5, 150), ct = num(e.cover?.top ?? D.cover.top, 5, 150);
-    if (cb === null || ct === null) return bad('cover');
+    const cb = thinCover(e.cover?.bot ?? D.cover.bot), ct = thinCover(e.cover?.top ?? D.cover.top);
+    if (cb === null) return badThin('rc.f.cover.bot'); if (ct === null) return badThin('rc.f.cover.top');
     const S = [['s', 50, 1000]];
     const bot = { u: barSpec(e.bot?.u, bars, S, D.bot.u), v: barSpec(e.bot?.v, bars, S, D.bot.v) };
     if (e.bot?.on === false) bot.on = false;
@@ -219,8 +221,8 @@ export function cleanElement(e, bars) {
     }
     if (!a || !b || z0 === null || z1 === null) return bad('position');
     if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 300 || z1 - z0 < 300) return bad('short', { min: 300 });
-    const t = num(e.t ?? D.t, 100, 3000), c = num(e.cover ?? D.cover, 5, 150);
-    if (t === null) return bad('size'); if (c === null) return bad('cover');
+    const t = num(e.t ?? D.t, 100, 3000), c = thinCover(e.cover ?? D.cover);
+    if (t === null) return bad('size'); if (c === null) return badThin('rc.f.cover');
     const S = [['s', 50, 1000]];
     const u = barSpec(e.u, bars, S, D.u), v = barSpec(e.v, bars, S, D.v);
     if (!u || !v) return bad('bars');

@@ -51,7 +51,7 @@ import { embedSheets } from './embed-sheet.js';
 import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
 import { TWIN } from './double-angle.js';
-import { getProfile, holeSpot, edgeLines } from './profiles.js';
+import { getProfile, holeSpot, edgeLines, sizesSaid } from './profiles.js';
 import { stairGeometry } from './stair.js';   // 0.10 SU.1814c: the stair sheet reads the generator's layout
 import { treadDetail } from './steelstair/steelstair.js';
 import { crc32 } from './zip.js';
@@ -157,7 +157,8 @@ import { shellPrims } from './shell-prims.js';
 import { worldMesh } from './shell-mesh.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { pedSeat, topOf } from './foot-rec.js';   // the pedestals of a footing
-import { officeWords, officeBox, OFFICE_BOX, jobWords, jobLines } from './office.js';   // the office's name, address lines and drawn by; the model's own fields
+import { officeWords, officeBox, hasOffice, OFFICE_BOX, jobWords, jobLines } from './office.js';   // the office's name, address lines and drawn by; the model's own fields
+import { logoItem } from './logo.js';   // and its logo
 import { blockFields } from './title-fields.js';
 import { floorsOf, deckSheets } from './cover/deck-sheet.js';
 
@@ -245,6 +246,7 @@ export function sheetBuilder() {
     T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}), ...cadOf(o), ...tags() }); },
     dimId: () => 'd' + (++nDim), cadDims: (n) => Array.from({ length: n }, () => 'c' + (++nCad)),
     C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: ringDash(o.dash, r), ...(o.fill === null ? {} : { fill: !!o.fill }), ...cadOf(o), ...tags() }); },
+    I(picture, x, y, w, h) { items.push({ ...logoItem(picture, x, y, w, h), ...tags() }); },   // the office's logo, from its lower left corner
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
     /** Horizontal dimension from paper x1 to x2, dimension line at paper y, extension lines from `from`. */
     dimH(x1, x2, y, from, value, view, out = 0, avoid = null, label = lenText(value)) {
@@ -710,7 +712,7 @@ function frameOfSheet(S) { S.rect(10, 10, SHEET.w - 10, SHEET.h - 10, STYLE.thic
 function titleBlock(S, tb, ptb = null) {
   const office = WORDS, drawnBy = ptb?.drawnBy ? '' : office.drawnBy;   // a project's own drawn by is printed with its name and client: not two names
   const x0 = SHEET.w - 170, y0 = 10, x1 = SHEET.w - 10, y1 = 52, mid = SHEET.w - 90;
-  const box = office.name || office.address.length ? x1 - OFFICE_BOX : x1;   // the office's name and address take the right end of the rows
+  const box = hasOffice(office) ? x1 - OFFICE_BOX : x1;   // the office's logo, name and address take the right end of the rows
   S.rect(x0, y0, x1, y1, STYLE.thick);
   S.T(tb.title, x0 + 2, y1 - 6, 3.6, { bold: true });
   const under = [tb.subtitle, ...(tb.project || [])].filter(Boolean), job = jobWords(office, tb.project);   // tb.project: the project's name, client and drawn by (SC.7, SuperCad Studio's export set)
@@ -2959,6 +2961,7 @@ export function partPrints(built, marks, connections = []) {
   const handIn = (w, main) => crc([weldForm(w), ...endsOn(w, built.byId.get(main)).map(String).sort()]);   // on its assembly: which end comes first says nothing
   for (const p of built.parts) {
     const body = [p.profileName, p.material, p.start.map(r), p.end.map(r), r(p.rotation || 0), r(p.voff || 0), r(p.length)];
+    body.push(...sizesSaid(p.profile));
     // said only where a part has them, so the prints a sheet was issued with stay good for every other part
     const end = (e) => (!e ? 0 : e.plane ? [...e.plane.p.map(r), ...e.plane.n.map((v) => Math.round(v * 1e4))] : e.saddle ? [...e.saddle.A, ...e.saddle.P, e.saddle.R].map((v) => Math.round(v * 1000) / 1000) : [r(e.x0), Math.round(e.ku * 1e4), Math.round(e.kv * 1e4)]);
     if (p.curve?.kind) body.push({ curve: [p.curve.kind, runsOf(p).map((q) => [r(q.b - q.a), q.R ? r(q.R) : 0, q.axis || '', q.side, Math.round(q.twist * 1e7)])] });
