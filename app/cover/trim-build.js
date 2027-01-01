@@ -10,20 +10,29 @@
  *       back       its painted side is the lower one (trims.js)
  *       screws     { every, rows, n, screw } | null: not counted, because nobody said how far apart        close    { kind: 'in' | 'out', metres } | null
  *     made.problems gets { why, vars, key }: 'trim-gone' its edge is not there · 'trim-twice' vars.other has it · 'trim-shape' its own trim is not there · 'trim-legs' at this angle its legs cross · 'trim-reach' the sheets end vars.gap from the edge, and its leg is vars.is · 'trim-many' too many to be worked out
+ *                         'trim-valley-open' the sheets meet over a valley trim: they should end vars.to from the line, so that the water sees daylight
+ *       hang       of a valley trim: how far it goes on at its lower end, into the gutter of an eave (cover-rec.js `drains`); it is in `len` already
  *   edgesNow(covers) → what edgesOf says, with { by: Map('l1/ridge' → record) }; kept while the surfaces are the same
- *   proposeTrims(covers, ids) → Map id → trims, with what these surfaces have already      a trim for each edge of these that no record speaks of, on neither side        proposedAlone(run) → that of one edge | null
+ *   proposeTrims(covers, ids) → Map id → trims, with what these surfaces have already      a trim for each edge of these that no record speaks of, on neither side        proposedAlone(run) → that of one edge | null        fallsEnough(run) → does the line of a valley run down by more than 1 in 200. One that does not would hold water: it needs a gutter, and no trim is proposed
  *   overhangs(covers, ids) → Map id → { over }      the overhang with which the sheets of these surfaces come to the line where the trims that do not reach them bend, in whole mm and never past it; a side on which another edge is nearer goes only so far
  *
  * EACH RUN IS COUNTED ALONE: what is left of a piece is not used for another, because in which order they are cut nobody said. So the count is never too low.
  */
-import { edgesOf } from './edges.js';
+import { edgesOf, REACH } from './edges.js';
 import { TRIM, TRIMS, legsOf, ownTrim, piecesOf, proposalFor, seatOf, backOf, trimMetre } from './trims.js';
 import { RANGE } from './cover-rec.js';
 
+export const OPEN = 50, HANG = 20, FALL = 1 / 200;   // mm, mm, and the least fall of a valley with a trim: proposals, for no two papers that anybody can read agree
 const MOST_PIECES = 100000;   // of all the trims of a project, as MOST_SHEETS in cover-build.js
 const hasIn = (covers) => { const by = new Map(); for (const m of covers.values()) for (const q of m.w.trims || []) by.set(m.id + '/' + q.edge, q); return { by, has: (id, edge) => { const q = by.get(id + '/' + edge); return !q ? null : q.trim === 'none' ? 'none' : 'trim'; } }; };
 const ribbed = (m) => m?.shape?.depth > 0 && m.shape.form !== 'seam', r1 = (v) => Math.round(v * 10) / 10 + 0;
 
+/** A valley trim that ends over the gutter of an eave hangs into it. */
+function hangs(q, covers, seats) {
+  if (q.use !== 'valley' || q.rib || !fallsEnough(q)) return q; const low = q.a[2] < q.b[2] ? 'a' : 'b', p = q[low], far = (r) => { const v = r.b.map((c, i) => c - r.a[i]), f = Math.max(0, Math.min(1, v.reduce((n, c, i) => n + c * (p[i] - r.a[i]), 0) / (r.len * r.len || 1))); return Math.hypot(...v.map((c, i) => r.a[i] + c * f - p[i])); };
+  const gutter = q.seats.map((k) => k.split('/')[0]).some((id) => covers.get(id)?.w.drains?.some((g) => g.edge === 'eave' && g.form !== 'none') && (seats.get(id + '/eave') || []).some((r) => far(r) <= REACH)); if (!gutter) return q;
+  const o = q[low === 'a' ? 'b' : 'a']; return { ...q, [low]: p.map((c, i) => c + (c - o[i]) / q.len * HANG), len: q.len + HANG, hang: HANG };
+}
 /** One run with its record, as it is made and bought. null: its own trim is not there. */
 function makeTrim(run, rec, made, covers, own) {
   const rib = !!(Object.hasOwn(TRIMS, rec.trim) && TRIMS[rec.trim].rib), mine = ownTrim(rec.trim, own), L = legsOf(rec, run.turn, made.shape?.depth || 0, own); if (!L && !rib) return null;
@@ -52,12 +61,13 @@ function goesOn(list) {
 export function trimsMade(out, state) {
   if (![...out.values()].some((m) => m.w.trims?.length)) return out;   // most jobs: no edge is looked at
   const own = state.trimShapes || [], { by, has } = hasIn(out), { runs, seats, over, full } = edgesOf(out, has), list = [], said = new Map(), say = (id, why, edge, n, vars = {}) => (said.get(id) || said.set(id, []).get(id)).push({ why, vars, key: `t.${edge}.${n}` }); let sum = 0;
-  for (const r of runs) { const rec = by.get(r.id + '/' + r.edge); if (!r.on) continue; const q = makeTrim(r, rec, out.get(r.id), out, own); if (q) list.push(q); else if (r.n === 1) say(r.id, 'trim-shape', r.edge, 1); }
+  for (const r of runs) { const rec = by.get(r.id + '/' + r.edge); if (!r.on) continue; const q = makeTrim(hangs(r, out, seats), rec, out.get(r.id), out, own); if (q) list.push(q); else if (r.n === 1) say(r.id, 'trim-shape', r.edge, 1); }
   goesOn(list); const mine = new Map(), told = new Set();
   for (const q of list) {
     count(q); if ((sum += q.n) > MOST_PIECES) { const k = q.id + '/' + q.edge; if (!told.has(k)) say(q.id, 'trim-many', q.edge, q.run); told.add(k); continue; } (mine.get(q.id) || mine.set(q.id, []).get(q.id)).push(q);
     if (q.why) say(q.id, 'trim-legs', q.edge, q.run);
     const i = shortOf(q); if (i !== undefined) say(q.id, 'trim-reach', q.edge, q.run, { gap: Math.round(q.gap[i]), is: r1(q.legs[i][0]) });
+    if (q.use === 'valley' && q.seat === 'under' && q.gap.every((v) => v !== null) && q.gap[0] + q.gap[1] < 10) say(q.id, 'trim-valley-open', q.edge, q.run, { to: OPEN });
   }
   for (const m of out.values()) for (const rec of m.w.trims || []) {
     if (rec.trim === 'none' || m.lost) continue; const k = m.id + '/' + rec.edge, here = seats.get(k); if (full.has(m.id)) { say(m.id, 'trim-many', rec.edge, 1); continue; }
@@ -69,7 +79,8 @@ export function trimsMade(out, state) {
 
 const NOW = new WeakMap();
 export function edgesNow(covers) { let q = NOW.get(covers); if (!q) { const { by, has } = hasIn(covers); NOW.set(covers, q = { ...edgesOf(covers, has), by }); } return q; }
-export const proposedAlone = (run) => { const trim = proposalFor(run.use); return trim && { edge: run.edge, trim }; };
+export const fallsEnough = (run) => { const d = [0, 1, 2].map((i) => run.b[i] - run.a[i]); return Math.abs(d[2]) > Math.hypot(d[0], d[1]) * FALL + 1e-6; };
+export const proposedAlone = (run) => { const trim = run.use === 'valley' ? fallsEnough(run) && 'valley' : proposalFor(run.use); return trim && { edge: run.edge, trim }; };
 export function overhangs(covers, ids = [...covers.keys()]) {
   const want = new Set(ids), most = new Map(), ask = new Set(), out = new Map(), k = (e) => e.id + '/' + e.side; if (![...covers.values()].some((m) => m.trims?.length)) return out;
   for (const r of edgesNow(covers).runs) for (const e of r.ends || []) most.set(k(e), Math.min(most.get(k(e)) ?? Infinity, e.gap));
@@ -79,7 +90,7 @@ export function overhangs(covers, ids = [...covers.keys()]) {
 export function proposeTrims(covers, ids = [...covers.keys()]) {
   const { by, runs } = edgesNow(covers), want = new Set(ids), next = new Map(), most = new Map();
   for (const r of runs) {
-    if (r.seats.some((k) => by.has(k))) continue; const at = r.seats.find((k) => want.has(k.split('/')[0])), rec = at && proposedAlone({ edge: at.slice(at.indexOf('/') + 1), use: r.use }); if (!rec) continue;
+    if (r.seats.some((k) => by.has(k))) continue; const at = r.seats.find((k) => want.has(k.split('/')[0])), rec = at && proposedAlone({ ...r, edge: at.slice(at.indexOf('/') + 1) }); if (!rec) continue;
     const len = most.get(at) || {}; len[rec.trim] = (len[rec.trim] || 0) + r.len; most.set(at, len);   // of an edge that is two things, as the foot of a wall that stands partly on a roof, what most of it is
   }
   for (const [k, len] of most) { const [id, edge] = [k.slice(0, k.indexOf('/')), k.slice(k.indexOf('/') + 1)], trim = Object.keys(len).reduce((a, b) => (len[b] > len[a] ? b : a)); (next.get(id) || next.set(id, [...(covers.get(id).w.trims || [])]).get(id)).push({ edge, trim }); }

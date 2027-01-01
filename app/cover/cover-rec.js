@@ -17,9 +17,10 @@
  *     sky       { made, t, kg, colour }     its material in words, its thickness, the weight of one metre of a sheet and its colour: one for all the skylight sheets of a surface. What nobody typed is not given; nothing is taken from the steel sheets
  *     fix       { ends, field, edge, strip, stitch, screw, stitchScrew }     fix.js        edges   [{ edge, trim }]     edge: 'eave' | 'ridge' | 'left' | 'right' | 'base' | 'c<n>', the n-th line of the outline
  *     trims     [{ edge, trim, … }]     the ridge caps, drips, rakes, corners … of its edges: trims.js. File version 69
+ *     drains    [{ edge, form, … }]     the gutters of a roof with their downspouts: drains.js. File version 72
  *     deck      { support, pattern, side, sideEvery, stops: [{ edge, kind, over, gauge, lip }] }
  *
- *   checkCover(raw) → { ok, w } | { why, vars }     untrusted; w has no id and no phase      cleanCover(raw) → w | null      patchCover(w, patch) → as checkCover; null takes a field away; over, fix, sky and deck field by field
+ *   checkCover(raw) → { ok, w } | { why, vars }     untrusted; w has no id and no phase      cleanCover(raw) → w | null      patchCover(w, patch) → as checkCover; null takes a field away; over, fix, sky and deck field by field. A wrong gutter in a patch is refused ('drain', vars of checkDrain and `is`: its why); one in a file is left out
  *   placeOf(w) → { plane, outline } | null    where it is, or was last       pointAt(plane, [u, s])      cornersOf(w)    linesOf(w)    middleOf(w)
  *   moveCover(w, p, mirror) → w with its place through p(point). A mirror image looks out on the image of the same side, so what was on the left is on the right
  *   hostOf(state, w) → is what it stands on there?        settleCovers(state) → did it change anything: called by Model.change for every edit, so it is in the same undo step
@@ -31,6 +32,7 @@
  */
 import { SHAPES, LAP, lineText, proposed, lapFor, isBare } from './shapes.js';
 import { checkTrims, mirrorEdge } from './trims.js';
+import { checkDrains, badDrain, mirrorDrain } from './drains.js';
 import { numberedGeneric, numberOf } from '../gwall.js';   // the same way of giving the next number
 
 export const LIMITS = Object.freeze({ covers: 1000, outline: 200, steel: 2000, open: 200, edges: 300, columns: 5000, joints: 50, name: 40, far: 1e7, side: 100 });
@@ -111,9 +113,9 @@ export function checkCover(x) {
   const q = isObj(x.sky) && x.kind !== 'deck' ? x.sky : {}, sky = { ...text(q, 'made', LIMITS.name), ...num(q, 't', 't', 'sky.t'), ...num(q, 'kg', 'kg', 'sky.kg'), ...text(q, 'colour', LIMITS.name) };
   const d = isObj(x.deck) ? x.deck : {}, stops = (Array.isArray(d.stops) ? d.stops.slice(0, LIMITS.edges) : []).filter((q) => isObj(q) && edgeOk(q.edge)).map((q) => ({ edge: q.edge, ...one(q, 'kind', ['sheet', 'plate']), ...num(q, 'over', 'stop'), ...text(q, 'gauge', 12), ...num(q, 'lip', 'stop') }));
   const deck = x.kind === 'deck' ? { ...text(d, 'support', 40), ...text(d, 'pattern', 12), ...text(d, 'side', 40), ...num(d, 'sideEvery'), ...(stops.length ? { stops } : {}) } : {};
-  const trims = x.kind === 'deck' ? [] : checkTrims(x.trims);
+  const trims = x.kind === 'deck' ? [] : checkTrims(x.trims), drains = x.kind === 'roof' ? checkDrains(x.drains) : [];
   const w = { ...(Number.isInteger(x.no) && x.no > 0 && x.no < 1e6 ? { no: x.no } : {}), ...(name ? { name } : {}), kind: x.kind, ...(on ? { on } : {}), ...(plane ? { plane } : {}), ...(outline ? { outline } : {}), shape: x.shape, ...num(x, 'wide'), ...num(x, 't'), ...text(x, 'label', 12), ...num(x, 'kg'), ...text(x, 'finish', 40), ...text(x, 'colour', 40),
-    ...start, ...one(x, 'way', [1, -1]), ...one(x, 'last', ['cut', 'lap']), ...one(x, 'ends', ['lap', 'butt']), ...num(x, 'lap'), ...num(x, 'bearing'), ...num(x, 'max'), ...num(x, 'min'), ...num(x, 'step'), ...num(x, 'siteHole'), ...full('over', over), ...full('joints', joints), ...(open.length ? { open } : {}), ...full('sky', sky), ...full('fix', fix), ...(edges.length ? { edges } : {}), ...(trims.length ? { trims } : {}), ...full('deck', deck), ...(was ? { was } : {}) };
+    ...start, ...one(x, 'way', [1, -1]), ...one(x, 'last', ['cut', 'lap']), ...one(x, 'ends', ['lap', 'butt']), ...num(x, 'lap'), ...num(x, 'bearing'), ...num(x, 'max'), ...num(x, 'min'), ...num(x, 'step'), ...num(x, 'siteHole'), ...full('over', over), ...full('joints', joints), ...(open.length ? { open } : {}), ...full('sky', sky), ...full('fix', fix), ...(edges.length ? { edges } : {}), ...(trims.length ? { trims } : {}), ...(drains.length ? { drains } : {}), ...full('deck', deck), ...(was ? { was } : {}) };
   if (bad) return bad;
   return w.min !== undefined && w.max !== undefined && w.min >= w.max ? no('range', { field: 'min', min: 0, max: w.max }) : { ok: true, w };
 }
@@ -121,7 +123,7 @@ export function cleanCover(x) { const r = checkCover(x); return r.ok ? r.w : nul
 
 export function patchCover(w, patch) {
   const next = { ...w, ...patch }; for (const k of ['over', 'fix', 'sky', 'deck']) if (isObj(patch[k])) next[k] = { ...w[k], ...patch[k] };
-  return checkCover(next);
+  const bad = next.kind === 'roof' && badDrain(patch.drains); return bad ? no('drain', { ...bad.vars, is: bad.why }) : checkCover(next);
 }
 export const numberedCover = (w, list = []) => numberedGeneric(w, list);
 export { numberOf };
@@ -150,6 +152,7 @@ export function moveCover(w, p, mirror = false) {
   if (w.open) out.open = w.open.map((o) => ({ ...o, u: -(o.u + o.w) + 0 }));
   if (w.edges) out.edges = w.edges.map((e) => ({ ...e, edge: swap(e.edge) }));
   if (w.trims) out.trims = w.trims.map((e) => ({ ...e, edge: mirrorEdge(e.edge) }));
+  if (w.drains) out.drains = w.drains.map(mirrorDrain);
   if (w.deck?.stops) out.deck = { ...w.deck, stops: w.deck.stops.map((e) => ({ ...e, edge: swap(e.edge) })) };
   return out;
 }

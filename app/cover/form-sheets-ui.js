@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * cover/form-sheets-ui.js — sheets and trims asked in the form of a building (gen-ui.js): a tick for the roof, the side walls and the end walls, the fields that new ones need, a tick for the trims, and what stands there already. form-sheets.js does it.
+ * cover/form-sheets-ui.js — sheets and trims asked in the form of a building (gen-ui.js): a tick for the roof, the side walls and the end walls, the fields that new ones need, a tick for the trims, one for the gutters and their form, and what stands there already. form-sheets.js does it.
  *
  *   sheetsPart(ctx, { id, again, print, leave, bad, refuse }) → { box, want(), changed(), show(trial?), says(trial) → { rows, notes: [{ text, hard }], stop }, ask() → Promise, hand(), done(put) → [text] }
  *        id       the form that is changed, or null        again()    something was chosen: the form makes its picture again        leave(go)    close the form and go(); the form asks first when something in it was changed
@@ -13,7 +13,8 @@ import { numSaid } from '../num-box.js';
 import { t as tr, locale } from '../i18n.js';
 import { build } from '../build.js';
 import { coversMade } from './cover-build.js';
-import { GROUPS, groupsOf, putSheets, trySheets, sheetsLike, byHand, edgesIn } from './form-sheets.js';
+import { GROUPS, groupsOf, putSheets, trySheets, sheetsLike, byHand, edgesIn, cutsIn } from './form-sheets.js';
+import { FORMS } from './drains.js';
 import { shapesFor, gaugesOf } from './shape-pick.js';
 import { shapeOf } from './shapes.js';
 import { RANGE } from './cover-rec.js';
@@ -24,10 +25,11 @@ import { unitsOf } from './unit-box.js';
 const EMPTY = () => ({ faces: [], free: [], ids: [], on: 'none' });
 export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(), refuse = () => {} }) {
   const { ST, field, selectIn } = ctx, S = ST.model.state, built = !id ? null : ST.built?.covers ? ST.built : (() => { const b = build(S); b.covers = coversMade(S, b); return b; })();
-  const was = id ? groupsOf(S, built, id) : { roof: EMPTY(), side: EMPTY(), end: EMPTY(), trims: false, first: {} }, tick = Object.fromEntries(GROUPS.map((k) => [k, was[k].on === 'some' ? null : was[k].on === 'all'])), typed = {}, edges = id ? edgesIn(built.covers) : new Set(), surfaces = S.covers || [], changedBy = (w) => byHand(w, { all: surfaces, own: S.coverShapes || [] }), rec = (k) => surfaces.find((w) => w.id === k);
-  let trims = was.trims, now = null, keep = false, drawn = ''; const top = el('div'), sum = el('p', { className: 'dc-note', dataset: { fsSum: '' } }), fields = el('div'), low = el('div'), box = el('div', { dataset: { fsBox: '' } }, top, sum, fields, low);
-  const going = () => GROUPS.filter((k) => tick[k] === false).flatMap((k) => was[k].ids), want = () => ({ on: { ...tick }, remove: keep ? [] : going(), fields: { ...typed }, first: was.first, trims, hadTrims: was.trims, edges });
-  const changed = () => Object.keys(typed).length > 0 || trims !== was.trims || GROUPS.some((k) => tick[k] !== (was[k].on === 'some' ? null : was[k].on === 'all')), idle = () => !GROUPS.some((k) => tick[k] || was[k].ids.length);
+  const was = id ? groupsOf(S, built, id) : { roof: EMPTY(), side: EMPTY(), end: EMPTY(), trims: false, drains: false, gutter: null, first: {} }, cuts = id ? cutsIn(built.covers) : new Set(), tick = Object.fromEntries(GROUPS.map((k) => [k, was[k].on === 'some' ? null : was[k].on === 'all'])), typed = {}, edges = id ? edgesIn(built.covers) : new Set(), surfaces = S.covers || [], changedBy = (w) => byHand(w, { all: surfaces, own: S.coverShapes || [], cuts }), rec = (k) => surfaces.find((w) => w.id === k);
+  let trims = was.trims, gutters = was.drains, form = was.gutter || 'box', now = null, keep = false, drawn = ''; const top = el('div'), sum = el('p', { className: 'dc-note', dataset: { fsSum: '' } }), fields = el('div'), low = el('div'), box = el('div', { dataset: { fsBox: '' } }, top, sum, fields, low);
+  const going = () => GROUPS.filter((k) => tick[k] === false).flatMap((k) => was[k].ids), want = () => ({ on: { ...tick }, remove: keep ? [] : going(), fields: { ...typed }, first: was.first, trims, hadTrims: was.trims, edges, gutters: gutters && roofed(), hadGutters: was.drains, gutter: form, turn: was.drains && form !== (was.gutter || 'box'), cuts });
+  const roofed = () => !!tick.roof || (tick.roof === null && was.roof.ids.length > 0) || (keep && was.roof.ids.length > 0);   // what a gutter hangs on
+  const changed = () => Object.keys(typed).length > 0 || trims !== was.trims || gutters !== was.drains || form !== (was.gutter || 'box') || GROUPS.some((k) => tick[k] !== (was[k].on === 'some' ? null : was[k].on === 'all')), idle = () => !GROUPS.some((k) => tick[k] || was[k].ids.length);
   const mm = (k) => tr('cover.f.mm', { what: tr('cover.f.' + k) }), same = (a, b) => a === b || ((a === null || a === undefined || Number.isNaN(a)) && (b === null || b === undefined || Number.isNaN(b)));
 
   const note = (text, data, cls = '') => el('p', { className: 'dc-note' + cls, dataset: { [data]: '' } }, text), own = S.coverShapes || [], like = () => sheetsLike('roof', { first: was.first, fields: typed }, own), faces = () => JSON.stringify(now && GROUPS.map((k) => now[k].faces.length > 0));
@@ -60,6 +62,10 @@ export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(
         ...F('start', tr('cover.f.start'), selectIn(['left', 'right'].map((k) => [k, tr('cover.v.start.' + k)]), q.start, (v) => put('start', v), { id: 'dc-fs-start' })), ...num('max', q.max, { min: RANGE.max[0], max: RANGE.max[1] }), ...(tick.roof ? num('eave', q.over.eave, { min: RANGE.over[0], max: RANGE.over[1] }) : [])));
     }
     if (!idle() || trims) { const c = el('input', { type: 'checkbox', checked: trims, dataset: { fs: 'trims' } }); c.addEventListener('change', () => { trims = c.checked; draw(); again(); }); end.push(el('label', { className: 'dc-tick dc-gen-tick' }, c, ' ' + tr('shed.sheets.trims')), ...(trims ? [note(tr(was.trims ? 'shed.sheets.reach' : 'shed.sheets.reach.all'), 'fsReach')] : was.trims ? [note(tr('shed.sheets.bare'), 'fsBare')] : [])); }
+    if (!idle() || gutters) {
+      const open = roofed(), c = el('input', { type: 'checkbox', checked: gutters && open, disabled: !open, dataset: { fs: 'gutters' } }); c.addEventListener('change', () => { gutters = c.checked; draw(); again(); }); end.push(el('label', { className: 'dc-tick dc-gen-tick' }, c, ' ' + tr('drain.title')));
+      if (!open) end.push(note(tr('shed.sheets.gutters.roof'), 'fsDry')); else if (gutters) end.push(el('div', { className: 'dc-props' }, ...F('gutter', tr('drain.f.form'), selectIn(FORMS.map((k) => [k, tr('drain.form.' + k)]), form, (v) => { form = v; again(); }, { id: 'dc-fs-gutter' }))), note(tr('shed.sheets.gutters.how'), 'fsWet')); else if (was.drains) end.push(note(tr('shed.sheets.gutters.bare'), 'fsWetBare'));
+    }
     if (GROUPS.some((k) => tick[k])) end.push(note(tr('cover.note'), 'fsNote'));
     fields.replaceChildren(...out); low.replaceChildren(...end); for (const k of [...bad.keys()]) if (k.startsWith('fs.') && !box.querySelector(`[data-fs="${k.slice(3)}"]`)) bad.delete(k);   // a field that is gone holds nothing up
   }
@@ -71,14 +77,14 @@ export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(
   function says(T) {
     const rows = [], notes = []; if (idle()) return { rows: [['shed.out.sheets', '0']], notes, stop: false }; const r = tried(T); if (!r.ok) return { rows, notes: [{ text: r.error, hard: true }], stop: true };
     const q = sumUp(r.made), by = new Map(), fresh = new Set(r.put.ids); for (const p of q.problems) { const k = problemKind(p), b = by.get(k); if (b) b.n++; else by.set(k, { ...p, n: 1 }); }
-    const stop = q.problems.some((p) => p.why === 'wide' && fresh.has(p.id)), L = [...by.values()], words = (p) => unitsOf(ST.inForce?.dims).run(() => problemSays(p, r.state.covers)) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : '');
-    rows.push(['shed.out.sheets', r.made.length ? sheets(r) : '0']); if (r.put.trims) rows.push(['shed.out.trims', Number(r.put.trims).toLocaleString(locale())]);
+    const stop = q.problems.some((p) => p.why === 'wide' && fresh.has(p.id)), L = [...by.values()], words = (p) => unitsOf(ST.inForce?.dims).run(() => problemSays(p, r.state.covers, (x) => r.state.members.find((m) => m.id === x)?.profile || '')) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : '');
+    rows.push(['shed.out.sheets', r.made.length ? sheets(r) : '0']); if (r.put.trims) rows.push(['shed.out.trims', Number(r.put.trims).toLocaleString(locale())]); const wet = r.made.flatMap((m) => m.gutters || []); if (wet.length) rows.push(['shed.out.gutters', tr('drain.n.gutters', { n: wet.length }) + ', ' + tr('drain.n.downs', { n: wet.reduce((n, g) => n + g.downs.filter((d) => d.legs.length).length, 0) })]); if (r.put.dry) notes.push({ text: tr('shed.sheets.gutters.none'), hard: false });
     for (const k of r.put.none) notes.push({ text: tr('shed.sheets.no.' + k), hard: false }); if (r.put.left.length) notes.push({ text: leftSays(r.put), hard: false });
     for (const p of L.slice(0, 6)) notes.push({ text: words(p), hard: p.why === 'wide' && stop }); if (L.length > 6) notes.push({ text: tr('shed.sheets.more', { n: L.length - 6 }), hard: false }); return { rows, notes, stop };
   }
   const leftSays = (p) => tr('shed.sheets.left', { list: p.left.map((x) => coverName(rec(x), surfaces)).join(', ') });
   const hand = () => going().map(rec).filter(changedBy);
   const ask = async () => { const l = hand(), k = await ST.coverUi.askGone(l.map((w) => w.id), { title: tr('shed.sheets.ask.title'), text: tr('shed.sheets.ask', { list: l.map((w) => coverName(w, surfaces)).join(', ') }), off: tr('shed.sheets.ask.off') }); keep = k === 'keep'; return k; };
-  const done = (p) => (!p ? [] : [...(p.ids.length ? [tr('cover.done', { n: p.ids.length })] : []), ...(p.trims ? [tr('trim.put.done', { n: p.trims })] : []), ...(p.gone ? [tr('shed.sheets.removed', { n: p.gone })] : []), ...(p.kept ? [tr('shed.sheets.kept', { n: p.kept })] : []), ...(p.left.length ? [leftSays(p)] : [])]);
+  const done = (p) => (!p ? [] : [...(p.ids.length ? [tr('cover.done', { n: p.ids.length })] : []), ...(p.trims ? [tr('trim.put.done', { n: p.trims })] : []), ...(p.gone ? [tr('shed.sheets.removed', { n: p.gone })] : []), ...(p.kept ? [tr('shed.sheets.kept', { n: p.kept })] : []), ...(p.gutters ? [tr('drain.put.done', { n: p.gutters })] : []), ...(p.wet ? [tr('shed.sheets.gutters.kept', { n: p.wet })] : []), ...(p.left.length ? [leftSays(p)] : [])]);
   draw(); return { box, want, changed, show, says, ask, hand, done, put: (tx, gen) => putSheets(tx, gen, want()) };
 }

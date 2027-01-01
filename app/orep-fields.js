@@ -32,6 +32,9 @@ const text = (key) => F(key, 'text'), said = (key) => F(key, 'text', { words: tr
 const type = one('type', TYPES, (v) => t('rep.type.' + v)), item = one('item', ITEMS, (v) => t(v === 'bolt' ? 'marks.bolt' : v === 'rod' ? 'marks.anchor-rod' : v.startsWith('stud.') ? 'studs.list.' + v.slice(5) : 'fast.' + v));
 const WHERE = [F('phase', 'enum', { opts: [], phase: true }), ...['lot', 'truck', 'place'].map(text)]   /* a phase by its number: its name is in the language of the list */, WORK = [text('draw'), text('rev'), F('stage', 'enum', { opts: [], stage: true })];
 
+/** Of gutters and downspouts: what it is, and what is bought of it, piece by piece. */
+const WET = [text('mark'), said('surface'), one('edge', ['eave', 'valley', 'high'], (v) => t('drain.edge.' + v)), said('shape'), F('tmm', 'num'), text('gauge'), text('finish'), text('colour')], BUY = [F('strip', 'len'), F('length', 'len'), sum('count'), sum('run', 'run'), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), F('phase', 'enum', { opts: [], phase: true })];
+
 const DEF = {
   parts: [text('mark'), type, text('profile'), text('material'), text('steel'), text('finish'), F('length', 'len'), sum('count'), sum('run', 'run'), F('each', 'kg'), sum('weight', 'kg'), F('neach', 'kg'), sum('net', 'kg'), sum('paint', 'area'), F('camber', 'size'), text('asm'), yes('main'), yes('bought'), text('stair'), ...WHERE, ...WORK],
   asm: [text('mark'), text('pos'), text('mainpart'), said('members'), type, text('profile'), F('length', 'len'), F('nparts', 'n'), sum('count'), F('each', 'kg'), sum('weight', 'kg'), F('neach', 'kg'), sum('net', 'kg'), sum('paint', 'area'), text('stair'), ...WHERE, text('bundle'), ...WORK, yes('again')],
@@ -44,6 +47,8 @@ const DEF = {
   rebar: [text('mark'), text('rsize'), text('shape'), F('a', 'len'), F('b', 'len'), F('c', 'len'), F('d', 'len'), sum('count'), F('length', 'len'), sum('run', 'run'), F('mass', 'num'), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), text('role'), text('element'), text('grade')],
   changes: [said('group'), one('state', CHANGE_STATES, (v) => t('cmp.s.' + v)), said('piece'), said('place'), said('change'), said('effect'), sum('diff', 'kg'), one('how', CHANGE_WAYS, (v) => t('cmp.how.' + v)), said('made'), sum('count')],
   sheets: [text('mark'), one('use', ['roof', 'wall', 'deck'], (v) => t('cover.v.kind.' + v)), said('surface'), text('pos'), text('shape'), F('tmm', 'num'), text('gauge'), text('finish'), text('colour'), F('length', 'len'), F('across', 'len'), sum('count'), sum('run', 'run'), sum('acover', 'area'), sum('abuy', 'area'), F('waste', 'pct', { after: (r) => (r.abuy ? 1 - r.acover / r.abuy : null) }), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), said('cuts'), F('phase', 'enum', { opts: [], phase: true })],
+  gutters: [...WET, F('width', 'size'), ...BUY],
+  downspouts: [...WET, text('pos'), F('a', 'size'), F('b', 'size'), ...BUY],
 };
 for (const l of Object.values(DEF)) Object.freeze(l);
 export const LISTS = Object.freeze(Object.keys(DEF));

@@ -39,7 +39,7 @@ const TOOLBOX = { work: [   // ORS4 menu (owner 2026-11-27): File, Edit and View
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.trim', 'edit.split', 'edit.profile', 'edit.delete']],
   ['view', ['view.fit', 'view.selection', 'view.3d', 'view.plan', 'view.elevation']],
   ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
-  ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.sheets', 'assist.profile', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
+  ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.sheets', 'assist.gutter', 'assist.profile', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
   ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.takeout', 'review.problems', 'review.clashes', 'review.measure', 'review.bom', 'review.sheets', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.pnest', 'output.sitebolts', 'output.cutdxf']],
@@ -244,7 +244,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     if (got) soon();
     return !!got;
   }
-  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'cover' ? label('assist.sheets') : t === 'coveropen' ? label('place.opening') : t === 'wallcut' || t === 'gwallcut' || t === 'covercut' ? label('edit.split') : t === 'walltrim' ? label('edit.trim') : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
+  const toolLabel = (t) => (t === 'select' ? '' : t !== 'refmodel' && byId.has('place.' + t) ? label('place.' + t) : t === 'move' || t === 'split' ? label('edit.' + t) : t === 'cover' ? label('assist.sheets') : t === 'coverdrain' ? label('assist.gutter') : t === 'coveropen' ? label('place.opening') : t === 'wallcut' || t === 'gwallcut' || t === 'covercut' ? label('edit.split') : t === 'walltrim' ? label('edit.trim') : t === 'paste' ? label('edit.paste') : t === 'refmodel' ? dc.clicking?.title || label('place.refmodel') : t);
   const vp3 = createViewports({ stage, getView: () => dc.view, getCanvas: () => stage.querySelector('.dc-canvas'), t: tr });
   window.detailcraftViewports = vp3;   // tests: layout, views (1 or 4), active
   // 0.14 FX.993 (as CivilCraft's FX.971): with Properties in the left panel's palette the right panel holds nothing and steps aside, but an add-on's panel
@@ -292,7 +292,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     endTool() { if (dc.tool && dc.tool !== 'select') dc.setTool('select'); },
     options(s) {
       const running = s.tool && s.tool !== 'select';
-      const how = ['refmodel', 'slab', 'walltrim', 'gwall', 'cover', 'coveropen', 'covercut'].includes(s.tool) && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
+      const how = ['refmodel', 'slab', 'walltrim', 'gwall', 'cover', 'coveropen', 'covercut', 'coverdrain'].includes(s.tool) && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
       return { title: running ? s.toolLabel : tr('ws.opt.title'),
         text: running ? (how && how !== 'app.tool.how.' + s.tool ? how : tr('ws.opt.tool')) : s.selection.length ? tr('ws.opt.sel', { n: s.selection.length }) : tr('tool.select.how') };
     },

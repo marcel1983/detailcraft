@@ -3,7 +3,7 @@ title: Cover a roof or a wall with sheets
 summary: Click a roof slope or a wall of a building and the ribbed steel sheets are laid on its purlins or girts, cut at doors and edges, lapped over the supports and counted. They follow the building when it changes.
 section: tasks
 order: 40
-keywords: skylight, skylight sheet, translucent, rooflight, daylight, window, trims, TRIMS, flashing, ridge cap, rake trim, eave drip, corner trim, jamb trim, flat width, sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
+keywords: skylight, skylight sheet, translucent, rooflight, daylight, window, gutter, gutters, downspout, downspouts, GUTTER, DOWNSPOUT, valley, rain, valley trim, trims, TRIMS, flashing, ridge cap, rake trim, eave drip, corner trim, jamb trim, flat width, sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
 ---
 
 {{ui:Roof and wall sheets}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `SHEETING`.
@@ -154,9 +154,57 @@ That is all a usual building needs. The rest is folded in {{ui:More: hems, piece
 - One kind of edge has one trim on a surface: all the doors of a wall have the same jambs. For two different eaves, divide the surface.
 - {{ui:Problems}} says when a trim does not reach the sheets, when its edge is no longer there, or when two surfaces have the trim of one edge.
 
-Ask your supplier how close to the ridge the last purlin has to be, and how far apart the screws of each trim go. Only the sides of the roof start with a spacing, 305 mm. Until you type one for the others, their screws are not counted. Corners where two trims meet are cut on site and are not drawn. No strength is checked. Gutters, downspouts and valley trims are not made yet. The list of edges says how long the valley is.
+Ask your supplier how close to the ridge the last purlin has to be, and how far apart the screws of each trim go. Only the sides of the roof start with a spacing, 305 mm. Until you type one for the others, their screws are not counted. Corners where two trims meet are cut on site and are not drawn. No strength is checked.
+
+A level valley gets no trim of its own: it needs a gutter, see below. A valley that falls can have a {{ui:Valley trim}} under the sheets of both slopes.
 
 A project with trims needs this version of the program.
+
+## Gutters and downspouts
+
+A gutter hangs at an eave, in a valley, or at the high side of a roof with one slope. Its downspouts belong to it.
+
+1. Put the sheets on the roof first.
+2. Start {{ui:Gutters and downspouts}} in {{ui:Assistants}} › {{ui:More}}, or type `GUTTER` in the {{ui:Drafting classic}} menus. Move the pointer to an eave. It lights up.
+3. Click it. The eave gets a box gutter with its downspouts, in one undo step, and the gutter opens in {{ui:Properties}}.
+
+With a roof selected, the same command opens **Gutters and downspouts** in its panel. {{ui:Propose gutters for the building}} gives one to every eave and every level valley that has none. The [form of a building](topic:forms#sheets-with-the-building) can make them too.
+
+- **The gutter.** Choose {{ui:Box}}, {{ui:Half round}} or {{ui:K form}}, and type the sizes of your supplier. All sizes are proposals until you do. {{ui:Sheet, pieces, hangers and fall}} has the thickness, finish, color, length of a piece, lap, hangers, expansion joints and fall. The panel gives the flat width, the pieces and the weight. {{ui:No gutter}} is a decision too: that edge is not proposed again.
+- **The downspouts** stand at the columns, and not in front of a door or a window. They can be rectangular or round. Each has its clips and a shoe, and elbows where it has to come back to a wall or a column. It ends 150 mm above the foot of the wall. Type another height to end it at a level. If the building changes, they are placed again.
+- **Move a downspout.** Click it, then press arrow left or right: each press moves it 100 mm. You can also drag its handle, or type its distance from the left end of the gutter. From then on all the downspouts of that edge stay where you put them. {{ui:Place them again}} gives them back to the program.
+- **A valley** has only a box gutter. Press {{ui:End the sheets over the gutter}} and the sheets of both slopes end 50 mm past its sides. Take the gutter off and they go past the valley again.
+- **Where it hangs.** Its back lies at the wall. When the overhang of the sheets is long, it hangs farther out, so that they end over its middle, and its downspouts come back to the wall with elbows. When the overhang is too short, the sheets end before the gutter: {{ui:Problems}} says which overhang is enough.
+- **The trims stay.** The eave drip ends inside the gutter. Wall trims are not changed: cut them on site where the gutter passes. {{ui:Problems}} says when the water misses the gutter, when a gutter or a downspout runs into steel, when a downspout is deeper than the bottom of its gutter, and when one goes through a lower roof. Where a lower roof stands before the wall, move the downspout or give it a height that ends above those sheets.
+- **Expansion joints and fall.** The gutter has closed ends on both sides of an expansion joint, so each part has its own downspouts. A gutter that falls one way needs one at its low end.
+
+### Is it big enough?
+
+:::warning
+Aid for sizing. An engineer has to review it. It has no safety margin.
+:::
+
+Open {{ui:Is it big enough?}} in the panel of a gutter. Type the rain of your place for a storm of 5 minutes and where you have the value from. The program does not know it and proposes none. Each step is shown with its formula, in metric and in US units:
+
+1. The roof that the busiest downspout serves, seen from above, times a factor for the slope. Water that comes down a sloping valley is added. Where the gutters of two eaves meet under that valley, all of it is counted in each.
+2. The water: rain times area. All of it is taken as running off.
+3. The opening that the downspout needs: 1 in² for each 1200 ft² at 1 in of rain an hour, and never less than 7 in². The inlet counts ¼ in smaller on each side.
+4. The width that the gutter needs, by the formulas that the US National Bureau of Standards published in 1934, for a level gutter. A K form is counted as a box with the same area and depth, so the width that this step gives for it is less than the one you typed.
+
+Water from another roof or from a wall above that runs onto this roof is not found by the program. Type that area in {{ui:More area, m²}}.
+
+The letters beside a step are its sources: NBS, the paper of the Bureau of Standards (public domain); BER, GS, EXC, SMC, TOH and FHB, public guides to gutters. If it is too small, {{ui:Place more downspouts}} looks for enough of them at the columns. You can also add some between the columns by hand. There is no result for a valley gutter, because water that overflows there gets into the building; for a gutter that the sheets do not end over, or with a part that no downspout drains; for a roof steeper than 12 in 12; or from a rain value of one hour, which is too low for these formulas.
+
+{{ui:Show this result on the drawing}} puts the result on the layout drawing, always with the sentence above.
+
+### What to know about gutters
+
+- What holds the hangers is not checked. In many of these buildings there is no steel at the edge to fix them to.
+- Each edge name of a surface has one gutter. For two different eaves, divide the surface.
+- When two people change the same gutter in a live project, the last change counts for all of that gutter.
+- The flat width of a K form is indicative.
+- Gutters are not in the IFC file or in the clash check.
+- A project with gutters needs this version of the program. {{ui:Problems}} and the copy for older versions say what they leave out.
 
 ## Marks and lists
 
@@ -181,5 +229,5 @@ If you move the start of the sheets on a surface whose drawing was issued, the p
 ## Good to know
 
 - The sheets have their own weight. It is not added to the weight of the steel, and they are not in the files for machines or for other programs.
-- Gutters and steel deck under a slab are not made yet. The IFC file does not have the sheets yet either.
+- Steel deck under a slab is not made yet. The IFC file does not have the sheets yet either.
 - Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof still turns smoothly.

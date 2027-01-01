@@ -7,7 +7,7 @@
  *     covers   the Map of coversMade (id → made), of all the job and never of a part of it: without its other slope a ridge would be a high side
  *     has      (id, edge) → 'trim' | 'none' | null      what the records of that surface say of that edge
  *     run = { id, edge, use, n, len, a: [x, y, z], b: [x, y, z], turn, out, normal, mate: { id, edge, normal } | null, mates: [id], gap: [its own, the other's | null], ends, on, twice: ['l2/ridge'], seats: ['l1/ridge', 'l2/ridge'] }
- *       id, edge   the surface that holds it, and the name of the edge on it: one of EDGE_KEYS, or 'valley', which takes no trim here        n   its number among those of this name
+ *       id, edge   the surface that holds it, and the name of the edge on it: one of EDGE_KEYS        n   its number among those of this name
  *       use        what it is, for the choice of a trim: 'ridge' 'eave' 'high' 'rake' 'wall' 'corner' 'inside' 'base' 'top' 'end' 'head' 'jamb' 'sill' 'valley'
  *       a, b       the line where the trim bends, in the plane of the surface that holds it        out, normal   away from that surface, in its plane and square to it. Of an opening, out looks into it
  *       turn       the angle between the two outward faces. The second face of an eave, a high side or a rake is plumb, with a wall under it or without

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * cover/cover-list.js — the lists of the sheets of roofs, walls and decks, of their screws and of the trims of their edges. No DOM.
+ * cover/cover-list.js — the lists of the sheets of roofs, walls and decks, of their screws, of the trims of their edges, and of the gutters and downspouts of roofs. No DOM.
  *
  *   madeOf(X) → [made]                  X: { state, built } of the job, or of a part of it (scope.js): the surfaces that are in it
  *   coverGroups(X, by) → [{ key, title, list: [made] }]      by: 'all' | 'surface' | 'phase'
@@ -12,8 +12,11 @@
  *     bare       [made] with no sheets        blank: … whose weight is not given        uncounted: … with screws that nobody gave a number for        theirs: … of a standing seam without clips: its fixing is its supplier's, and the lists say that it is not counted
  *   countTrims(X, list) → { rows, widths, close, screws, silent, rib, sum } | null: none        the trims that the surfaces of `list` hold. rows [{ k: of coverMarks().trims, edges, n, need, metres, kg }] need: how long the edges are, metres: what is bought, both in m        widths [{ flat, t, label, finish, colour, marks, metres, kg }] of the strips they are bent from
  *                close   { in, out } m of foam        silent   marks whose screws are not counted        rib   marks with the ribs of the sheet
+ *   countDrains(X, list) → { gutters, downs, small, sum, noKg } | null: none        gutters [{ k: of coverMarks().gutters, edges, n, need, metres, kg }], downs [{ k: of .downs, count: how many downspouts, n, need, metres, kg }]: need how long they are, metres what is bought        small [{ what: 'hanger' | 'cap' | 'joint' | 'corner' | 'elbow' | 'shoe' | 'clip', n }] counted and not weighed
+ *                sum    { n, metres, kg } of both: of those whose weight is known; noKg: of how many pieces it is not        kg of a row: null when it is not given
+ *   gutterText(k), pipeText(k) → a gutter, a downspout of a mark in words: its form and its sizes
  *   shapeText(k) → the shape of a mark in words: of a skylight sheet with what it is and its material
- *   coverTables(X, { by, dims }) → [{ key, title, trims, widths: only when there are trims, sheets: [[text]] header first, screws with the clips before them, clips: is there any, sum: one line, notes: [text] }]      numeric: NUMERIC      in the units of the drawings
+ *   coverTables(X, { by, dims }) → [{ key, title, trims, widths: only when there are trims, sheets: [[text]] header first, screws with the clips before them, clips: is there any, sum: one line, notes: [text], gutters, downs, small: only when there are gutters }]      numeric: NUMERIC      in the units of the drawings
  *   coverCsv(X, o) → text
  *
  * They are counted for buying. That the screws hold, and that the purlins carry the sheets, is for whoever calculates the wind: the list says so. None of this is in the weight of the steel.
@@ -24,11 +27,12 @@ import { sectionsCsv } from '../csv.js';
 import { phaseTitle } from '../report.js';
 import { sparePercent } from '../site-bolts.js';
 import { coverMarks, pieceId } from './marks.js';
-import { coverName, edgeName, trimName, skySays } from './cover-words.js';
+import { coverName, edgeName, trimName, skySays, drainName, pipeName } from './cover-words.js';
 import { CLIPS } from './shapes.js';
 import { EDGE_KEYS } from './trims.js';
+import { EDGES } from './drains.js';
 
-export const NUMERIC = Object.freeze({ sheets: [2, 5, 6, 7, 8, 9, 10, 11], screws: [2, 3, 4], trims: [3, 4, 7, 8, 9, 10, 11], widths: [0, 1, 5, 6] }), BY = Object.freeze(['all', 'surface', 'phase']);
+export const NUMERIC = Object.freeze({ sheets: [2, 5, 6, 7, 8, 9, 10, 11], screws: [2, 3, 4], trims: [3, 4, 7, 8, 9, 10, 11], widths: [0, 1, 5, 6], gutters: [3, 4, 7, 8, 9, 10, 11], downs: [2, 3, 4, 7, 8, 9, 10, 11], small: [1] }), BY = Object.freeze(['all', 'surface', 'phase']);
 const USES = ['support', 'clip', 'side', 'trim'], byWord = new Intl.Collator('en', { numeric: true }).compare;
 
 /** What a part of the job is asked about marks: they are those of all of it. */
@@ -68,6 +72,19 @@ export function countTrims(X, list = madeOf(X)) {
   return { rows, widths: [...wide.values()].map((s) => ({ ...s, marks: inOrder(s.marks) })).sort((a, b) => b.flat - a.flat || (a.t ?? 99) - (b.t ?? 99) || byWord(a.finish + '|' + a.colour, b.finish + '|' + b.colour)), close, silent: inOrder(silent), rib: rows.filter((r) => r.k.rib).map((r) => r.k.mark), sum };
 }
 
+const SMALL = ['hanger', 'cap', 'joint', 'corner', 'elbow', 'shoe', 'clip'];
+/** The gutters of these surfaces and their downspouts. One of two slopes is on the surface that holds it, as a trim is. */
+export function countDrains(X, list = madeOf(X)) {
+  if (!list.some((m) => m.gutters?.length)) return null; const J = whole(X), { gutters: G = [], downs: D = [], of } = coverMarks(J.state, J.built), by = new Map(), small = Object.fromEntries(SMALL.map((k) => [k, 0])), sum = { n: 0, metres: 0, kg: 0 }; let noKg = 0;
+  const put = (mark, n, need, metres, kg, edge) => { const r = by.get(mark) || by.set(mark, { edges: new Set(), count: 0, n: 0, need: 0, metres: 0, kg: 0 }).get(mark); r.edges.add(edge); r.count++; r.n += n; r.need += need / 1000; r.metres += metres; r.kg = r.kg === null || kg === null ? null : r.kg + kg; sum.n += n; sum.metres += metres; if (kg === null) noKg += n; else sum.kg += kg; };
+  for (const m of list) for (const g of m.gutters || []) {
+    put(of.get(pieceId(m, { key: g.key + '.1' })), g.n, g.len, g.metres, g.weight, g.edge); small.hanger += g.hangers; small.cap += g.caps; small.joint += g.joints; small.corner += g.corners;
+    for (const d of g.downs) { if (!d.pieces) continue; put(of.get(pieceId(m, { key: d.key + '.1' })), d.pieces, d.legs.reduce((s, l) => s + l.len, 0), d.metres, d.weight, g.edge); small.elbow += d.elbows; small.shoe += d.shoe; small.clip += d.clips.length; }
+  }
+  const rows = (l) => l.filter((k) => by.has(k.mark)).map((k) => { const r = by.get(k.mark); return { k, ...r, edges: EDGES.filter((e) => r.edges.has(e)) }; }); return { gutters: rows(G), downs: rows(D), small: SMALL.filter((k) => small[k]).map((what) => ({ what, n: small[what] })), sum, noKg };
+}
+export const gutterText = ({ edge, kind, sizes: { foot, ...s } }) => drainName({ ...s, ...(foot ? { foot } : {}), edge, form: kind }), pipeText = (k) => pipeName({ form: k.pipe, a: k.a, b: k.b });
+
 /** What is done to a sheet besides cutting it to length. */
 export const cutsText = (k) => [k.ripped ? t('clist.cut.ripped') : '', k.cuts.length ? t('clist.cut.notch') : '', k.site ? t('clist.cut.site') : ''].filter(Boolean).join(', ');
 export const shapeText = (k) => (k.sky ? t('sky.row', { shape: k.shape }) + (k.made ? ', ' + k.made : '') : k.shape);
@@ -80,22 +97,29 @@ function trimTables(C, own) {
   return { trims: [head(['mark', 'trim', 'where', 'flat', 't', 'label', 'colour', 'need', 'n', 'stock', 'bought.m', 'kg']), ...C.rows.map(({ k, ...r }) => [k.mark, trimName(k.trim, own) + hemText(k), r.edges.map(edgeName).join(', '), k.rib ? none : tenthText(k.flat), thin(k.t), k.label, colourText(k), metersText(r.need, 1), String(r.n), k.rib ? none : lenText(k.stock), k.rib ? none : metersText(r.metres, 1), kgText(r.kg)]), [t('rep.total'), '', '', '', '', '', '', metersText(C.sum.need, 1), String(C.sum.n), '', metersText(C.sum.metres, 1), kgText(C.sum.kg)]],
     widths: [head(['flat', 't', 'label', 'colour', 'marks', 'bought.m', 'kg']), ...C.widths.map((s) => [tenthText(s.flat), thin(s.t), s.label, colourText(s), s.marks.join(', '), metersText(s.metres, 1), kgText(s.kg)])] };
 }
+/** As the trims: mark, what it is, its strip, and what is bought of it. And the small parts, which are only counted. */
+function drainTables(C) {
+  const head = (l) => l.map((k) => headText(t('clist.c.' + k, { u: unit() }))), body = (k, r) => [tenthText(k.flat), thin(k.t), k.label, colourText(k), metersText(r.need, 1), String(r.n), lenText(k.stock), metersText(r.metres, 1), kgText(r.kg)], total = (l, wide, title) => { const of = (k) => l.reduce((s, r) => s + (r[k] ?? 0), 0), kg = l.filter((r) => r.kg !== null); return [title, ...Array(wide).fill(''), metersText(of('need'), 1), String(of('n')), '', metersText(of('metres'), 1), kg.length ? kgText(of('kg')) : t('cover.none')]; };
+  return { gutters: [head(['mark', 'gutter', 'where', 'flat', 't', 'label', 'colour', 'need.gutter', 'n', 'stock', 'bought.m', 'kg']), ...C.gutters.map(({ k, ...r }) => [k.mark, gutterText(k), r.edges.map((e) => t('drain.edge.' + e)).join(', '), ...body(k, r)]), total(C.gutters, 6, t('rep.total'))],
+    downs: [head(['mark', 'down', 'downs', 'flat', 't', 'label', 'colour', 'need.down', 'n', 'stock', 'bought.m', 'kg']), ...C.downs.map(({ k, ...r }) => [k.mark, pipeText(k), String(r.count), ...body(k, r)]), total(C.downs, 6, t('rep.total'))], small: [head(['part', 'n']), ...C.small.map((q) => [t('drain.' + q.what), String(q.n)])] };
+}
+const drainNotes = (C, trims) => [t('clist.note.gutters'), t('clist.note.gutter-small'), t('clist.note.gutter-hang'), ...(C.gutters.some((r) => r.k.kind === 'k') ? [t('clist.note.gutter-k')] : []), ...(trims ? [t('clist.note.gutter-site')] : []), ...(C.noKg ? [t('clist.note.gutter-blank', { n: C.noKg })] : [])];
 function trimNotes(C) {
   const foam = ['in', 'out'].filter((k) => C.close[k] > 0).map((k) => t('clist.foam.' + k, { m: metersText(C.close[k], 1) })); return [t('clist.note.trims'), ...(C.silent.length ? [t('clist.note.trim-screws', { list: C.silent.join(', ') })] : []), ...(C.rib.length ? [t('clist.note.trim-rib', { list: C.rib.join(', ') })] : []), ...(foam.length ? [headText(t('clist.note.foam', { list: foam.join(', ') }))] : [])];
 }
 
 function tablesOf(X, g) {
-  const C = countCovers(X, g.list), B = countTrims(X, g.list), all = whole(X).state.covers || [], names = (l) => l.map((m) => coverName(m.w, all)).join(', '), { sum } = C, held = C.clips.length > 0 || C.theirs.length > 0, off = t('clist.not-counted');
+  const C = countCovers(X, g.list), B = countTrims(X, g.list), D = countDrains(X, g.list), all = whole(X).state.covers || [], names = (l) => l.map((m) => coverName(m.w, all)).join(', '), { sum } = C, held = C.clips.length > 0 || C.theirs.length > 0, off = t('clist.not-counted');
   const line = (a, q) => [...a, String(q.n), metersText(q.metres, 1), areaText(q.covered, 1), areaText(q.bought, 1), kgText(q.kg)];
   const sheets = [['mark', 'shape', 't', 'label', 'colour', 'len', 'wide', 'n', 'metres', 'covered', 'bought', 'kg', 'cuts'].map((k) => headText(t('clist.c.' + k, { u: unit() }))),
     ...C.rows.map((r) => [...line([r.k.mark, shapeText(r.k), thin(r.k.t), r.k.label, [r.k.finish, r.k.colour].filter(Boolean).join(', '), lenText(r.k.len), lenText(r.k.wide)], r), cutsText(r.k)]),
     ...(C.rows.length ? [[...line([t('rep.total'), '', '', '', '', '', ''], sum), '']] : [])];
   const screws = [['size', 'use', 'n', 'spare', 'total'].map((k) => t('clist.s.' + (k === 'size' && held ? 'piece' : k))), ...C.clips.map((q) => [t('clist.clip.' + q.kind), t('clist.use.support'), String(q.n), String(q.more), String(q.n + q.more)]), ...(C.theirs.length ? [[t('clist.theirs'), t('clist.use.support'), off, off, off]] : []), ...C.screws.map((q) => [q.size || t('cover.none'), t('clist.use.' + q.use), String(q.n), String(q.more), String(q.n + q.more)])];
-  const sky = C.rows.some((r) => r.k.sky), notes = [...(sky ? [t('sky.step')] : []), ...(sum.noSky ? [skySays(madeOf(X).some((m) => m.sky && m.sky.weight !== null) ? C.rows.filter((r) => r.k.sky && r.kg === null).map((r) => r.k.mark) : null)] : []), ...(sky ? [t('sky.screws')] : []), ...(C.bare.length ? [t('clist.note.bare', { list: names(C.bare) })] : []), ...(C.blank.length ? [t('clist.note.blank', { list: names(C.blank) })] : []), ...(C.uncounted.length ? [t('clist.note.uncounted', { list: names(C.uncounted) })] : []), ...(C.theirs.length ? [t('clist.note.theirs', { list: names(C.theirs) })] : []), ...(C.screws.length ? [t('clist.note.spare', { p: C.spare })] : []), ...(C.clips.length ? [t('clist.note.clips')] : []), t('clist.note.steel'), ...(B ? trimNotes(B) : []), t('cover.note')];
-  return { key: g.key, title: g.title, sheets, ...(B ? trimTables(B, whole(X).state.trimShapes) : {}), screws, clips: held, notes, sum: headText(t('clist.sum', { covered: areaText(sum.covered, 1), bought: areaText(sum.bought, 1), waste: (sum.waste * 100).toFixed(1) })) + ' ' + (sum.kg === null ? t('clist.sum.noweight') : headText(t('clist.sum.weight', { kg: kgText(sum.kg) }))) };
+  const sky = C.rows.some((r) => r.k.sky), notes = [...(sky ? [t('sky.step')] : []), ...(sum.noSky ? [skySays(madeOf(X).some((m) => m.sky && m.sky.weight !== null) ? C.rows.filter((r) => r.k.sky && r.kg === null).map((r) => r.k.mark) : null)] : []), ...(sky ? [t('sky.screws')] : []), ...(C.bare.length ? [t('clist.note.bare', { list: names(C.bare) })] : []), ...(C.blank.length ? [t('clist.note.blank', { list: names(C.blank) })] : []), ...(C.uncounted.length ? [t('clist.note.uncounted', { list: names(C.uncounted) })] : []), ...(C.theirs.length ? [t('clist.note.theirs', { list: names(C.theirs) })] : []), ...(C.screws.length ? [t('clist.note.spare', { p: C.spare })] : []), ...(C.clips.length ? [t('clist.note.clips')] : []), t('clist.note.steel'), ...(B ? trimNotes(B) : []), ...(D ? drainNotes(D, B?.rows.some((r) => r.edges.some((e) => /left|right/.test(e)))) : []), t('cover.note')];
+  return { key: g.key, title: g.title, sheets, ...(B ? trimTables(B, whole(X).state.trimShapes) : {}), ...(D ? drainTables(D) : {}), screws, clips: held, notes, sum: headText(t('clist.sum', { covered: areaText(sum.covered, 1), bought: areaText(sum.bought, 1), waste: (sum.waste * 100).toFixed(1) })) + ' ' + (sum.kg === null ? t('clist.sum.noweight') : headText(t('clist.sum.weight', { kg: kgText(sum.kg) }))) };
 }
 export const coverTables = (X, { by = 'all', dims = null } = {}) => withUnits(dims || dimStyle(), () => coverGroups(X, by).map((g) => tablesOf(X, g)));
 
 export function coverCsv(X, o = {}) {
-  const T = coverTables(X, o), many = T.length > 1; return sectionsCsv(T.flatMap((g) => [[(many ? g.title + ': ' : '') + t('clist.sheets'), [...g.sheets, [g.sum]]], ...(g.trims ? [[(many ? g.title + ': ' : '') + t('clist.trims'), g.trims], ...(g.widths.length > 1 ? [[(many ? g.title + ': ' : '') + t('clist.widths'), g.widths]] : [])] : []), ...(g.screws.length > 1 ? [[(many ? g.title + ': ' : '') + t(g.clips ? 'clist.fixing' : 'clist.screws'), g.screws]] : []), ...(many ? [] : [[t('xlsx.notes'), g.notes.map((s) => [s])]])]).concat(many ? [[t('xlsx.notes'), [...new Set(T.flatMap((g) => g.notes))].map((s) => [s])]] : []));
+  const T = coverTables(X, o), many = T.length > 1; return sectionsCsv(T.flatMap((g) => [[(many ? g.title + ': ' : '') + t('clist.sheets'), [...g.sheets, [g.sum]]], ...(g.trims ? [[(many ? g.title + ': ' : '') + t('clist.trims'), g.trims], ...(g.widths.length > 1 ? [[(many ? g.title + ': ' : '') + t('clist.widths'), g.widths]] : [])] : []), ...['gutters', 'downs', 'small'].flatMap((k) => (g[k]?.length > 1 ? [[(many ? g.title + ': ' : '') + t('clist.drain.' + k), g[k]]] : [])), ...(g.screws.length > 1 ? [[(many ? g.title + ': ' : '') + t(g.clips ? 'clist.fixing' : 'clist.screws'), g.screws]] : []), ...(many ? [] : [[t('xlsx.notes'), g.notes.map((s) => [s])]])]).concat(many ? [[t('xlsx.notes'), [...new Set(T.flatMap((g) => g.notes))].map((s) => [s])]] : []));
 }

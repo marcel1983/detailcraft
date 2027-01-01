@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, ventana, antepecho, láminas, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: ca2d89a3
+from: d1ba141e
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -43,14 +43,16 @@ Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formu
 3. **Techo y laterales**: puntales y tensores de techo, contraventeo, largueros, aleros y contraflambeos.
 4. **Cabeceras, puertas y ventanas**.
 5. **Zapatas** bajo las columnas, como en [Zapatas bajo muchas columnas](topic:footings-and-rebar#footings-under-many-columns).
-6. **Láminas de techo y muros**: láminas y remates de la bodega, si los quiere. Al principio todo está sin marcar.
+6. **Láminas de techo y muros**: láminas, remates y canalones de la bodega, si los quiere. Al principio todo está sin marcar.
 7. **Revisar y hacer**: los avisos de todo, y si se revisa la resistencia de marcos y largueros.
 
 Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus marcos y elija {{ui:Paso a paso}}: las zapatas siguen a sus columnas y conservan sus medidas. La rejilla que se hizo con la bodega no cambia con ella. **La resistencia de cabeceras y zapatas no se revisa aquí.**
 
 ### Láminas junto con la bodega
 
-El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Una línea bajo las casillas dice cuántas láminas se hacen así y cuánto pesan. Acero, zapatas, láminas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero. No se hacen canalones.
+El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Una línea bajo las casillas dice cuántas láminas se hacen así y cuánto pesan. Acero, zapatas, láminas, remates y canalones se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero.
+
+{{ui:Canalones y bajadas pluviales}} da a cada alero un canalón y a cada limahoya a nivel uno de cajón, con bajadas en las columnas. Necesita láminas en el techo. Elija la forma; las medidas son propuestas que usted cambia en el panel del techo, vea [Canalones y bajadas pluviales](topic:sheeting#gutters-and-downspouts). Quite la marca y se van, pero uno con medidas escritas por usted se queda. Uno que usted quitó no regresa.
 
 - Al abrir de nuevo el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
 - **Los campos son para superficies nuevas.** Una que ya está sigue a la bodega, con sus huecos, traslapes y remates. Sin la marca de los remates no cambia nada más de ella. Con la marca, un borde sin remate recibe el suyo, también entre dos superficies que ya están; si la bodega ya tenía remates, solo lo reciben los bordes nuevos, así que un remate que usted quitó no regresa. Donde quedan láminas nuevas junto a una superficie que ya está, cambia también su remate de ese borde, y sus láminas se alargan hasta él.

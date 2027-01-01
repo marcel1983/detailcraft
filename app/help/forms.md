@@ -44,14 +44,16 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 3. **Roof and sides**: roof struts and bracing, purlins, girts, canopies and sag rods.
 4. **End walls, doors and windows**.
 5. **Footings** under the columns, as in [Footings under many columns](topic:footings-and-rebar#footings-under-many-columns).
-6. **Roof and wall sheets**: sheets and trims for the building, if you want them. All of it is off at first.
+6. **Roof and wall sheets**: sheets, trims and gutters for the building, if you want them. All of it is off at first.
 7. **Look over and make**: the warnings of all of it, and whether the strength of frames and purlins is checked.
 
 Go from one step to another as you like. All of it is made at once, and one {{ui:Undo}} takes it back. To change it, open the form of its frames and choose {{ui:Step by step}}: the footings go with their columns and keep their sizes. A grid that was made with the building does not change with it. **End walls and footings are not checked for strength here.**
 
 ### Sheets with the building
 
-The step {{ui:Roof and wall sheets}} has a tick for the roof, one for the side walls and one for the end walls. Choose the shape, the thickness, the side to start from and the longest sheet. {{ui:Trims at the ridge, edges and corners}} adds the proposed trims. A line under the ticks says how many sheets that makes and what they weigh. Steel, footings, sheets and trims are one undo step. Without a tick only the steel is made. Gutters are not made.
+The step {{ui:Roof and wall sheets}} has a tick for the roof, one for the side walls and one for the end walls. Choose the shape, the thickness, the side to start from and the longest sheet. {{ui:Trims at the ridge, edges and corners}} adds the proposed trims. A line under the ticks says how many sheets that makes and what they weigh. Steel, footings, sheets, trims and gutters are one undo step. Without a tick only the steel is made.
+
+{{ui:Gutters and downspouts}} gives each eave a gutter and each level valley a box gutter, with downspouts at the columns. It needs sheets on the roof. Choose the form; the sizes are proposals that you change in the panel of the roof, see [Gutters and downspouts](topic:sheeting#gutters-and-downspouts). Take the tick away and they go, but one with sizes you typed stays. One that you took off does not come back.
 
 - When you open the form again, the ticks show what is there, and {{ui:Open}} beside a surface goes to its panel.
 - **The fields are for new surfaces.** One that is there follows the building, with its openings, laps and trims. Without the tick for the trims nothing else of it changes. With it, an edge without a trim gets one, also between two surfaces that are there; when the building had trims before, only edges that are new get one, so a trim you took away does not come back. Where new sheets come beside a surface that is there, its trim on that edge changes too, and its sheets go on to reach it.

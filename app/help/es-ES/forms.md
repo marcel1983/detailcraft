@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, ventana, antepecho, chapas, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: ca2d89a3
+from: d1ba141e
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -43,14 +43,16 @@ Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El
 3. **Cubierta y laterales**: puntales y tirantes de cubierta, arriostramiento, correas, aleros y tirantillas.
 4. **Testeros, puertas y ventanas**.
 5. **Zapatas** bajo los pilares, como en [Zapatas bajo muchos pilares](topic:footings-and-rebar#footings-under-many-columns).
-6. **Chapas de cubierta y fachadas**: chapas y remates de la nave, si los quiere. Al principio todo está sin marcar.
+6. **Chapas de cubierta y fachadas**: chapas, remates y canalones de la nave, si los quiere. Al principio todo está sin marcar.
 7. **Revisar y crear**: los avisos de todo, y si se comprueba la resistencia de pórticos y correas.
 
 Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus pórticos y elija {{ui:Paso a paso}}: las zapatas siguen a sus pilares y conservan sus medidas. La rejilla que se creó con la nave no cambia con ella. **La resistencia de testeros y zapatas no se comprueba aquí.**
 
 ### Chapas junto con la nave
 
-El paso {{ui:Chapas de cubierta y fachadas}} tiene una casilla para la cubierta, otra para las fachadas laterales y otra para los testeros. Elija el perfil, el espesor, el lado donde empiezan y la chapa más larga. {{ui:Remates en cumbrera, bordes y esquinas}} añade los remates propuestos. Una línea bajo las casillas dice cuántas chapas se crean así y cuánto pesan. Acero, zapatas, chapas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se crea el acero. No se hacen canalones.
+El paso {{ui:Chapas de cubierta y fachadas}} tiene una casilla para la cubierta, otra para las fachadas laterales y otra para los testeros. Elija el perfil, el espesor, el lado donde empiezan y la chapa más larga. {{ui:Remates en cumbrera, bordes y esquinas}} añade los remates propuestos. Una línea bajo las casillas dice cuántas chapas se crean así y cuánto pesan. Acero, zapatas, chapas, remates y canalones se deshacen en un solo paso. Sin ninguna casilla marcada solo se crea el acero.
+
+{{ui:Canalones y bajantes}} da a cada alero un canalón y a cada limahoya a nivel uno cuadrado, con bajantes en los pilares. Necesita chapas en la cubierta. Elija la forma; las medidas son propuestas que usted cambia en el panel de la cubierta, véase [Canalones y bajantes](topic:sheeting#gutters-and-downspouts). Quite la marca y se van, pero uno con medidas escritas por usted se queda. Uno que usted ha quitado no vuelve.
 
 - Al volver a abrir el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
 - **Los campos son para superficies nuevas.** Una que ya está sigue a la nave, con sus huecos, solapes y remates. Sin la marca de los remates no cambia nada más de ella. Con la marca, un borde sin remate recibe el suyo, también entre dos superficies que ya están; si la nave ya tenía remates, solo lo reciben los bordes nuevos, así que un remate que usted quitó no vuelve. Donde quedan chapas nuevas junto a una superficie que ya está, cambia también su remate de ese borde, y sus chapas se alargan hasta él.
