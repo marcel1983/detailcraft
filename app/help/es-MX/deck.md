@@ -2,7 +2,7 @@
 title: Losacero bajo una losa o lámina en un techo
 summary: Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, cortada en los bordes y aberturas de la losa, y contada. Se toma en cuenta el concreto de los valles, y cada piso tiene su plano de losacero.
 keywords: losacero, LOSACERO, lámina para losa, lámina para techo, entrepiso metálico, losa compuesta, crestas, valles, valle, concreto sobre la losacero, STUDRIBS, POURSTOP, pernos de cortante, frontera de colado, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, traslape lateral, plano de losacero
-from: 3b1853b6
+from: cb4fdc0f
 ---
 
 {{ui:Losacero}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Losacero bajo esta losa}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LOSACERO`, `STUDRIBS` y `POURSTOP`.
@@ -75,7 +75,7 @@ La frontera de colado es la lámina doblada que detiene el concreto en el borde 
 - {{ui:Frontera de lámina}}: el calibre sale de una tabla, según el espesor de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no toma en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el calibre.
 - {{ui:Placa doblada}}: oprima {{ui:Hacer las placas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, oprima {{ui:Hacerlas de nuevo}}.
 
-El ala sobre la viga, el labio, el largo de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo. Un borde junto a otra losa no lleva nada.
+El ala sobre la viga, el labio, el largo de las piezas y las soldaduras son propuestas que puede cambiar. El tamaño de la soldadura lo da el ingeniero. En un borde sin viga debajo hay que escribir el vuelo, y ahí no se cuentan soldaduras: cómo se sujeta lo define el ingeniero. Un borde junto a otra losa no lleva nada.
 
 ## Concreto, listas y plano de losacero
 

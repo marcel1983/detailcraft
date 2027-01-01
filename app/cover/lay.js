@@ -9,8 +9,8 @@
  *     lights    [{ u, s, w, h, n }] skylight sheets, n: what each is called by. Which piece is meant: in every column whose middle is in the box, the one from the support nearest to s to the one nearest to s + h. It is a sheet like the others, with a joint at each end, and has `sky: n`; its joints have `sky: true`. Where the run ends within half a lap of that support there is no joint: it goes on to the end of the run, for the sheet beyond would lie on it whole
  *     supports  [{ s, u0, u1, width?, id? }] purlins, girts or beams that cross the ribs, by the line of their screws
  *     shape     { cover, pitch } (shapes.js)
- *     rules     { start: 'left' | 'right' | 'middle' | u, way: 1 | -1, last: 'cut' | 'lap', ends: 'lap' | 'butt', lap, bearing, max, min, step, over: { eave, ridge, left, right }, joints: { column: [s] }, siteHole, spans3, one }
- *       siteHole  a hole no larger than this, both ways, is cut on site and leaves the sheet whole       spans3   a deck: over three spans or more where that costs no more sheets       one   a standing seam: one piece from end to end, whatever its length
+ *     rules     { start: 'left' | 'right' | 'middle' | u, way: 1 | -1, last: 'cut' | 'lap', ends: 'lap' | 'butt', lap, bearing, max, min, step, over: { eave, ridge, left, right }, joints: { column: [s] }, siteHole, spans3, one, rims }
+ *       siteHole  a hole no larger than this, both ways, is cut on site and leaves the sheet whole       spans3   a deck: over three spans or more where that costs no more sheets       one   a standing seam: one piece from end to end, whatever its length       rims   a deck: its slab goes past the beams at its sides and at its openings
  *   piece = { col, row, key: '4.2', u0, u1, s0, s1, len, order, wide, back, kind: 'whole' | 'cut' | 'lap', site, notches: [{ u0, u1, s0, s1, site }], ends: ['edge' | 'joint', …], spans, gap, area, long? }       gap: the greatest distance between two supports next to each other under it, 0 with fewer than two
  *     col counts from the start line the way the sheets are laid, row from below. u0, u1: what it covers of its own. back: how far it goes under or over the sheet beside it, by whole ribs ('lap')
  *     s0, s1: exact, laps included; len = s1 - s0; order: rounded up to the step. site: an end is not square, so it is cut on site and ordered to its longest side. wide: of the sheet as it is ordered to be, after ripping
@@ -107,13 +107,15 @@ export function linesOf(supports) {
   for (const l of lines) l.parts.sort((a, b) => a.u0 - b.u0); return lines;
 }
 /** Those that go across a run where they meet it: pieces of one line with a joint between them count as one. On a side a girt may end before the sheet does, at the jamb of a door, and at the sides of the surface
- *  the purlins end where the overhang begins: free = { lo, hi, left, right }, the sides and how far the sheets go past them. */
+ *  the purlins end where the overhang begins: free = { lo, hi, left, right }, the sides and how far the sheets go past them.
+ *  A slab goes past the steel at any of its sides and says nowhere by how much: free.rim(u, s, ±1), does the surface end at this side of the strip there. Then what ends short of it holds the strip while it goes under its middle, as bearings() of deck-supports.js has it. */
 export function supportsAcross(lines, run, free) {
   return lines.flatMap(({ s, parts }) => {
     const W = widthAt(run, s); if (!W.length) return [];
     for (const [a, b] of W) {
-      const near = Math.max(ON_SUPPORT, Math.min(SHORT_BY, (b - a) / 3)), from = a + near + (a < free.lo + 1 ? free.left : 0), until = b - near - (b > free.hi - 1 ? free.right : 0), on = parts.filter((p) => p.u1 > a + EPS && p.u0 < b - EPS); if (!on.length || on[0].u0 > from) return [];
-      let to = on[0].u1; for (const p of on) if (p.u0 <= to + BETWEEN) to = Math.max(to, p.u1); if (to < until) return [];
+      const near = Math.max(ON_SUPPORT, Math.min(SHORT_BY, (b - a) / 3)), from = a + near + (a < free.lo + 1 ? free.left : 0), until = b - near - (b > free.hi - 1 ? free.right : 0), on = parts.filter((p) => p.u1 > a + EPS && p.u0 < b - EPS); if (!on.length) return [];
+      let to = on[0].u1; for (const p of on) if (p.u0 <= to + BETWEEN) to = Math.max(to, p.u1); const first = on[0].u0, left = first > from, right = to < until; if (!left && !right) continue;
+      if (!free.rim || (left && !free.rim(a, s, -1)) || (right && !free.rim(b, s, 1)) || first >= (a + b) / 2 || to <= (a + b) / 2) return [];
     }
     const lo = Math.min(...W.map((q) => q[0])), hi = Math.max(...W.map((q) => q[1])), on = parts.filter((p) => p.u1 > lo && p.u0 < hi), wide = on.map((p) => p.width).filter((v) => Number.isFinite(v)); return [{ s, id: on[0]?.id, width: wide.length ? Math.min(...wide) : null }];
   });
@@ -146,7 +148,7 @@ export function layCover({ ring, holes = [], lights = [], supports = [], shape, 
   const R = { ends: rules.ends === 'butt' ? 'butt' : 'lap', lap: num(rules.lap, 0), bearing: num(rules.bearing, 0), max: num(rules.max, 12000), min: num(rules.min, 0), step: num(rules.step, 1), spans3: !!rules.spans3, siteHole: num(rules.siteHole, 0), one: !!rules.one };
   const edge = outlineWith(ring, rules.over), us = edge.map((p) => p[0]), free = { lo: Math.min(...us), hi: Math.max(...us), left: num(rules.over?.left, 0), right: num(rules.over?.right, 0) }, cols = columnsOf(Math.min(...us), Math.max(...us), shape, rules, [Math.min(...ring.map((p) => p[0])), Math.max(...ring.map((p) => p[0]))]); if (!cols) return none('what');
   const box = (P) => [Math.min(...P.map((p) => p[0])), Math.max(...P.map((p) => p[0])), Math.min(...P.map((p) => p[1])), Math.max(...P.map((p) => p[1]))];
-  const all = (holes || []).filter(isRing).map((P) => ({ P, box: box(P) })), small = all.filter(({ box: b }) => R.siteHole && b[1] - b[0] <= R.siteHole + EPS && b[3] - b[2] <= R.siteHole + EPS), large = all.filter((h) => !small.includes(h));
+  const all = (holes || []).filter(isRing).map((P) => ({ P, box: box(P) })), small = all.filter(({ box: b }) => R.siteHole && b[1] - b[0] <= R.siteHole + EPS && b[3] - b[2] <= R.siteHole + EPS), large = all.filter((h) => !small.includes(h)); if (rules.rims) free.rim = (u, s, k) => !within(edge, [u + k, s]) || large.some((h) => within(h.P, [u + k, s]));
   const lines = linesOf((supports || []).filter((p) => [p?.s, p?.u0, p?.u1].every(Number.isFinite))), pieces = [], joints = [], problems = [], known = new Map(); let covered = 0;
   const told = new Set(), tell = (why, n, at = {}) => { const k = why + n; if (!told.has(k)) { told.add(k); problems.push({ why, ...at, n }); } }, met = new Set(), sky0 = R.one ? [] : lights; if (R.one) for (const L of lights) tell('sky-seam', L.n);
   cols.forEach((c, i) => {

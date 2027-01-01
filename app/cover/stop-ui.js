@@ -91,7 +91,7 @@ export function mountStopUi(ctx, h) {
     return { 'stop-engineer': () => [see('stop.type', 'gauge')], 'stop-light': () => [see('stop.type', 'gauge')], 'stop-beam': () => [see('stop.type.over', 'over')], 'stop-leg': () => [see('deck.fold.edge', 'leg')], 'stop-thin': () => [['stop.use-table', 'dkUseTable', () => { const q = e(), own = list(w).some((x) => ofAt(x, atOf(q))); if (own) setOne(w, m, q, { gauge: null }); else setAll(w, m, q.hole ? 'holes' : 'all', { gauge: null }); }]],
       'stop-deck': () => [['stop.end-deck', 'dkEndDeck', () => { const patch = endDeck(m, edgeOf(p.key)); if (!patch) { refuse(tr('stop.end-deck.no'), null); return; } h.move(w, patch, () => print(tr('stop.end-deck.done'))); }]], 'stop-plate': () => [['stop.plates.make', 'dkPlatesFix', () => plates(w.id, null)]] }[p.why]?.() || [];
   }
-  const says = (m, q) => say(() => [edgeText(q), overSays(q.over), gaugeSays(q), ...(q.kind === 'plate' ? [] : [tr('stop.weld', { len: span(q.weld.len), every: span(q.weld.every) })])].join(', '));
+  const says = (m, q) => say(() => [edgeText(q), overSays(q.over), gaugeSays(q), ...(!q.weld?.n ? [] : [tr('stop.weld', { len: span(q.weld.len), every: span(q.weld.every) })])].join(', '));
 
   // ---------------------------------------------------------------- the command
   const sel = () => (ST.multi?.length ? ST.multi : ST.sel ? [ST.sel] : []), decks = () => (S().covers || []).filter((w) => w.kind === 'deck' && w.on?.slab);

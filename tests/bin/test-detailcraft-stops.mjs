@@ -57,6 +57,11 @@ await part('openings', () => {
   eq(whys(M).filter((p) => p.why === 'stop-deck'), [], 'the sheets are cut there'); set(F, [{ x: 10, y: 10, side: 1 }]); eq(made(F).stops.map((s) => s.edge), ['h0.1'], 'one side only'); set(F, [{ edge: 'all' }, { edge: 'c2', kind: 'none' }, { x: 0, y: 0 }, { x: 0, y: 0, side: 3, kind: 'none' }]); eq(made(F).stops.map((s) => s.edge), ['c0', 'c1', 'c3', 'h0.0', 'h0.1', 'h0.2'], 'all but two'); eq(at(made(F), 'c1')[0].ends, ['out', 'free'], 'no corner beside an edge with none');
 });
 
+await part('no beam, no welds', () => {
+  const O = { x: 0, y: 0, w: 900, h: 900 }, F = floor({ slab: { open: [O] }, stops: [{ edge: 'holes' }] }), C = () => Cl.countStops({ state: F.m.state, built: built(F.m) }), M = made(F); eq(M.stops.map((s) => [s.why, s.weld.n, s.weld.total, s.weld.len]), Array(4).fill(['beam', 0, 0, 25.4]), 'an opening with no beam beside it'); eq([C().sum.welds, C().loose, Li.stopNotes(C()).filter((s) => / welds? holds? /.test(s)), Li.stopNotes(C()).filter((s) => /no welds/.test(s)).length], [0, 4, [], 1], 'the list says so, and not that 0 hold them');
+  set(F, [{ edge: 'holes', over: 50 }]); eq(made(F).stops.map((s) => [s.gauge !== null, s.weld.n]), Array(4).fill([true, 0]), 'with an overhang that somebody typed there is a gauge and still no beam'); set(F, [{ edge: 'all' }, { edge: 'holes' }]); eq([C().sum.welds, C().loose], [68, 4], 'with those of the slab: 12, 22, 12 and 22');
+});
+
 await part('moved and mirrored', () => {
   const pts = [[-1824, -3048], [1824, -3048], [1824, 2000], [1000, 3048], [-1824, 3048]], line = (F, k) => { const el = F.m.state.rc.elements[0], Q = De.slabFace(el, of(F)), i = +k.slice(1); return [Q.ring[i], Q.ring[(i + 1) % Q.ring.length]].map((p) => Co.pointAt(Q.plane, p)); };
   for (const [n, xf, f] of [['x', Xf.mirrorXf([0, 0], [0, 1000]), ([x, y, z]) => [-x, y, z]], ['y', Xf.mirrorXf([0, 0], [1000, 0]), ([x, y, z]) => [x, -y, z]], ['turned', Xf.rotateXf([0, 0], 90), ([x, y, z]) => [-y, x, z]]]) for (const outline of [null, pts]) for (const rot of [0, 20]) {

@@ -22,7 +22,7 @@
  *   every, want, off, toward, aside   the choices that made them: each, each second or third rib · a number somebody gave · beside the middle of the rib, and which way · single ones to both sides of the middle of the flange in turn
  *
  * build.js gives part.camber = { c, axis, s } (which way is up in the section: axis 'v' or 'u', s 1|-1: a beam turned over is a different
- * piece) and built.studs = Map(part id → { spec, member, phase, side, at: [{ x, u }], places, off, hits, weight (one stud, kg) }).
+ * piece) and built.studs = Map(part id → { spec, member, phase, side, at: [{ x, u }], places, off, hits, weight (one stud, kg), ribs? (in ribs: how many stand at each place of spec.at) }).
  *
  * The numbers: the limits are ANSI/AISC 360-22 I8.1 (diameter), I8.2 (height) and I8.2d (spacing); the distance to the flange's edge is AWS D1.1:2020
  * 9.4.5, and the thinnest steel a stud may be welded to, over the web too, is 9.2.7; the heads are AWS D1.1:2020 Figure 9.1. What hangs on the slab's own sizes (8 slab thicknesses between studs, cover, the free edge) is not checked here.
@@ -266,12 +266,12 @@ export function buildStuds(specs, parts) {
       for (const b of above) if (x > b.x[0] && x < b.x[1] && u > b.u[0] && u < b.u[1] && meets(b.q, foot, nv, s)) return 'part';
       return null;
     };
-    const at = [], hits = {};
+    const at = [], hits = {}, ribs = more && xs.map(() => 0);
     let off = 0;
-    for (const [x, u] of more ? xs.flatMap((x, i) => studGroup(s, more[i]).map((g) => [r3(x + g.dx), r3(g.u)])) : xs.flatMap((x) => us.map((u) => [x, u]))) { const why = blocked(x, u); if (why) hits[why] = (hits[why] || 0) + 1; if (why && s.clear) off++; else at.push({ x, u }); }
+    for (const [x, u, i] of more ? xs.flatMap((x, i) => studGroup(s, more[i]).map((g) => [r3(x + g.dx), r3(g.u), i])) : xs.flatMap((x) => us.map((u) => [x, u]))) { const why = blocked(x, u); if (why) hits[why] = (hits[why] || 0) + 1; if (why && s.clear) off++; else { at.push({ x, u }); if (ribs) ribs[i]++; } }
     const n = Object.values(hits).reduce((a, b) => a + b, 0);
     if (n) say(s.clear ? 'left-out' : 'hits', { n, why: Object.keys(hits).map((k) => t('studs.hit.' + k)).join(', ') });
-    if (at.length) studs.set(part.id, { spec: s, member: part.member, phase: part.phase || 1, side, at, off, hits, weight: studWeight(s) });
+    if (at.length) studs.set(part.id, { spec: s, member: part.member, phase: part.phase || 1, side, at, off, hits, weight: studWeight(s), ...(ribs ? { ribs } : {}) });
   }
   return { studs, problems };
 }

@@ -76,7 +76,7 @@ A pour stop is the bent sheet that holds the concrete at the edge of the slab. S
 - {{ui:Pour stop}}: its gauge comes from a table, by the depth of the slab and how far it goes past the beam. It is a table value, not a calculation, and it does not look at the turning of the beam. Where the table has no value the panel says {{ui:by an engineer}}. You can also type the gauge.
 - {{ui:Bent plate}}: press {{ui:Make the plates}}. They are pieces of steel with marks and drawings of their own. When the slab changes, press {{ui:Make them again}}.
 
-The leg on the beam, the lip, the length of a piece and the welds are proposals that you can change. The size of the weld is for the engineer to give. An edge with no beam under it needs its overhang typed. An edge beside another slab gets nothing.
+The leg on the beam, the lip, the length of a piece and the welds are proposals that you can change. The size of the weld is for the engineer to give. An edge with no beam under it needs its overhang typed, and no welds are counted there: how it is held is for the engineer to say. An edge beside another slab gets nothing.
 
 ## Concrete, lists and the deck plan
 

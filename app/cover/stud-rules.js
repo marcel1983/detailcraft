@@ -6,14 +6,14 @@
  *
  *   studRules(ctx, part, studs, at, state, diff) → [{ why, vars, do?, note? }]      ctx: stud-ribs.js deckOver        at: its places from the member's start (placesOf)        diff: what today's ribs would change, in mode 'ribs'
  *     do    what helps, as a button: 'ribs' put them in the ribs · 'adjust' · 'line' put both sides on one line · 'shift' the start line · 'way' say how the ribs go        note   true: to be looked at, and no fault
- *     why: 'air' { n }: not wholly in concrete · 'over-deck' { is, min } · 'cover' { is, min } · 'deep' { is, max } · 'narrow' { is, min } · 'narrow-row' { is, min } · 'apart' { is, max, t } · 'free' { is, min, n } · 'side' { is, min } · 'high' { n } · 'row' { n, off }
+ *     why: 'air' { n }: not wholly in concrete · 'over-deck' { is, min } · 'cover' { is, min } · 'deep' { is, max } · 'narrow' { is, min } · 'narrow-row' { is, min } · 'apart' { is, max, t } · 'free' { is, min, n }: of the slab or of an opening in it · 'side' { is, min } · 'high' { n } · 'row' { n, off }
  *          'row' also of a beam with ribs across it on one side and along it on the other
  *          'lost' { n, d } · 'line' { d, decks } · 'joint' { n, min } · 'way' { slab: what the deck shows } · 'part-solid' { len } · 'changed' { same, moved, gone, more } · 'no-deck': studs in ribs where no deck crosses now
  *   Without a deck on the beam an old layout has nothing said of it here.
  *   inConcrete(geo, { x, u }, r) → is a stud there wholly inside the slabs, and in none of their openings
  */
 import { STUD_RIBS, studGroup } from '../studs.js';
-import { spansOf, joinSpans, lessSpans } from './spans.js';
+import { spansOf, joinSpans, lessSpans, both } from './spans.js';
 
 // AISC 360-22 I3.2c and ANSI/SDI SD-2022 E1.3: a stud 1 1/2 in (38) over the deck after welding, 1/2 in (13) of concrete over it. AISC I3.2c.1(a) and the trade's papers: ribs to 3 in (75) deep, 2 in (50) wide on average
 const OVER = 38, COVER = 13, DEEP = 76.2, NARROW = 50;
@@ -26,6 +26,8 @@ const farFrom = ([x, y], [a, b], [c, d]) => { const ex = c - a, ey = d - b, k = 
 /** What of the line across the beam at x is concrete. Two slabs that meet over the beam are one. */
 const acrossAt = (geo, x) => lessSpans(joinSpans(geo.S.flatMap((e) => spansOf(swap(e.ring), x)), 25), joinSpans(geo.S.flatMap((e) => e.holes.flatMap((h) => spansOf(swap(h), x)))));
 export const inConcrete = (geo, { x, u }, r) => [[0, r], [-r, 0], [r, 0]].every(([d, w]) => acrossAt(geo, x + d).some(([a, b]) => u - w >= a - E && u + w <= b + E));
+/** The edges of the openings on the way of a stud u beside the middle, as places along the beam: of any that its own width would meet. */
+const openEdges = (geo, u, r) => [-r, 0, r].flatMap((w) => joinSpans(geo.S.flatMap((e) => e.holes.flatMap((h) => both(spansOf(h, u + w), spansOf(e.ring, u + w))))).flat());
 
 export function studRules(ctx, part, s, at, state, diff = null) {
   const out = [], say = (why, vars = {}, act = null, note = false) => out.push({ why, vars, ...(act ? { do: act } : {}), ...(note ? { note } : {}) }), ribs = s.mode === STUD_RIBS, deck = !!ctx && ctx.way !== 'solid', r = s.d / 2; if (!at.length) return out;
@@ -43,7 +45,7 @@ export function studRules(ctx, part, s, at, state, diff = null) {
   const air = P.filter((p) => !inConcrete(geo, p, r)).length, high = P.filter((p) => ctx.over(p.x, p.u, r, geo.perp)).length, row = P.filter((p) => ctx.over(p.x, p.u, r, geo.par)).length, off = Math.max(0, ...ctx.along.map((q) => Math.abs(q.off)));
   if (air) say('air', { n: air }, perp ? (ribs ? 'adjust' : 'ribs') : null); if (high) say('high', { n: high }, ribs ? 'adjust' : 'ribs'); if (row) say('row', { n: row, off: r1(off) }, 'shift');
   gaps(Math.min(TIMES * t, APART), t);
-  const least = (state.rc?.settings?.lambda ?? 1) < 1 ? FREE_LIGHT : FREE, ends = geo.cover.flat(), near = P.map((p) => Math.min(...ends.map((x) => Math.abs(p.x - x)))).filter((d) => d < least - E); if (near.length) say('free', { is: r1(Math.min(...near)), min: least, n: near.length });
+  const least = (state.rc?.settings?.lambda ?? 1) < 1 ? FREE_LIGHT : FREE, ends = geo.cover.flat(), holed = geo.S.some((e) => e.holes.length), near = P.filter((p) => !holed || inConcrete(geo, p, r)).map((p) => Math.min(...ends.concat(holed ? openEdges(geo, p.u, r) : []).map((x) => Math.abs(p.x - x)))).filter((d) => d < least - E); if (near.length) say('free', { is: r1(Math.min(...near)), min: least, n: near.length });
   if (!perp) { const S = P.filter((p) => inConcrete(geo, p, r)).map((p) => { const A = acrossAt(geo, p.x).find(([a, b]) => p.u >= a && p.u <= b); return Math.min(p.u - A[0], A[1] - p.u) - r; }), is = Math.min(...S); if (is < SIDE - E) say('side', { is: r1(is), min: SIDE }); }
   if (!ribs) return out;
   if (ctx.line && ctx.line.d > LINE) say('line', { d: r1(ctx.line.d), decks: ctx.line.decks }, ctx.line.alike ? 'line' : null, !ctx.lost.n); if (ctx.lost.n) say('lost', { n: ctx.lost.n, d: r1(ctx.lost.d) });
