@@ -2,10 +2,10 @@
 title: Chapa colaborante bajo una losa o chapa en una cubierta
 summary: Pulse una losa de hormigón y su chapa colaborante se coloca sobre las vigas que tiene debajo, cortada en los bordes y huecos de la losa, y contada. Se tiene en cuenta el hormigón de los valles, y cada planta tiene su plano de chapa.
 keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STUDRIBS, POURSTOP, conectores, remate de borde, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
-from: 36eb43c7
+from: 3bbe75e7
 ---
 
-{{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`.
+{{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`, `STUDRIBS` y `POURSTOP`.
 
 :::warning
 La chapa se distribuye, se dibuja y se cuenta. **No se comprueba**: luz, apuntalamiento, resistencia de chapa, losa y vigas, diafragma, succión, huecos y fuego corresponden a un ingeniero.
@@ -58,7 +58,7 @@ Una viga derecha bajo una pendiente ligera se toma como apoyo mientras los borde
 
 ## Conectores en los valles
 
-Los conectores bajo una chapa colaborante solo caben en sus valles. Seleccione las vigas que cruzan los nervios y pulse {{ui:Conectores en los valles}}, o escriba `STUDRIBS`. Cada valle sobre la viga lleva un conector. En el panel de la viga puede elegir:
+Los conectores bajo una chapa colaborante solo caben en sus valles. Seleccione las vigas que cruzan los nervios y pulse {{ui:Conectores en los valles}}. Cada valle sobre la viga lleva un conector. En el panel de la viga puede elegir:
 
 - cuántos van en cada valle, de uno a tres, y si los llevan todos los valles, o uno de cada dos o tres;
 - {{ui:Una cantidad que me han dado}}: la cantidad del ingeniero se reparte entre los valles. Si no caben todos, el panel dice cuántos han entrado. El programa no calcula cuántos necesita una viga;
@@ -70,7 +70,7 @@ Donde los nervios van a lo largo de la viga, puede quedar un nervio justo encima
 
 ## Remates de borde
 
-El remate de borde es la chapa plegada que retiene el hormigón en el borde de la losa. Seleccione la losa o su chapa y elija {{ui:Remates de borde}}, o escriba `POURSTOP`: el panel de la chapa se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, debajo, los {{ui:Bordes de los huecos}}. Abra un borde de la lista para darle otra cosa.
+El remate de borde es la chapa plegada que retiene el hormigón en el borde de la losa. Seleccione la losa o su chapa y elija {{ui:Remates de borde}}: el panel de la chapa se abre en {{ui:Bordes}}. Elija con qué se cierra el {{ui:Borde de la losa}} y, debajo, los {{ui:Bordes de los huecos}}. Abra un borde de la lista para darle otra cosa.
 
 - {{ui:Remate de chapa fina}}: el espesor sale de una tabla, según el canto de la losa y cuánto pasa de la viga. Es un valor de tabla, no un cálculo, y no tiene en cuenta el giro de la viga. Donde la tabla no tiene valor, el panel dice {{ui:lo define un ingeniero}}. También puede escribir el espesor.
 - {{ui:Chapa gruesa plegada}}: pulse {{ui:Hacer las chapas}}. Son piezas de acero con marcas y dibujos propios. Cuando cambie la losa, pulse {{ui:Hacerlas de nuevo}}.

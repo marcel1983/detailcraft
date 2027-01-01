@@ -6,7 +6,7 @@ order: 42
 keywords: steel deck, steeldeck, metal deck, composite deck, composite slab, roof deck, floor deck, deck, ribs, flutes, low rib, concrete over deck, LOSACERO, STUDRIBS, POURSTOP, shear studs, pour stop, edge form, STEELDECK, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, type B, type N, puddle weld, 36/4, side lap, deck plan, slab on deck
 ---
 
-{{ui:Steel deck}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. The panel of a slab has the button {{ui:Deck under this slab}}. In the {{ui:Drafting classic}} menus you can type `STEELDECK`.
+{{ui:Steel deck}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. The panel of a slab has the button {{ui:Deck under this slab}}. In the {{ui:Drafting classic}} menus you can type `STEELDECK`, `STUDRIBS` and `POURSTOP`.
 
 :::warning
 The deck is laid out, drawn and counted. It is **not checked**: span, shoring, strength of deck, slab and beams, diaphragm, uplift, openings and fire are for an engineer.
@@ -59,7 +59,7 @@ A beam that stands upright under a slight slope is taken as a support while the 
 
 ## Studs in the ribs
 
-Shear studs under a steel deck can stand only in its low ribs. Select the beams that the ribs cross and press {{ui:Studs in the ribs}}, or type `STUDRIBS`. Each low rib over the beam gets a stud. In the panel of the beam you can choose:
+Shear studs under a steel deck can stand only in its low ribs. Select the beams that the ribs cross and press {{ui:Studs in the ribs}}. Each low rib over the beam gets a stud. In the panel of the beam you can choose:
 
 - how many there are in each rib, one to three, and whether every rib has them, or every second or third;
 - {{ui:A number I was given}}: the engineer's number is shared out among the ribs. When they do not all go in, the panel says how many did. The program does not work out how many a beam needs;
@@ -71,7 +71,7 @@ Where the ribs run along the beam, a high rib may be right over it. The panel sa
 
 ## Pour stops
 
-A pour stop is the bent sheet that holds the concrete at the edge of the slab. Select the slab or its deck and choose {{ui:Pour stops}}, or type `POURSTOP`: the panel of the deck opens at {{ui:Edges}}. Choose what closes the {{ui:Edge of the slab}}, and below it the {{ui:Edges of the openings}}. Open one edge in the list to give it something else.
+A pour stop is the bent sheet that holds the concrete at the edge of the slab. Select the slab or its deck and choose {{ui:Pour stops}}: the panel of the deck opens at {{ui:Edges}}. Choose what closes the {{ui:Edge of the slab}}, and below it the {{ui:Edges of the openings}}. Open one edge in the list to give it something else.
 
 - {{ui:Pour stop}}: its gauge comes from a table, by the depth of the slab and how far it goes past the beam. It is a table value, not a calculation, and it does not look at the turning of the beam. Where the table has no value the panel says {{ui:by an engineer}}. You can also type the gauge.
 - {{ui:Bent plate}}: press {{ui:Make the plates}}. They are pieces of steel with marks and drawings of their own. When the slab changes, press {{ui:Make them again}}.
