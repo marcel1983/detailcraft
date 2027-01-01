@@ -365,12 +365,6 @@ export function clipSegments(clip) {
   return segs;
 }
 
-/** Members already in the model that the pasted ones would sit exactly on (same profile, same ends). */
-export function overlaps(state, clip, offset) {
-  const key = (m, o) => m.profile + '|' + [...add(m.start, o), ...add(m.end, o)].map((v) => Math.round(v)).join(',');
-  const have = new Set(state.members.map((m) => key(m, [0, 0, 0])));
-  return clip.members.filter((m) => have.has(key(m, offset))).length;
-}
 /** Of what was just copied (refs), how many stand exactly where another one does: { members, footings, rc }. */
 export function copiesOver(state, refs) {
   const ids = (kind) => new Set(refs.filter((r) => r.kind === kind).map((r) => r.id)), count = (list, own, key) => { if (!own.size) return 0; const there = new Set(list.filter((x) => !own.has(x.id)).map(key)); return list.filter((x) => own.has(x.id) && there.has(key(x))).length; };

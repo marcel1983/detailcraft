@@ -486,7 +486,7 @@ section('Clipboard: copy, paste, marks, undo, tampered clipboards');
   ok(new Set(allIds).size === allIds.length && allIds.length === 64, 'every id unique after the paste (64)');
   ok(r1.refs.filter((x) => x.kind === 'conn').every((x) => { const c = m.connection(x.id); return r1.refs.some((y) => y.id === c.column) && (c.type !== 'endplate' || r1.refs.some((y) => y.id === c.beam)); }), 'pasted connections point at the pasted members, not the originals');
   ok(marksOf(m.state) === before.replace(/:(\d+)/g, (_, n) => ':' + 2 * n), 'marks numbered again from the model: identical copies share their part mark, every count doubles (' + marksOf(m.state) + ')');
-  ok(Cb.overlaps(m.state, back, [0, 0, 0]) === 11 && Cb.overlaps(m.state, back, [0, 20000, 0]) === 0, 'overlaps() finds members pasted exactly on others');
+  ok(build(m.state).problems.filter((p) => p.twice).map((p) => p.ref).join() === r1.refs.filter((x) => x.kind !== 'conn').map((x) => x.id).join(), 'all 11 members and 7 footings pasted in place are found on their originals');
   m.undo();
   ok(marksOf(m.state) === before && m.state.members.length === 11 && m.state.connections.length === 14, 'one undo takes the whole paste away');
   m.redo(); m.undo();
@@ -1759,7 +1759,7 @@ section('Flange plates: a moment connection');
     if (!flip) { const det = Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets, say = det.flatMap((s) => s.items).filter((i) => i.k === 'text').map((i) => i.s); ok(say.some((s) => /^Beam slope 7\.9°/.test(s)) && say.includes('Seen square to the plate') && say.some((s) => /welded on at 7\.9° from square/.test(s)), tag + ': the slope is on the site detail and on the column\'s drawing'); }
   }
   ok(/runs into the beam's fillets/.test(make(90, { eh: 110, width: 150, out: 2, baseH: 378.5 }, { rise: 693 }).text) && !/fillets/.test(make(90, { eh: 110, width: 150, out: 1, baseH: 378.5 }, { rise: 693 }).text), 'warning: the web plate meets the beam\'s fillets where its near corner goes in');
-  ok(/mm gap under/.test(make(0, { fpT: 30, eh: 160, width: 200 }, { rise: 1200 }).text), 'warning: a steep slope leaves a gap under the plates\' square ends');
+  ok(/leaves a gap under the flange plates.*\d mm\)/.test(make(0, { fpT: 30, eh: 160, width: 200 }, { rise: 1200 }).text), 'warning: a steep slope leaves a gap under the plates\' square ends');
   ok(/nut does not clear/.test(make(0, { fpGauge: 45 }).text), 'warning: the gauge'); ok(/runs into the flange plates/.test(make(90, { baseH: 402 }).text), 'warning: the web plate\'s height', make(90, { baseH: 402 }).text); ok(/center is 20 mm from an edge/.test(make(0, { fpFirst: 20 }).text), 'warning: the first bolts');
   ok(DEF.fpWeld === 0 && DEF.weld === 0 && DEF.fpJoint === 0, 'the welds start undecided');
   for (const rotation of [0, 90]) for (const how of ['wps', 'bar', 'gouge']) {   // complete joint penetration

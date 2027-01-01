@@ -63,7 +63,7 @@ export function detailsOf(made) {
 export function coverSheets(kit, state, built, w, i = 0) {
   const made = built.covers?.get(w.id); if (!made?.laid.pieces.length) return null;
   const { of } = coverMarks(state, built), all = state.covers || [], name = coverName(w, all), own = shapeOf(w.shape, state.coverShapes), wall = made.kind === 'wall', G = layoutOf(made, of), marks = new Map(), A = kit.area(), S = kit.sheetBuilder(), E = edgeOf(made), n3 = cross(made.plane.u, made.plane.s);
-  for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, notch: p.notches.some((h) => !h.site), site: p.site }); }
+  for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, ripped: p.wide < made.shape.cover - 0.5, notch: p.notches.some((h) => !h.site), site: p.site }); }
   const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), D = detailsOf(made), out = [];
   const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.clear.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
   const left = 26, right = holes.length ? 22 : 14, top = holes.length ? 24 : 16, foot = 25, one = tall > 130 && D.length ? line : 0, n = sheetScale('views', Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - left - right), kit.pickScale(es1 - es0, tall - one - 4 - top - foot)));
@@ -158,9 +158,10 @@ export function coverSheets(kit, state, built, w, i = 0) {
   /** The sheets of this surface, the rule of its screws and what it does not say. */
   function table(x, y, wide) {
     S.toView('cover:list'); S.T(t('cdwg.table'), x, y - 2.5, 2.8, { bold: true }); y -= 8; const head = ['mark', 'len', 'wide', 'n', 'cuts'].map((k) => t('cdwg.h.' + k)), at = [0, 0.32, 0.51, 0.69, 0.73].map((f) => x + f * wide), align = ['left', 'right', 'right', 'right', 'left'];
-    const notes = notesOf(), room = y - A.y0 - 9 - notes.reduce((q, [s, o]) => q + kit.wrapped(s, wide, o ? 2.6 : 2.2).length * 3.3 + 1.4, 0), can = Math.max(3, Math.floor(room / 4)), list = rows.length > can ? rows.slice(0, can - 1) : rows, put = (r, bold) => { r.forEach((s, k) => { if (s) S.T(s, at[k], y, 2.2, { align: align[k], bold }); }); };
+    const notes = notesOf(), room = y - A.y0 - 9 - notes.reduce((q, [s, o]) => q + kit.wrapped(s, wide, o ? 2.6 : 2.2).length * 3.3 + 1.4, 0), cuts = rows.map((r) => kit.wrapped([r.ripped ? t('clist.cut.ripped') : '', r.notch ? t('clist.cut.notch') : '', r.site ? t('clist.cut.site') : ''].filter(Boolean).join(', '), x + wide - at[4], 2.2)), high = cuts.map((c) => 4 + Math.max(0, c.length - 1) * 3), sum = (n) => high.slice(0, n).reduce((a, b) => a + b, 0), put = (r, bold) => { r.forEach((s, k) => { if (s) S.T(s, at[k], y, 2.2, { align: align[k], bold }); }); };
+    let n = rows.length; if (sum(n) > Math.max(12, room)) do n--; while (n > 1 && sum(n) + 4 > Math.max(12, room)); const list = rows.slice(0, n);
     put(head, true); S.P([[x, y - 1.3], [x + wide, y - 1.3]], THIN); y -= 4.4;
-    for (const r of list) { put([r.mark, lenText(r.len), lenText(r.wide), String(r.n), [r.notch ? t('clist.cut.notch') : '', r.site ? t('clist.cut.site') : ''].filter(Boolean).join(', ')]); y -= 4; }
+    list.forEach((r, i) => { put([r.mark, lenText(r.len), lenText(r.wide), String(r.n), cuts[i][0]]); cuts[i].slice(1).forEach((s, k) => S.T(s, at[4], y - (k + 1) * 3, 2.2)); y -= high[i]; });
     if (list.length < rows.length) { S.T(t('cdwg.more', { n: rows.length - list.length }), x, y, 2.2); y -= 4; }
     S.P([[x, y + 2.6], [x + wide, y + 2.6]], THIN); y -= 0.6; put([t('rep.total'), '', '', String(made.laid.pieces.length), headText(t('cdwg.m2', { a: areaText(made.laid.area.covered / 1e6, 1) }))], true); y -= 7;
     for (const [s, bold] of notes) { for (const q of kit.wrapped(s, wide, bold ? 2.6 : 2.2)) { S.T(q, x, y, bold ? 2.6 : 2.2, { bold }); y -= 3.3; } y -= 1.4; }
@@ -228,7 +229,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
   }
   function clipSays(c) { return t('cdwg.fix.clip.' + c.kind, { n: c.n, s: c.screws }); }
   function saysOf(d) {
-    if (d.key === 'side') return [t(made.shape.form === 'rib' || (made.shape.form === 'free' && made.shape.lapped) ? 'cdwg.s.side' : 'cdwg.s.side.wave'), t('cdwg.s.ribs', { p: lenText(made.shape.pitch), d: lenText(made.shape.depth) }), d.stitch > 0 ? t('cdwg.fix.side', { d: lenText(d.stitch) }) : t('cdwg.s.stitch.none')];
+    if (d.key === 'side') return [t(made.shape.form === 'rib' || (made.shape.form === 'free' && made.shape.lapped) ? 'cdwg.s.side' : 'cdwg.s.side.wave'), t(made.shape.form === 'wave' ? 'cdwg.s.waves' : 'cdwg.s.ribs', { p: lenText(made.shape.pitch), d: lenText(made.shape.depth) }), d.stitch > 0 ? t('cdwg.fix.side', { d: lenText(d.stitch) }) : t('cdwg.s.stitch.none')];
     if (d.key === 'seam') { const c = made.shape.clips; const bare = isBare(made.shape); return [t(made.shape.seam === 'snap' ? 'cdwg.s.seam.snap' : 'cdwg.s.seam', { d: lenText(made.shape.depth), a: made.shape.seam }), ...(bare ? [t('cdwg.fix.theirs')] : c ? [clipSays(c)] : []), t(bare ? 'cdwg.s.scheme.bare' : 'cdwg.s.scheme')]; }
     if (d.key === 'screws') return [...(d.ends > 0 && d.field > 0 && d.ends !== d.field ? [] : [t('cdwg.s.each', { n: d.ends || d.field })]), t('cdwg.s.where')];
     if (d.key === 'endlap') return [t(wall || made.kind === 'deck' ? 'cdwg.s.endlap' : 'cdwg.s.endlap.roof', { d: lenText(d.lap) })];

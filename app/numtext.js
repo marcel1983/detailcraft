@@ -48,5 +48,13 @@ export function readNum(raw) {
   return r.ok ? { ok: true, value: r.value } : { ...r, text: s.substr(r.pos, r.text.length) };   // the text as it was typed
 }
 
-/** A day as YYYY-MM-DD by this computer's own clock (toISOString gives the day in Greenwich: tomorrow, on an evening in the Americas). */
-export function localDay(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+export { localDay } from './local-date.js';   // a day as YYYY-MM-DD by this computer's own clock
+
+/** A box that counts things (bolt rows, bars, plates) takes a whole number: a fraction is refused (code 'count', worded
+ *  calc.err.count), never rounded to another count. The box's own limits are its caller's. */
+export function readCount(raw) {
+  const r = readNum(raw);
+  if (!r.ok) return r;
+  const n = Math.round(r.value);   // 0.1*30 is 3, give or take the last bit
+  return Math.abs(r.value - n) < 1e-9 ? { ok: true, value: n } : { ok: false, code: 'count', pos: 0, text: String(raw).trim() };
+}

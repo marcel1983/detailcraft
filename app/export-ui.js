@@ -5,16 +5,16 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { distinctNames } from './file-names.js';
-import { localDay } from './numtext.js';
 import { t as tr } from './i18n.js';
 import { writeIfc, gridsLeftOut } from './ifc.js';
 import { IFC_CHOICES, exportInSchema, lastChoice, noteLines, rememberChoice } from './ifc/export-schema.js';
 import { ncRefusal, writeNc1 } from './nc1.js';
 import { ncFile } from './nc-file.js';
 import { ncSet, hasSign } from './nc-set.js';
+import { steelRefusal } from './on-steel.js';
 import { optionsNow, readMachines } from './nc-machine.js';
 import { mountNc } from './nc-ui.js';
-import { cutFiles } from './cutfile.js';   // FX.852: DXF cutting files of the plates
+import { cutFiles, cutRefused } from './cutfile.js';   // FX.852: DXF cutting files of the plates
 import { zip } from './zip.js';
 import { bomTables, fastenerNotes } from './marks.js';
 import { studList } from './studs.js';
@@ -28,6 +28,7 @@ import { withUnits, weightCols } from './dim-style.js';
 import { phaseReport, reportCsv, reportSheets } from './report.js';
 import { toPdf } from './pdf.js';
 import { paperLabel } from './paper.js';
+import { localDay, localStamp } from './local-date.js';
 import { kissMetric, kissFile } from './kiss.js';
 import { revsByNumber } from './issues.js';
 import { barLabel, scheduleTable } from './rebar.js';
@@ -61,14 +62,14 @@ export function mountExports(ctx) {
     const P = of(o.part); if (!hasSolid({ built: P.built, model: { state: P.state }, rcb: P.rcb })) { print(tr('app.export.nothing')); return; }
     const schema = await pickIfcSchema(o);
     if (!schema) return;
-    let txt;
-    try { txt = writeIfc(P.state, P.built, P.marks, P.schedule, {}); }
+    const now = new Date(); let txt;
+    try { txt = writeIfc(P.state, P.built, P.marks, P.schedule, { now }); }
     catch (err) { print(String(err.message || err)); return; }
     const lost = gridsLeftOut(P.state), grids = lost ? tr('ifcout.warn.grids', { n: lost }) : '', ties = unbendable(P.rcb, (n) => barLabel(n, ctx.settings.barNames)), note = [grids, ties].filter(Boolean).map((s) => ' ' + s).join('');
     if (schema !== 'IFC4') {
       const r = await exportInSchema(txt, schema);
       if (r.refused) { print(tr('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
-      txt = r.text;
+      txt = r.text.replace(/^(FILE_NAME\('(?:[^']|'')*',')[^']*/m, (all, name) => name + localStamp(now));   // the move to 4.3 writes the header again, with the UTC time
       if (!(await download(stem(P) + '.ifc', txt, 'application/x-step'))) return;
       print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: stem(P) + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '') + note);
       return;
@@ -102,8 +103,10 @@ export function mountExports(ctx) {
   const machinesReady = () => !!(window.ccSendToMachine && window.cadcraftDesktop && window.cadcraftDesktop.machines);
   /** The marks of what is bought to size, such as grating: no file cuts it. */
   const boughtMarks = (P) => P.marks.parts.filter((r) => P.built.byId.get(r.ids[0])?.bought).map((r) => r.mark);
+  /** Those of the marks with no NC file that have a hole or a cope which is not on the steel (on-steel.js): the rest are what a file cannot carry. */
+  const offSteel = (made) => (made.rows || []).filter((r) => !r.text && r.part && !r.part.bought && steelRefusal(r.part)).map((r) => r.mark);
   /** What the person is told about the marks with no file, with no plate outlines and with no part mark in it. */
-  const ncNotes = (made) => [['skipped2', made.skipped], ['bought', made.bought], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('') + (made.renamed?.length ? ' ' + tr('mrule.files', { list: made.renamed.map((q) => q.join(' → ')).join(', ') }) : '');
+  const ncNotes = (made, off = new Set(offSteel(made))) => [['skipped2', made.skipped?.filter((m) => !off.has(m))], ['skipped4', [...off]], ['bought', made.bought], ['unmarked', made.unmarked], ['unsigned', made.unsigned]].map(([k, marks]) => (marks?.length ? ' ' + tr('app.export.nc.' + k, { marks: marks.join(', ') }) : '')).join('') + (made.renamed?.length ? ' ' + tr('mrule.files', { list: made.renamed.map((q) => q.join(' → ')).join(', ') }) : '');
   /** The NC files of some of the pieces (a lot: prod-part.js) and what is to be said of them. */
   const ncOf = (part) => { const made = ncFiles(undefined, part); return { files: made.files, notes: ncNotes(made) + ncMachine() }; };
   async function sendNc() {
@@ -171,10 +174,11 @@ export function mountExports(ctx) {
   /** FX.852: one DXF per plate mark, the true outline and holes at full size, zipped. */
   async function exportCutDxf(part) {
     const P = of(part);
-    const files = cutFiles(P.built, P.marks);
-    if (!files.length) { print(tr('app.export.cutdxf.none') + ncNotes({ bought: boughtMarks(P) })); return; }
+    const files = cutFiles(P.built, P.marks), off = cutRefused(P.built, P.marks);
+    const notes = ncNotes({ bought: boughtMarks(P) }) + (off.length ? ' ' + tr('app.export.cutdxf.off', { marks: off.join(', ') }) : '');
+    if (!files.length) { print(off.length ? notes.trim() : tr('app.export.cutdxf.none') + notes); return; }
     if (!(await download(stem(P) + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' })))) return;
-    print(tr('app.export.cutdxf.done', { n: files.length }) + ncNotes({ bought: boughtMarks(P) }));
+    print(tr('app.export.cutdxf.done', { n: files.length }) + notes);
   }
   async function exportBom(part) {
     const P = of(part);

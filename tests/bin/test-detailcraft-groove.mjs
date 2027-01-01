@@ -92,7 +92,7 @@ tongue('en');
     const m = { state: { ...m0.state, uid: '0'.repeat(16) } };   // a new model's uid is drawn by chance, and the sheets' model ref counts it
     const b = build(m.state), k = markParts(b);
     return { marks: sum([k.parts, k.assemblies]), sheets: sum(drawn(m, b, k).map((s) => [s.id, s.items.filter((i) => !i.ref), s.dims, s.welds, s.prints])) /* ref: what was added later beside the sheet's own drawing (detail numbers on plans, the 3D view) */, shop: sum(shop(b, k).map((s) => [s.mark, s.items])), nc: sum(b.parts.filter((p) => !Nc.ncRefusal(p)).map((p) => Nc.writeNc1(p, { mark: k.partMark.get(p.id) }))),
-      ifc: sum(writeIfc(m.state, b, Object.assign(k, { footingMark: new Map() }), Rb.bendingSchedule([]), { now: new Date(0) }).replace(/'[0-9A-Za-z_$]{22}'/g, "''").replace(/DetailCraft [\d.]+/g, '')), welds: sum(Wl.weldCsv(Wl.weldRows(m.state, b, k))), kiss: sum(Ks.kissFile(m.state, b, k, { date: new Date(1969, 11, 31, 18, 0, 0) }).text), file: sum(m.state.connections) };
+      ifc: sum(writeIfc(m.state, b, Object.assign(k, { footingMark: new Map() }), Rb.bendingSchedule([]), { now: new Date(1970, 0, 1) }).replace(/'[0-9A-Za-z_$]{22}'/g, "''").replace(/DetailCraft [\d.]+/g, '')), welds: sum(Wl.weldCsv(Wl.weldRows(m.state, b, k))), kiss: sum(Ks.kissFile(m.state, b, k, { date: new Date(1969, 11, 31, 18, 0, 0) }).text), file: sum(m.state.connections) };
   };
   const sample = sampleModel(), BEFORE = {
     plain: { marks: 'acaa9357f36d', sheets: 'f583e5afa806', shop: '31f9ec6dc6c9', nc: '428fbac9de18', ifc: '3a1a8624a014', welds: '37aeee94c278', kiss: '3efb45bd9031', file: 'ce64b21f1662' },

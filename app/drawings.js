@@ -9,8 +9,9 @@
  *   rooms with the sheet's height (paper.k) and keep the dimension gaps and text sizes as they are, so a bigger sheet
  *   draws at a larger standard scale. The part list's columns are as wide as their contents.
  *   block (beside paper): 'corner' (the default) or 'side', the title block down the right side (sideblock.js); SHEET.w is then what is left of it.
- *   office (beside paper): the office's name, address lines and drawn by for those two title blocks, as office.js keeps them; or its own title block
- *   (title-block.js), { block, company, logo, fields }, in place of them.
+ *   office (beside paper): the office's name, address lines and drawn by for those two title blocks, as office.js keeps them, and after them the model's own fields
+ *   (title-fields.js blockFields); or its own title block
+ *   (title-block.js), { block, company, logo, fields, job: [the model's own fields, in words] }, in place of them.
  *   sheet = { id, kind: 'plan'|'elevation'|'anchor'|'field'|'approval'|'assembly', number, title, w, h, items, dims, labels, scale }
  *   The anchor bolt plan (0.4 D18) comes after the GA plans and elevations when the model has base plates.
  *
@@ -115,6 +116,7 @@ import { worldCorners, worldLoops, tessellate } from './plate.js';   // FX.852
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { namesOf, putNames, nameNotes } from './hole-names.js';
 import { heightsOf, gaugesOf, flangeSets, clearLevel, putHeights, acrossSets, setsWide, putAcross, heightNotes } from './one-flange.js';
+import { onSteelOnly } from './on-steel.js';
 import { paintArea } from './report.js';
 import { edgeWeldPath } from './edge-weld.js';   // FX.1358
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
@@ -155,7 +157,8 @@ import { shellPrims } from './shell-prims.js';
 import { worldMesh } from './shell-mesh.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { pedSeat, topOf } from './foot-rec.js';   // the pedestals of a footing
-import { officeWords, officeBox, OFFICE_BOX } from './office.js';   // the office's name, address lines and drawn by
+import { officeWords, officeBox, OFFICE_BOX, jobWords, jobLines } from './office.js';   // the office's name, address lines and drawn by; the model's own fields
+import { blockFields } from './title-fields.js';
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -709,7 +712,9 @@ function titleBlock(S, tb, ptb = null) {
   const box = office.name || office.address.length ? x1 - OFFICE_BOX : x1;   // the office's name and address take the right end of the rows
   S.rect(x0, y0, x1, y1, STYLE.thick);
   S.T(tb.title, x0 + 2, y1 - 6, 3.6, { bold: true });
-  if (tb.subtitle || tb.project) S.T([tb.subtitle, ...(tb.project || [])].filter(Boolean).join('   '), x0 + 2, y1 - 10.5, 2.2);   // tb.project: the project's name, client and drawn by (SC.7, SuperCad Studio's export set)
+  const under = [tb.subtitle, ...(tb.project || [])].filter(Boolean), job = jobWords(office, tb.project);   // tb.project: the project's name, client and drawn by (SC.7, SuperCad Studio's export set)
+  if (job.length) jobLines([...under, ...job], x1 - x0 - 4, [2.2, 1.8], 2).forEach(([s, h], i, all) => S.T(s, x0 + 2, all.length > 1 ? y1 - 9.2 - 2.6 * i : y1 - 10.5, h));
+  else if (tb.subtitle || tb.project) S.T(under.join('   '), x0 + 2, y1 - 10.5, 2.2);
   const rows = [[t('sheet.tb.drawing'), tb.number, t('sheet.tb.scale'), tb.scale], [t('sheet.tb.model'), tb.model, t('sheet.tb.model-ref'), tb.ref], [t('sheet.tb.date'), tb.date, t('sheet.tb.sheet'), tb.sheet]];
   S.P([[x0, y1 - 12.5], [x1, y1 - 12.5]], STYLE.thin);
   rows.forEach((r, i) => {
@@ -744,18 +749,27 @@ function officeTitle(S, tb, log, hash, ptb, k) {
   if (!listsRevs(tpl)) revisionTable(S, log);
   drawBlock(S, tpl, side ? SHEET.w - 10 : x1 - tpl.w * k, 10, k, v, OFFICE);
   if (side) S.rect(SHEET.w - 10, 10, x1, SHEET.h - 10, STYLE.thick);
-  blockFoot(S, has, { number: tb.number, sheet: tb.sheet, scale: tb.scale, date: tb.date, ref: tb.ref }, x1, t(dimStyle().units === 'ftin' ? 'sheet.tb.footer-ftin' : 'sheet.tb.footer'));
+  blockFoot(S, has, { number: tb.number, sheet: tb.sheet, scale: tb.scale, date: tb.date, ref: tb.ref }, x1, t(dimStyle().units === 'ftin' ? 'sheet.tb.footer-ftin' : 'sheet.tb.footer'), jobsLeft(OFFICE.job, has, v));
 }
-/** Under the sheet's frame: what a title block must say and an office's own does not (drawing, sheet, scale, date, model ref), and the program's note. */
-export function blockFoot(S, has, v, x1, note) {
+/** Under the sheet's frame: what a title block must say and an office's own does not (drawing, sheet, scale, date, model ref), and the program's note. job: the model's own fields. */
+export function blockFoot(S, has, v, x1, note, job = []) {
   const rest = [['drawing', 'number'], ['sheet', 'sheet'], ['scale', 'scale'], ['date', 'date'], ['ref', 'ref']].filter(([f, k]) => !has.has(f) && v[k]).map(([f, k]) => t('tb.f.' + f) + ': ' + v[k]), s = [...rest, note].join('   ');
-  S.T(s, x1, 6, Math.min(1.7, 1.7 * (x1 - 10) / textWidth(s, 1.7)), { align: 'right' });
+  footLine(S, s, x1, job);
 }
+/** That line; the model's own fields go before it, or on a line of their own over it when both do not fit in one. */
+export function footLine(S, s, x1, job = []) {
+  const all = [...job, s].join('   '), two = job.length && textWidth(all, 1.7) > x1 - 10;
+  for (const [q, y] of two ? [[job.join('   '), 7.2], [s, 4.6]] : [[all, 6]]) S.T(q, x1, y, Math.min(1.7, 1.7 * (x1 - 10) / textWidth(q, 1.7)), { align: 'right' });
+}
+/** The model's own fields that an office's own block does not say already in its project, client or drawn by. */
+export const jobsLeft = (job, has, v) => (job || []).filter((s) => !['project', 'client', 'drawn'].some((f) => has.has(f) && v[f] && s.slice(s.indexOf(': ') + 1).trim() === v[f]));
+/** What the sheets are given of the office, with the model's own title block fields (title-fields.js) in it. office: its fields (office.js), or its own title block. */
+export const officeFor = (office, titleFields) => (office?.block ? { ...office, job: officeWords(blockFields([], titleFields)).job } : blockFields((office || []).filter((f) => !/^job\d$/.test(f.key)), titleFields));
 
 /** The same down the right side, with the revisions, where the sheet stands in its approval, and boxes to sign. */
 function sideTitle(S, tb, log, hash, ptb) {
   const status = statusOf(log, hash);
-  sideBlock(S, SHEET, { office: WORDS, title: tb.title, sub: tb.subtitle, project: tb.project?.length ? tb.project : [tb.model], status, revs: log, sign: ptb?.drawnBy || '',
+  sideBlock(S, SHEET, { office: WORDS, title: tb.title, sub: tb.subtitle, project: [...(tb.project?.length ? tb.project : [tb.model]), ...jobWords(WORDS, tb.project)], status, revs: log, sign: ptb?.drawnBy || '',
     rows: [[t('sheet.tb.scale'), tb.scale], [t('sheet.tb.date'), tb.date], [t('sheet.tb.model-ref'), tb.ref], [t('sheet.tb.sheet'), tb.sheet]], number: [t('sheet.tb.drawing'), tb.number] });
 }
 
@@ -1155,14 +1169,16 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
 // Assembly drawings
 
 /**
- * Everything in an assembly in the main part's own frame: { main, subs, boxes, holes, bolts, welds, ext, studs (those of the shop, studs.js; or null), fieldStuds }.
+ * Everything in an assembly in the main part's own frame: { main, subs, boxes, holes, bolts, welds, ext, studs (those of the shop, studs.js; or null), fieldStuds, left }.
  * Local coordinates [x, u, v]: x along the main part from its cut start, (u, v) from its section center. A rolled main part (curve.js) is taken
  * as cut, before rolling: x is measured along its center line, as on its own shop drawing, and what is welded on moves along with it, unstretched.
  * asBuilt: the main part as the model has it.
  */
 export function assemblyGeometry(built, marks, mainId, edgeWelds = MODEL?.state.edgeWelds || []) {
-  const asBuilt = built.byId.get(mainId), main = straight(asBuilt);
-  const placed = built.parts.filter((p) => p.id !== mainId && marks.asmOf.get(p.id) === mainId);
+  // a hole or a cope typed off the steel (on-steel.js) is not drawn; `left` names the marks it was left out of
+  const left = new Set(), onIt = (p) => { const q = onSteelOnly(p); if (q !== p) left.add(marks.partMark.get(p.id)); return q; };
+  const asBuilt = onIt(built.byId.get(mainId)), main = straight(asBuilt);
+  const placed = built.parts.filter((p) => p.id !== mainId && marks.asmOf.get(p.id) === mainId).map(onIt);
   let subs = placed, welds = built.welds.filter((w) => w.between.every((id) => id === mainId || marks.asmOf.get(id) === mainId));
   if (asBuilt.curve?.kind) ({ subs, welds } = laidStraight(asBuilt, main, placed, welds));   // each welded-on part as one body where it is on the bar as cut
   const f = main.frame;
@@ -1199,7 +1215,7 @@ export function assemblyGeometry(built, marks, mainId, edgeWelds = MODEL?.state.
     welds.sort((p, q) => { const a = at.get(p), b = at.get(q); return !a || !b ? !!a - !!b : a[0] - b[0] || a[2] - b[2] || a[1] - b[1]; });
   }
   const edge = edgesOf(edgeWelds, [main, ...subs]).map(({ w, p, path }) => ({ id: w.id, size: w.size, length: path.length, tip: on(p, loc(path.mid)), mark: marks.partMark.get(p.id) }));
-  return { main, asBuilt, subs, placed, boxes, holes, bolts, welds, edge, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, at: loc, handAt: (w) => loc(w.spot || handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
+  return { main, asBuilt, subs, placed, boxes, holes, bolts, welds, edge, ext, face, section: pd, left: [...left], studs, fieldStuds, shift: (id) => moved.get(id) || 0, at: loc, handAt: (w) => loc(w.spot || handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
 }
 /** The fillets along plate edges (edge-weld.js, FX.1358) that are on these parts: [{ w, p, path }]. */
 const edgesOf = (list, parts) => (list.length ? list.map((w) => { const p = parts.find((q) => q.id === w.on); return { w, p, path: p && edgeWeldPath(p, w) }; }).filter((q) => q.path) : []);
@@ -1569,7 +1585,7 @@ function spliceRows({ mark, n, part }) {
 /** What the shop has to know that the views do not say: welds, slots, cuts, bends, holes and copes, each once per part mark. */
 function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the view of the web has another name there; rollOn: where the view of a rolled main part is, in words
   const { main, holes } = G, before = stacked ? 0 : Math.max(0, -G.ext[0][0]);   // what stands before the main part's own start: the sheet's dimensions count from there
-  const notes = [];
+  const notes = G.left.map((mark) => t('sheet.off-steel', { mark }));
   const mark = marks.partMark.get(main.id), joints = splicesOf(mark);
   for (const q of joints) notes.push(t(q.count < q.total ? 'sheet.splice.some' : 'sheet.splice.note', { mark, n: q.count, total: q.total, pieces: q.pieces.join(' + '), at: q.at.map((v) => lenText(v + before)).join(', '), cuts: q.cuts.map(lenText).join(' + '), root: lenText(SPLICES.gap) }));
   if (joints.length) notes.push(t(groove(SPLICES.gap) ? 'sheet.splice.weld' : 'sheet.splice.weld-wps'));

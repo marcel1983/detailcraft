@@ -2,7 +2,7 @@
 title: Copiar, pegar y duplicar
 summary: Seleccione varias piezas, cópielas con sus agujeros, recortes y conexiones, y péguelas en una intersección de ejes, con desfase, en el mismo lugar o en otra pestaña. Cortar, duplicar, eliminar y seleccionar todo.
 keywords: copiar, pegar, cortar, duplicar, portapapeles, pegar en el mismo lugar, seleccionar todo, no seleccionar nada, selección múltiple, clic con Shift, varios, repetir un tramo, copiar un marco, desfase, eliminar varios, menú edición, menú más
-from: 4c21e221
+from: 071e23c7
 ---
 
 El grupo {{ui:Edición}} de la barra de herramientas tiene {{ui:Deshacer}}, {{ui:Rehacer}}, {{ui:Copiar}} y {{ui:Pegar}}. Su menú {{ui:Más}} contiene el resto: {{ui:Cortar}}, {{ui:Copiar}}, {{ui:Pegar}}, {{ui:Pegar en el mismo lugar}}, {{ui:Duplicar}}, {{ui:Eliminar}}, {{ui:Seleccionar todo}} y {{ui:No seleccionar nada}}, cada uno con su tecla. Un botón o elemento de menú que no puede actuar en ese momento aparece atenuado; pase el puntero sobre él para leer el motivo (por ejemplo, "todavía no se ha copiado nada").
@@ -57,7 +57,7 @@ Mientras pega, el panel {{ui:Propiedades}} muestra lo que hay en el portapapeles
 
 ## Pegar en el mismo lugar
 
-{{ui:Pegar en el mismo lugar}} ({{key:Mod+Shift+V}}) coloca la copia exactamente en las coordenadas desde las que se copió. Úselo después de {{ui:Cortar}}, o para traer piezas de otro modelo al mismo lugar. Si los originales siguen ahí, la copia queda encima de ellos y la barra de estado se lo advierte: mueva las copias por su {{ui:Inicio}} y {{ui:Final}} en {{ui:Propiedades}}, o deshaga.
+{{ui:Pegar en el mismo lugar}} ({{key:Mod+Shift+V}}) coloca la copia exactamente en las coordenadas desde las que se copió. Úselo después de {{ui:Cortar}}, o para traer piezas de otro modelo al mismo lugar. Si los originales siguen ahí, la copia queda encima de ellos y la barra de estado le advierte de los miembros y las zapatas que ahora están dos veces: mueva las copias en {{ui:Propiedades}} (los miembros por su {{ui:Inicio}} y {{ui:Final}}), o deshaga. Mientras tanto aparecen en {{ui:Problemas}}, porque los pesos y las listas cuentan los dos.
 
 ## Duplicar
 

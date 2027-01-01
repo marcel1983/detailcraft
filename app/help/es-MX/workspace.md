@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 3fe0bd86
+from: ee053b5b
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -36,13 +36,14 @@ Los botones y elementos de menú que no pueden actuar en este momento aparecen e
 ## El panel Modelo (izquierda)
 
 - {{ui:Modelo}}: el {{ui:Nombre}} del modelo. Da nombre a cada archivo que guarda o exporta.
+- {{ui:Campos del cuadro}}: un número de obra, un cliente y otras palabras para el cuadro de datos de las hojas de este modelo. Cerrado hasta que lo abra. Vea [Agregar un número de obra, un cliente o un campo propio](topic:drawings#add-a-job-number-a-client-or-a-field-of-your-own).
 - {{ui:Ejes}}: las líneas de ejes y sus separaciones, y {{ui:Aplicar ejes}}. Vea [Configurar ejes y niveles](topic:grids-and-levels).
 - {{ui:Niveles}}: una fila por nivel (nombre y elevación en mm), {{ui:Agregar nivel}} y {{ui:Aplicar niveles}}.
 - {{ui:Grupos}}: los grupos guardados en el proyecto. Haga clic en un nombre para seleccionar sus piezas; la casilla de al lado las muestra o las oculta. Vea [Grupos](topic:select-and-change#groups).
 - {{ui:Perfil personalizado}}: cree su propia sección paramétrica. Cerrado hasta que lo abra.
 - {{ui:Marcas de pieza}}: cada marca de pieza del modelo con su perfil, longitud y cantidad. Haga clic en una marca para seleccionar la primera pieza con ella.
 
-{{ui:Ejes}}, {{ui:Niveles}} y {{ui:Perfil personalizado}} se pliegan: haga clic en sus encabezados.
+{{ui:Campos del cuadro}}, {{ui:Ejes}}, {{ui:Niveles}} y {{ui:Perfil personalizado}} se pliegan: haga clic en sus encabezados.
 
 ## La vista (centro)
 
@@ -103,7 +104,7 @@ Con una pestaña enfocada, {{key:Left}} y {{key:Right}} se mueven entre las pest
 
 La barra de la parte inferior tiene tres partes: la intersección de ejes bajo el puntero mientras se coloca, el último mensaje (lo que acaba de pasar o por qué se rechazó algo), y los totales de piezas, pernos, peso de acero y peso de varilla. Cuando una acción parece no hacer nada, lea primero el mensaje de aquí.
 
-El título de la pestaña del navegador empieza con un punto (•) mientras el modelo tenga cambios que no ha guardado.
+El título de la pestaña del navegador empieza con un punto (•) mientras el modelo tenga cambios que no ha guardado. Un modelo nuevo no lleva punto hasta que usted cambie algo en él; hasta entonces, abrir otro modelo en su lugar no pregunta nada.
 
 ## En una pantalla estrecha
 

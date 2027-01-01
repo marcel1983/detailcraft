@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 3b8ce1c5
+from: b6a3576d
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -68,7 +68,7 @@ DetailCraft construye estas conexiones:
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| Verificaciones de diseño de miembros de acero más allá de secciones I y tubos: ángulos, canales, tes, perfiles formados en frío, perfiles soldados con el Eurocódigo o con atiesadores, patines desiguales o peralte variable, piezas esbeltas a flexión, piezas de clase 4, torsión; concreto: esbeltez por desplome, torsión, detallado sísmico, muros, y la deflexión y el punzonamiento de losas | La pestaña {{ui:Análisis}} verifica secciones I y tubos de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)); lo demás queda marcado como "no verificado"; un ingeniero revisa todo |
+| Verificaciones de diseño de miembros de acero más allá de secciones I y tubos: ángulos, canales, tes, perfiles formados en frío, perfiles soldados con el Eurocódigo o con atiesadores, patines desiguales o peralte variable, piezas esbeltas a flexión, tubos de pared esbelta, piezas de clase 4, torsión; concreto: esbeltez por desplome, torsión, detallado sísmico, muros, y la deflexión y el punzonamiento de losas | La pestaña {{ui:Análisis}} verifica secciones I y tubos de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)); lo demás queda marcado como "no verificado"; un ingeniero revisa todo |
 | En la revisión de resistencia de marcos rígidos: marcos de sección variable o soldados, cartelas, largueros, uniones, placas base, nieve que pasa sobre la cumbrera, viento en techos con canales | El formulario dice lo que deja fuera y nunca lo da por aprobado ([Solo modelar o revisar la resistencia](topic:forms)) |
 | Miembros rolados: pandeo de una hélice y de un arco de varios tramos, torsión de un perfil I rolado en hélice; canales, ángulos, tes y secciones soldadas roladas; una curva más cerrada que 10 veces el peralte | El análisis sigue la curva real, y los perfiles I y los tubos se revisan hasta donde llegan las reglas ([Revisar miembros rolados](topic:rolled-member-check)) |
 | Análisis de pandeo, vibración | El segundo orden es solo P-Delta (elástico); no hay análisis de pandeo (modal, espectro de respuesta, historia en el tiempo y empuje lateral están en la pestaña Análisis) |

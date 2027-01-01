@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, hormigón en las plantas, vigas de hormigón en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro, cajetín lateral, nombre de la oficina, dirección, dibujado por
-from: 854c6dc0
+from: 39b84205
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -27,7 +27,7 @@ Los tornillos colocados uno a uno, o leídos de un archivo IFC, también tienen 
 
 **Líneas ocultas.** Las plantas y alzados omiten las líneas de una pieza cuando otra pieza situada totalmente delante la tapa (una viga vista de frente detrás de un pilar). Los planos de conjunto dibujan una placa en discontinuo donde la tapa la pieza principal: detrás del alma en la vista de alzado (vista desde el lado −u de la pieza), bajo el ala superior en la vista de planta. Las piezas que están a la misma profundidad, o que se solapan en profundidad, se dibujan ambas completas.
 
-Cada hoja tiene un cajetín con el número de plano, la escala, el nombre del modelo, la fecha, el número de hoja con el tamaño de hoja, y la referencia del modelo: un código generado a partir del modelo guardado, de modo que una copia impresa pueda relacionarse con el modelo del que procede.
+Cada hoja tiene un cajetín con el número de plano, la escala, el nombre del modelo, la fecha, el número de hoja con el tamaño de hoja, y la referencia del modelo: un código generado a partir del modelo guardado, de modo que una copia impresa pueda relacionarse con el modelo del que procede. La fecha es la del día en que se generan los planos, según el reloj y la zona horaria de su ordenador; la tabla de revisiones conserva el día de cada emisión. Los planos de taller, los planos de hormigón, los informes en PDF y las cabeceras de los archivos DWG, IFC y KISS usan el mismo reloj.
 
 ## Elija el tamaño de hoja
 
@@ -201,6 +201,19 @@ La lista de piezas de un plano de conjunto da el peso y la superficie a pintar d
 ## Poner su oficina en el cajetín {#put-your-office-on-the-title-block}
 
 Escriba el nombre de su oficina, hasta tres líneas de dirección y quién dibuja en {{ui:Su oficina}}, en [Ajustes de DetailCraft](topic:settings#your-office). Los planos de disposición general, de conjunto y de taller los llevan entonces. Con el cajetín en la esquina, el nombre y la dirección ocupan una casilla en su extremo derecho, y quién dibujó va junto a la fecha (en un plano de taller con esa casilla, al pie). Con el cajetín en el lateral, el nombre y la dirección encabezan la franja y quién dibujó va en su casilla {{ui:Dibujado}}. El cajetín conserva su tamaño, así que un texto largo se parte en líneas, se escribe más pequeño o, si es larguísimo, se recorta. Con las casillas vacías las hojas quedan como antes. Rellenarlas no hace que una hoja emitida aparezca como cambiada. Un cajetín propio o uno con logotipo, elegido en {{ui:Cajetines…}}, imprime en su lugar la empresa y los datos escritos en esa ventana. Los planos de armado de los elementos de hormigón y las hojas de paneles de entramado todavía no los llevan.
+
+## Añadir un número de obra, un cliente o un campo propio {#add-a-job-number-a-client-or-a-field-of-your-own}
+
+Abra {{ui:Campos del cajetín}} en el panel {{ui:Modelo}}, debajo del {{ui:Nombre}} del modelo. Cada fila es una etiqueta y su valor. Las tres primeras etiquetas son {{ui:N.º de obra}}, {{ui:Cliente}} y {{ui:Ubicación}}: escriba un valor junto a las que quiera, escriba sobre una etiqueta para cambiarla, o use la fila vacía para una más, como "Contrato" o "Su ref.". Un modelo admite seis campos.
+
+Todos los planos de disposición general, de conjunto y de taller del modelo los imprimen entonces, por ejemplo "N.º de obra: 2417-A   Cliente: Sample Steel". Una etiqueta sin valor no se imprime, y un valor sin etiqueta se imprime solo. Con el cajetín en la esquina van debajo del título de la hoja (en un plano de taller, al pie del cajetín). Con el cajetín en el lateral van debajo del nombre del modelo. Los archivos PDF, DWG y DXF los llevan todos.
+
+- Los valores se guardan en el modelo, así que cada obra conserva los suyos. Cambiar uno es un paso de deshacer.
+- Las etiquetas se guardan en este navegador y se ofrecen, vacías, en sus otros modelos. Borre una etiqueta para quitarla.
+- El cajetín conserva su tamaño, así que si los campos son muchos o largos se escriben más pequeños, en dos líneas o, si son larguísimos, recortados. Mire una hoja antes de enviar el juego.
+- No hacen que una hoja emitida aparezca como cambiada, así que emítala usted otra vez si las palabras nuevas importan. Como cualquier cambio del modelo, le dan una nueva referencia de modelo.
+- Un cajetín propio ([Usar el cajetín de su oficina](topic:drawings#use-your-offices-title-block)) los imprime en pequeño debajo del marco de la hoja. No se repite el que ya dice su casilla de proyecto, de cliente o de quién dibujó.
+- Los planos de armado de los elementos de hormigón y las hojas de paneles de entramado todavía no los llevan. Los archivos KISS y NC toman su número de obra del nombre del modelo.
 
 ## Colocar el cajetín en el lateral
 

@@ -13,7 +13,8 @@ import { doubleFields } from './double-angle-ui.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { getProfile, plateName, holeFaces } from './profiles.js';
-import { nodeName } from './model.js';
+import { nodeName, HOLE_D_MAX } from './model.js';
+import { offSteel, copeFault } from './on-steel.js';
 import { shopRefusal } from './shop.js';
 import { shellBlock } from './shell-ui.js';   // a plate rolled, conical or twisted
 import { holeSize } from './slot.js';
@@ -138,7 +139,7 @@ export function mountMemberProps(ctx) {
       rows.forEach(([k, v, of, mark], i) => { if (v) (i < 4 ? head : info).append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v, of ? ST.markState?.tag(of, mark) : null)); });   // the first four say which piece it is; mark-state-ui.js
       out.unshift(head); if (info.childNodes?.length !== 0) out.push(info);
     }
-    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...(m.shell ? shellBlock(m, part, tr, ST.built) : [...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...carveBox(m, part), ...slotList(m, part)]), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
+    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...(m.shell ? shellBlock(m, part, tr, ST.built) : [...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m, part), ...carveBox(m, part), ...slotList(m, part)]), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
@@ -186,8 +187,10 @@ export function mountMemberProps(ctx) {
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('app.holes.add'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!commitBoxes(form)) return;
-      if (edit(tr('app.undo.add-hole'), (tx) => tx.addHole(m.id, { face: f.face, x: f.x, y: f.y, d: f.d, ...(f.l > f.d ? { slot: { run: f.l - f.d, a: f.a } } : {}) }))) print(tr('app.holes.added'));
+      if (!commitBoxes(form)) return;   // a box that was refused has said why: nothing is added with the number it held before
+      if (f.d > HOLE_D_MAX) { print(tr('app.holes.too-big', { max: HOLE_D_MAX })); return; }
+      const hole = { face: f.face, x: f.x, y: f.y, d: f.d, ...(f.l > f.d ? { slot: { run: f.l - f.d, a: f.a } } : {}) };
+      if (edit(tr('app.undo.add-hole'), (tx) => tx.addHole(m.id, hole))) print(tr(part && offSteel({ ...part, holes: [hole] }).length ? 'app.holes.added-off' : 'app.holes.added'));
     });
     box.append(form);
     return [box];
@@ -235,7 +238,7 @@ export function mountMemberProps(ctx) {
       el('button', { type: 'button', className: 'shell-x', title: tr('app.cut-slots.remove'), 'aria-label': tr('app.cut-slots.remove'), onclick: () => { if (edit(tr('app.undo.remove-slot'), (tx) => tx.removeCut(m.id, c.id)) !== null) print(tr('app.cut-slots.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     return [el('div', { className: 'dc-block', dataset: { slots: '' } }, el('p', { className: 'dc-sub' }, tr('app.cut-slots.title')), list)];
   }
-  function copeEditor(m) {
+  function copeEditor(m, part) {
     const prof = getProfile(m.profile, ST.model.state.profiles);
     if (!prof || !COPE_KINDS.includes(prof.kind)) return [];   // I-shapes, channels and rectangular tubes: the drawings, the NC file and the views cut all three
     const box = el('div', { className: 'dc-block', dataset: { copes: '' } }, el('p', { className: 'dc-sub' }, tr('app.copes.title')));
@@ -258,7 +261,9 @@ export function mountMemberProps(ctx) {
       if (!commitBoxes(form)) return;
       const { more, ...cut } = f;
       if (more && !(f.depth + more > 0)) { print(tr('app.copes.more.bad')); return; }
-      if (edit(tr('app.undo.add-cope'), (tx) => tx.addCut(m.id, more ? { ...cut, depthIn: f.depth + more } : cut)) !== null) print(tr('app.copes.added'));
+      const cope = more ? { ...cut, depthIn: f.depth + more } : cut, no = part && f.length > 0 && f.depth > 0 && copeFault(part, cope);
+      if (no) { print(tr(no.why === 'deep' ? 'app.copes.too-deep' : 'app.copes.too-long', { max: ctx.r1(no.max) })); return; }
+      if (edit(tr('app.undo.add-cope'), (tx) => tx.addCut(m.id, cope)) !== null) print(tr('app.copes.added'));
     });
     box.append(list, form);
     return [box];

@@ -2,7 +2,7 @@
 title: Comprobar una unión según EN 1993-1-8
 summary: Escriba los esfuerzos en una cartela de cortante, chapa de testa, placa base o cartela atornillada y vea comprobados sus tornillos, placas y soldaduras, o compruebe todas las uniones a la vez con los esfuerzos del análisis.
 keywords: comprobación de unión, EN 1993-1-8, Eurocódigo 3, cortante en tornillos, aplastamiento, desgarro en bloque, cartela de cortante, chapa de testa, placa base, barras de anclaje, soldadura, JRC, resistencia, aprovechamiento, ingeniero
-from: c674c256
+from: 3aaf3528
 ---
 
 :::warning
@@ -38,6 +38,7 @@ En una cartela de cortante, la tabla empieza por la resistencia del grupo de tor
 - Tornillos pretensados, uniones largas, chapas de relleno, agujeros sobredimensionados, agujeros alargados (una cartela de cortante con ellos no se comprueba), efecto palanca, y el pilar o la viga a los que se hace la unión.
 - Un solo angular atornillado por un ala pierde resistencia por su excentricidad; esa reducción no está incorporada.
 - Un tubo atornillado a su cartela con una placa en su extremo. Dice "no comprobado".
+- Una unión con un diámetro de tornillo o de barra de 0, un agujero más pequeño que su tornillo o su barra, dos de ellos más juntos que el diámetro de uno o de su agujero, o una soldadura sin tamaño (0 o PENDIENTE); y una unión que no se pudo formar. Dice "no comprobado" y nombra lo que no se comprobó; una fila por encima de 1 sigue sin cumplir.
 
 ## Valores EN
 

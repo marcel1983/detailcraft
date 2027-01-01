@@ -26,7 +26,7 @@ const only = arg('--only'), dump = arg('--dump'), write = arg('--write');
 const plain = (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v instanceof Map ? [...v] : v instanceof Set ? [...v] : v);
 const text = (v) => (typeof v === 'string' ? v : Array.isArray(v) ? v.map((x) => JSON.stringify(x, plain)).join('\n') : JSON.stringify(v, plain, 1));
 const digest = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12);
-const NOW = new Date('2026-01-01T12:00:00Z');
+const NOW = new Date(2026, 0, 1, 6), HERE_NOW = new Date(2026, 0, 1, 12);   // a file's own time is the clock of the computer (local-date.js): the same digits wherever this runs
 const said = (fn) => { try { return fn(); } catch (e) { return 'error: ' + e.message; } };
 
 const steel = (state) => { const b = L.build(state); return { b, k: L.markParts(b, { perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme }) }; };
@@ -59,7 +59,7 @@ function outputs(m, how) {
     ['file', () => { const j = JSON.parse(m.toJSON()); if (!how.made) delete j.uid; return j; }],
   ];
   let ifc = null;
-  const ifcText = () => (ifc ??= L.writeIfc({ ...s, uid: s.uid && how.uid ? s.uid : '' }, b, k, L.bendingSchedule(s.footings), { name: 'golden', now: NOW }));
+  const ifcText = () => (ifc ??= L.writeIfc({ ...s, uid: s.uid && how.uid ? s.uid : '' }, b, k, L.bendingSchedule(s.footings), { name: 'golden', now: HERE_NOW }));
   out.push(['ifc ids', () => [...ifcText().matchAll(/=\s*(IFC\w+)\('([0-9A-Za-z_$]{22})'/g)].map((x) => x[1] + ' ' + x[2]).join('\n')], ['ifc', ifcText]);
   if (how.big) return out;
   const sheet = (x) => [x.id, x.number, x.hash, x.prints];

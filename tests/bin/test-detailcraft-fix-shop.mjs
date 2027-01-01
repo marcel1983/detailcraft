@@ -211,7 +211,7 @@ if (process.argv.includes('--plate-bar')) {   // run by the check at the end, wh
 
   // the material given to the element's type, not to the element
   const own = ifc(make((tx) => beam(tx, { material: 'S355' }))), rel = own.match(/#\d+=IFCRELASSOCIATESMATERIAL\([^;]*\((#\d+)\),(#\d+)\);/), last = Math.max(...[...own.matchAll(/^#(\d+)=/gm)].map((x) => Number(x[1])));
-  const typed = own.replace(rel[0], rel[0].replace('(' + rel[1] + ')', '(#' + (last + 1) + ')')).replace(/ENDSEC;\nEND-ISO/, `#${last + 1}=IFCBEAMTYPE('0000000000000000000001',$,'W12x26',$,$,$,$,$,$,.BEAM.);\n#${last + 2}=IFCRELDEFINESBYTYPE('0000000000000000000002',$,$,$,(${rel[1]}),#${last + 1});\nENDSEC;\nEND-ISO`);
+  const typed = own.replace(rel[0], () => rel[0].replace('(' + rel[1] + ')', '(#' + (last + 1) + ')')).replace(/ENDSEC;\nEND-ISO/, `#${last + 1}=IFCBEAMTYPE('0000000000000000000001',$,'W12x26',$,$,$,$,$,$,.BEAM.);\n#${last + 2}=IFCRELDEFINESBYTYPE('0000000000000000000002',$,$,$,(${rel[1]}),#${last + 1});\nENDSEC;\nEND-ISO`);
   eq([own, typed].map((t) => t.includes('IFCBEAMTYPE')), [false, true], 'the two files');
   eq((await read(typed)).members[0].material, 'S355', 'a grade given to the type is the element\'s');
 

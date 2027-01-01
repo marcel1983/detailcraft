@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 3b8ce1c5
+from: b6a3576d
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -68,7 +68,7 @@ DetailCraft construye estas uniones:
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Comprobaciones de diseño de elementos de acero más allá de los perfiles en I y los tubos: cantoneras, perfiles en U y en T, perfiles conformados en frío, perfiles soldados con el Eurocódigo o con rigidizadores, alas desiguales o canto variable, piezas esbeltas a flexión, piezas de clase 4, torsión; hormigón: esbeltez frente a desplazamiento lateral, torsión, detallado sísmico, muros, y la flecha y el punzonamiento de losas | La pestaña {{ui:Análisis}} comprueba perfiles en I y tubos de acero según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)); el resto lo deja marcado como «no comprobado»; un ingeniero revisa todo |
+| Comprobaciones de diseño de elementos de acero más allá de los perfiles en I y los tubos: cantoneras, perfiles en U y en T, perfiles conformados en frío, perfiles soldados con el Eurocódigo o con rigidizadores, alas desiguales o canto variable, piezas esbeltas a flexión, tubos de pared esbelta, piezas de clase 4, torsión; hormigón: esbeltez frente a desplazamiento lateral, torsión, detallado sísmico, muros, y la flecha y el punzonamiento de losas | La pestaña {{ui:Análisis}} comprueba perfiles en I y tubos de acero según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)); el resto lo deja marcado como «no comprobado»; un ingeniero revisa todo |
 | En la comprobación de resistencia de pórticos: pórticos de sección variable o soldados, cartelas, correas, uniones, placas base, nieve que pasa sobre la cumbrera, viento en cubiertas con limahoyas | El formulario dice lo que deja fuera y nunca lo da por aprobado ([Solo modelar o comprobar la resistencia](topic:forms)) |
 | Elementos curvados: pandeo de una hélice y de un arco de varios tramos, torsión de un perfil I curvado en hélice; perfiles en U, angulares, tes y secciones soldadas curvadas; una curva más cerrada que 10 veces el canto | El análisis sigue la curva real, y los perfiles I y los tubos se comprueban hasta donde llegan las reglas ([Comprobar elementos curvados](topic:rolled-member-check)) |
 | Análisis de pandeo y de vibración | El análisis de segundo orden es solo P-Delta (elástico); no hay análisis de pandeo (modal, espectro de respuesta, historia en el tiempo y pushover están en la pestaña Análisis) |

@@ -13,6 +13,7 @@
 import { formatString as str, formatReal } from './ifc/step.js';
 import { straightLoop } from './sdnf.js';
 import { hardwareOf } from './fasteners.js';
+import { localStamp } from './local-date.js';
 import { cross3 as cross, dot3 as dot, sub3 as sub, scale3 as mul, unit3 as unit } from './geom-vec.js';
 
 const R = (v, k = 1e7) => { const x = Math.round(v * k) / k; return formatReal(x === 0 ? 0 : x); };
@@ -102,6 +103,6 @@ export function writeCis2(items, built, { name = '', date = new Date(), names = 
     const js = w('JOINT_SYSTEM_WELDED(' + [num(), nm, str(q.length > 0 ? 'length ' + Math.round(q.length) + ' mm' : ''), q.field ? '.SITE_PROCESS.' : '.SHOP_PROCESS.', mech].join(',') + ')'), lj = w('LOCATED_JOINT_SYSTEM(' + [num(), nm, '$', child(b.F, world, 'Joint Coordinate System'), js, asms.get(a.asm)].join(',') + ')');
     w('LOCATED_PART_JOINT(' + [nm, '$', '(' + a.me + ',' + b.me + ')', '(' + lj + ')'].join(',') + ')'); report.welds++;
   }
-  const head = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('steel frame, detailed model'),'2;1');\nFILE_NAME(" + str(name + '.stp') + ",'" + date.toISOString().slice(0, 19) + "',(''),(''),'DetailCraft','DetailCraft','');\nFILE_SCHEMA(('STRUCTURAL_FRAME_SCHEMA'));\nENDSEC;\nDATA;\n";
+  const head = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('steel frame, detailed model'),'2;1');\nFILE_NAME(" + str(name + '.stp') + ",'" + localStamp(date) + "',(''),(''),'DetailCraft','DetailCraft','');\nFILE_SCHEMA(('STRUCTURAL_FRAME_SCHEMA'));\nENDSEC;\nDATA;\n";
   return { data: enc.encode(head + out.join('') + 'ENDSEC;\nEND-ISO-10303-21;\n'), report };
 }

@@ -234,7 +234,7 @@ defineKind('hatplate', {
   mirrored(c, { moved, image }) {
     if (!moved.has(c.column)) return null;
     const M = image(c.column), p = c.params, swap = Math.abs(M[0][1]) > Math.abs(M[0][0]), sg = (v) => (v < 0 ? -1 : 1), v = [p.hpVentX, p.hpVentY], to = swap ? [sg(M[0][1]) * v[1], sg(M[1][0]) * v[0]] : [sg(M[0][0]) * v[0], sg(M[1][1]) * v[1]];
-    return { hpVentX: to[0] + 0, hpVentY: to[1] + 0, ...(swap ? { hpNx: p.hpNy, hpNy: p.hpNx, hpSx: p.hpSy, hpSy: p.hpSx } : {}) };
+    return { hpVentX: to[0] + 0, hpVentY: to[1] + 0, ...(swap ? { hpNx: Math.round(p.hpNy), hpNy: Math.round(p.hpNx), hpSx: p.hpSy, hpSy: p.hpSx } : {}) };
   },
   // a slope given here is one of the model, not of the column: it turns with the column. Where a mirror moved the column's line (an equal angle by its top), the plate stays on the steel
   worldTurn(c, { moved, dir, at, was, now }) {
@@ -251,7 +251,7 @@ defineKind('hatplate', {
     if (k === 'hpVentX' || k === 'hpVentY') return !(p.hpVent > 0);
     return (['hpNy', 'hpSx', 'hpSy', 'hpHole'].includes(k) && !(p.hpNx > 0)) || (k === 'hpSx' && !(p.hpNx > 1)) || (k === 'hpSy' && !(p.hpNy > 1));
   },
-  sets: (p, k, v) => (k === 'hpUnit' ? hatUnit(p, v) || { no: t('hatplate.err.percent', { a: num(p.hpSlope) }) } : (k === 'hpNx' || k === 'hpNy') && v !== Math.round(v) ? { [k]: Math.round(v) } : null),   // the plate stays as it is; a count is whole
+  sets: (p, k, v) => (k === 'hpUnit' ? hatUnit(p, v) || { no: t('hatplate.err.percent', { a: num(p.hpSlope) }) } : null),   // the plate stays as it is
   rows: (c, x) => { const i = x?.info; return [['app.k.column', { member: c.column }], ...(i ? [['hatplate.row.size', { text: num(i.L) + ' x ' + num(i.W) + ' mm' }], ...(i.slope > SQUARE ? [['hatplate.row.slope', { text: num(i.slope) + '° (' + num(100 * Math.tan(i.slope * R)) + ' %)' }]] : []), ['hatplate.row.weld', { text: num(i.weld) + ' mm' }]] : [])]; },
   note: () => t('hatplate.note'), texts: { undo: 'hatplate.undo', none: 'hatplate.none', added: 'hatplate.added' },
   offer: { icon: 'bi-dc-hatplate', words: ['HATPLATE'], help: 'a plate that closes the top of a column with nothing over it, welded all round: square to it, along its end cut or at a slope; with a vent hole or bolt holes when asked.' },

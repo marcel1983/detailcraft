@@ -4,7 +4,7 @@
  *
  *   flatOf(part) → { shape: { o, i?, h?, b?, f?, ap? }, L, W, area, notes: [{ x, y, text }] } or { why }      as in its own cutting file (cutfile.js), its box from 0,0; b: where its bend lines are along x; f: the lines a formed plate (shell.js)
  *                    is rolled or bent on, [[[x, y], [x, y]]]; ap: true when its pattern is only near the right one
- *   flatParts({ built, marks }, inIt = all) → { kinds: [{ key, m: mark, s: print, t, mat, shape, L, W, area, kg (each), ids, notes }], skip: [{ m, ids, why }] }     why: 'cuts' | 'shape'
+ *   flatParts({ built, marks }, inIt = all) → { kinds: [{ key, m: mark, s: print, t, mat, shape, L, W, area, kg (each), ids, notes }], skip: [{ m, ids, why }] }     why: 'cuts' | 'shape' | 'steel' (a hole that is not on it, on-steel.js)
  *   groupsOf(kinds) → [{ t, mat, kinds }] by thickness, then steel        sameThick(a, b), sameSteel(a, b)
  *   splitAt(shape, x) → [left, right] or null        splicesFor(kind, max) → { at: [x…], shapes } a proposal to make a piece longer than the sheets from two or more, or null
  */
@@ -14,6 +14,7 @@ import { dxfNotes } from './prep.js';
 import { slotReach } from './slot.js';
 import { slotsOf } from './part-cuts.js';
 import { layoutOf, formedWords } from './shell-flat.js';
+import { steelRefusal } from './on-steel.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, num = new Intl.Collator('en', { numeric: true });
 export const sameThick = (a, b) => Math.abs(a - b) < 0.06;
@@ -24,6 +25,7 @@ const KEPT = new WeakMap();
 export function flatOf(part) {
   const had = KEPT.get(part); if (had) return had; const put = (v) => { KEPT.set(part, v); return v; };
   if ((part.cuts || []).some((c) => c.kind === 'cope') || slotsOf(part).length) return put({ why: 'cuts' });
+  if (steelRefusal(part)) return put({ why: 'steel' });   // as its cutting file is not made either (cutfile.js)
   const o = part.endCuts && !part.outline ? { pts: elevationOutline(part, part.profile.b, true).loop } : outlineOf(part), box = loopBox(o.pts), X = box.x0, Y = box.y0, go = (l) => l.map((p) => (p[2] ? [r3(p[0] - X), r3(p[1] - Y), p[2]] : [r3(p[0] - X), r3(p[1] - Y)]));
   const shape = { o: go(o.pts) }, L = r3(box.x1 - X), W = r3(box.y1 - Y); if (!(L > 0) || !(W > 0) || !(Math.abs(loopArea(shape.o)) > 1)) return put({ why: 'shape' }); if (loopArea(shape.o) < 0) return put({ why: 'shape' });
   if (o.inner?.length) shape.i = o.inner.map(go);

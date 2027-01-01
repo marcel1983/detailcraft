@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (perfiles en I, en U y en T, cantoneras, HSS y placas), comprimidos en zip, y compruébelos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: faf2cc86
+from: b737ee0e
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para perfiles en I, en U y en T, cantoneras, HSS rectangulares y redondos, y placas, y los reúne en un zip. Las líneas de vigas y las máquinas de placas leen estos archivos para serrar, taladrar y cortar.
@@ -65,6 +65,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 - Contornos marcados en lo que no sea un perfil en I, salvo que elija {{ui:Toda pieza soldada, en toda cara plana}}. No se marca nada en tubos redondos, en perfiles conformados en frío ni en las esquinas redondeadas de un tubo.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - El curvado como forma: una barra curvada se escribe recta, como se corta, con su radio como texto de cabecera, o cada tramo o los datos de su hélice. Una chapa plegada se escribe plana, con sus plegados como texto de cabecera, y como líneas de plegado (KA) si las elige.
+- Una pieza con un agujero que no queda entero sobre su acero, o un recorte que no deja nada, escrito por usted o leído de un archivo IFC: no hay archivo NC, plano de taller ni archivo de corte DXF. El que hace una unión o una escalera se escribe tal como está y aparece en {{ui:Problemas}}. Vea [Taladros y cortes que no están sobre el acero](topic:holes-and-copes).
 
 ## Comprobar antes de mecanizar
 

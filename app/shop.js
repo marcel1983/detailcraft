@@ -4,7 +4,7 @@
  * paper.js PAPERS; mm, y up) for pdf.js and the in-page preview. No DOM.
  *
  *   info.block 'side' puts the title block down the right side (sideblock.js).
- *   info.office: the office's name, address lines and drawn by for the title block, as office.js keeps them; or its own title block, { block, company, logo, fields } (title-block.js).
+ *   info.office: the office's name, address lines and drawn by for the title block, as office.js keeps them, and the model's own fields; or its own title block, { block, company, logo, fields, job } (title-block.js; job: the model's own fields, in words).
  *   shopDrawing(part, info) → { w, h, paper, items, dims, scale, refused? }
  * The layout comes from the sheet (A3: length room 265, depth 60, section at 372, 205): rooms grow with paper.k,
  * text sizes and dimension gaps stay.
@@ -26,7 +26,8 @@
 import { textWidth } from './pdf.js';
 import { sheetRows } from './sent-marks.js';
 import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
-import { officeWords, officeBox, OFFICE_BOX } from './office.js';   // the office's name, address lines and drawn by
+import { officeWords, officeBox, OFFICE_BOX, jobLines } from './office.js';   // the office's name, address lines and drawn by; the model's own fields
+import { steelRefusal } from './on-steel.js';
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
 import { camberNote, drawCamber } from './studs.js';
 import { freeRoom } from './freeroom.js';
@@ -60,7 +61,7 @@ import { handTip } from './hand-welds.js';
 import { partLines } from './mark-notes.js';
 import { paintLines, paintSee } from './paint-notes.js';   // areas without paint
 import { notesInRoom } from './note-room.js';
-import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
+import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, footLine, jobsLeft, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
 import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical or twisted
 import { inShell, nearFlat } from './shell-part.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
@@ -85,8 +86,14 @@ const HOLES_IN_LEG = { web: 'shopdwg.holes.leg-up', bottom: 'shopdwg.holes.leg-f
 export function shopRefusal(part) {
   if (!part) return t('shopdwg.err.select');
   if (part.bought) return t('nc.refusal.bought', { profile: part.profileName });
-  if (['I', 'C', 'L', 'RHS', 'CHS', 'PL', 'T', 'LC', 'Z'].includes(part.profile.kind)) return null;
+  if (['I', 'C', 'L', 'RHS', 'CHS', 'PL', 'T', 'LC', 'Z'].includes(part.profile.kind)) return steelRefusal(part);   // on-steel.js: a hole or a cope that is not on the steel
   return t('shopdwg.err.kind', { profile: part.profileName });
+}
+
+/** The part marks that get no shop drawing because a hole or a cope is not on the steel (on-steel.js). */
+export function offSteelMarks(built, marks) {
+  const byId = new Map(built.parts.map((p) => [p.id, p]));
+  return marks.parts.filter((r) => { const p = byId.get(r.ids[0]); return p && !p.bought && steelRefusal(p); }).map((r) => r.mark);
 }
 
 export function shopDrawing(part, info = {}) {
@@ -548,17 +555,18 @@ function titleBlock(part, info, { SHEET, P, T, C, S = null, thin, ctx = null, id
   if (info.office?.block) return officePart(part, info, { SHEET, P, T, thin, items }, rows, no);
   if (SHEET.strip) {
     const cells = rows.flatMap((r) => [[r[0], r[1]], [r[2], r[3]]]).slice(1).filter(([a]) => a !== t('shopdwg.tb.model'));
-    return sideBlock({ P, T }, SHEET, { office: words, title: t('shopdwg.title', { mark: info.mark || '' }), project: info.model ? [info.model] : [], sign: '', rows: [...cells, [t('sheet.tb.sheet'), no]], number: rows[0].slice(0, 2) });
+    return sideBlock({ P, T }, SHEET, { office: words, title: t('shopdwg.title', { mark: info.mark || '' }), project: [...(info.model ? [info.model] : []), ...words.job], sign: '', rows: [...cells, [t('sheet.tb.sheet'), no]], number: rows[0].slice(0, 2) });
   }
   cornerBlock(rows, words, no, Array.isArray(info.asmMark), { SHEET, P, T, thin });
 }
 
-/** The rows in a box in the lower right corner. several: the part goes to several assemblies, their list written as large as it fits. */
+/** The rows in a box in the lower right corner. several: the part goes to several assemblies, their list written as large as it fits. Under the rows the model's own fields. */
 function cornerBlock(rows, office, no, several, { SHEET, P, T, thin }) {
   const tb = [SHEET.w - 190, 10, SHEET.w - 10, 64];
   // the office's name and address: at the right end of the rows under the assembly list, which keeps its whole width
   const box = office.name || office.address.length ? tb[2] - OFFICE_BOX : tb[2];
   const last = tb[3] - 9 - (rows.length - 1) * 9;   // the row of the model and the date
+  const job = office.job.length ? jobLines(office.job, tb[2] - tb[0] - 4, [1.8, 1.5], 1.5) : [], foot = job.length > 1 ? 11.2 : 12.5;
   P([[tb[0], tb[1]], [tb[2], tb[1]], [tb[2], tb[3]], [tb[0], tb[3]]], { w: 0.5, closed: true });
   rows.forEach((r, i) => {
     const y = tb[3] - 9 - i * 9;
@@ -569,7 +577,7 @@ function cornerBlock(rows, office, no, several, { SHEET, P, T, thin }) {
     T(r[0], tb[0] + 2, y + 2.6, 1.9); T(name, tb[0] + 2, y - 0.6, nh, { bold: i === 0 });
     T(r[2], tb[0] + 92, y + 2.6, 1.9); T(value, tb[0] + 92, y - 0.6, vh, { bold: i === 0 });
   });
-  P([[tb[0] + 90, tb[1]], [tb[0] + 90, tb[3]]], thin);
+  P([[tb[0] + 90, job.length ? last - 2.2 : tb[1]], [tb[0] + 90, tb[3]]], thin);
   // who drew it: at the foot of the office's box, level with the date; with no box, beside the date
   const at = box < tb[2] ? box : tb[0] + 111, drawnTop = last + 6.8;
   if (box < tb[2]) officeBox({ P, T }, [box, office.drawnBy ? drawnTop : last - 2.2, tb[2], tb[3] - 11.2], office);
@@ -579,8 +587,9 @@ function cornerBlock(rows, office, no, several, { SHEET, P, T, thin }) {
     if (box < tb[2]) P([[box, drawnTop], [tb[2], drawnTop]], thin);
     T(t('sheet.side.drawn'), at + 2, last + 2.6, 1.9); T(value, at + 2, last - 0.6, h);
   }
-  T(t(dimStyle().units === 'ftin' ? 'shopdwg.tb.footer-ftin' : 'shopdwg.tb.footer'), tb[0] + 2, tb[1] + 2.5, 1.9);
-  T(no, tb[2] - 2, tb[1] + 2.5, 1.9, { align: 'right' });
+  T(t(dimStyle().units === 'ftin' ? 'shopdwg.tb.footer-ftin' : 'shopdwg.tb.footer'), tb[0] + 2, foot, 1.9);
+  job.forEach(([s, h], i) => T(s, tb[0] + 2, job.length > 1 ? last - 3.7 - 2.1 * i : last - 4.4, h));
+  T(no, tb[2] - 2, foot, 1.9, { align: 'right' });
 }
 
 /** The office's own block (title-block.js), with the part's figures (mark, profile, material, length, quantity, weights) in a strip over it. */
@@ -598,7 +607,7 @@ function officePart(part, info, { SHEET, P, T, thin, items }, rows, no) {
   cells.forEach(([a, b], i) => { const cx = x + cw * (i % per) / per + 1.5, cy = y + rowH * (i < per ? 1 : 0), room = cw / per - 3; let h = 2.6; while (h > 1.3 && textWidth(String(b || ''), h) > room) h -= 0.1; T(a, cx, cy + 4.9, 1.7); T(String(b || ''), cx, cy + 1.5, h); });
   if (side) P([[left, 10], [x1, 10], [x1, SHEET.h - 10], [left, SHEET.h - 10]], { w: 0.5, closed: true });
   const has = new Set(fieldsOf(block)), rest = [['sheet', no], ['date', info.date]].filter(([f, s]) => !has.has(f) && s).map(([f, s]) => t('tb.f.' + f) + ': ' + s), note = [...rest, t(dimStyle().units === 'ftin' ? 'shopdwg.tb.footer-ftin' : 'shopdwg.tb.footer')].join('   ');
-  T(note, x1, 6, Math.min(1.7, 1.7 * (x1 - 10) / textWidth(note, 1.7)), { align: 'right' });
+  footLine(S, note, x1, jobsLeft(info.office.job, has, v));
 }
 
 /** The sheet of a plate with an outline (FX.852). Coordinates are from the lower left corner of its box, as in its NC and DXF. */

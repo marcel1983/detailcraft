@@ -10,6 +10,7 @@ import { commitBoxes } from './num-box.js';
 import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, mirrorPlaneXf, transformRefs, plantMoves, whoGoes } from './transform.js';
 import { pointAt } from './model.js';
 import { copyClip, readClip, pasteInto, copiesOver } from './clipboard.js';
+import { sameSpotText } from './samespot.js';
 import { looseLeft } from './rc-move.js';
 import { straightLines, gridsOf } from './grids.js';
 import { planeAt, throughPoints } from './work-plane.js';
@@ -175,7 +176,7 @@ export function mountXf(ctx) {
       if (!r) return;
       setSelection(r.refs);
       const what = whatText(Object.fromEntries(['members', 'footings', 'stairs', 'rc', 'hand', 'loose', 'generic', 'covers'].map((k) => [k, (r[k] || 0) / xfs.length])));
-      const more = notesText(r.notes) + left + overText(copiesOver(ctx.model.state, r.refs)); print(said(what) + more + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'), !!more);
+      const more = notesText(r.notes) + left + overSaid(ctx, r.refs); print(said(what) + more + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'), !!more);
     }
     return f;
   }
@@ -201,7 +202,7 @@ export function mountXf(ctx) {
     if (ctx.model.version === was) { print(tr('xf.same')); return; }   // by 0, or a full turn: there is no undo step to speak of
     const what = whatText(r);
     const fills = { what, x: mm(how.d?.[0] ?? 0), y: mm(how.d?.[1] ?? 0), z: mm(how.d?.[2] ?? 0), deg: String(how.deg ?? ''), about: how.about || '', line: how.line || '' };
-    const more = notesText([...held, ...r.notes]) + left + (keep ? overText(copiesOver(ctx.model.state, r.refs)) : '');
+    const more = notesText([...held, ...r.notes]) + left + (keep ? overSaid(ctx, r.refs) : '');
     print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + more + alone + ' ' + tr('xf.undo.hint'), !!more);
   }
   /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc, hand, loose, generic, covers }; '' for nothing. */
@@ -217,7 +218,8 @@ export function mountXf(ctx) {
   return { xfBlock, runXf, whatText, staysText, notesText };
 }
 
-/** Copies that stand exactly on something already there (clipboard.js copiesOver): told, not refused. */
-export function overText({ members = 0, footings = 0, rc = 0 }) {
-  return (members ? ' ' + tr('app.paste.over', { n: members }) : '') + (footings ? ' ' + tr('xf.note.over.footings', { n: footings }) : '') + (rc ? ' ' + tr('xf.note.over', { n: rc }) : '');
+/** Copies that stand exactly on something already there: told, not refused. The steel and the footings as build.js finds them (samespot.js); the concrete by its own place (clipboard.js copiesOver). */
+export function overSaid(ctx, refs) {
+  const twice = sameSpotText(ctx.built, refs), { rc } = copiesOver(ctx.model.state, refs);
+  return (twice ? ' ' + twice : '') + (rc ? ' ' + tr('xf.note.over', { n: rc }) : '');
 }
