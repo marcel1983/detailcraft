@@ -44,7 +44,7 @@ Each part's tag is its part mark. Each element also carries a "DetailCraft" prop
 Every sheet, trim, gutter and downspout has its marks, its surface, its shape and thickness, and its weight. The screws are not in the file.
 
 - **A slab over steel deck is solid in the file**, without the ribs. Do not take concrete volumes from it. The status bar says so after the export, and the slab says so in the file. The volume without the ribs is in the concrete lists of DetailCraft.
-- When you import the file again, each surface is made again from the record that DetailCraft wrote in it, with its openings and trims. It comes in **by points**: it no longer follows the building form or the steel it was laid on. A deck stays under its slab. If another program changed the sheets, those changes are not read.
+- When you import the file again, each surface is made again from the record that DetailCraft wrote in it, with its openings and trims. It comes in **by points**: it no longer follows the building form or the steel it was laid on. A deck stays under its slab. If another program changed the sheets, those changes are not read. In a file of one phase, a ridge or valley whose other surface is not in the file does not get its trim or gutter again; the report says how many.
 - The sheets are not in an export by level.
 - Welded mesh is not in the file.
 

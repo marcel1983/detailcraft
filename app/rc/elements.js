@@ -1149,7 +1149,7 @@ export function checkElement(el, res, ctx) {
       out.push(note('lap:' + tag, 'mesh-lap', '', { layer: L.key, side: L.lapSide, end: L.lapEnd }));
       if (L.cells) {
         out.push(note('cut:' + tag, 'mesh-cut-edge', '', { layer: L.key }));
-        if (L.dropped) out.push({ id: 'dropped:' + tag, code: 'mesh-sliver', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, n: L.dropped, area: (L.lost / 1e6).toFixed(2) + ' m²' } });
+        if (L.lost >= 5000) out.push({ id: 'dropped:' + tag, code: 'mesh-sliver', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, n: L.dropped, area: (L.lost / 1e6).toFixed(2) + ' m²' } });
         const deck = ctx.decks?.get(el.id); if (deck && L.cover + T.dL + T.dC > t - deck + 1e-6) out.push({ id: 'deck:' + tag, code: 'mesh-deck-low', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, mm: r1(L.cover + T.dL + T.dC - t + deck) } });
       } else if (L.dropped) out.push({ id: 'dropped:' + tag, code: 'mesh-dropped', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key, n: L.dropped } });
       if (L.tooMany) out.push({ id: 'many:' + tag, code: 'mesh-many', clause: '', status: 'fail', severity: 'warning', vars: { layer: L.key } });

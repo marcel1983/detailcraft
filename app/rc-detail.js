@@ -237,7 +237,7 @@ function checkVars(c) {
   const vars = { ...c.vars, clause: c.clause, found: rnd(c.found?.value), req: rnd(c.req?.value), unit: c.req?.unit === 'pct' ? '%' : c.req?.unit || '' };
   if (vars.role) vars.role = t('rc.role.' + String(vars.role).replace(/:.*$/, '').replace(/^(f[12])-u$/, '$1-h'));   // a wall's u bars are its horizontal ones
   if (vars.other) vars.other = t('rc.role.' + vars.other);
-  if (vars.end !== undefined) vars.end = t(vars.end ? 'rc.end.end' : 'rc.end.start');
+  if (vars.end !== undefined && c.code !== 'mesh-lap') vars.end = t(vars.end ? 'rc.end.end' : 'rc.end.start');
   if (vars.zone) vars.zone = t('rc.zone.' + vars.zone);
   if (vars.exposure) vars.exposure = t('rc.exposure.' + vars.exposure);
   if (vars.from) vars.from = t('rc.from.' + vars.from);

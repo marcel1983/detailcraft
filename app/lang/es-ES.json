@@ -606,6 +606,8 @@
   "ifcout.note.level-covers": "Las chapas no van en una exportación por nivel.",
   "ifcimp.rep.covers": {"one":"{n} superficie de chapas se rehízo desde su propio registro ({pieces} piezas en el archivo). No se leen los cambios que otro programa haya hecho en sus chapas.","other":"{n} superficies de chapas se rehicieron desde sus propios registros ({pieces} piezas en el archivo). No se leen los cambios que otro programa haya hecho en sus chapas."},
   "ifcimp.cover.points": {"one":"{n} superficie de chapas entró por puntos: ya no sigue a la forma del edificio ni a su acero.","other":"{n} superficies de chapas entraron por puntos: ya no siguen a la forma del edificio ni a su acero."},
+  "ifcimp.cover.lost": {"one":"{n} remate o canalón no se rehízo: necesita la superficie de al lado, que no está en el archivo.","other":"{n} remates y canalones no se rehicieron: necesitan la superficie de al lado, que no está en el archivo."},
+  "rc.sheet.mesh.unmarked": {"one":"{n} trozo pequeño de malla va sin su marca: no cabe a esta escala. Use un papel mayor para verla.","other":"{n} trozos pequeños de malla van sin sus marcas: no caben a esta escala. Use un papel mayor para verlas."},
   "ifcimp.why.cover-version": "sus chapas se escribieron con una versión más nueva de este programa",
   "ifcimp.why.cover-record": "no se pudo leer el registro de sus chapas",
   "ifcimp.why.cover-twice": "su superficie está dos veces en el archivo y entró una vez",

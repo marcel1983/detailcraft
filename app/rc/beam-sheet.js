@@ -52,7 +52,7 @@ export function beamSheet(o, { notes, draw }) {
   const x0 = 16 + (W - (q.beside ? q.aw + GAP + q.bw : q.aw)) / 2, mid = foot + H / 2;
   if (q.beside) { moved(q.a, x0 - q.A[0], mid - (q.A[1] + q.A[3]) / 2); moved(q.b, x0 + q.aw + GAP - q.B[0], mid - (q.B[1] + q.B[3]) / 2); }
   else { const air = Math.max(8, Math.min(24, (H - q.ah - q.bh) / 3)), top = mid + (q.ah + air + q.bh) / 2; moved(q.a, x0 - q.A[0], top - q.A[3]); moved(q.b, S.w / 2 - (q.B[0] + q.B[2]) / 2, top - q.ah - air - q.B[3]); }
-  return q.r;
+  return Object.assign(q.r, { fits: q.fits });
 }
 
 /** The straight piece of a bar that runs along the beam, in the sheet: [x0, x1, y]. */

@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, tablaroca, muro de tabique, muro de block, mampostería, fachada, muro curvo, varillas en U, estribos cerrados, varillas de borde, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: f6f89d7f
+from: 3e67a372
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -267,6 +267,8 @@ El formulario y la lista son los mismos. Cada hoja se corta a lo largo de los la
 - **No se agregan alambres ni varillas a lo largo de un corte**, ni alrededor de una abertura en la malla. Las verificaciones lo dicen. Agréguelos si su ingeniero los pide.
 - Una pieza más angosta que una separación de alambres se omite, y las verificaciones dan su área.
 - Si una hoja queda en varias piezas, se compra una sola vez.
+- Las hojas que retiró o movió siguen siendo las mismas cuando cambia una esquina. Si la losa queda más larga o más ancha, revíselas: las hojas se cuentan desde sus bordes.
+- En un papel chico puede no haber lugar para las marcas de los pedazos chicos. Una nota en el plano dice cuántos van sin ella; un papel más grande las muestra.
 - Sobre [losacero](topic:deck) la malla va solo en la capa superior. Si quedara por debajo de la parte alta de las crestas, una verificación dice cuánto.
 - Una losa de una versión anterior que tenía malla elegida antes de dibujarse por puntos conserva sus varillas hasta que presione {{ui:Colocar la malla}}.
 

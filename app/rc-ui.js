@@ -408,7 +408,7 @@ export function mountRc(app) {
       const rows = [...app.field(t('rc.mesh.mode'), mode)];
       if (!m || (shaped(e) && !e.meshPts)) {
         out.push(el('div', { className: 'dc-props', dataset: { rcMesh: key } }, ...rows));
-        if (m && ring) out.push(el('p', { className: 'dc-note' }, t('rc.chk.outline-mesh') + '.'), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMeshLay: key }, onclick: () => editEl(e.id, lay, t('rc.mesh.lay-points')) }, t('rc.mesh.lay-points'))));
+        if (m && ring) out.push(el('p', { className: 'dc-note' }, t('rc.chk.outline-mesh') + '.'), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMeshLay: key }, onclick: () => { mode.focus?.(); if (editEl(e.id, lay, t('rc.mesh.lay-points')) !== null) { const L = it0(e)?.res.info.mesh?.find((q) => q.key === key); if (L) app.print(t('rc.mesh.count', { n: L.pieces.length, taken: L.removed, dropped: L.dropped })); } } }, t('rc.mesh.lay-points'))));
         continue;
       }
       const T = m.type;

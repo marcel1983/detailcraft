@@ -5,7 +5,7 @@
  * Written after everything else (ifc.js), so that no other line, number or GlobalId of the file changes for it: its place in the storeys is a relation of its own.
  *
  *   writeCovers(state, built, kit)      kit: what writeIfc writes with
- *   definitionOf(text) → what a "Definition" holds, or null        readCover(def) → null: not ours | { why, vars? } | { on, slab, cover, shapes, trims }      of a group of a file. Untrusted      why: 'version' | 'record' | what checkCover says
+ *   definitionOf(text) → what a "Definition" holds, or null        readCover(def) → null: not ours | { why, vars? } | { on, slab, cover, shapes, trims, lost: how many of its trims and gutters cannot be made again }      of a group of a file. Untrusted      why: 'version' | 'record' | what checkCover says
  *   bringCover(tx, got, { slab, phase }) → { id, points } | { why }      inside a change. slab: the id of its slab in this model, or none        points: it does not stand any more on what it stood on
  *   coverNotes(P, scope) → ['deck-solid' | 'level-covers']      what the person is told of a file: P, a part of the job (scope.js) or all of it        coverParts(P) → how many elements there are of it in the file
  *   coverKeys(state, built, groups?) → [[seed of a GlobalId, id of the surface]]
@@ -107,21 +107,27 @@ export function gutterBodies(g, p, o) {
   const way = Math.sign(p.u1 - p.u0) || 1; return [{ pts: at.flatMap((_, j) => put(ring, j)), tris }, ...(p.shut[0] && n > 2 ? [cap(0, way * t)] : []), ...(p.shut[1] && n > 2 ? [cap(at.length - 1, -way * t)] : [])].map(facesOut);
 }
 /** The section of a trim, on sheets that lie on the steel: sectionAt is made for the 3D view, where they lie OFF over it. */
-export function trimSection(q, d, d2) { const S = sectionAt(q, d - OFF, d2 === null ? null : d2 - OFF); if (q.seat !== 'under' || S.length < 2) return S; const c = S[Math.min((q.bend || 2) - 1, S.length - 1)]; return S.map((p) => [p[0] - c[0], p[1] - c[1]]); }
+export function trimSection(q, d, d2) { const S = sectionAt(q, d - OFF, d2 === null ? null : d2 - OFF); if (q.seat !== 'under' || S.length < 2) return S; const c = S[Math.min((q.bend || 2) - 1, S.length - 1)], x = q.edge === 'valley' ? c[0] : 0; return S.map((p) => [p[0] - x, p[1] - c[1]]); }   // only down: how far out it stands is over the sheets beside it
 
 // ---------------------------------------------------------------- writing
 
 /** What the file says of a surface, to make it again from. */
-function recordOf(m, state, seed) {
+function recordOf(m, state, seed, lost = 0) {
   const { id: _, phase: _p, ...w } = m.w, { on } = w; let cover = w;
   if (on && !on.slab) { const { plane: _a, outline: _b, ...rest } = w, own = holesOf(w).length; cover = letGo({ ...rest, was: wasOf({ plane: m.plane, ring: m.ring, holes: m.clear.slice(0, m.clear.length - own) }, w) }, []) || w; }
   const shapes = shapesUsed([w], state.coverShapes), trims = trimShapesUsed([w], state.trimShapes);
-  return { format: FORMAT, version: VERSION, ...(on ? { on: on.slab ? 'slab' : on.gen ? 'form' : 'steel' } : {}), ...(on?.slab ? { slab: seed('rc' + on.slab) } : {}), cover, ...(shapes.length ? { shapes } : {}), ...(trims.length ? { trimShapes: trims } : {}) };
+  return { format: FORMAT, version: VERSION, ...(on ? { on: on.slab ? 'slab' : on.gen ? 'form' : 'steel' } : {}), ...(on?.slab ? { slab: seed('rc' + on.slab) } : {}), cover, ...(shapes.length ? { shapes } : {}), ...(trims.length ? { trimShapes: trims } : {}), ...(lost ? { lost } : {}) };
+}
+
+/** Of a part of the job: how many trims and gutters of each surface need one beside it that is not in the file. They are in the file, and cannot be made again from it. */
+function lostIn(state, J) {
+  const has = new Set((state.covers || []).map((c) => c.id)), all = J.state.covers || [], out = new Map(); if (all.every((c) => has.has(c.id))) return out; const then = coversMade({ ...J.state, covers: all.filter((c) => has.has(c.id)) }, J.built), keys = (m) => [...(m?.trims || []).filter((q) => q.n), ...(m?.gutters || [])].map((q) => q.key);
+  for (const id of has) { const left = new Set(keys(then.get(id))), n = keys(J.built.covers.get(id)).filter((k) => !left.has(k)).length; if (n) out.set(id, n); } return out;
 }
 
 export function writeCovers(state, built, { w, S, R, seed, storeyFor, place, body, DZ }) {
   if (!state.covers?.length) return;
-  const J = jobOf(state, built), marks = coverMarks(J.state, J.built).of, inside = new Map(), maps = new Map(), sets = new Map(), groups = [];
+  const J = jobOf(state, built), marks = coverMarks(J.state, J.built).of, inside = new Map(), maps = new Map(), sets = new Map(), groups = [], lost = lostIn(state, J);
   const Z0 = w.once('IFCAXIS2PLACEMENT3D(' + w.pt([0, 0, 0]) + ',$,$)'), SAME = w.once('IFCCARTESIANTRANSFORMATIONOPERATOR3D($,$,' + w.pt([0, 0, 0]) + ',$,$)');
   const push = (profile, L) => w.add('IFCEXTRUDEDAREASOLID(' + profile + ',' + Z0 + ',' + DZ + ',' + R(r3(L)) + ')'), ring = (P) => { const l = P.map((p) => w.pt(p)); return w.once('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + w.once('IFCPOLYLINE((' + [...l, l[0]].join(',') + '))') + ')'); };
   const rep = (items, type) => w.add('IFCSHAPEREPRESENTATION(' + body + ",'Body'," + S(type) + ',(' + items.join(',') + '))'), shape = (r) => w.add('IFCPRODUCTDEFINITIONSHAPE($,$,(' + r + '))');
@@ -167,7 +173,7 @@ export function writeCovers(state, built, { w, S, R, seed, storeyFor, place, bod
   }
   for (const { m, ids, name, what, phase } of groups) {
     const id = w.add('IFCGROUP(' + [S(seed('covergroup' + m.id)), '$', S(name), '$', S(what)].join(',') + ')'); if (ids.length) w.add('IFCRELASSIGNSTOGROUP(' + S(seed('covergroup' + m.id + ':of')) + ',$,$,$,(' + ids.join(',') + '),$,' + id + ')');   // one of which no sheet could be laid is there too: it has to come back
-    props('coverdef' + m.id, [id], 'DetailCraft', [['Definition', 'IFCTEXT', JSON.stringify(recordOf(m, J.state, seed))], ['Phase', 'IFCINTEGER', phase]]);
+    props('coverdef' + m.id, [id], 'DetailCraft', [['Definition', 'IFCTEXT', JSON.stringify(recordOf(m, J.state, seed, lost.get(m.id)))], ['Phase', 'IFCINTEGER', phase]]);
   }
   for (const [st, list] of inside) w.add('IFCRELCONTAINEDINSPATIALSTRUCTURE(' + S(seed('covercontain' + st.lv.name)) + ',$,$,$,(' + list.join(',') + '),' + st.id + ')');
 }
@@ -180,7 +186,7 @@ export function readCover(def) {
   if (def?.format !== FORMAT) return null; if (typeof def.version === 'number' && def.version > VERSION) return { why: 'version' }; if (def.version !== VERSION) return { why: 'record' };
   const list = (x, clean) => new Map((Array.isArray(x) ? x.slice(0, 200) : []).flatMap((q) => { const s = typeof q?.id === 'string' && isOwn(q.id) ? clean(q) : null; return s ? [[q.id, s]] : []; })), shapes = list(def.shapes, cleanShape), trims = list(def.trimShapes, cleanTrimShape);
   const r = checkCover(def.cover); if (!r.ok) return { why: r.why, vars: r.vars }; if (isOwn(r.w.shape) && !shapes.has(r.w.shape)) return { why: 'shape' };
-  return { on: ['form', 'steel', 'slab'].includes(def.on) ? def.on : null, slab: typeof def.slab === 'string' ? def.slab : null, cover: r.w, shapes, trims };
+  return { on: ['form', 'steel', 'slab'].includes(def.on) ? def.on : null, slab: typeof def.slab === 'string' ? def.slab : null, cover: r.w, shapes, trims, lost: Number.isInteger(def.lost) && def.lost > 0 ? Math.min(def.lost, 1000) : 0 };
 }
 /** The id of a shape of its own in this model: one that says the same, or a new one under a name that is free. */
 function shapeIn(list = [], s, put) {

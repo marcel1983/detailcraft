@@ -1500,6 +1500,7 @@ class Tx {
       const [a, b, at] = patch.tops, n = r.vars?.n || 1 + (cur.open || []).findIndex((o) => o.sill + o.h > Math.min(a, b) - cur.cover);   // of a level top the opening is not named
       return n ? t('rc.draw.err.' + (at === undefined && Math.abs(a - b) <= 0.5 ? 'top-open' : 'slope-open'), { n }) : errText(r);
     });
+    const off = patch.mesh && el.meshDropped?.find((d) => patch.mesh[d.layer]); if (off) throw new Error(errText(off));   // a mesh with a figure that cannot be: the one it had stays
     const no = shapeClash(cur, el) || (patch.tops && cur.kind === 'wall' && el.bars === 'imported' && !cur.tops && !el.tops && Math.abs(el.z1 - el.z0 - cur.z1 + cur.z0) > 0.01 ? 'slope-imported' : null); if (no) throw new Error(t('rc.draw.err.' + no));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));

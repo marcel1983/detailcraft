@@ -756,7 +756,7 @@ function convert(W, api, mid, fallbackName) {
       const mine = new Map(), seen = new Set(); for (const [o, g] of coverOf) (mine.get(g) || mine.set(g, []).get(g)).push(o);
       for (const [g, c] of coverSets) {
         const el = line(g), guid = String(val(el?.GlobalId)), list = mine.get(g) || []; let why = seen.has(guid) ? t('ifcimp.why.cover-twice') : c.why === 'version' || c.why === 'record' ? t('ifcimp.why.cover-' + c.why) : c.why ? coverWhy(c) : ''; seen.add(guid);
-        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; } } catch (e) { why = e.message; }
+        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; if (c.lost) coverBack.lost = (coverBack.lost || 0) + c.lost; } } catch (e) { why = e.message; }
         for (const o of list) { const cls = clsName(line(o)); if (why) skip(cls, why); else converted[cls] = (converted[cls] || 0) + 1; }
         if (why && !list.length) skip('IfcGroup', why);
       }
@@ -1049,7 +1049,7 @@ export function reportLines(report) {
   const holes = (report.converted.IfcOpeningElement || 0) + (report.converted.IfcOpeningStandardCase || 0) - (report.rc?.openings || 0), bolts = report.bolts || 0;
   if (holes || bolts) lines.push(t('ifcimp.rep.holes', { holes, bolts }));
   if (report.builtUp) lines.push(t('ifcimp.rep.builtup', { n: report.builtUp, welds: report.welded || 0 }));   // FX.1152
-  if (report.covers) { lines.push(t('ifcimp.rep.covers', { n: report.covers.n, pieces: report.covers.pieces })); if (report.covers.points) lines.push(t('ifcimp.cover.points', { n: report.covers.points })); }
+  if (report.covers) { lines.push(t('ifcimp.rep.covers', { n: report.covers.n, pieces: report.covers.pieces })); if (report.covers.points) lines.push(t('ifcimp.cover.points', { n: report.covers.points })); if (report.covers.lost) lines.push(t('ifcimp.cover.lost', { n: report.covers.lost })); }
   const rc = report.rc;   // 0.9 RC.1: what was read of the reinforcement
   if (rc && (rc.elements || rc.loose || rc.regenerated)) {
     if (rc.elements) lines.push(t('ifcimp.rep.rc-elements', { n: rc.elements, bars: rc.regenerated }));

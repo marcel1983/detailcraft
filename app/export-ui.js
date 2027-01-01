@@ -72,13 +72,13 @@ export function mountExports(ctx) {
       if (r.refused) { print(tr('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
       txt = r.text.replace(/^(FILE_NAME\('(?:[^']|'')*',')[^']*/m, (all, name) => name + localStamp(now));   // the move to 4.3 writes the header again, with the UTC time
       if (!(await download(stem(P) + '.ifc', txt, 'application/x-step'))) return;
-      print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: stem(P) + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '') + note);
+      print(tr('ifc.schema.exported', { version: tr('ifc.schema.43'), file: stem(P) + '.ifc' }) + (r.n ? ' ' + tr('ifc.schema.problems', { n: r.n }) + ' ' + noteLines(r, 3).join(' ') : '') + note, !!note);
       return;
     }
     if (!(await download(stem(P) + '.ifc', txt, 'application/x-step'))) return;
     const studs = [...(P.built.studs?.values() || [])].reduce((n, q) => n + q.at.length, 0);   // fasteners in the file as the bolts are (ifc.js)
-    print(tr('app.export.ifc', { parts: P.built.parts.length, bolts: P.built.bolts.length + studs, footings: P.state.footings.length, bars: P.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
-    if (P.rcb.items.length || P.rcb.loose.length || P.rcb.hand?.length) print(tr('app.export.ifc', { parts: P.built.parts.length, bolts: P.built.bolts.length + studs, footings: P.state.footings.length, bars: P.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: P.rcb.items.length, bars: P.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + [...P.rcb.loose, ...(P.rcb.hand || [])].reduce((s, g) => s + g.count, 0) }) + note);
+    print(tr('app.export.ifc', { parts: P.built.parts.length, bolts: P.built.bolts.length + studs, footings: P.state.footings.length, bars: P.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note, !!note);
+    if (P.rcb.items.length || P.rcb.loose.length || P.rcb.hand?.length) print(tr('app.export.ifc', { parts: P.built.parts.length, bolts: P.built.bolts.length + studs, footings: P.state.footings.length, bars: P.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: P.rcb.items.length, bars: P.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + [...P.rcb.loose, ...(P.rcb.hand || [])].reduce((s, g) => s + g.count, 0) }) + note, !!note);
   }
   // 0.7 XF.8 (session usd): the steel model as USD — usd-detailcraft.js on cc-usd (./usd/, lib/usd synced)
   async function exportUsd() {
@@ -89,7 +89,7 @@ export function mountExports(ctx) {
       const { steelUsd } = await import('./usd-detailcraft.js');
       const r = steelUsd(ctx.built, ctx.marks, { format: k, name: safeName() });
       if (!(await download(safeName() + '.' + k, new Blob([r.data], { type: k === 'usda' ? 'model/vnd.usda' : k === 'usdz' ? 'model/vnd.usdz+zip' : 'application/octet-stream' })))) return;
-      print(tr('usd.done', { name: safeName() + '.' + k, n: r.report.parts }) + (r.report.notes.some((k) => k !== 'sheets') ? ' ' + tr('usd.steel.not_in') : '') + (r.report.notes.includes('sheets') ? ' ' + tr('usd.steel.not_in.sheets') : ''));
+      print(tr('usd.done', { name: safeName() + '.' + k, n: r.report.parts }) + (r.report.notes.some((k) => k !== 'sheets') ? ' ' + tr('usd.steel.not_in') : '') + (r.report.notes.includes('sheets') ? ' ' + tr('usd.steel.not_in.sheets') : ''), r.report.notes.includes('sheets'));
     } catch (err) { print(tr('usd.export.failed', { why: String(err.message || err) })); }
   }
   /** Where this computer keeps the choices of each NC machine (nc-machine.js); none in a test. */

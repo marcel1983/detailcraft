@@ -95,7 +95,11 @@ const fewRows = (all, under) => (x, w) => { const rows = all(), a = x - w / 2 - 
 export function elementSheet(item, o) {
   if (shaped(item.el)) {   // a sloped wall, a slab by points: both views as large as they can be with all that is written round them, whatever the settings of the sheets
     const F = panelFrame(item.el), its = item.res.info?.slope?.slopes > 1 ? { ...item, notes: [...(item.notes || []), o.w('rc.sheet.peak')] } : item, slab = item.el.kind === 'slab', q = { ...o, clear: true, round: new Map(), least: !!item.res.info?.mesh?.some((L) => L.cells) };   // round: what is written round the view at each scale, once for all the scales of the section that are tried with it. least: a section too long for every scale is drawn at the smallest
-    return finished(its, q, beamSheet({ ...q, size: [F.U, F.V], section: slab ? [F.U, F.t] : [F.t, F.V] }, { notes: its.notes || [], draw: (at) => drawn(its, { ...q, at }) }));
+    const sheetOf = (q, notes = []) => beamSheet({ ...q, size: [F.U, F.V], section: slab ? [F.U, F.t] : [F.t, F.V] }, { notes, draw: (at) => drawn(its, { ...q, at }) }); let r = sheetOf(q, its.notes);
+    if (r.outside?.tags) {   // the marks of small pieces of mesh outside the slab take the room of the slab itself: without them, and said so, where it does not fit or is less than half as large
+      const note = (n) => o.w('rc.sheet.mesh.unmarked', { n }), q2 = { ...q, round: new Map(), short: true }, s = sheetOf(q2, [...(its.notes || []), note(999)]); if (!r.fits || r.scaleE > s.scaleE * 2) { r = s; if (s.outside.left) return finished({ ...its, notes: [note(s.outside.left), ...(its.notes || [])] }, q, r); }
+    }
+    return finished(its, q, r);
   }
   if (o.clear && item.el.kind === 'beam' && !o.at && !item.details?.length) return finished(item, o, beamSheet({ ...o, size: [beamFrame(item.el).L, item.el.h], section: [item.el.w, item.el.h] }, { notes: item.notes || [], draw: (at) => drawn(item, { ...o, at }) }));
   return finished(item, o, drawn(item, o));
@@ -107,7 +111,7 @@ function drawn(item, o) {
   const markOf = new Map((item.marks || []).map((m) => [m.group, m.mark]));
   const kindWord = o.w('rc.kind.' + el.kind);
   // views: [projection axes, origin, size u × v]
-  let A, Bx, O, U, V, secA, secB, secO, secU, secV, secAt, secN, secLabel, ring = null, strips = null;   // ring, strips: only of a sloped wall or a slab by points: its outline, and the stretches of concrete that the section passes
+  let A, Bx, O, U, V, secA, secB, secO, secU, secV, secAt, secN, secLabel, ring = null, strips = null, outside = null;   // ring, strips: only of a sloped wall or a slab by points: its outline, and the stretches of concrete that the section passes
   if (el.kind === 'beam') {
     const F = beamFrame(el);
     A = F.ex; Bx = F.ez; O = sub(el.a, [F.ez[0] * el.h, F.ez[1] * el.h, F.ez[2] * el.h]); U = F.L; V = el.h;
@@ -230,7 +234,7 @@ function drawn(item, o) {
   } else if (zl && !runs && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V, o.at ? low : null);
   if (o.at && !joined && !ring) dimH(X0, X0 + U * sE, Y0 - Math.max(16, deep() + 12.4), Y0 - Math.max(9.5, deep() + 8.6), U);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
-  if (ring) { let r = o.round.get(scaleE); if (!r) { const from = [K.items.length, K.dims.length]; const holes = dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }); r = { holes, items: K.items.slice(from[0]), dims: K.dims.slice(from[1]) }; o.round.set(scaleE, r); } else { K.items.push(...r.items); K.dims.push(...r.dims); } if (r.holes.length) K.items.splice(0, Infinity, ...gapped(K.items, r.holes)); }
+  if (ring) { let r = o.round.get(scaleE); if (!r) { const from = [K.items.length, K.dims.length]; const made = dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }); r = { ...made, items: K.items.slice(from[0]), dims: K.dims.slice(from[1]) }; o.round.set(scaleE, r); } else { K.items.push(...r.items); K.dims.push(...r.dims); } if (r.holes.length) K.items.splice(0, Infinity, ...gapped(K.items, r.holes)); outside = r; }
   else if (o.at) T(o.w('rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) + 2.4, 3, { bold: true });
   if (!o.at) res.laps.forEach((l, i) => {
     const s = o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) });
@@ -322,7 +326,7 @@ function drawn(item, o) {
       for (const x of dr.texts) T(x.s, X(x.x), Y(x.y), Math.min(Math.max(22 * f, 1.5), 2.4), { align: x.a === 'middle' ? 'center' : x.a === 'end' ? 'right' : 'left' });
     });
   }
-  return { K, cut, scaleE, labels, meshNotes };
+  return { K, cut, scaleE, labels, meshNotes, outside };
 }
 /** The notes (cover, materials, the check list's state), the frame and the title block. */
 function finished(item, o, { K, scaleE, labels, meshNotes }) {

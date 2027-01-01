@@ -80,9 +80,8 @@ export function layRing(F, el, key) {
   const turn = ([a, b]) => [flipU ? U - e - a : e + a, flipV ? V - e - b : e + b], back = ([u, v]) => [flipU ? U - e - u : u - e, flipV ? V - e - v : v - e];   // the corner it starts from, and the panel
   const all = laidArea(F.ring.map(back), F.openings.map((h) => boxOf([back([h[0], h[1]]), back([h[2], h[3]])])), e).map((P) => [P, boxOf(P)]), { list, tooMany } = sheetPlaces(m, W, H), removed = new Set(m.removed), sx = flipU ? -1 : 1, sy = flipV ? -1 : 1; res.tooMany = tooMany;
   const on = (a, b) => { const R = [a, b, a + T.length, b + T.width], Q = rect(R); return all.flatMap(([P, box]) => { if (apart(box, R)) return []; const q = common(P, Q); return q ? [q] : []; }); };
-  let n = 0;
-  for (const c of list) {
-    let C = on(c.sa, c.sb); if (!C.length) continue; const k = n++, mv = m.moved[k], sa = c.sa + (mv ? mv[0] * sx : 0), sb = c.sb + (mv ? mv[1] * sy : 0); res.sheets++; if (removed.has(k)) { res.removed++; continue; } if (mv) C = on(sa, sb); const mine = [];
+  for (const [k, c] of list.entries()) {   // k: its number is that of its place, with concrete there or not: those taken out or moved stay the same ones when a corner of the slab changes
+    const mv = m.moved[k], sa = c.sa + (mv ? mv[0] * sx : 0), sb = c.sb + (mv ? mv[1] * sy : 0), C = on(sa, sb); if (!C.length) continue; res.sheets++; if (removed.has(k)) { res.removed++; continue; } const mine = [];
     for (const Q of groupsOf(C)) {
       const box = boxOf(Q.flat()), local = [box[0] - sa, box[1] - sb, box[2] - sa, box[3] - sb], length = box[2] - box[0], width = box[3] - box[1], area = sum(Q, areaOf), { bs, as } = wiresOf(T, local);
       const runs = { L: bs.flatMap((b) => spans(Q, 1, sb + b).map(([p, q]) => [b, p - sa, q - sa])), C: as.flatMap((a) => spans(Q, 0, sa + a).map(([p, q]) => [a, p - sb, q - sb])) };

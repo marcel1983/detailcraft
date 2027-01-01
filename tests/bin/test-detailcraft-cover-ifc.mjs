@@ -75,6 +75,14 @@ await part('bodies', () => {
   const m = [...B.covers.values()].find((q) => q.kind === 'wall' && q.laid.pieces.some((p) => p.site)), e = m && F.of('IFCCOVERING').filter((x) => word(x.a[7]).startsWith(m.id + '.') && x.a[8] === '.CLADDING.'), V = e.reduce((s, x) => s + bodies(F, x).reduce((k, b) => k + b.volume, 0), 0);
   const by = foldsOf(m.shape, 0, m.shape.cover).reduce((s, [a, b, c, d]) => s + Math.hypot(c - a, d - b), 0) / m.shape.cover; near(V / m.laid.area.covered / (0.5 * by), 1, 'a gable wall, cut along its top: area by thickness, by what the ribs add', 0.03);
 });
+await part('where the trims stand', async () => {   // against the 3D view, whose sheets lie 5 mm farther out
+  const { trimBody } = await load('cover/trim-body.js'), worst = new Map(); let under = 0;
+  for (const m of B.covers.values()) for (const q of (m.trims || []).filter((x) => x.n)) {
+    const e = F.of('IFCCOVERING').find((x) => word(x.a[7]) === m.id + '.' + q.key), at = (pts, w) => { const v = pts.map((p) => p.reduce((s, c, i) => s + (c - q.a[i]) * w[i], 0)); return [Math.min(...v), Math.max(...v)]; }, d2 = q.mate ? B.covers.get(q.mate.id)?.shape?.depth ?? null : null, seen = trimBody(q, m.shape?.depth || 0, d2).faces.flat(), file = bodies(F, e).flatMap((b) => b.pts);
+    if (q.seat === 'under') under++; for (const [k, w] of [['out', q.out], ['up', q.normal]]) { const [a, b] = [at(seen, w), at(file, w)], off = Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])); worst.set(q.edge + ' ' + k, Math.max(worst.get(q.edge + ' ' + k) || 0, off)); }
+  }
+  ok(under > 0, 'there is one under the sheets', under); eq([...worst].filter(([, v]) => v > 9), [], 'each where it is drawn');
+});
 await part('an opening, a shape by legs, and no thickness', () => {
   const m = new Md.Model({ ...Md.emptyState('Flat'), uid: 'fedcba9876543210' }); m.change('a', (tx) => { const shape = tx.addCoverShape({ name: 'Folded', source: 'A paper', use: ['roof'], form: 'free', lapped: 1, legs: [[40, 0], [30, 90], [60, 0], [30, -90], [170, 0], [30, 90], [60, 0], [30, -90], [170, 0], [30, 90], [60, 0], [30, -90], [40, 0]] }); tx.addCover({ kind: 'roof', plane: { o: [0, 0, 3000], u: [1, 0, 0], s: [0, 1, 0] }, outline: [[0, 0], [3300, 0], [3300, 4000], [1500, 5200], [0, 4000]], shape, open: [{ kind: 'hole', u: 700, s: 1000, w: 900, h: 800 }] }); });
   const b = look(m), f = read(ifcOf(m.state, b), 'flat'), c = [...b.covers.values()][0]; ok(c.laid.pieces.length > 2, 'there are sheets', c.problems); let V = 0; for (const e of f.of('IFCCOVERING')) for (const q of bodies(f, e)) { ok(q.volume > 0 && (!q.tris || q.closed === '.T.'), 'closed: ' + word(e.a[7]), [q.volume, q.closed]); V += q.volume; eq(propsOf(f, e).Thickness, undefined, 'no thickness is said'); }

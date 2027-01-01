@@ -106,6 +106,31 @@ await part('nothing on the words of the drawing', () => {
   }
 });
 
+await part('the number of a sheet', () => {   // what was taken out or moved stays the same sheet when a corner changes
+  const at = (pts, o) => new Map(lay(pts, o).pieces.map((p) => [p.sheet, p.rect.map(Math.round)])), whole = ring([0, 0], [14000, 0], [14000, 6000], [0, 6000]), cut = ring([5000, 0], [14000, 0], [14000, 6000], [0, 6000], [0, 2600], [5000, 2600]), A = at(whole), B = at(cut); ok(B.size < A.size, 'a corner cut away takes a sheet with it', [A.size, B.size]);
+  for (const [k, r] of B) ok(r[0] >= A.get(k)[0] - 1 && r[1] >= A.get(k)[1] - 1 && r[2] <= A.get(k)[2] + 1 && r[3] <= A.get(k)[3] + 1, 'sheet ' + k + ' is where it was', [r, A.get(k)]);
+  const last = Math.max(...A.keys()), C = at(cut, { removed: [last] }); eq([...C.keys()], [...B.keys()].filter((k) => k !== last), 'the one taken out is still that one');
+});
+
+await part('a sliver of nothing', () => {
+  const m = slab({ x: 0, y: 0, meshPts: true, mesh: mesh(), outline: ring([0, 0], [6000, 0], [6000, 200], [3000, 200], [3000, 3000], [0, 3000]) }); ok(codes(item(m)).includes('mesh-sliver'), 'one of 0.21 m2 is told');
+  const tiny = slab({ x: 0, y: 0, meshPts: true, mesh: mesh(), outline: ring([0, 0], [5000, 0], [5000, 60], [3000, 60], [3000, 3000], [0, 3000]) }), L = item(tiny).res.info.mesh[0]; ok(L.dropped > 0 && L.lost < 5000, 'one that is next to nothing', [L.dropped, L.lost]); ok(!codes(item(tiny)).includes('mesh-sliver'), 'is not');
+});
+
+await part('a small paper, and the laps', () => {
+  const O = ring([0, 0], [12000, 0], [14000, 2000], [14000, 9000], [10000, 12000], [3000, 11000]), open = [{ x: 7000, y: 3000, w: 2500, h: 2500 }, { x: 10800, y: 7000, w: 600, h: 1200 }], cm = { type: { ...TYPE, length: 3000, width: 1500 } };
+  const draw = (o, paper) => { const m = slab({ x: 0, y: 0, outline: O, open, meshPts: true, ...o }), rb = Rd.rcBuild(m.state), it = rb.items[0]; return { it, s: Sh.elementSheet({ el: it.el, res: it.res, marks: Rd.mergeSchedule(Rb.bendingSchedule([]), rb).byElement.get(it.el.id), notes: [], n: 1, total: 1 }, { paper: Pa.paperOf(paper), textWidth: Pdf.textWidth, w: (k, v) => I.t(k, v), model: 'M', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d, codeName: 'c', apart: true, clear: true }) }; };
+  for (const [k, o] of [['two layers', { mesh: { ...mesh(), top: { type: TYPE } } }], ['two sizes', { mesh: { bottom: cm, top: { type: TYPE } } }], ['small sheets, both layers', { mesh: { bottom: cm, top: cm } }], ['small sheets, bars over them', { mesh: { bottom: cm }, top: { on: true } }]]) for (const paper of ['A4', 'A3', 'A1']) {
+    const { it, s } = draw(o, paper), name = k + ', ' + paper, T = s.items.filter((i) => i.k === 'text' && i.s.trim()), put = (i) => { const w = Pdf.textWidth(i.s, i.h, i.bold), u = i.align === 'center' ? -w / 2 : i.align === 'right' ? -w : 0, r = i.rot || 0; return [u, u + w].map((v) => [i.x + v * Math.cos(r), i.y + v * Math.sin(r)]); };
+    eq(T.filter((i) => put(i).some(([x, y]) => x < 10 || y < 10 || x > s.w - 10 || y > s.h - 10)).map((i) => i.s), [], name + ': on the sheet'); const frame = s.items.filter((i) => i.k === 'path' && i.pts.some(([x, y]) => x < 9.9 || y < 9.9 || x > s.w - 9.9 || y > s.h - 9.9)).length; eq(frame, 0, name + ': and every line');
+    const title = s.items.findIndex((i) => i.k === 'path' && i.closed && Math.abs(i.pts[0][0] - 10) < 0.01 && Math.abs(i.pts[0][1] - 10) < 0.01), over = s.items.slice(0, title).filter((i) => i.k === 'text' && put(i).some(([x, y]) => x > s.w - 190 && y < 46)); eq(over.map((i) => i.s), [], name + ': none over the title block');
+    const marks = T.filter((i) => /^(?:\d+ )?M\d+[a-z]*$/.test(i.s)).reduce((n, i) => n + Number(/^(\d+) /.exec(i.s)?.[1] || 1), 0), all = it.res.info.mesh.reduce((n, L) => n + L.pieces.length, 0), miss = all - marks, flat = T.map((i) => i.s).join(' '), said = miss ? new RegExp('(^|\\D)' + miss + ' small piece').test(flat) : !/small piece/.test(flat); ok(said, name + ': a piece without its mark is told', [all, marks, flat.slice(0, 200)]);
+    const words = T.filter((i) => i.s === I.t('rc.sheet.mesh.lap', { len: '250' })); ok(words.length >= 2, name + ': a lap each way', words.length);
+    const sE = 1 / s.scale, rings = s.items.filter((i) => i.k === 'path' && i.closed && i.pts.length === 4), hole = rings.find((i) => { const [a, , c] = i.pts; return Math.abs(Math.abs(c[0] - a[0]) - 2500 * sE) < 0.01 && Math.abs(Math.abs(c[1] - a[1]) - 2500 * sE) < 0.01; }); ok(hole, name + ': the opening is found');
+    if (hole) { const X = hole.pts.map((p) => p[0]), Y = hole.pts.map((p) => p[1]); ok(!words.some((i) => { const [a, b] = put(i), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; return x > Math.min(...X) && x < Math.max(...X) && y > Math.min(...Y) && y < Math.max(...Y); }), name + ': and no lap is told in it'); }
+  }
+});
+
 await part('the clash check', () => {
   const m = slab(inBoth), b = build(m.state); b.rc = Rd.rcBuild(m.state); const l = ourPieces(m.state, b).list.filter((p) => p.key.startsWith('rcmesh')); eq(l.length, 3, 'a piece for each piece of a sheet'); ok(l.every((p) => p.group === 'rebar' && p.mark), 'with its mark');
   const t = Md && runNow({ state: m.state, built: b, rules: [{ id: 'r', kind: 'touch', a: 'rebar', b: 'rebar', gap: 1 }] }); ok(t.checked[0].a > 3, 'it runs', t.checked);

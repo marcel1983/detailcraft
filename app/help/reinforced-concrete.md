@@ -500,6 +500,8 @@ The form and the list are the same. Each sheet is cut along the sides of the sla
 - **No wires or bars are added along a cut**, nor around an opening in the mesh. The checks say so. Add them if your engineer asks for them.
 - A piece narrower than one wire spacing is left out, and the checks give its area.
 - If one sheet falls into several pieces, it is bought once.
+- Sheets that you took out or moved stay the same ones when you change a corner. If the slab gets longer or wider, look at them again: the sheets are counted from its edges.
+- On a small paper there may be no room for the marks of small pieces. A note on the drawing says how many have none; a larger paper shows them.
 - Over [steel deck](topic:deck) the mesh goes in the top layer only. If it would reach below the top of the ribs, a check says by how much.
 - A slab from an earlier version that had mesh chosen before it was drawn by points keeps its bars until you press {{ui:Lay the mesh}}.
 

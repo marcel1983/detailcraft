@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, placa de yeso, pladur, tabique, muro de ladrillo, muro de bloque, fábrica, fachada, muro curvo, horquillas, cercos cerrados, barras de borde, puerta, ventana, dividir un muro, dividir un pilar, pilar en tramos, muro inclinado, muro con pendiente, muro a dos aguas, muro piñón, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: f6f89d7f
+from: 3e67a372
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -265,6 +265,8 @@ El formulario y la lista son los mismos. Cada panel se corta a lo largo de los l
 - **No se añaden alambres ni barras a lo largo de un corte**, ni alrededor de un hueco en la malla. Las comprobaciones lo dicen. Añádalos si su ingeniero los pide.
 - Una pieza más estrecha que un paso de alambre se omite, y las comprobaciones dan su área.
 - Si un panel queda en varias piezas, se compra una sola vez.
+- Los paneles que quitó o movió siguen siendo los mismos cuando cambia una esquina. Si la losa queda más larga o más ancha, revíselos: los paneles se cuentan desde sus bordes.
+- En un papel pequeño puede no haber sitio para las marcas de los trozos pequeños. Una nota en el plano dice cuántos van sin ella; un papel mayor las muestra.
 - Sobre [chapa colaborante](topic:deck) la malla va solo en la capa superior. Si quedara por debajo de la parte alta de los nervios, una comprobación dice cuánto.
 - Una losa de una versión anterior que tenía malla elegida antes de dibujarse por puntos conserva sus barras hasta que pulse {{ui:Colocar la malla}}.
 
