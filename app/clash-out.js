@@ -17,7 +17,7 @@ export function ruleRows(res, state) { const by = new Map(res.checked.map((c) =>
 export function clashSheets(res, state, { items = res.items } = {}) {
   const L = clashItems({ ...res, items }, state), src = new Map(items.map((x) => [x.id, x]));
   const rows = [['no', 'state', 'rule', 'a', 'b', 'd', 'near', 'x', 'y', 'z', 'since', 'note', 'by', 'when', 'ga', 'gb'].map((k) => t('clash.x.' + k))];
-  L.forEach((c, i) => { const x = src.get(c.id), say = (p) => [p.group, p.mark, p.name, p.model].filter(Boolean).join(' · '); rows.push([i + 1, sayState(x), c.ruleName, say(c.pieces[0]), say(c.pieces[1]), c.kind === 'twice' ? 0 : c.distance, nearOf(state, c.point), ...c.point.map(Math.round), c.since, c.note, c.by, c.when, c.pieces[0].guid, c.pieces[1].guid]); });
+  L.forEach((c, i) => { const x = src.get(c.id), say = (p) => [p.group, p.mark, p.name, p.model].filter(Boolean).join(' · '); rows.push([i + 1, sayState(x), c.ruleName, say(c.pieces[0]), say(c.pieces[1]), c.kind === 'twice' ? 0 : x.through ? '' : c.distance, nearOf(state, c.point), ...c.point.map(Math.round), c.since, c.note, c.by, c.when, c.pieces[0].guid, c.pieces[1].guid]); });
   return [{ name: t('clash.x.sheet'), rows, head: 1 }, { name: t('clash.x.checked'), rows: [[t('clash.x.rule'), t('clash.x.compared'), t('clash.x.found')], ...ruleRows(res, state), [], [t('clash.not.title')], ...notChecked(res, state).map((s) => [s])], head: 1 }];
 }
 /** A text in lines no wider than w mm; a word that is too long is cut. */
