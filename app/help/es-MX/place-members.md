@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: 6359cd9a
+from: 6592fc65
 ---
 
 Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels). Los muros y las losas de concreto también se dibujan con clics: vea [Dibujar muros, losas y aberturas en la vista](topic:reinforced-concrete#draw-walls-slabs-and-openings-in-the-view). Después puede [recortar un muro a la viga que está sobre él](topic:reinforced-concrete#trim-a-wall-to-a-beam-or-plane).
@@ -143,6 +143,12 @@ La pestaña {{ui:Problemas}} avisa cuando:
 DetailCraft no calcula cuántos pernos necesita la viga: esa cantidad la da el ingeniero.
 
 Una versión de DetailCraft anterior a la contraflecha y los pernos de cortante no abre un modelo que los tenga, y dice que se guardó con una más reciente. Un modelo sin ellos se abre ahí como antes.
+
+## El mismo miembro dos veces
+
+Un miembro colocado exactamente donde ya está el mismo (el mismo perfil entre los mismos extremos, también si hizo clic en los extremos en el orden contrario) no se rechaza: quizá quiera desplazarlo después. Pero los dos se cuentan en los pesos, las listas y las exportaciones. Después de las herramientas Columna, Viga, Contraviento y Placa, y después de pegar, la barra de estado dice "1 miembro quedó exactamente sobre miembros existentes". {{ui:Problemas}} muestra el que va después en el modelo hasta que se desplaza o se elimina uno de los dos, sin importar cómo se colocó.
+
+Así solo se encuentra el mismo perfil en el mismo lugar. Un miembro de otro tamaño, o uno que cubre solo parte del otro, lo encuentra la [revisión de interferencias](topic:clash-check) cuando usted la ejecuta. No se encuentran las escaleras puestas dos veces en un lugar. Los elementos de concreto no aparecen por eso en {{ui:Problemas}}, pero la barra de estado lo dice cuando copia o pega uno sobre otro.
 
 ## Eliminar un miembro
 

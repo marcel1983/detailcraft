@@ -58,8 +58,8 @@ export function mergeInto(obj, patch) {
 }
 
 const SAID = new Set(['top-low', 'peak-at', 'peak-low', 'steep', 'many', 'crosses', 'edge', 'small']);   // of a sloped top and an outline: why, where there are words for it
-/** The words of an element's refusal (rc.err.<code>). */
-export const errText = (r) => t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars || {});
+/** The words of an element's refusal (rc.err.<code>); `box`: the key of the box a number was typed in. */
+export const errText = (r) => t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars?.box ? { ...r.vars, name: t(r.vars.box) } : r.vars || {});
 
 /** One element, checked (throws the refusal in words: say(refusal)). */
 export function cleanOne(e, say = errText) { const r = cleanElement(e, barsMap); if (!r.ok) throw new Error(say(r)); return r.element; }

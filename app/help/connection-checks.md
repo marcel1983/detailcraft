@@ -39,6 +39,7 @@ For a shear tab the table starts with the bolt group resistance VRd: the number 
 - Preloaded bolts, long joints, packing, oversized holes, slotted holes (a shear tab with them is not checked), prying, and the column or beam the connection is made to.
 - A single angle bolted through one leg loses strength by its eccentricity; that reduction is not built.
 - A tube bolted to its gusset through a plate in its end. It says "not checked".
+- A joint with a bolt or rod diameter of 0, a hole smaller than its bolt or rod, two of them closer together than the diameter of one or its hole, or a weld with no size (0 or PENDING); and a joint that could not be made at all. It says "not checked" and names what was not checked; a row over 1 still fails.
 
 ## EN values
 

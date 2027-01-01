@@ -2,7 +2,7 @@
 title: Recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft con su nombre en pantalla y para qué sirve cada una.
 keywords: pantalla, diseño, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: 3fe0bd86
+from: ee053b5b
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de aplicación. De arriba abajo: la barra de herramientas, después tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), luego las pestañas de informes y, por último, la barra de estado.
@@ -36,13 +36,14 @@ Los botones y elementos de menú que no pueden actuar en ese momento aparecen at
 ## El panel Modelo (izquierda)
 
 - {{ui:Modelo}}: el {{ui:Nombre}} del modelo. Da nombre a cada archivo que guarda o exporta.
+- {{ui:Campos del cajetín}}: un número de obra, un cliente y otras palabras para el cajetín de las hojas de este modelo. Cerrado hasta que lo abra. Consulte [Añadir un número de obra, un cliente o un campo propio](topic:drawings#add-a-job-number-a-client-or-a-field-of-your-own).
 - {{ui:Rejillas}}: las líneas de rejilla y sus separaciones, y {{ui:Aplicar rejillas}}. Consulte [Configurar rejillas y niveles](topic:grids-and-levels).
 - {{ui:Niveles}}: una fila por nivel (nombre y cota en mm), {{ui:Añadir nivel}} y {{ui:Aplicar niveles}}.
 - {{ui:Grupos}}: los grupos guardados en el proyecto. Haga clic en un nombre para seleccionar sus piezas; la casilla de al lado las muestra o las oculta. Consulte [Grupos](topic:select-and-change#groups).
 - {{ui:Perfil a medida}}: cree su propia sección paramétrica. Cerrado hasta que lo abra.
 - {{ui:Marcas de pieza}}: cada marca de pieza del modelo con su perfil, longitud y cantidad. Haga clic en una marca para seleccionar la primera pieza con esa marca.
 
-{{ui:Rejillas}}, {{ui:Niveles}} y {{ui:Perfil a medida}} se pliegan: haga clic en sus encabezados.
+{{ui:Campos del cajetín}}, {{ui:Rejillas}}, {{ui:Niveles}} y {{ui:Perfil a medida}} se pliegan: haga clic en sus encabezados.
 
 ## La vista (centro)
 
@@ -103,7 +104,7 @@ Con una pestaña enfocada, {{key:Left}} y {{key:Right}} se mueven entre las pest
 
 La barra de la parte inferior tiene tres partes: la intersección de rejillas bajo el puntero mientras se coloca, el último mensaje (lo que acaba de ocurrir o por qué se rechazó algo) y los totales acumulados de piezas, tornillos, peso de acero y peso de armadura. Cuando una acción parece no hacer nada, lea primero el mensaje de esta barra.
 
-El título de la pestaña del navegador empieza con un punto (•) mientras el modelo tenga cambios sin guardar.
+El título de la pestaña del navegador empieza con un punto (•) mientras el modelo tenga cambios sin guardar. Un modelo nuevo no lleva punto hasta que usted cambie algo en él; hasta entonces, abrir otro modelo en su lugar no pregunta nada.
 
 ## En una pantalla estrecha
 

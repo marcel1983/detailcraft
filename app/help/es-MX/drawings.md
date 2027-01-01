@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, concreto en las plantas, vigas de concreto en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro, cajetín lateral, nombre de la oficina, dirección, dibujado por
-from: 854c6dc0
+from: 39b84205
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -27,7 +27,7 @@ Los pernos colocados uno a uno, o leídos de un archivo IFC, también reciben un
 
 **Líneas ocultas.** Las plantas y elevaciones omiten las líneas de una parte donde una parte completamente delante la cubre (una viga vista de frente detrás de una columna). Los planos de ensamble dibujan una placa con línea discontinua donde la pieza principal la cubre: detrás del alma en la vista frontal (vista desde el lado −u de la pieza), debajo del ala superior en la vista superior. Las partes que están a la misma profundidad, o que se traslapan en profundidad, se dibujan completas.
 
-Cada hoja tiene un cajetín con el número de plano, la escala, el nombre del modelo, la fecha, el número de hoja con el tamaño de hoja, y la referencia de modelo: un código generado a partir del modelo guardado, para que una impresión pueda relacionarse con el modelo del que proviene.
+Cada hoja tiene un cajetín con el número de plano, la escala, el nombre del modelo, la fecha, el número de hoja con el tamaño de hoja, y la referencia de modelo: un código generado a partir del modelo guardado, para que una impresión pueda relacionarse con el modelo del que proviene. La fecha es la del día en que se generan los planos, según el reloj y la zona horaria de su computadora; la tabla de revisiones conserva el día de cada emisión. Los planos de taller, los planos de concreto, los informes en PDF y los encabezados de los archivos DWG, IFC y KISS usan el mismo reloj.
 
 ## Elegir el tamaño de hoja
 
@@ -203,6 +203,19 @@ La lista de partes de un plano de ensamble da el peso y la superficie a pintar d
 ## Poner su oficina en el cuadro de datos {#put-your-office-on-the-title-block}
 
 Escriba el nombre de su oficina, hasta tres líneas de dirección y quién dibuja en {{ui:Su oficina}}, en [Configuración de DetailCraft](topic:settings#your-office). Los planos de disposición general, de ensamble y de taller los llevan entonces. Con el cuadro de datos en la esquina, el nombre y la dirección ocupan una casilla en su extremo derecho, y quién dibujó va junto a la fecha (en un plano de taller con esa casilla, al pie). Con el cuadro de datos en el lateral, el nombre y la dirección encabezan la franja y quién dibujó va en su casilla {{ui:Dibujado}}. El cuadro de datos conserva su tamaño, así que un texto largo se parte en líneas, se escribe más pequeño o, si es larguísimo, se recorta. Con las casillas vacías las hojas quedan como antes. Rellenarlas no hace que una hoja emitida aparezca como cambiada. Un cajetín propio o uno con logotipo, elegido en {{ui:Cajetines…}}, imprime en su lugar la empresa y los datos escritos en esa ventana. Los planos de armado de los elementos de concreto y las hojas de paneles de entramado todavía no los llevan.
+
+## Agregar un número de obra, un cliente o un campo propio {#add-a-job-number-a-client-or-a-field-of-your-own}
+
+Abra {{ui:Campos del cuadro}} en el panel {{ui:Modelo}}, debajo del {{ui:Nombre}} del modelo. Cada fila es una etiqueta y su valor. Las tres primeras etiquetas son {{ui:Núm. de obra}}, {{ui:Cliente}} y {{ui:Ubicación}}: escriba un valor junto a las que quiera, escriba sobre una etiqueta para cambiarla, o use la fila vacía para una más, como "Contrato" o "Su ref.". Un modelo admite seis campos.
+
+Todos los planos de disposición general, de ensamble y de taller del modelo los imprimen entonces, por ejemplo "Núm. de obra: 2417-A   Cliente: Sample Steel". Una etiqueta sin valor no se imprime, y un valor sin etiqueta se imprime solo. Con el cuadro de datos en la esquina van debajo del título de la hoja (en un plano de taller, al pie del cuadro). Con el cuadro de datos a un lado van debajo del nombre del modelo. Los archivos PDF, DWG y DXF los llevan todos.
+
+- Los valores se guardan en el modelo, así que cada obra conserva los suyos. Cambiar uno es un paso de deshacer.
+- Las etiquetas se guardan en este navegador y se ofrecen, vacías, en sus otros modelos. Borre una etiqueta para quitarla.
+- El cuadro de datos conserva su tamaño, así que si los campos son muchos o largos se escriben más pequeños, en dos líneas o, si son larguísimos, recortados. Mire una hoja antes de enviar el juego.
+- No hacen que una hoja emitida aparezca como cambiada, así que emítala usted otra vez si las palabras nuevas importan. Como cualquier cambio del modelo, le dan una nueva referencia de modelo.
+- Un cajetín propio ([Usar el cajetín de su oficina](topic:drawings#use-your-offices-title-block)) los imprime en pequeño debajo del marco de la hoja. No se repite el que ya dice su casilla de proyecto, de cliente o de quién dibujó.
+- Los planos de armado de los elementos de concreto y las hojas de paneles de entramado todavía no los llevan. Los archivos KISS y NC toman su número de obra del nombre del modelo.
 
 ## Poner el cuadro de datos a un lado
 

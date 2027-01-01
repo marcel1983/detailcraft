@@ -14,6 +14,7 @@ import { STUD_HEADS, studPoint } from './studs.js';
 import { formatString as str, formatReal } from './ifc/step.js';
 import { partBrep, boltSolid, studSolid, closed, placeOf, sameKey } from './step-part.js';
 import { hardwareOf } from './fasteners.js';
+import { localStamp } from './local-date.js';
 import { hardware } from './bolt-size.js';
 import { add3 as add, sub3 as sub, scale3 as mul, dot3 as dot, cross3 as cross } from './geom-vec.js';
 import { t } from './i18n.js';
@@ -61,7 +62,7 @@ function solids(w, B, name, count) {
 }
 
 export function* stepSteps(built, marks, { ids = null, bolts = false, name = 'model', date = new Date() } = {}) {
-  const w = new Out(), stamp = date.toISOString().slice(0, 19);
+  const w = new Out(), stamp = localStamp(date);
   const report = { parts: 0, solids: 0, shapes: 0, assemblies: 0, bolts: 0, flat: [], failed: [], rolled: [], notes: new Set(), faces: { plane: 0, cylinder: 0, cone: 0, torus: 0 } };
   w.raw("ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('steel model, solids'),'2;1');\nFILE_NAME(" + str(name + '.stp') + ",'" + stamp + "',(''),(''),'DetailCraft','DetailCraft','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n");
   const app = w.add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')");

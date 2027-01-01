@@ -13,6 +13,7 @@
 import { t } from './i18n.js';
 import { missesSteel, isBent } from './profiles.js';
 import { ncRefusal, writeNc1 } from './nc1.js';
+import { steelRefusal } from './on-steel.js';
 import { straight } from './curve.js';
 import { slotsOf } from './part-cuts.js';
 import { copeIn } from './cope.js';
@@ -40,6 +41,8 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   const k = part0.profile.kind, base = ncRefusal(part0), cuts = slotsOf(part0), cold = isBent(part0.profile), left = [];
   if (part0.bought) return { why: base };
   if (cold && (part0.holes || []).some((h) => missesSteel(part0.profile, h))) return { why: t('nc.refusal.hole-face', { profile: part0.profileName }) };
+  const off = (part0.holes || []).some((h) => missesSteel(part0.profile, h, !!part0.outline)) ? null : steelRefusal(part0);   // a hole on a face it does not have, or wholly past it, is told by that name (nc1.js)
+  if (off && k !== 'CHS') return { why: off };   // before the cuts are looked at: a hole in a cope is off the steel whatever the machine cuts
   if ((cold || k === 'PL') && (part0.cuts || []).some((c) => c.kind === 'cope')) return { why: t('nc.why.cope', { profile: part0.profileName }) };   // it would be left out of the file
   if (cold && cuts.length) return { why: t('nc.why.cold-cuts', { profile: part0.profileName }) };   // its file has a section and two end planes, no outline of a wall
   if (cold && !opt.sections) return { why: t('nc.why.sections-off', { profile: part0.profileName }) };
@@ -55,6 +58,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   else if (round) S = unrolled(part, { bevels });
   else if (base || bevels) S = shapeOf(part, { bevels, move: !!base });
   if (S?.why) return S;
+  if (off) return { why: off };   // a round tube: nc-tube.js says more of a hole past its side, where it is that
   if (S) {
     Object.assign(more, S.code ? { code: S.code, nums: S.nums } : {}, { contours: S.contours, length: S.length, blocks: [...(S.blocks || [])], notes: [] });
     if (S.holes) more.holes = S.holes;
@@ -94,7 +98,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
 export const ncWhy = (part, opt) => ncFile(part, { order: '-', mark: '-', count: 1 }, opt).why || null;
 
 export function flatDxf(part0, mark = '') {
-  if (part0.bought) return null;
+  if (part0.bought || steelRefusal(part0)) return null;
   if (part0.profile.kind === 'PL') return { data: plateDxf(part0, mark), kind: 'plate' };
   if (part0.profile.kind !== 'CHS') return null;
   const part = straight(part0), S = part.rolled && slotsOf(part).length ? { why: 1 } : unrolled(part, {});

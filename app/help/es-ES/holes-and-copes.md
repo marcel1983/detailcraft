@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 47680df4
+from: 125d1b87
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -37,7 +37,15 @@ Para eliminar un taladro, elija la × junto a él en la lista.
 En la vista 3D, los taladros y ranuras de las piezas cercanas son aberturas reales cuando la vista se detiene, y los tornillos se ven en ellas. Más lejos, mientras la vista gira, y en chapas conformadas, son tapones oscuros, para que un modelo grande siga siendo rápido. {{ui:Agujeros y ranuras como aberturas reales en 3D}}, en [los ajustes](topic:settings), los convierte a todos en tapones. De las dos maneras son taladros reales en los archivos NC, en los planos de taller y en la exportación IFC.
 :::
 
-Un taladro cuya x esté más allá de cualquier extremo de la pieza aparece en la pestaña {{ui:Problemas}} como "un taladro está fuera del extremo de la pieza".
+## Taladros y cortes que no están sobre el acero
+
+Un taladro debe quedar entero sobre la cara que perfora: dentro de los extremos, dentro del canto del alma o del ancho del ala o de la placa, y libre de cualquier recorte o hueco. Un corte debe dejar acero: tiene menos profundidad que el canto de la pieza y menos longitud que la pieza, contando un corte situado enfrente o en el otro extremo.
+
+- {{ui:Añadir taladro}} añade un taladro que se sale y lo dice; quítelo con su × o cambie el perfil. Un diámetro de más de 200 mm no añade nada.
+- {{ui:Añadir corte}} no añade un corte demasiado profundo o demasiado largo, y dice el límite.
+- La pestaña {{ui:Problemas}} nombra la pieza: "un taladro queda fuera del extremo de la pieza" cuando el centro del taladro pasa de un extremo, y si no "un taladro no está entero sobre el acero" o "un corte no cabe". Esto incluye un perfil cambiado bajo un taladro o un corte.
+- Hasta que se corrija un taladro o un corte de la propia barra, escrito por usted o leído de un archivo IFC, la pieza no tiene plano de taller, archivo NC ni archivo de corte DXF. Los planos de conjunto no dibujan ese taladro o corte y lo dicen en una nota.
+- Un taladro o un corte que hace una unión o una escalera también aparece en la lista, pero la pieza se sigue dibujando y sus archivos se siguen escribiendo, con el taladro donde lo pone la unión. Ocurre en una viga con pendiente: su extremo se corta a escuadra con la pendiente, y los tornillos de una cartela de cortante pueden quedar sobre el corte. Corríjalo antes de enviar el plano al taller: en una [cartela de cortante](topic:shear-tabs), aumente {{ui:Línea de tornillos desde la cara del apoyo}} y {{ui:Ancho de la placa}} en la misma medida.
 
 ## Añadir una matriz de taladros
 

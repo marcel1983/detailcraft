@@ -99,5 +99,6 @@ If somebody sends you a BCF file with clashes reviewed or accepted in another co
 
 ## Good to know
 
+- {{ui:Causes and proposals}} does not check footings against each other; the [rules](topic:clash-check#check-by-rules-with-other-trades) do. Two in the same place are also listed in {{ui:Problems}} ([Place footings](topic:footings-and-rebar#change-a-placed-footing)).
 - Overlap measures depth into material, so a member run into a column's thin web or flange shows only a few millimeters even when it runs far in.
 - Parts are checked as they are cut: copes, ends cut at an angle and the cut-back of a beam at its end plates are taken into account. Round holes are not. A curved member is checked by its real shape, within 0.5 mm of its true curve. When it is rolled only by its rise, its connections are square to the line between its ends, so those plates and bolts are checked against that line, and the notes say so. A bent plate is checked as it is bent, and its bolts in the holes of each leg. Notches, openings and slots are open space. Against [reference models](topic:reference-models) they are checked as they are.

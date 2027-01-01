@@ -23,7 +23,8 @@ export function mountClash(ctx) {
     ctx.reportTab = 'clashes';
     renderReport();
     const n = ctx.clashRes.clashes.length;
-    print(tr(n ? 'clash.found' : 'clash.none', { n, parts: ctx.clashRes.checked, ms: ctx.clashRes.ms }));
+    // n chooses the plural form: the clashes found, or, where the text counts them, the parts checked
+    print(tr(n ? 'clash.found' : 'clash.none', { n: n || ctx.clashRes.checked, parts: ctx.clashRes.checked, ms: ctx.clashRes.ms }));
   }
   /** Puts fixes in the model as one undo step, checks again and says what came of it. */
   function make(places) {
@@ -81,7 +82,7 @@ export function mountClash(ctx) {
     const out = [views(false), head];
     if (!ctx.clashRes) { out.push(el('p', { className: 'dc-note' }, tr('clash.intro'))); return out; }
     if (ctx.clashRes.version !== ctx.model.version) out.push(el('p', { className: 'dc-warn' }, tr('clash.stale')));
-    if (!ctx.clashRes.clashes.length) out.push(el('p', { className: 'dc-note' }, tr('clash.clean', { parts: ctx.clashRes.checked })));
+    if (!ctx.clashRes.clashes.length) out.push(el('p', { className: 'dc-note' }, tr('clash.clean', { n: ctx.clashRes.checked, parts: ctx.clashRes.checked })));
     else {
       const by = new Map();
       for (const g of ctx.clashRes.groups) { if (!by.has(g.cause)) by.set(g.cause, []); by.get(g.cause).push(g); }

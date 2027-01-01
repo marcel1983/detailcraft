@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: ce191d00
+from: ff820683
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -95,6 +95,7 @@ La conexión se construye igual, pero estas aparecen debajo de ella y en la pest
 - Una placa más ancha que el ala de la columna, o (en un alma) más ancha que el espacio entre las alas; alas de viga que no caben entre ellas.
 - Una fila de pernos demasiado cerca de un patín de la viga, por dentro o por fuera, o del patín de la cartela, o un gramil demasiado cerrado para el alma de la viga y su soldadura.
 - Agujeros más cerca del extremo de la columna que 1.2 × el diámetro del agujero.
+- Un diámetro de perno menor que 1 mm, un agujero más pequeño que su perno, pernos más juntos que el diámetro de un perno o de su agujero, una soldadura de filete menor que 1 mm, o una soldadura sin tamaño definido (vea [Solución de problemas](topic:troubleshooting)).
 
 ## Una placa de extremo solo en el alma
 

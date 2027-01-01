@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 067d4452
+from: 38d30f7c
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -71,6 +71,7 @@ Los cambios que se pueden construir pero que requieren revisión aparecen debajo
 
 - "Las varillas #11 a 59.6 mm dejan menos de 35.8 mm libres (ACI 318-19 25.2.1)." La separación libre entre varillas debe ser al menos el diámetro de la varilla y al menos 25.4 mm.
 - "Los ganchos #5 necesitan 254 mm de profundidad; solo caben 150 mm dentro del recubrimiento." Las varillas cortas van sobre las largas, así que tienen un diámetro de varilla menos. Las patas del gancho se recortan para caber, por lo que ya no son ganchos estándar.
+- "Esta zapata está en el mismo lugar que otra." Dos zapatas, de cualquier tamaño, tienen el mismo centro y comparten parte de su altura, por ejemplo tras dos clics en una intersección. La barra de estado lo dice al colocar o pegar la segunda. El concreto y las varillas se cuentan en las dos hasta que desplace una o la elimine. Las zapatas con centros distintos que se meten una en otra no aparecen aquí: las encuentran las [reglas de la revisión de interferencias](topic:clash-check#check-by-rules-with-other-trades).
 - "Los ganchos de arranque invaden el recubrimiento.", o cuánto salen del lado de la zapata. Cada gancho se verifica contra el lado hacia el que apunta.
 - "Las varillas de arranque están más cerca que la separación libre mínima."
 

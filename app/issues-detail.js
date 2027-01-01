@@ -9,10 +9,10 @@
  *   ownHistory(state, titles) → history (DetailCraft's own issues in the shared shape)
  *   mountDetailIssues({ root, t, model() → Model, titles() → Map(sheet id → title), download(data, name, type) }) → { panel, render } | null
  */
-import { localDay } from './numtext.js';
 import { mountIssuePanel } from './issuelog/panel.js';
 import { fileHost } from './issuelog/host.js';
 import { fromSheetIssues } from './issuelog/history.js';
+import { localDay } from './local-date.js';
 
 export const ownHistory = (state, titles = null) => fromSheetIssues(state?.issues || [], { app: 'detailcraft', purpose: 'construction', titles });
 

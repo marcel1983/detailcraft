@@ -8,6 +8,7 @@
  *                                                     y-grids are lines y = at (labels A, B, C …)
  *                                                     a grid may carry `depth` (mm): its elevation's own depth (0.12 DC.132)
  *   moreGrids, gridLevels, workPlanes   optional: turned, skewed and radial grids beside this one, the levels it stands on (grids.js), planes kept with a name (work-plane.js)
+ *   titleFields: [{ label, value }]   optional: the model's own title block fields, in the order they are printed (title-fields.js); absent = none
  *   elevDepth: mm   optional (0.12 DC.132): the default depth of an elevation, each side of its grid line; absent = 1000 (elevdepth.js)
  *   levels: [{ name, z }]                              sorted by z
  *   members: [{ id, type: beam|column|brace|plate, profile, material, start:[x,y,z], end:[x,y,z],
@@ -113,7 +114,7 @@ import { usesGroups, readGroups, tidyGroups, joinGroupOf } from './groups.js';
 import { MATERIALS } from './materials.js';
 import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
-import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
+import { getProfile, cleanCustom, plateName, holeFaces, newSection, badPlateSizes } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { isCoverMark } from './cover/marks.js';
 import { cleanScheme, RULE_MARK_RE } from './numbering.js';
@@ -122,7 +123,7 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { SIGNED_KEYS, paramLabel, zeroSizes, plateSizeError, renamedParams, slotsUp } from './connections.js';
+import { SIGNED_KEYS, paramLabel, zeroSizes, plateSizeError, renamedParams, slotsUp, COUNT_KEYS, COUNT_OR_NONE_KEYS, settingError } from './connections.js';
 import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion, usesJoined, usesHat } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
@@ -162,6 +163,7 @@ import { frame, add, mul, voffFor, toWorld, toLocal } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
 import { putGrid, dropGrid, setGridLevels, followLevels, readGrids, usesGrids, moreNodes, moreNodeAt } from './grids.js';   // further grids beside the first
 import { putPlane, dropPlane, readPlanes } from './work-plane.js';   // planes kept with a name
+import { cleanTitleFields, TITLE_FIELDS } from './title-fields.js';
 import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from './history/index.js';
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanPlaced, placedGroups, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
@@ -300,6 +302,7 @@ export const holdsMany = (s) => (s.connections?.length || 0) > OLD_FILE_MAX.conn
 export const usesMany = (s) => holdsMany(s) || !!s.versions?.some((v) => v.n?.conns > OLD_FILE_MAX.connections);
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
+export const HOLE_D_MAX = 200;   // the widest hole that is taken
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
 export { MATERIALS };
 const UNDO_DEPTH = 200;
@@ -732,6 +735,19 @@ export function recoverText(rec) {
   return tmp.toJSON();
 }
 
+/** A count typed or sent with a fraction (starter bars, bars of a concrete element) is refused, never rounded to another count. */
+const wholeCount = (v, label) => { if (v !== undefined && !Number.isInteger(Number(v))) throw new Error(t('model.err.count', { name: t(label) })); };
+const wholeStarters = (s) => { wholeCount(s?.nx, 'app.foot.nx'); wholeCount(s?.ny, 'app.foot.ny'); };
+const BAR_COUNT_LABELS = { 'top.n': 'rc.f.top.n', 'bot.n': 'rc.f.bot.n', 'skin.n': 'rc.f.skin.n', 'long.nw': 'rc.f.long.nw', 'long.nd': 'rc.f.long.nd' };
+/** The counts anywhere in a concrete element's patch; the other n's are those of set-out rules. */
+function wholeBarCounts(patch, at = '') {
+  for (const [k, v] of Object.entries(patch)) {
+    const where = at ? at + '.' + k : k;
+    if (v && typeof v === 'object') wholeBarCounts(v, where);
+    else if (k === 'n' || k === 'nw' || k === 'nd') wholeCount(v, BAR_COUNT_LABELS[where] || 'rc.rule.n');
+  }
+}
+
 /** The edit vocabulary; each checks its input so a bad edit throws before anything is kept. */
 class Tx {
   constructor(state) { this._s = state; this.keys = new Set(); this.full = false; this.steel = false; this.put = new Set(); }   // put: the records of the drawings written, 'annots|n3' (sheet-anchor.js rehome)
@@ -761,6 +777,8 @@ class Tx {
   nextId(prefix) { const q = this._want; this._want = null; if (q && q.startsWith(prefix)) return q; this.keys.add('k:seq'); const n = nextNumber(this._s.seq || 1); this._s.seq = n + 1; return prefix + n; }   // 0.11 DC.27: past its tag's last number, a new tag
 
   setName(name) { this._s.name = cleanText(name, 80) || t('model.name.untitled'); }
+  /** The model's own title block fields, [{ label, value }]; one without a value is left out. */
+  setTitleFields(list) { const f = cleanTitleFields(list); if (f.length) this._s.titleFields = f; else delete this._s.titleFields; this.keys.add('k:titleFields'); }
   setGrids(grids) {
     // DC.132: a grid keeps the elevation depth it had when it is made again under the same label
     const had = (axis, g) => (this._s.grids?.[axis] || []).find((o) => o.label === g.label)?.depth;
@@ -793,7 +811,7 @@ class Tx {
     if (!levels.length) throw new Error(t('model.err.level-keep'));
     const names = new Set();
     const out = levels.map((l) => {
-      const name = cleanText(l.name, 40), z = Number(l.z);
+      const name = cleanText(l.name, 40), z = String(l.z ?? '').trim() === '' ? NaN : Number(l.z);   // Number('') is 0: an empty box is refused, not read as 0
       if (!name) throw new Error(t('model.err.level-name'));
       if (names.has(name)) throw new Error(t('model.err.level-twice', { name }));
       if (!Number.isFinite(z) || Math.abs(z) > 1e6) throw new Error(t('model.err.level-z'));
@@ -1290,7 +1308,16 @@ class Tx {
     for (const [k, v] of sent) {
       if (!Object.hasOwn(next, k) && Object.hasOwn(later, k)) next[k] = later[k];   // 0.13 FX.745: an EN check parameter is written only once it is set
       if (!Object.hasOwn(next, k)) continue;   // own names only: 'constructor' or 'toString' from an assistant is not a parameter
-      if (typeof next[k] === 'number') { const n = Number(v), no = n === next[k] || !Number.isFinite(n) || (n === 0 && !zeroSizes(c.type, asked).includes(k)) ? null : plateSizeError(k, n, c.type); if (no) throw new Error(no); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(Number.isFinite(n) ? t('model.err.param-range', { name: paramLabel(c.type, k), from: SIGNED_KEYS.has(k) ? -10000 : 0, to: 10000 }) : t('model.err.param-mm', { name: paramLabel(c.type, k) })); next[k] = n; }
+      if (typeof next[k] === 'number') {
+        const n = Number(v), name = paramLabel(c.type, k), off = n === 0 && !zeroSizes(c.type, asked).includes(k) && !COUNT_KEYS.has(k);   // off: a size of 0 nothing is made with
+        // a count that is not whole and 1 or more is refused; the value the joint already holds (an older file, or a template of it) passes
+        if (n !== next[k]) {
+          if (COUNT_KEYS.has(k) && !(Number.isInteger(n) && n >= 1)) throw new Error(t('model.err.count-1', { name }));
+          if (COUNT_OR_NONE_KEYS.has(k) && !Number.isInteger(n)) throw new Error(t('model.err.count', { name }));
+          const no = off ? null : settingError(c.type, k, n); if (no) throw new Error(no);
+        }
+        next[k] = n;
+      }
       else next[k] = cleanText(v, 30);
     }
     for (const k of Object.keys(params)) { const most = slotMost(c.type, k); if (most && next[k] > most) throw new Error(t('model.err.param-range', { name: paramLabel(c.type, k), from: 0, to: most })); }
@@ -1350,6 +1377,7 @@ class Tx {
   removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); this._dropConnIds(); this._dropWelds(ids); }
 
   addFooting(f) {
+    wholeStarters(f.starters);
     const id = this.nextId('f');
     const r = cleanFooting({ ...FOOTING_DEFAULTS, ...f, mat: { ...FOOTING_DEFAULTS.mat, ...(f.mat || {}) }, starters: { ...FOOTING_DEFAULTS.starters, ...(f.starters || {}) } });
     if (!r.ok) throw new Error(r.error);
@@ -1361,6 +1389,7 @@ class Tx {
   updateFooting(id, patch) {
     const i = this._s.footings.findIndex((x) => x.id === id);
     if (i < 0) throw new Error(t('model.err.footing-gone'));
+    wholeStarters(patch.starters);
     const f = this._s.footings[i];
     const r = cleanFooting({ ...f, ...patch, mat: { ...f.mat, ...(patch.mat || {}) }, starters: { ...f.starters, ...(patch.starters || {}) } });
     if (!r.ok) throw new Error(r.error);
@@ -1441,6 +1470,7 @@ class Tx {
   updateRc(id, patch) {
     const rc = this.rcState(), i = rc.elements.findIndex((x) => x.id === id);
     if (i < 0) throw new Error(t('rc.err.gone'));
+    wholeBarCounts(patch);
     const { innerDropped, ...cur } = rc.elements[i];
     if (innerDropped && patch.ties?.inner === undefined && patch.crossTies === undefined) cur.innerDropped = innerDropped;   // said until somebody chooses those ties again (rc/inner-ties.js)
     const most = cur.kind === 'wall' && patch.tops ? topsMost({ z0: patch.z0 ?? cur.z0 }, patch.tops) : null; if (most !== null) throw new Error(t('rc.draw.err.top-high', { max: most }));
@@ -1836,8 +1866,15 @@ function tiedFrame(m, custom) {
 const lineLength = (m) => Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]);
 /** A bought joist made longer or shorter: what is inside keeps its distance to both ends. */
 const joistOfLength = (J, d) => (Math.abs(d) < 0.01 ? J : { ...J, s1: J.s1 + d, b1: J.b1 + d });
+/** Why a member cannot have its profile: a plate of a size that is no plate names the size and its range; any other name is unknown. */
+function profileError(m) {
+  const bad = badPlateSizes(m.profile), keys = Object.keys(bad);
+  if (!keys.length) return t('model.err.profile-unknown', { name: m.profile });
+  if (m.outline && !('tp' in bad)) return t('plate.err.size');   // a shaped plate's width is its outline's: it has no box
+  return keys.map((k) => plateSizeError(k, bad[k])).join(' ');
+}
 function checkMember(m, custom) {
-  if (!getProfile(m.profile, custom)) throw new Error(t('model.err.profile-unknown', { name: m.profile }));
+  if (!getProfile(m.profile, custom)) throw new Error(profileError(m));
   if (!MATERIALS.includes(m.material) && !cleanText(m.material, 30)) throw new Error(t('model.err.material'));
   m.material = cleanText(m.material, 30);
   if (!['top', 'middle', 'bottom'].includes(m.position)) throw new Error(t('model.err.position'));
@@ -2037,7 +2074,7 @@ export function importLossText(losses) {
 function cleanHole(h) {
   if (!h || !['web', 'top', 'bottom', 'plate'].includes(h.face)) return null;
   const x = Number(h.x), y = Number(h.y), d = Number(h.d);
-  if (![x, y, d].every(Number.isFinite) || d <= 0 || d > 200 || Math.abs(x) > 1e6 || Math.abs(y) > 1e4) return null;
+  if (![x, y, d].every(Number.isFinite) || d <= 0 || d > HOLE_D_MAX || Math.abs(x) > 1e6 || Math.abs(y) > 1e4) return null;
   const out = { face: h.face, x, y, d };
   const cone = cleanCone(h.cone);   // FX.1154: optional; a cone that does not fit this hole is dropped, never kept
   const slot = cleanSlot(h.slot);
@@ -2096,6 +2133,7 @@ export function readModel(text) {
   const s = emptyState(cleanText(j.name, 80) || t('model.name.untitled'));
   if (/^[0-9a-f]{16}$/.test(j.uid)) s.uid = j.uid; else delete s.uid;   // a file from before it: its IFC ids stay the ones its name gives
   const gl = (arr) => first(arr, 60).map((g) => { const o = { label: cleanText(g?.label, 8), at: Number(g?.at) }; const dp = cleanElevDepth(g?.depth); if (dp !== null) o.depth = dp; return o; }).filter((g) => g.label && Number.isFinite(g.at));   // DC.132: depth = this elevation's own depth
+  { const tf = cleanTitleFields(first(j.titleFields, TITLE_FIELDS)); if (tf.length) s.titleFields = tf; }
   s.grids = { x: gl(j.grids?.x).sort((a, b) => a.at - b.at), y: gl(j.grids?.y).sort((a, b) => a.at - b.at) };
   { const ed = cleanElevDepth(j.elevDepth); if (ed !== null) s.elevDepth = ed; }   // DC.132: the project's default elevation depth; a file without it keeps 1000 (elevdepth.js)
   const lv = first(j.levels, 200).map((l) => ({ name: cleanText(l?.name, 40), z: Number(l?.z) })).filter((l) => l.name && Number.isFinite(l.z));

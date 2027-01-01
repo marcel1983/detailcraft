@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, tes, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: faf2cc86
+from: b737ee0e
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, tes, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -65,6 +65,7 @@ Campo por campo, con las reglas de caras y coordenadas: [Campos del archivo NC](
 - Contornos marcados en lo que no sea un perfil I, salvo que elija {{ui:Toda pieza soldada, en toda cara plana}}. No se marca nada en tubos redondos, en secciones formadas en frío ni en las esquinas redondeadas de un tubo.
 - Las preparaciones de borde y los avellanados van en parte como texto. La preparación de bordes para soldar de una placa se escribe con el ángulo y la distancia de la norma y como texto de cabecera; un agujero avellanado es un agujero simple con una línea de texto en la cabecera ([Preparación de bordes para soldar](topic:weld-preparation)).
 - El rolado como forma: un miembro rolado se escribe recto, como se corta, con su radio como texto de encabezado, o cada tramo o los datos de su hélice. Una placa doblada se escribe plana, con sus dobleces como texto de encabezado, y como líneas de doblez (KA) si las elige.
+- Una pieza con un agujero que no queda completo sobre su acero, o un recorte que no deja nada, escrito por usted o leído de un archivo IFC: no hay archivo NC, plano de taller ni archivo de corte DXF. El que hace una conexión o una escalera se escribe tal como está y aparece en {{ui:Problemas}}. Vea [Agujeros y despatines que no están sobre el acero](topic:holes-and-copes).
 
 ## Revise antes de maquinar
 

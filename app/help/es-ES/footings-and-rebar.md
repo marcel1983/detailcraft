@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 067d4452
+from: 38d30f7c
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -71,6 +71,7 @@ Los cambios que se pueden construir pero requieren revisión aparecen bajo la za
 
 - "Barras #11 a 59.6 mm dejan menos de 35.8 mm libres (ACI 318-19 25.2.1)." La separación libre entre barras debe ser al menos el diámetro de la barra y al menos 25.4 mm.
 - "Los ganchos #5 necesitan 254 mm de canto; solo caben 150 mm dentro del recubrimiento." Las barras cortas van sobre las largas, así que tienen un diámetro de barra menos. Las patas de los ganchos se acortan para caber, por lo que ya no son ganchos estándar.
+- "Esta zapata está en el mismo lugar que otra." Dos zapatas, de cualquier tamaño, tienen el mismo centro y comparten parte de su canto, por ejemplo tras dos clics en una intersección. La barra de estado lo dice al colocar o pegar la segunda. El hormigón y las barras se cuentan en las dos hasta que mueva una o la borre. Las zapatas con centros distintos que se meten una en otra no aparecen aquí: las encuentran las [reglas de la comprobación de interferencias](topic:clash-check#check-by-rules-with-other-trades).
 - "Los ganchos de arranque llegan al recubrimiento.", o cuánto salen del lado de la zapata. Cada gancho se comprueba contra el lado hacia el que apunta.
 - "Las barras de arranque están más juntas que la separación libre mínima."
 

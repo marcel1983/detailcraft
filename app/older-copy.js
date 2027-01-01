@@ -81,6 +81,7 @@ export function olderModel(model, { built, marks }) {
   if (usesConnRules(out.state)) { const { connRules, ...rest } = out.state; out = new Model({ ...rest, connections: rest.connections.map(({ by, ...c }) => c) }); }   // the rules for the connections, and what each remembers of its own: said by detailcraft.js saveOlder
   if (usesReact(out.state)) out = new Model({ ...out.state, members: out.state.members.map(({ react, ...m }) => m) });   // the forces given at the ends: said by detailcraft.js saveOlder
   if (usesCovers(out.state)) { const { covers, coverShapes, ...rest } = out.state; out = new Model(rest); }   // the surfaces of sheets: no steel is another without them. Said by detailcraft.js saveOlder, with how many
+  if (out.state.titleFields) { const { titleFields, ...rest } = out.state; out = new Model(rest); }   // the model's own title block fields (title-fields.js): said by detailcraft.js saveOlder
   if (usesGeneric(out.state)) {   // the generic walls, that the sheets are without them and the clash rules that name them: they stand for what is not detailed, and no list misses them. Said by detailcraft.js saveOlder
     const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
     out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}), ...(Object.keys(setup).some((k) => k !== 'v') ? { sheetSetup: setup } : {}) });

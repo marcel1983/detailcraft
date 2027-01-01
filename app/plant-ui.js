@@ -147,7 +147,7 @@ export function mountPlant(ctx) {
             ...field(tr('plant.f.material'), selectIn(materialOptions(), draft.material, (v) => { draft.material = v; update(); })));
           p0.append(tick('plant.f.knee', () => draft.kneeRail, (v) => { draft.kneeRail = v; }));
           const gaps = el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('plant.f.gaps')), el('p', { className: 'dc-note' }, tr('plant.f.gaps.note')));
-          draft.gaps.forEach((g, i) => gaps.append(el('div', { className: 'dc-props' }, ...n('plant.f.gap.edge', () => g.edge + 1, (v) => { g.edge = Math.max(0, Math.min(3, Math.round(v) - 1)); }), ...n('plant.f.gap.at', () => g.at, (v) => { g.at = v; }), ...n('plant.f.gap.width', () => g.width, (v) => { g.width = v; }, { min: 100 }),
+          draft.gaps.forEach((g, i) => gaps.append(el('div', { className: 'dc-props' }, ...n('plant.f.gap.edge', () => g.edge + 1, (v) => { g.edge = Math.max(0, Math.min(3, Math.round(v) - 1)); }, { count: true }), ...n('plant.f.gap.at', () => g.at, (v) => { g.at = v; }), ...n('plant.f.gap.width', () => g.width, (v) => { g.width = v; }, { min: 100 }),
             el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: () => { draft.gaps.splice(i, 1); update(true); } }, tr('plant.btn.gap-del')))));
           gaps.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => { draft.gaps.push({ edge: 0, at: 500, width: 1000 }); update(true); } }, tr('plant.btn.gap-add')));
           p0.append(gaps);

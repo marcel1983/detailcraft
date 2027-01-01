@@ -138,7 +138,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     for (const [k, n] of welds) { const [len, size, kind] = k.split('|'); put('L', 'Weld', n, len, size, kind); }
     // attached parts by mark: total quantity
     const subs = new Map();
-    for (const s of G.subs) { if (s.within) continue; const m = marks.partMark.get(s.id); if (!subs.has(m)) subs.set(m, { part: s, n: 0 }); subs.get(m).n++; }
+    for (const s of G.subs) { if (s.within) continue; const m = marks.partMark.get(s.id); if (!subs.has(m)) subs.set(m, { part: built.byId.get(s.id), n: 0 }); subs.get(m).n++; }   // the part as modelled: the list counts every hole
     // shear studs welded in the shop: no shape of the standard's list is one, so they are miscellaneous, as grating is
     if (G.studs) put('D', clean(dwg, 30), clean(rev, 5), clean(a.mark, 16), studMark(G.studs.spec), G.studs.at.length * a.count, 'MI', studSize(G.studs.spec), '', f2(G.studs.spec.length), '', 'Shear stud - Shop', 'Shear stud', '', W(G.studs.weight), '', '');
     for (const [m, { part, n }] of subs) { dline(dwg, rev, a.mark, m, n * a.count, part); labor(part); }

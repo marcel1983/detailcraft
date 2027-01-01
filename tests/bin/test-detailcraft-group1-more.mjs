@@ -110,7 +110,7 @@ await part('camber from many pieces', () => {
 });
 
 await part('a hole past the side of its flange', () => {
-  const one = (profile, h) => { const { m } = make((tx) => { const id = tx.addMember(beam({ profile, end: [3000, 0, 3000] })); tx.addHole(id, { x: 1000, d: 22, ...h }); return id; }), b = build(m.state), p = b.parts[0]; return [Nw.removed(p).holes > 0, b.problems.some((q) => q.text.includes('has no steel')), /no steel/.test(ncRefusal(p) || '')]; };
+  const one = (profile, h) => { const { m } = make((tx) => { const id = tx.addMember(beam({ profile, end: [3000, 0, 3000] })); tx.addHole(id, { x: 1000, d: 22, ...h }); return id; }), b = build(m.state), p = b.parts[0]; return [Nw.removed(p).holes > 0, b.problems.some((q) => /has no steel|not wholly on the steel/.test(q.text)), /no steel|not wholly on the steel/.test(ncRefusal(p) || '')]; };
   eq(one('C10x20', { face: 'top', y: 60 }), [false, true, true], 'beside a channel: no weight comes off, and it is said');
   eq(one('W16x26', { face: 'top', y: 95 }), [false, true, true], 'beside an I-shape'); eq(one('W16x26', { face: 'web', y: 230 }), [false, true, true], 'over its top');
   eq(one('W16x26', { face: 'top', y: 45 }), [true, false, false], 'in the flange'); eq(one('C10x20', { face: 'top', y: 10 }), [true, false, false], 'in a channel\'s');

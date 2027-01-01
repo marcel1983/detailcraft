@@ -96,6 +96,7 @@ The connection still builds, but these appear under it and in the {{ui:Problems}
 - A plate wider than the column flange, or (on a web) wider than the space between the flanges; beam flanges that do not fit between them.
 - A bolt row too close to a beam flange, inside or outside the beam, or to a haunch's flange, or a gauge too tight for the beam web and its weld.
 - Holes closer to the end of the column than 1.2 × the hole diameter.
+- A bolt diameter under 1 mm, a hole smaller than its bolt, bolts closer together than the diameter of a bolt or its hole, a fillet weld under 1 mm, or a weld whose size is not set (see [Troubleshooting](topic:troubleshooting)).
 
 ## An end plate on the web alone
 

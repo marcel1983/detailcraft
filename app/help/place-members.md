@@ -145,6 +145,12 @@ DetailCraft does not work out how many studs the beam needs: that number comes f
 
 A version of DetailCraft from before camber and shear studs does not open a model that has them, and says it was saved by a newer one. A model without them opens there as before.
 
+## The same member twice
+
+A member placed exactly where the same one already is (the same section between the same ends, also when you clicked the ends the other way round) is not refused: you may want to move it next. But both are counted in the weights, the lists and the exports. After the Column, Beam, Brace and Plate tools, and after pasting, the status bar says "1 member now sits exactly on members already there". {{ui:Problems}} lists the one that comes last in the model until one of the two is moved or deleted, however it was placed.
+
+Only the same section in the same place is found this way. A member of another size, or one that covers only part of the other, is found by the [clash check](topic:clash-check) when you run it. Stairs put twice in one place are not found. Concrete elements are not listed in {{ui:Problems}} for it, but the status bar says so when you copy or paste one onto another.
+
 ## Delete a member
 
 Select it and press {{key:Delete}} or {{key:Backspace}}, or choose {{ui:Delete}}. Connections on it go too. {{key:Mod+Z}} brings everything back.

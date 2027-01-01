@@ -6,19 +6,19 @@
  */
 import { reportAt } from './tank-report-ui.js';
 import { distinctNames } from './file-names.js';
-import { localDay } from './numtext.js';
-import { drawingSet } from './drawings.js';
+import { drawingSet, officeFor } from './drawings.js';
 import { toPdf } from './pdf.js';
 import { t as tr } from './i18n.js';
 import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey } from './paper.js';
 import { crowd } from './sheet-crowd.js';
+import { localDay, clockAsUtc } from './local-date.js';
 import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
 import { sheetDxf, sheetModel, pictures, scansBehind, logoFiles, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { mountCad } from './cad-ui.js';
 import { hasSolid } from './export-ui.js';
-import { shopSet, shopWeldText, shopRefusal } from './shop.js';
+import { shopSet, shopWeldText, shopRefusal, offSteelMarks } from './shop.js';
 import { keptFrom } from './kept-marks.js';
 import { keptCovers } from './cover/marks.js';
 import { madeOf } from './cover/cover-list.js';
@@ -60,7 +60,7 @@ export function mountDrawings(ctx) {
 
   /** The drawing settings: the browser's (`set`), under the project's own (state.sheetSetup). */
   const opts = (state = ctx.model.state, set = ctx.settings) => drawOptions(state, set);
-  function makeDrawings(paper = opts().paper, titleBlock = null, state = ctx.model.state, marks = ctx.marks, set = ctx.settings) { const o = opts(state, set); return drawingSet(state, ctx.built, marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: o.block, asmDims: o.asmDims, approval: o.approval, places: o.places, sections: o.sections, below: o.below, layout: o.layout, splices: ctx.splices(state, set), dims: o.dims, office: ctx.office(o.block), titleBlock }); }
+  function makeDrawings(paper = opts().paper, titleBlock = null, state = ctx.model.state, marks = ctx.marks, set = ctx.settings) { const o = opts(state, set); return drawingSet(state, ctx.built, marks, { date: (titleBlock?.use && titleBlock.date) || localDay(), paper, block: o.block, asmDims: o.asmDims, approval: o.approval, places: o.places, sections: o.sections, below: o.below, layout: o.layout, splices: ctx.splices(state, set), dims: o.dims, office: officeFor(ctx.office(o.block), state.titleFields), titleBlock }); }
   /** The whole set as one PDF and its download (true when it was saved): the drawings dialog's "all sheets" button, and the export set's entry (exportSet). */
   async function saveSetPdf(set) {
     const { bytes, missing } = await toPdf(set.sheets, { title: tr('app.dwg.pdf-title', { name: ctx.model.state.name }) });
@@ -168,7 +168,7 @@ export function mountDrawings(ctx) {
   }
   const issueSheets = (ids) => issueCopies({ sheets: ctx.dwgSet.sheets, plain: ctx.dwgSet.plain, ids, note: ui.issueNote.value, make: (state) => makeDrawings(undefined, null, state),
     show(set) { if (ctx.dwgSet && fillDrawings(Number(ui.dwgSheet.value) || 0, set)) dwgAdj.shown(); } });
-  ui.issueOne.addEventListener('click', () => { if (ctx.dwgSet) issueSheets([ctx.dwgSet.sheets[Number(ui.dwgSheet.value)].id]); });
+  ui.issueOne.addEventListener('click', () => (ctx.dwgSet ? issueSheets([ctx.dwgSet.sheets[Number(ui.dwgSheet.value)].id]) : null));
   ui.issueAll.addEventListener('click', () => { if (ctx.dwgSet) { const st = sheetStatus(ctx.dwgSet.sheets, ctx.model.state.issues); issueSheets(ctx.dwgSet.sheets.filter((s2) => st.get(s2.id).changed).map((s2) => s2.id)); } });
   ui.dwgClose.addEventListener('click', () => ui.dwg.close());
   ui.dwg.addEventListener('close', () => { ctx.dwgSet = null; restoreFocus(); });
@@ -194,7 +194,7 @@ export function mountDrawings(ctx) {
     }
     if (!(await writer())) { print(tr('dwg.nowriter')); return null; }
     const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), scans = sheets.reduce((a, sh) => a + scansBehind(sh), 0), notes = [...(n ? [tr('dxf.note.images', { n })] : []), ...(scans ? [tr('pc.sheet.cad', { n: scans })] : [])], logos = logoFiles(sheets);
-    const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
+    const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version, created: clockAsUtc() }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
     // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
     if (logos.size) { files.push(...logos.values()); notes.push(tr('tb.dwg.logo', { file: [...logos.values()].map((q) => q.name).join(', ') })); }
     return { files: distinctNames(files).files, notes, sheets: sheets.length };
@@ -229,6 +229,7 @@ export function mountDrawings(ctx) {
     if (!ctx.built.parts.length) { print(tr('app.dwg.nothing')); return; }
     const part = selectedPart();
     const open = fillShop(part ? part.id : null, 0);
+    if (!open && offSteel()) print(offSteel());
     if (part && shopRefusal(part)) print(shopRefusal(part));
     if (!open) return;
     steps.clear();
@@ -245,7 +246,7 @@ export function mountDrawings(ctx) {
     const by = new Map(); for (const w of ctx.built.welds) if (!onSite(w)) for (const id of w.between) (by.get(id) || by.set(id, []).get(id)).push(w);
     const weld = (part, skip = null) => { const w = by.get(part.id)?.find((x) => !skip?.(x)); return w ? shopWeldText(w) : ''; };
     const o = opts(state, set);
-    return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
+    return { state, model: state.name, date, paper: o.paper, block: o.block, office: officeFor(ctx.office(o.block), state.titleFields), dims: o.dims, issues: state.issues, weld };
   }
   ctx.shopInfo = shopInfo;
   ctx.shopIds = () => (shopSheets ? new Set(shopSheets.map((s) => s.id)) : null);
@@ -261,16 +262,23 @@ export function mountDrawings(ctx) {
     ui.shopSheet.value = String(own >= 0 ? own : Math.min(at, shopSheets.length - 1));
     ui.shopAll.lastChild.textContent = ' ' + tr('shop.all', { n: shopSheets.length });
     fillPaper(ui.shopPaper, false, opts().paper);
+    shopOff = offSteel();
     showShop(); ctx.sheetGen.sync();
     return true;
   }
   /** One part's own drawing: not a template of its end, nor a sheet with several parts (part-sheets.js), which have a number and a title. */
   const onePart = (s) => !!s.mark && !s.template;
+  let shopOff = '';   // what the dialog says of the marks that have no sheet
+  /** Names the marks without a sheet because a hole or a cope is not on the steel; '' when there are none. */
+  function offSteel() {
+    const marks = offSteelMarks(ctx.built, ctx.marks);
+    return marks.length ? tr('app.shop.off-steel', { marks: marks.join(', ') }) : '';
+  }
   function showShop() {
     const s = shopSheets[Number(ui.shopSheet.value)] || shopSheets[0];
     shopList = s; shopMark = onePart(s) ? s.mark : s.number;   // a template is saved under its own name (br1 T1)
     ui.shopH.textContent = !onePart(s) ? s.title : tr('app.shop.title', { mark: shopMark });
-    ui.shopNote.textContent = !s.profileName ? paperLabel(s.paper) : withUnits(opts().dims, () => tr(dimStyle().units === 'ftin' ? 'shop.note-ftin' : 'shop.note', { part: plateText(s.profileName) + ' x ' + lenText(s.length), n: s.count, paper: paperLabel(s.paper) }));
+    ui.shopNote.textContent = (!s.profileName ? paperLabel(s.paper) : withUnits(opts().dims, () => tr(dimStyle().units === 'ftin' ? 'shop.note-ftin' : 'shop.note', { part: plateText(s.profileName) + ' x ' + lenText(s.length), n: s.count, paper: paperLabel(s.paper) }))) + (shopOff && ' ' + shopOff);
     syncShopIssue();
   }
   // ---- issuing part drawings: the same log, letters and rule as the drawing set's sheets (issues.js) ----
@@ -288,7 +296,7 @@ export function mountDrawings(ctx) {
   }
   const issueShop = (ids) => issueCopies({ sheets: shopSheets, plain: shopPlain, ids, note: shopIssue('note').value, make: makeShop,
     show(set) { if (shopSheets && fillShop(null, Number(ui.shopSheet.value) || 0, set)) { shopAdj.clear(); drawShop(); } } });
-  shopIssue('one').addEventListener('click', () => { if (shopList) issueShop([shopList.id]); });
+  shopIssue('one').addEventListener('click', () => (shopList ? issueShop([shopList.id]) : null));
   shopIssue('all').addEventListener('click', () => { if (shopSheets) { const st = sheetStatus(shopSheets, ctx.model.state.issues); issueShop(shopSheets.filter((s) => st.get(s.id).changed).map((s) => s.id)); } });
   ui.shopSheet.addEventListener('change', () => { if (shopSheets) { showShop(); shopAdj.clear(); drawShop(); } });
   ui.shopPaper.addEventListener('change', async () => {

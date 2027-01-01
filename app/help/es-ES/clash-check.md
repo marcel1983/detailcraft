@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 9f666650
+from: 8b2ed502
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -92,11 +92,12 @@ Las chapas y los angulares de una unión pueden tocar sus barras y tocarse entre
 
 {{ui:Crear incidencias (BCF)}}, junto a {{ui:Comprobar ahora}}, hace una incidencia por cada par de piezas, con su vista, para enviarla como archivo BCF: [Intercambiar incidencias con otras especialidades](topic:coordination-issues).
 
-Si las interferencias se encontraron [por reglas](topic:clash-check#revisar-por-reglas-con-otras-disciplinas), el botón toma las que marcó, o las que están en la lista, y la incidencia lleva lo que se decidió: {{ui:Nueva}} es {{ui:Abierta}}, {{ui:Revisada}} es {{ui:En curso}}, {{ui:Aceptada}} es {{ui:Cerrada}}, y una interferencia resuelta es una incidencia {{ui:Resuelta}}, con la nota, el nombre y la fecha como respuesta. Dos interferencias de las mismas dos piezas son una sola incidencia, con el estado de la menos resuelta. Cada línea de la lista tiene entonces un enlace a su incidencia. Pulse otra vez el botón después de otra comprobación: las incidencias ya hechas se ponen al día, también las de interferencias resueltas.
+Si las interferencias se encontraron [por reglas](topic:clash-check#check-by-rules-with-other-trades), el botón toma las que marcó, o las que están en la lista, y la incidencia lleva lo que se decidió: {{ui:Nueva}} es {{ui:Abierta}}, {{ui:Revisada}} es {{ui:En curso}}, {{ui:Aceptada}} es {{ui:Cerrada}}, y una interferencia resuelta es una incidencia {{ui:Resuelta}}, con la nota, el nombre y la fecha como respuesta. Dos interferencias de las mismas dos piezas son una sola incidencia, con el estado de la menos resuelta. Cada línea de la lista tiene entonces un enlace a su incidencia. Pulse otra vez el botón después de otra comprobación: las incidencias ya hechas se ponen al día, también las de interferencias resueltas.
 
 Si alguien le envía un archivo BCF con interferencias revisadas o aceptadas en otra copia del modelo, aparece {{ui:Tomar sus estados}} sobre la lista. Solo toma el estado de una interferencia cuyas dos piezas están como estaban cuando se decidió.
 
 ## Conviene saber
 
+- {{ui:Causas y propuestas}} no comprueba las zapatas entre sí; las [reglas](topic:clash-check#check-by-rules-with-other-trades) sí. Dos en el mismo lugar aparecen además en {{ui:Problemas}} ([Colocar zapatas](topic:footings-and-rebar#change-a-placed-footing)).
 - El solapamiento mide la profundidad dentro del material, así que un miembro que entra en el alma o en el ala delgada de un pilar muestra solo unos pocos milímetros aunque entre mucho.
 - Las piezas se comprueban tal como se cortan: se tienen en cuenta los recortes, los extremos cortados en ángulo y el recorte de una viga en sus chapas de testa. Los agujeros redondos no. Un elemento curvo se comprueba por su forma verdadera, a no más de 0,5 mm de su curva. Si se curvó solo por su flecha, sus uniones están a escuadra con la línea entre sus extremos, así que esas chapas y tornillos se comprueban contra esa línea, y las notas lo dicen. Una chapa plegada se comprueba como queda plegada, y sus tornillos en los taladros de cada tramo. Las muescas, aberturas y ranuras son espacio libre. Contra los [modelos de referencia](topic:reference-models) se comprueban como son.
