@@ -5,6 +5,7 @@
  * Sheets that are alike are one body put in many places (an instanced mesh), and neighbours are kept together, so what is out of sight is not drawn. Near, a sheet has its ribs; far, it is a flat plate,
  * and from still farther only the edge of the whole surface has a line. Only sheets cut askew or notched have a body of their own: those of one block are one mesh.
  * A skylight sheet has the same body in its own colour, and one sees through it, also when its surface is selected.
+ * A deck under a slab lies right under its concrete. A deck that is selected, or only shown, has an arrow along its ribs under it and over it: which way it spans.
  * The trims of a surface (trim-body.js) are one body beside its sheets, made again only when they are others; they are hidden, shown and selected with it. So are its gutters with their downspouts (gutter-body.js).
  *
  *   view.coverLayer = new CoverLayer(view, MM)
@@ -39,6 +40,12 @@ function platesOf(faces) {
 }
 const linesOf = (segs) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(segs.flat(2), 3)); return g; };
 
+/** An arrow with two heads along the ribs, in the middle of a deck: under its sheets and over them, for it is looked at from both sides. */
+function arrowOf(made, D) {
+  const [u0, u1, s0, s1] = [0, 1].flatMap((k) => { const v = made.ring.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }), u = (u0 + u1) / 2, l = (s1 - s0) * 0.3, m = (s0 + s1) / 2, h = Math.min(l * 0.3, (u1 - u0) * 0.15, 600);
+  return [-10, D + 10].flatMap((z) => [[[u, m - l, z], [u, m + l, z]], ...[-1, 1].flatMap((d) => [-1, 1].map((w) => [[u, m + d * l, z], [u + w * h * 0.5, m + d * (l - h), z]]))]);
+}
+
 export class CoverLayer {
   constructor(view, MM) {
     this.view = view; this.MM = MM; this.items = new Map(); this.shown = []; this.marked = null; this.last = { made: 0, kept: 0 };
@@ -72,10 +79,11 @@ export class CoverLayer {
   drop(it) { this.untrim(it); this.untrim(it, 'wet'); this.group.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const b of it.blocks) for (const x of b.like) { x.ribs?.dispose(); x.flat.dispose(); } }
 
   body(made) {
-    const { o, u, s } = made.plane, n = cross(u, s), g = new THREE.Group(), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...s), new THREE.Vector3(...n)).setPosition(...o.map((v, i) => v + n[i] * OFF)), D = made.shape?.depth || 0, W = made.shape?.cover || 1000;
+    const { o, u, s } = made.plane, n = cross(u, s), g = new THREE.Group(), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...s), new THREE.Vector3(...n)).setPosition(...o.map((v, i) => v + n[i] * (made.slab || made.w?.on?.slab ? 0 : OFF))), D = made.shape?.depth || 0, W = made.shape?.cover || 1000;
     g.matrixAutoUpdate = false; g.matrix.copy(M); this.group.add(g);
     const it = { made, group: g, n, blocks: [], pitch: made.shape?.pitch || W, wide: W, D }, line = (segs, k) => { const l = new THREE.LineSegments(linesOf(segs)); l.userData.k = k; g.add(l); return l; };
     const ring = (P) => P.map((p, i) => [[...p, D + LINE], [...P[(i + 1) % P.length], D + LINE]]); it.edge = line([ring(edgeOf(made)), ...made.holes.map(ring)].flat(), 'edge');
+    if (made.kind === 'deck' && made.ring.length) { it.arrow = line(arrowOf(made, D), 'arrow'); it.arrow.renderOrder = 18; }
     if (!made.laid.pieces.length) return it;   // nothing holds it any more, or it has no shape: only its edge
     for (const { pieces, mid, r } of blocksOf(made)) {
       const c = new THREE.Vector3(mid[0], mid[1], D / 2).applyMatrix4(M), b = { mid: c.toArray(), r: r + D, like: [], odd: [], lines: null, made: 0 }, by = new Map(), odd = [];
@@ -95,7 +103,7 @@ export class CoverLayer {
   /** The colours: what is selected, what is only shown, and the rest. */
   lit() {
     if (this.marked && !(this.view.selection || []).some((r) => r.kind === 'cover' && r.id === this.marked.id)) this.unmark();   // its surface was let go
-    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet, sky = sheet) => { for (const g of [it.group, it.bent?.group, it.wet?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'sky' ? sky : k === 'trim' ? trim : line; }); };
+    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet, sky = sheet) => { for (const g of [it.group, it.bent?.group, it.wet?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'sky' ? sky : k === 'trim' ? trim : line; }); if (it.arrow) { it.arrow.material = v.mats.pickLine; it.arrow.visible = line !== v.mats.edge || sheet === v.mats.pick; } };
     for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover, on.has(id) ? v.mats.pickSky || v.mats.pick : v.mats.sky || v.mats.cover);
     for (const it of this.shown) paint(it, v.mats.pickGlass, v.mats.pickLine);
     if (this.spot) { this.spot.children[0].material = v.mats.markFill; this.spot.children[1].material = v.mats.markLine; }

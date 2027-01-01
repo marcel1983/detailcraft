@@ -32,7 +32,7 @@ import { edgeOf, pieceLines, foldsOf, fromOf, within } from './body.js';
 import { shapeOf, shapeProfile, topAt, isBare } from './shapes.js';
 import { seamEdges } from './shape-draw.js';
 import { numberOf, holesOf, kindAt } from './cover-rec.js';
-import { coverName, edgeName } from './cover-words.js';
+import { coverName, edgeName, fastenerText } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
 import { trimsOn, edgeMarks, heavyEdges, trimBox, byMark, trimLine } from './trim-sheet.js';
 import { guttersOn, wetRoom, drawWet, wetBoxes, wetBox, wetNotes, wetSaid } from './gutter-sheet.js';
@@ -326,7 +326,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
   function notesOf() {
     const deck = made.kind === 'deck', fix = deck ? {} : made.given || {}, seam = made.shape.form === 'seam', out1 = [...(SKY.length ? [[t('sky.step'), true, true]] : []), [t(seam ? 'clist.fixing' : 'clist.screws'), true]], put = (k, v) => out1.push([t('cdwg.fix.' + k, v), false]);
     if (isBare(made.shape)) { put('one.bare', {}); put('theirs', {}); } else if (seam) { out1.push([t('cdwg.fix.one'), false]); const c = made.shape.clips; if (c) out1.push([clipSays(c), false]); if (fix.screw) put('clipscrew', { s: fix.screw }); } else if (deck) { if (w.deck?.pattern) put('pattern', { p: Array.isArray(w.deck.pattern) ? w.deck.pattern.map(lenText).join(', ') : w.deck.pattern }); } else { if (fix.ends > 0) put('ends', { n: fix.ends }); if (fix.field > 0) put('field', { n: fix.field }); if (fix.strip > 0 && fix.edge > 0) put('edge', { n: fix.edge, d: lenText(fix.strip) }); }
-    const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
+    const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: deck ? fastenerText(on) : on }); if (by) put('by', { s: deck ? fastenerText(by) : by });
     if (!made.fix?.theirs && (!made.fix?.support || (!made.fix.side && made.laid.columns > 1))) put(seam ? 'clip.none' : 'none', {});
     if (ON.length) { out1.push([t('cdwg.t.title'), true]); out1.push([t('cdwg.t.note', { marks: bent.map((d) => d.mark).join(', ') }), false]); if (BARE.length) out1.push([t('cdwg.t.no-room', { list: [...new Set(BARE.map((z) => z.mark + ' (' + edgeName(z.edge) + ')'))].join(', ') }), false]); }
     if (WET.any) out1.push(...wetNotes(WET));

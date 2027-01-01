@@ -6,6 +6,7 @@
  *   box({ o, ex, ey, ez, size })      → a convex piece { faces: [[corner, …]], planes: [[n, d]], lo, hi }      o: a corner; ex, ey, ez: its three directions, each of length 1
  *   prism({ o, u, v, w, width, pts }) → a convex piece: pts [[along u, along v]] round, `width` across along w, half to each side of o (the solids of rc/placed.js)
  *   cutAway(pieces, piece)            → the convex pieces that are left of `pieces` once the place of `piece` is taken out of them. Exact: a piece is split by the planes of the other
+ *   common(piece, by)                 → the part of a piece that is inside another, or null
  *   volumeOf(pieces)                  → mm³
  *   solid({ body, holes })            → the convex pieces of a body (as box takes it) without its holes
  *   shares([{ id, pieces }])          → Map(id → { gross, net })      the list says who keeps a place that several share: the first one. The nets add up to the volume of all of them together,
@@ -83,14 +84,19 @@ export function cutAway(pieces, by) {
   return out;
 }
 
+export function common(P, by) {
+  if (apart(P, by)) return null; let rest = P; for (const plane of by.planes) { [rest] = split(rest, plane); if (!rest) return null; }
+  return volume(rest) < SLIVER ? null : rest;
+}
+
 export const solid = ({ body, holes = [] }) => holes.reduce((l, h) => cutAway(l, box(h)), [box(body)]);
 
 export function shares(list) {
-  const out = new Map(), done = [];
+  const out = new Map(), done = [], round = (l) => ({ lo: [0, 1, 2].map((k) => l.reduce((m, p) => Math.min(m, p.lo[k]), Infinity)), hi: [0, 1, 2].map((k) => l.reduce((m, p) => Math.max(m, p.hi[k]), -Infinity)) });
   for (const { id, pieces } of list) {
-    let left = pieces;
-    for (const by of done) { if (!left.length) break; left = cutAway(left, by); }
-    out.set(id, { gross: volumeOf(pieces), net: volumeOf(left) }); done.push(...pieces);
+    const all = round(pieces); let left = pieces;
+    for (const d of done) { if (apart(all, d.all)) continue; for (const by of d.pieces) { if (!left.length) break; if (!apart(all, by)) left = cutAway(left, by); } }   // what is far from it is not asked piece by piece; the order stays, and so does every digit
+    out.set(id, { gross: volumeOf(pieces), net: volumeOf(left) }); done.push({ all, pieces });
   }
   return out;
 }

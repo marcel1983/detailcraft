@@ -2,9 +2,10 @@
 /**
  * concrete-volume.js — the concrete of a project in m³, each place counted once (rc/volume.js), and what of it is not counted. No DOM.
  *
- *   concreteVolumes(state, built, marks) → { rows: [{ ids, phase, kind, name, strength, count, gross, net }], total, inside: [name], left: [text], pans } | null (no concrete)      gross, net, total: m³
+ *   concreteVolumes(state, built, marks) → { rows: [{ ids, phase, kind, name, strength, count, gross, net, ribs?, solid? }], total, inside: [name], left: [text], pans } | null (no concrete)      gross, net, total: m³
  *       A place that several bodies share is given to the first of footing, pedestal and the rest of ORDER, and among equals to the one made first; the total is the same whichever has it.
  *       Footings of one mark, phase and volume are one row. inside: elements with nothing of their own, as when one was drawn twice. left: what has no volume here, in words. pans: m³ in the pans of steel stairs, apart from the total
+ *       Of a slab on steel deck (cover/deck-volume.js) gross and net are without the ribs: ribs is what was taken off for them, and solid: true says that some of it is counted solid because the width of the low rib is not known
  *       A gross and a net are to the liter, as they are written, so a table adds up.
  *   volumeTables(v, phases, phaseTitle)  → { order, list, notes, numeric: { order, list } }      what to order by strength (and phase), then each element; rows of texts, header first
  *   volumeNote(state, built, marks)      → (id) → the line of an element's own sheet, '' for one that has no volume here
@@ -20,6 +21,7 @@ import { rcLabels, cleanSettingsRc } from './rc-detail.js';
 import { planeTriangulate } from './ifc/geo-tri.js';
 import { pedSeat, concreteOf } from './foot-rec.js';
 import { build2 } from './steelstair/stair-make.js';
+import { decksUnder, slabPieces } from './cover/deck-volume.js';
 import { getProfile } from './profiles.js';
 
 const ORDER = ['footing', 'column', 'wall', 'beam', 'slab'], YD3 = 0.764554857984;
@@ -67,12 +69,13 @@ export function concreteVolumes(state, built, marks) {
     return rows.length || left.length || pans ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside: W.inside.filter((n) => names.has(n)), left, pans } : null;
   }
   const feet = built.footings || [], els = state.rc?.elements || [], loose = state.rc?.loose || [], was = made.get(built);
-  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.rc?.placed, state.dappedEnds, state.corbels, state.stairs, marks?.footingMark, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
+  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.rc?.placed, state.dappedEnds, state.corbels, state.stairs, marks?.footingMark, state.covers, state.coverShapes, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
   if (was && was.from.every((x, i) => x === from[i])) return was.v;
   const own = els.filter((e) => e.bars !== 'imported'), placed = placedOf(state), labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
+  const piecesOf = (el) => { const d = state.covers ? decksUnder(state, el) : []; if (!d.length) return { pieces: elementPieces(el, placed.get(el.id)) }; const { pieces, ribs, unknown, deep } = slabPieces(el, d); return { pieces, ribs: r3(ribs / 1e9), ...(unknown.length || deep.length ? { solid: true } : {}) }; };
   const all = [
     ...feet.map((ft) => ({ id: ft.f.id, kind: 'footing', phase: ft.f.phase || 1, name: marks?.footingMark?.get(ft.f.id) || ft.f.id, strength: strengthOf(ft.f), pieces: footingPieces(ft.f, ft.pockets) })),
-    ...own.map((el) => ({ id: el.id, kind: el.kind, phase: el.phase || 1, name: labels.get(el.id), strength: { key: fc + '|', text: fc + ' MPa' }, pieces: elementPieces(el, placed.get(el.id)) })),
+    ...own.map((el) => ({ id: el.id, kind: el.kind, phase: el.phase || 1, name: labels.get(el.id), strength: { key: fc + '|', text: fc + ' MPa' }, ...piecesOf(el) })),
   ].map((x, i) => ({ ...x, i })).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.i - b.i);
   const of = shares(all), rows = [], alike = new Map(), inside = [];
   for (const x of all) {
@@ -80,7 +83,7 @@ export function concreteVolumes(state, built, marks) {
     if (net < 0.001) inside.push(x.name);
     const key = x.kind === 'footing' ? [x.phase, x.name, x.strength.key, gross, net].join('|') : x.id, r = alike.get(key);
     if (r) { r.count++; r.ids.push(x.id); continue; }
-    const row = { ids: [x.id], phase: x.phase, kind: x.kind, name: x.name, strength: x.strength, count: 1, gross, net }; alike.set(key, row); rows.push(row);
+    const row = { ids: [x.id], phase: x.phase, kind: x.kind, name: x.name, strength: x.strength, count: 1, gross, net, ...(x.ribs === undefined ? {} : { ribs: x.ribs }), ...(x.solid ? { solid: true } : {}) }; alike.set(key, row); rows.push(row);
   }
   const left = leftOut(state, labels);
   const pans = panFill(state), v = all.length || left.length || pans ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside, left, pans } : null;
@@ -120,12 +123,12 @@ export function volumeTables(v, phases, phaseTitle) {
   const cells = rows.map((r) => [...(several ? [title(r.phase)] : []), t(r.kind === 'footing' ? 'bar2.vol.footing' : 'rc.kind.' + r.kind), r.name, String(r.count), r.strength.text, num(r.gross * r.count), num((r.gross - r.net) * r.count), num(r.net * r.count)]);
   const sum = (f) => num(rows.reduce((s, r) => s + f(r) * r.count, 0));
   const full = [head([...(several ? ['phase'] : []), 'kind', 'name', 'count', 'strength', 'gross', 'off', 'net']), ...cells, [t('rep.total'), ...Array(several ? 4 : 3).fill(''), sum((r) => r.gross), sum((r) => r.gross - r.net), num(v.total)]];
-  const w = several ? 1 : 0;
+  const w = several ? 1 : 0, decks = rows.filter((r) => r.ribs !== undefined), cut = decks.filter((r) => r.ribs > 0), solid = decks.filter((r) => r.solid), names = (l) => few(l.map((r) => r.name));
   return { order: rows.length ? order : [], list: rows.length ? full : [], numeric: { order: [1 + w], list: [2, 4, 5, 6].map((k) => k + w) },
-    notes: [...(rows.length ? [t('bar2.vol.note.once'), t('bar2.vol.note.steel')] : []), ...(v.inside.length ? [t('bar2.vol.note.inside', { list: few(v.inside) })] : []), ...v.left, ...(v.pans ? [t('bar2.vol.left.pans', { v: say(v.pans) })] : []), t('bar2.vol.note.rest')] };
+    notes: [...(rows.length ? [t('bar2.vol.note.once'), t('bar2.vol.note.steel')] : []), ...(cut.length ? [t('bar2.vol.note.ribs', { v: say(cut.reduce((s, r) => s + r.ribs, 0)), list: names(cut) })] : []), ...(solid.length ? [t('bar2.vol.note.solid', { list: names(solid) })] : []), ...(decks.length ? [t('bar2.vol.note.deck')] : []), ...(v.inside.length ? [t('bar2.vol.note.inside', { list: few(v.inside) })] : []), ...v.left, ...(v.pans ? [t('bar2.vol.left.pans', { v: say(v.pans) })] : []), t(decks.length ? 'bar2.vol.note.rest.deck' : 'bar2.vol.note.rest')] };
 }
 
 export function volumeNote(state, built, marks) {
   const v = concreteVolumes(state, built, marks), by = new Map((v?.rows || []).flatMap((r) => r.ids.map((id) => [id, r])));
-  return (id) => { const r = by.get(id); if (!r) return ''; const m = (x) => x.toFixed(3); return r.gross - r.net < 0.0005 ? t('bar2.vol.sheet', { v: m(r.net) }) : t('bar2.vol.sheet.shared', { v: m(r.net), gross: m(r.gross), off: m(r.gross - r.net) }); };
+  return (id) => { const r = by.get(id); if (!r) return ''; const m = (x) => x.toFixed(3), deck = (r.ribs > 0 ? ' ' + t('bar2.vol.sheet.ribs', { v: m(r.ribs) }) : '') + (r.solid ? ' ' + t('bar2.vol.sheet.solid') : ''); return (r.gross - r.net < 0.0005 ? t('bar2.vol.sheet', { v: m(r.net) }) : t('bar2.vol.sheet.shared', { v: m(r.net), gross: m(r.gross), off: m(r.gross - r.net) })) + deck; };
 }
