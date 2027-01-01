@@ -7,11 +7,13 @@
  *   dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE })   writes:
  *     one label for the bars of a layer, with its marks as a range where no other mark lies between them, and a line to one of these bars; every other mark by itself
  *     at the bars of such a layer, outside the concrete: the mark of the first and the last of every row of bars whose marks go on one by one, and that of the longest
+ *     the welded mesh of a slab by points (mesh-ring.js): each piece of a sheet with its cuts dashed, a diagonal and its mark, and the lap once each way
  *     the heights of a wall, or lines of dimensions that place every corner of a slab, and nearer to the concrete those that size and place every opening
  *   markRuns(marks) → [[mark, …]]      each with nothing missing in it, in the order of their numbers
  */
 import { ringSpans, highestTop } from './outline.js';
 import { wrapped } from './beam-sheet.js';
+import { diagonalOf } from './mesh-ring.js';
 
 const SMALL = 2, TEXT = 2.2, LINE = 2.9, AIR = 0.7, WIDE = 100;
 const fmt = (v) => String(Math.round(v));
@@ -107,6 +109,25 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     }
     if (best) write(s, best.x, best.y, SMALL, best.st); else write(s, bar.q * sE, bar.s0 * sE, SMALL, {});
   }
+  // ---------------- welded mesh: under the labels, which go round its marks
+  const tags = [], mesh = (res.info?.mesh || []).filter((L) => L.cells), px = ([u, v]) => [u * sE, v * sE];
+  for (const L of mesh) for (const p of L.pieces) { for (const [a, b, cut] of p.edges) P([px(a), px(b)], { w: 0.3, dash: cut ? [2, 1] : null }); P(diagonalOf(p).map(px), { w: 0.13, dash: L.face === 1 ? [2, 1] : null }); }
+  for (const L of mesh) {
+    const pcs = L.pieces; for (const k of [0, 1]) {   // the lap along the panel, then the one across it: in the strip itself, where there is room for the words
+      let best = null; for (let i = 0; i < pcs.length; i++) for (let j = i + 1; j < pcs.length; j++) {
+        const a = pcs[i].rect, b = pcs[j].rect, lo = [Math.max(a[0], b[0]), Math.max(a[1], b[1])], hi = [Math.min(a[2], b[2]), Math.min(a[3], b[3])], d = hi[k] - lo[k], far = hi[1 - k] - lo[1 - k];
+        if (pcs[i].sheet !== pcs[j].sheet && Math.abs(d - (k ? L.lapSide : L.lapEnd)) < 1 && d > 1 && far > d && (!best || far > best.far)) best = { lo, hi, d, far };
+      }
+      if (!best) continue; const s = o.w('rc.sheet.mesh.lap', { len: fmt(best.d) }), m = (best.lo[k] + best.hi[k]) / 2 * sE, st = { align: 'center', rot: k ? 0 : Math.PI / 2 }; let put = null;
+      for (let i = 1; i < 20 && !put; i++) { const q = (best.lo[1 - k] + best.far * ((10 + (i % 2 ? 1 : -1) * (i >> 1)) / 20)) * sE; for (const side of [0, 3, -3]) { const [x, y] = k ? [q, m - SMALL * 0.36 + side] : [m + SMALL * 0.36 + side, q]; if (free(boxed(s, x, y, SMALL, st))) { put = [x, y, q]; break; } } }
+      if (!put) continue; write(s, put[0], put[1], SMALL, st); const e = put[2] + (width(s, SMALL) / 2 + 1), at = (v) => (k ? [e, v * sE] : [v * sE, e]); P([at(best.lo[k]), at(best.hi[k])], { w: 0.18 }); for (const v of [best.lo[k], best.hi[k]]) C(at(v), 0.3, { fill: true, w: 0.13 });
+    }
+    for (const p of pcs) {
+      const [a, b] = diagonalOf(p).map(px), on = (b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].every(([x, y]) => p.outline.reduce((s, l) => s !== ringIn(l.map(px), x, y), false)), st = { align: 'center', bold: true }; let put = null;
+      for (let i = 0; i < 19 && !put; i++) { const t = (10 + (i % 2 ? 1 : -1) * ((i + 1) >> 1)) / 20, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - 0.8, q = boxed(p.mark, x, y, 2.4, st); if (on(q) && free(q)) put = [x, y]; }
+      if (put) write(p.mark, put[0], put[1], 2.4, st); else { const m = a.map((v, i) => (v + b[i]) / 2); tags.push({ s: p.mark, h: SMALL, at: [[m[0], m[1], m[0]]] }); }
+    }
+  }
   const labels = [], said = new Map();
   for (const { face, dir, list } of layers.values()) {
     const word = labelOf(o, list), twin = wall && said.get(dir + word); if (twin) { twin.each = true; continue; }   // the other face the same: once for both
@@ -201,6 +222,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     jobs.push({ s: l.s, h: SMALL, at: [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((f) => l.at * sE + f * r).map((x) => [x, over(x), x]) });
   }
   for (const l of labels) jobs.push({ s: l.each ? o.w('rc.sheet.range.each', { bars: l.word }) : wall ? l.word : l.word + ', ' + o.w('rc.mesh.layer.' + (l.face === 'top' ? 'top' : 'bottom')), h: TEXT, at: places(l.bars) });
+  jobs.push(...tags);
   // the order decides who stands in whose way: a few are tried, those with fewest places first before the others
   const few = [...jobs].sort((a, b) => a.at.length - b.at.length), wide = [...jobs].sort((a, b) => width(b.s, b.h) - width(a.s, a.h)); let best = null;
   for (const order of [few, wide, [...few].reverse(), [...wide].reverse(), ...few.slice(1).map((q, i) => [q, ...few.slice(0, i + 1), ...few.slice(i + 2)])]) {

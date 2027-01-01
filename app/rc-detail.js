@@ -22,6 +22,7 @@ import { placedOf, placedChecks } from './placed-rc.js';   // MW.1506: dapped en
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { shaped, ringPoint } from './rc/outline.js';
+import { shapeOf } from './cover/shapes.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { cleanPlaced, placedGroups, formOf, bendOf, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { outDims, centerLength } from './rc/bars.js';
@@ -67,7 +68,7 @@ export function cleanOne(e, say = errText) { const r = cleanElement(e, barsMap);
 export function shapeClash(was, now) {
   if (!shaped(now)) return null;
   const made = (has) => has(now) && !(shaped(was) && has(was));
-  if (made((e) => !!e.mesh)) return now.kind === 'wall' ? 'slope-mesh' : 'outline-mesh';
+  if (made((e) => !!e.mesh && !e.meshPts)) return now.kind === 'wall' ? 'slope-mesh' : 'outline-mesh';
   if (now.kind === 'wall' && made((e) => e.top === 'splice')) return 'slope-splice';
   return now.kind === 'wall' && made((e) => e.bars === 'imported') ? 'slope-imported' : null;
 }
@@ -169,7 +170,9 @@ export function looseGroups(list) {
   return groups;
 }
 
-export const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], placed: placedOf(state), ...(names ? { names } : {}) });
+/** How deep the steel deck under each slab is: Map(slab → mm), or null in a project without any (the mesh of a slab by points lies over it). */
+const decksOf = (state) => { const l = (state.covers || []).filter((w) => w.kind === 'deck' && w.on?.slab).map((w) => [w.on.slab, shapeOf(w.shape, state.coverShapes)?.depth || 0]).filter((q) => q[1] > 0); return l.length ? new Map(l) : null; };
+export const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], placed: placedOf(state), ...(names ? { names } : {}), ...(decksOf(state) ? { decks: decksOf(state) } : {}) });
 let kept = null;
 /** The ctx of elementBars for other settings than the project's. How beams meet is found over the whole structure: kept from one element to the next while nothing of it changed. */
 function ctxWith(state, settings) {

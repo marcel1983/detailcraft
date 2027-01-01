@@ -176,7 +176,7 @@ function drawn(item, o) {
   // welded mesh (MW.407): each sheet's outline, a diagonal and its mark, the lap dimensioned once each way, the cover in the notes
   const meshNotes = [];
   for (const L of res.info?.mesh || []) {
-    const T = L.type, pcs = L.pieces;
+    const T = L.type, pcs = L.cells ? [] : L.pieces; for (const p of L.cells ? L.pieces : []) if (!labels.includes(p.mark)) labels.push(p.mark);   // that of a slab by points: shape-sheet.js draws it
     const rx = (u) => X0 + u * sE, ry = (v) => Y0 + v * sE;
     for (const p of pcs) {
       const [u0, v0, u1, v1] = p.rect;

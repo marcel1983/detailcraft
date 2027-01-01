@@ -1,0 +1,104 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * test-detailcraft-mesh-points.mjs — welded mesh on a slab drawn by points (rc/mesh-ring.js): cases worked by hand, the slab by size laid both ways, every wire inside the laid area on odd outlines from each start corner, the marks and
+ * the list to order, a record from before this was made, a slab over steel deck, the drawing, a mirror, the clash check. Invented examples only.
+ *   node bin/test-detailcraft-mesh-points.mjs [--build dev]
+ */
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
+const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft', arg('--build') || 'dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href), I = await load('i18n.js');
+I.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
+let pass = 0, fail = 0;
+const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 500), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b)), near = (a, b, m, tol = 0.0001) => ok(Math.abs(a - b) <= tol, m, `${a} vs ${b} (tol ${tol})`);
+const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 4).join(' | ')); } };
+const M = await load('rc/mesh.js'), G = await load('rc/mesh-ring.js'), El = await load('rc/elements.js'), Rd = await load('rc-detail.js'), Md = await load('model.js'), { build } = await load('build.js'), De = await load('cover/deck.js'), T = await load('transform.js'), Sh = await load('rc/sheets.js'), Pa = await load('paper.js'), Pdf = await load('pdf.js'), Rb = await load('rebar.js'), { ourPieces } = await load('clash-mesh.js'), { runNow } = await load('clash-run.js');
+const TYPE = { dL: 8, dC: 8, pL: 200, pC: 200, length: 4800, width: 2400 }, KG = Math.PI / 4 * 64 * 7850e-9, sum = (l, f) => l.reduce((s, x) => s + f(x), 0), ring = (...p) => p, box = (w, h) => ring([0, 0], [w, 0], [w, h], [0, h]);
+const L6 = ring([0, 0], [6000, 0], [6000, 2000], [4000, 2000], [4000, 4000], [0, 4000]), lay = (pts, mesh = {}, holes = [], cover = 25) => G.layRing({ U: Math.max(...pts.map((p) => p[0])), V: Math.max(...pts.map((p) => p[1])), t: 150, ring: pts, openings: holes }, { kind: 'slab', cover: { bot: cover, top: cover }, mesh: { bottom: M.cleanMesh({ type: TYPE, ...mesh }).layer } }, 'bottom');
+const wires = (p) => [sum(p.runs.L, (w) => w[2] - w[1]), sum(p.runs.C, (w) => w[2] - w[1])].map((v) => Math.round(v * 10) / 10), bare = (L) => L.pieces.map((p) => [p.sheet, p.rect.map((v) => Math.round(v * 10) / 10), wires(p), p.mark]), mesh = (o = {}) => ({ bottom: { type: TYPE, ...o } });
+const slab = (o = {}) => { const m = new Md.Model({ ...Md.emptyState('M'), uid: '0123456789abcdef' }); m.change('a', (tx) => tx.addRc({ kind: 'slab', x: 3000, y: 2000, z: 0, L: 6000, B: 4000, t: 150, cover: { top: 25, bot: 25 }, ...o })); return m; }, item = (m) => Rd.rcBuild(m.state).items[0], codes = (it) => it.checks.map((c) => c.code);
+/** The area mesh is laid on, in m2: an overlap is once in it. The list, as that of a slab by size, counts it twice. */
+const areaOf = (P) => Math.abs(P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2), laid = (pts, holes = []) => sum(G.laidArea(pts, holes, 25), areaOf) / 1e6;
+const inBoth = { x: 0, y: 0, outline: L6, mesh: mesh(), meshPts: true };
+
+await part('by size, both ways', () => {
+  const el = item(slab({ mesh: mesh() })), A = el.res.info.mesh[0]; near(A.weight, 110.96, 'as it was', 0.005);
+  for (const o of [{}, { startCorner: 1 }, { startCorner: 2, stagger: true }, { startCorner: 3, shift: [300, -500] }, { lapEnd: 400, lapSide: 300, removed: [1], moved: { 0: [-150, 220] } }]) {
+    const old = M.layMesh({ U: 6000, V: 4000, t: 150, openings: [[900, 800, 1700, 1500]] }, { kind: 'slab', cover: { bot: 25, top: 25 }, mesh: { bottom: M.cleanMesh({ type: TYPE, ...o }).layer } }, 'bottom'), now = lay(box(6000, 4000), o, [[900, 800, 1700, 1500]]), k = JSON.stringify(o);
+    eq(now.pieces.map((p) => [p.sheet, p.rect.map(Math.round), p.nL, p.nC, Math.round(p.area)]), old.pieces.map((p) => [p.sheet, p.rect.map(Math.round), p.nL, p.nC, Math.round(p.area)]), k + ': the same pieces'); near(now.weight, old.weight, k + ': the same weight', 1e-6); eq([now.heights, now.n, now.sheets, now.removed], [old.heights, old.n, old.sheets, old.removed], k + ': heights and counts');
+  }
+});
+
+await part('by hand', () => {
+  const L = lay(L6); M.assignMarks([L]); near(laid(L6), 19.5025, 'an L'); near(L.areaLaid / 1e6, 19.5025 + 0.25 * 1.95 + 0.25 * 3.95, 'and with its two laps'); eq(L.pieces.map(wires), [[59850, 57750], [14000, 15600], [39500, 36000]], 'its wires, sheet by sheet'); near(L.weight, 222700 * KG, 'its weight'); near(L.weight, 87.87, 'in kg', 0.005); near(M.meshList([L]).totals.areaBought / 1e6, 34.56, 'three sheets bought');
+  near(laid(L6, [[1000, 1000, 2000, 1600]]), 18.82, 'less an opening 1000 x 600');
+  const T = lay(ring([0, 0], [4000, 0], [0, 4000])); near(laid(ring([0, 0], [4000, 0], [0, 4000])), 7.6622, 'a triangle', 0.0001); near(wires(T.pieces[0])[0], 35290, 'its wires along', 2);
+  const neck = ring([0, 0], [3000, 0], [3000, 980], [4000, 980], [4000, 0], [7000, 0], [7000, 2000], [4000, 2000], [4000, 1020], [3000, 1020], [3000, 2000], [0, 2000]), N = lay(neck); near(laid(neck), 11.505, 'nothing in a neck 40 wide'); eq(N.pieces.map((p) => [Math.round(p.length), Math.round(p.width)]).filter(([l, w]) => w === 1950).length, N.pieces.length, 'whole at both sides of it');
+  const U = lay(ring([0, 0], [4000, 0], [4000, 2000], [2600, 2000], [2600, 500], [1400, 500], [1400, 2000], [0, 2000])); eq(U.pieces.length, 1, 'a U of one sheet is one piece');
+  const V = lay(ring([0, 0], [1400, 0], [1400, 30], [2600, 30], [2600, 0], [4000, 0], [4000, 2000], [2600, 2000], [2600, 70], [1400, 70], [1400, 2000], [0, 2000])); M.assignMarks([V]); eq([V.pieces.length, V.pieces.map((p) => p.share), new Set(V.pieces.map((p) => p.sheet)).size], [2, [0.5, 0.5], 1], 'one sheet that falls in two'); near(M.meshList([V]).totals.areaBought / 1e6, 11.52, 'is bought once');
+  const S = lay(ring([0, 0], [6000, 0], [6000, 200], [3000, 200], [3000, 3000], [0, 3000])); ok(S.dropped > 0 && S.lost > 0, 'a strip narrower than one pitch is left out, and its area said', [S.dropped, S.lost]); near(S.lost / 1e6, 1.4 * 0.15, 'from where the first sheet ends, 4550 along');
+});
+
+await part('odd outlines, from each corner', () => {
+  const odd = { L: L6, slant: ring([0, 0], [7000, 900], [9000, 5200], [5200, 7400], [300, 6100]), star: ring([0, 3000], [3000, 2400], [4200, 0], [5300, 2500], [8600, 2900], [6100, 4700], [6900, 8000], [4300, 6000], [1700, 7900], [2500, 4800]) }, hole = [[4000, 3000, 4700, 3800]];
+  const cross = (R, p) => { let c = false; R.forEach((a, i) => { const b = R[(i + 1) % R.length]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; }); return c; }, away = (R, p) => Math.min(...R.map((a, i) => { const b = R[(i + 1) % R.length], d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2))); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t); }));
+  for (const [k, R] of Object.entries(odd)) for (const o of [{}, { startCorner: 1 }, { startCorner: 2, stagger: true }, { startCorner: 3, shift: [350, 125] }, { startCorner: 1, removed: [1], moved: { 0: [200, -90], 2: [-130, 60] } }]) {
+    const H = k === 'L' ? [] : hole, F = { O: [0, 0, 0], eu: [1, 0, 0], ev: [0, 1, 0], en: [0, 0, 1], U: Math.max(...R.map((p) => p[0])), V: Math.max(...R.map((p) => p[1])) }, L = lay(R, o, H), name = k + ' ' + JSON.stringify(o); let worst = 0, n = 0, len = 0;
+    for (const p of L.pieces) { const W = M.meshWires(F, L, p); len += sum(W, ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])); for (const [a, b] of W) for (let i = 0; i <= 8; i++) { const q = [a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]; n++; worst = Math.max(worst, cross(R, q) ? 25 - away(R, q) : 99, ...H.map((h) => 25 - Math.max(h[0] - q[0], q[0] - h[2], h[1] - q[1], q[1] - h[3]))); } }
+    ok(worst < 0.01 && n > 500, name + ': every wire keeps its cover', [worst, n]); near(len, sum(L.pieces, (p) => p.wireLength), name + ': and its length is the one that is weighed', 1);
+    near(sum(L.pieces, (p) => p.area), sum(L.pieces, (p) => Math.abs(sum(p.outline, (l) => l.reduce((s, a, i) => { const b = l[(i + 1) % l.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2))), name + ': the outlines close, with the holes', 50);
+    ok(!o.removed || !L.pieces.some((p) => p.sheet === 1), name + ': what is taken out is not there'); ok(L.pieces.every((p) => { const [a, b] = G.diagonalOf(p); return Math.hypot(b[0] - a[0], b[1] - a[1]) > 100; }), name + ': each has a line across it');
+  }
+  const hundred = Array.from({ length: 100 }, (_, i) => { const a = i / 50 * Math.PI, r = 20000 - (i % 2) * 1500; return [20000 + r * Math.cos(a), 20000 + r * Math.sin(a)]; }), L = lay(hundred); ok(L.pieces.length > 100 && L.areaLaid > 1.1e9, 'a hundred corners, 40 m across', [L.pieces.length, L.areaLaid]);
+});
+
+await part('marks', () => {
+  const both = (a, b) => { const l = [lay(a), lay(b)]; M.assignMarks(l); return l; }, [a, b] = both(L6, [...L6].reverse()); const key = (L) => bare(L).map(String).sort(); eq(key(a), key(b), 'an outline listed the other way'); const [c, d] = both(L6, [...L6.slice(2), ...L6.slice(0, 2)]); eq(key(c), key(d), 'and from another corner');
+  const tri = ring([0, 0], [2000, 0], [0, 2000]), other = ring([0, 0], [2000, 0], [2000, 2000]), [p, q, r] = (() => { const l = [lay(tri), lay(tri), lay(other)]; M.assignMarks(l); return l.map((x) => x.pieces[0].mark); })(); ok(p === q && p !== r, 'equal cuts share a mark, a mirrored one does not', [p, q, r]);
+  const rect = [lay(box(3000, 2000)), M.layMesh({ U: 3000, V: 2000, t: 150, openings: [] }, { kind: 'slab', cover: { bot: 25, top: 25 }, mesh: { bottom: M.cleanMesh({ type: TYPE }).layer } }, 'bottom')]; M.assignMarks(rect); eq(rect[0].pieces[0].mark, rect[1].pieces[0].mark, 'a plain cut has the mark it has in a slab by size');
+});
+
+await part('the record', () => {
+  const m = slab({ mesh: mesh() }), j = JSON.parse(m.toJSON()); j.rc.elements[0].outline = L6.map(([x, y]) => [x - 3000, y - 2000]); const old = new Md.Model(); old.load(JSON.stringify(j)); const it = item(old); eq([it.res.groups.length, it.res.info.mesh, codes(it).includes('outline-mesh'), G.usesMeshPoints(old.state)], [8, undefined, true, false], 'from before: its bars, and a check that says so');
+  const text = old.toJSON(), back = new Md.Model(); back.load(text); eq(JSON.parse(back.toJSON()).rc, JSON.parse(text).rc, 'and it is saved as it was'); ok(!text.includes('meshPts'), 'without the new word');
+  const now = slab(inBoth), jt = item(now); eq([now.state.rc.elements[0].meshPts, G.usesMeshPoints(now.state), jt.res.info.mesh.length, jt.res.info.mesh[0].cells], [true, true, 1, true], 'asked for: it is laid'); ok(!jt.res.groups.some((g) => /^bot-/.test(g.role)) && !codes(jt).includes('outline-mesh') && codes(jt).includes('mesh-cut-edge'), 'no bars in that layer', codes(jt)); near(jt.res.info.mesh[0].weight, 87.87, 'as it was by hand', 0.005);
+  ok(!slab({ mesh: mesh(), meshPts: true }).state.rc.elements[0].meshPts && !slab({ x: 0, y: 0, outline: L6, meshPts: true }).state.rc.elements[0].meshPts, 'by size, or without mesh, there is nothing to ask for');
+  let no = ''; try { slab({ x: 0, y: 0, outline: L6, mesh: mesh() }); } catch { no = 'refused'; } void no; eq([Rd.shapeClash(now.state.rc.elements[0], now.state.rc.elements[0]), Rd.shapeClash({ kind: 'slab' }, { kind: 'slab', outline: L6, mesh: {}, meshPts: true }), Rd.shapeClash({ kind: 'slab' }, { kind: 'slab', outline: L6, mesh: {} })], [null, null, 'outline-mesh'], 'mesh and points together only where it is asked for');
+});
+
+await part('over steel deck', () => {
+  const floor = (o) => { const m = new Md.Model({ ...Md.emptyState('Deck'), uid: '0123456789abcdef' }); let s; m.change('a', (tx) => { s = tx.addRc({ kind: 'slab', x: 0, y: 0, z: 4000, t: 165.1, L: 6000, B: 4000, outline: L6, meshPts: true, mesh: { ...mesh(), top: { type: TYPE } }, cover: { bot: 25, top: 25 }, ...o }); }); m.change('d', (tx) => { const F = De.slabFace(m.state.rc.elements.find((e) => e.id === s), { deck: { dir: 0 } }); tx.addCover({ kind: 'deck', on: { slab: s }, was: { plane: F.plane, outline: F.ring }, shape: 'C3', t: 0.749, label: '22', deck: { dir: 0 } }); }); return item(m); };
+  const a = floor(); eq(a.res.info.mesh.map((L) => L.key), ['top'], 'only the top layer'); ok(codes(a).includes('mesh-deck-bottom') && !codes(a).includes('mesh-deck-low'), 'and a check says why', codes(a)); near(a.res.info.mesh[0].n.outer, 165.1 - 29, 'from the top of the slab');
+  ok(codes(floor({ cover: { bot: 25, top: 80 } })).includes('mesh-deck-low'), 'one that would reach under the top of the deck'); ok(!codes(floor({ mesh: { top: { type: TYPE } }, bot: { on: false } })).includes('mesh-deck-bottom'), 'nothing to say where no bottom mesh is asked for');
+});
+
+await part('moved and mirrored', () => {
+  const m = slab({ ...inBoth, mesh: mesh({ shift: [200, 100] }) }), el = m.state.rc.elements[0], A = item(m).res.info.mesh[0]; m.change('t', (tx) => tx.updateRc(el.id, { rot: 30, x: 5000 })); const B = item(m).res.info.mesh[0]; eq(bare(B), bare(A), 'turned: the same mesh');
+  const images = (m) => { const q = item(m).res.info; return q.mesh.flatMap((L) => L.pieces.flatMap((p) => M.meshWires(q.frame, L, p))); }, far = (p, q) => Math.hypot(...p.map((v, i) => v - q[i]));
+  for (const [k, xf] of [['moved', T.moveXf(1234.5, -678.9, 321)], ['turned', T.rotateXf([1000, 2000, 0], 37)], ['mirrored', T.mirrorXf([0, 500, 0], [1000, 500, 0])], ['mirrored askew', T.mirrorXf([700, 500, 0], [1566, 1000, 0])]]) for (const o of [{ shift: [200, 100] }, { startCorner: 2, stagger: true, removed: [1], moved: { 0: [30, 40] } }]) {
+    const n = slab({ ...inBoth, mesh: mesh(o) }), a = images(n); n.change('move', (tx) => T.transformRefs(tx, tx.s, [{ kind: 'rc', id: n.state.rc.elements[0].id }], xf)); const left = images(n); let hit = 0; eq(left.length, a.length, k + ': as many wires');
+    for (const w of a) { const [p, q] = [w[0], w[1]].map((v) => T.applyPt(xf, v)), i = left.findIndex((v) => Math.min(Math.max(far(p, v[0]), far(q, v[1])), Math.max(far(p, v[1]), far(q, v[0]))) < 1); if (i >= 0) { hit++; left.splice(i, 1); } } eq([hit, n.state.rc.elements[0].meshPts], [a.length, true], k + ': every wire at its image');
+  }
+});
+
+await part('the drawing', () => {
+  const TEN = [[-5000, -3000], [1500, -3500], [5000, -500], [5000, 2500], [2500, 2500], [2500, 800], [600, 800], [600, 3300], [-2000, 4000], [-5000, 1800]];
+  const sheetOf = (o) => { const m = slab(o), rb = Rd.rcBuild(m.state), it = rb.items[0]; return { it, s: Sh.elementSheet({ el: it.el, res: it.res, marks: Rd.mergeSchedule(Rb.bendingSchedule([]), rb).byElement.get(it.el.id), notes: [], n: 1, total: 1 }, { paper: Pa.paperOf('A3'), textWidth: Pdf.textWidth, w: (k, v) => I.t(k, v), model: 'M', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d, codeName: 'c', apart: true, clear: true }) }; };
+  for (const [k, o] of [['an L', { x: 0, y: 0, outline: L6 }], ['a U with an opening', { x: 0, y: 0, outline: ring([0, 0], [8000, 0], [8000, 6000], [5500, 6000], [5500, 2000], [2500, 2000], [2500, 6000], [0, 6000]), open: [{ x: 1200, y: 1300, w: 900, h: 700 }] }], ['ten corners', { x: 0, y: 0, outline: TEN }], ['bottom and top', { x: 0, y: 0, outline: TEN, mesh: { ...mesh(), top: { type: TYPE, startCorner: 3 } } }], ['mesh under, bars over', { x: 0, y: 0, outline: L6, top: { on: true } }]]) {
+    const { it, s } = sheetOf({ mesh: mesh(), meshPts: true, ...o }), texts = s.items.filter((i) => i.k === 'text'), marks = it.res.info.mesh.flatMap((L) => L.pieces.map((p) => p.mark)), put = texts.filter((t) => /^M\d+[a-z]*$/.test(t.s));
+    eq(put.map((t) => t.s).sort(), [...marks].sort(), k + ': each piece with its mark, once'); const laps = texts.filter((t) => /250/.test(t.s) && /lap/i.test(t.s) && !/side/i.test(t.s)).length; ok(laps >= 1, k + ': a lap is written', texts.map((t) => t.s).join('|'));
+    const at = put.map((t) => { const w = Pdf.textWidth(t.s, t.h, t.bold), x = t.align === 'center' ? t.x - w / 2 : t.align === 'right' ? t.x - w : t.x; return [x, t.y, x + w, t.y + t.h * 0.7]; }); ok(at.every((a, i) => at.every((b, j) => i >= j || a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1])), k + ': no mark on another', at);
+  }
+});
+
+await part('the clash check', () => {
+  const m = slab(inBoth), b = build(m.state); b.rc = Rd.rcBuild(m.state); const l = ourPieces(m.state, b).list.filter((p) => p.key.startsWith('rcmesh')); eq(l.length, 3, 'a piece for each piece of a sheet'); ok(l.every((p) => p.group === 'rebar' && p.mark), 'with its mark');
+  const t = Md && runNow({ state: m.state, built: b, rules: [{ id: 'r', kind: 'touch', a: 'rebar', b: 'rebar', gap: 1 }] }); ok(t.checked[0].a > 3, 'it runs', t.checked);
+  const s = slab({ mesh: mesh() }), c = build(s.state); c.rc = Rd.rcBuild(s.state); ok(!ourPieces(s.state, c).list.some((p) => p.key.startsWith('rcmesh')), 'mesh by size is not looked at, as before');
+});
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
