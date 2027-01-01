@@ -3,7 +3,7 @@ title: Make a truss, a portal frame or a spiral stair from a form
 summary: Fill in a form, see the steel it makes, and put it in the model in one step as ordinary members, connections and welds. Open the form again later to change it.
 section: tasks
 order: 39
-keywords: form, generator, truss, pratt, howe, warren, fan, bowstring, joist, portal frame, rigid frame, shed, warehouse, haunch, knee, ridge, purlin, girt, sag rod, fly brace, eave strut, bracing, door, spiral stair, helical stair, center post, sleeve, tread template, camber, work point, tapered
+keywords: form, generator, truss, pratt, howe, warren, fan, bowstring, joist, portal frame, rigid frame, shed, warehouse, haunch, knee, ridge, purlin, girt, sag rod, fly brace, eave strut, bracing, door, window, sill, roof sheets, wall sheets, spiral stair, helical stair, center post, sleeve, tread template, camber, work point, tapered
 ---
 
 {{ui:From a form}} in the {{ui:Assistants}} group ({{ui:Place}} in the classic order) makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, purlins on frames you already have, or a spiral stair. It also makes [rolled, conical and twisted plates](topic:rolled-and-twisted-plates) and [a tank](topic:tanks). A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
@@ -37,16 +37,29 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 
 ## A whole building, step by step
 
-{{ui:Whole building, step by step…}} asks for a building of portal frames in six steps, with a picture that follows what you type:
+{{ui:Whole building, step by step…}} asks for a building of portal frames in seven steps, with a picture that follows what you type:
 
 1. **Building**: spans, bays, height and slope of the roof.
 2. **Frames**: sections, corners and base plates.
 3. **Roof and sides**: roof struts and bracing, purlins, girts, canopies and sag rods.
-4. **End walls and doors**.
+4. **End walls, doors and windows**.
 5. **Footings** under the columns, as in [Footings under many columns](topic:footings-and-rebar#footings-under-many-columns).
-6. **Look over and make**: the warnings of all of it, and whether the strength of frames and purlins is checked.
+6. **Roof and wall sheets**: sheets and trims for the building, if you want them. All of it is off at first.
+7. **Look over and make**: the warnings of all of it, and whether the strength of frames and purlins is checked.
 
 Go from one step to another as you like. All of it is made at once, and one {{ui:Undo}} takes it back. To change it, open the form of its frames and choose {{ui:Step by step}}: the footings go with their columns and keep their sizes. A grid that was made with the building does not change with it. **End walls and footings are not checked for strength here.**
+
+### Sheets with the building
+
+The step {{ui:Roof and wall sheets}} has a tick for the roof, one for the side walls and one for the end walls. Choose the shape, the thickness, the side to start from and the longest sheet. {{ui:Trims at the ridge, edges and corners}} adds the proposed trims. A line under the ticks says how many sheets that makes and what they weigh. Steel, footings, sheets and trims are one undo step. Without a tick only the steel is made. Gutters are not made.
+
+- When you open the form again, the ticks show what is there, and {{ui:Open}} beside a surface goes to its panel.
+- **The fields are for new surfaces.** One that is there follows the building, with its openings, laps and trims. Without the tick for the trims nothing else of it changes. With it, an edge without a trim gets one, also between two surfaces that are there; when the building had trims before, only edges that are new get one, so a trim you took away does not come back. Where new sheets come beside a surface that is there, its trim on that edge changes too, and its sheets go on to reach it.
+- **A surface you changed by hand is left as it is**: no trim of it is added, changed or taken away for new sheets, and its sheets stay. The form says which ones these are, and you finish them in their own panel. Changed by hand is one with a name, openings, joints, a start line or trim sizes of its own, or with a color, a finish, screws, a thickness, a longest sheet, a shape or an overhang that the others do not have. When two surfaces have the same color, finish or screws, the form takes it as chosen for the building.
+- A tick that is half set means that only a part has sheets. What you took away stays away until you tick it.
+- Take a tick away to remove the sheets. When you changed one of them by hand, the program asks first.
+
+[Purlins on frames you already have](#purlins-and-girts-on-frames-already-in-the-model) have the same fields, in the last part of their form.
 
 ### Along the building, canopies and inside columns
 
@@ -127,9 +140,10 @@ Connections, sag rods, bracing, base plates and foundations are **not** checked 
 - **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back, Zs one in the other) or in one length. The support is a plate welded in the shop or an angle bolted to the flange, and the purlin or girt is bolted or welded to it. Lapped channels take the welded plate only, and lapped Zs are always bolted: every other piece lies one thickness higher and farther out, so order Zs that nest.
 - **End walls** at the first frame, the last or both: wind posts on their base plates, held under the rafter by a plate with upright slots, so that the rafter can go down without resting on them. Give the most between two posts or a list. The girts have the section and heights of the side walls and go on up to the roof. A post that would land on the ridge stands 200 mm beside it. **Nothing of an end wall is checked for strength.**
 - **Doors** in the side walls and the end walls. Write `L2 3000x3000` for the left wall, second bay, width by height; `F` is the wall at the first frame and `B` that at the last, with the bays between posts counted from the left column. The girts stop at the jambs.
+- **Windows** are written in the same field, with their sill after a plus sign: `L2 1500x1200 +1000` is 1500 wide, 1200 high, and starts 1000 above the floor. A window gets a girt over it, a girt under it and two jambs between them. Rows of girts that are in its way are left out in that bay. A bay with a window takes no other opening. **The steel around doors and windows is not checked for strength.**
 - **Sag rods**: one to three lines in each bay, in the roof, in the walls or in both. In the roof they can be tied over the ridge, where the rods need beveled washers. In the walls they hang from the top girt: the engineer must say what holds that girt. **Diagonal rods** can bring the pull of one or two lines to the frames, at the top of each slope and wall. They go up over as few rows as keep them within 45°, and need hillside washers.
 - **Fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
-- **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the fields it says between which lines each door is.
+- **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the picture it says between which lines each door and window of the side walls is, and how far a window of an end wall is from the left wall.
 - {{ui:Add a level at the roof, for its plan}} gives the drawings a plan of the roof when no level shows it.
 - Haunch plates are of a thickness that is sold, not less than the rafter's own. Give yours in the two haunch plate fields.
 
@@ -138,7 +152,7 @@ Connections, sag rods, bracing, base plates and foundations are **not** checked 
 Use {{ui:Purlins and girts}} when the beams and columns are there already, drawn by hand, imported, or left by a form you let go of.
 
 1. Select the beams and columns that will hold them, and open the form. With nothing selected it proposes the frames it finds, and you can pick another set in **They stand on**.
-2. Give the sections, the spacing, the supports, the sag rods, the fly braces and the doors, as for a portal frame.
+2. Give the sections, the spacing, the supports, the sag rods, the fly braces, the doors and the windows, as for a portal frame.
 3. Press {{ui:Make it}}.
 
 The frames must be parallel, with the tops of their beams in one plane from frame to frame, within 3 mm. Beams of different depth are fine when their tops are level. Girts go on the outside columns, on their flange. Beams and columns can be wide flanges or rectangular tubes; a tube takes welded supports only, and no fly braces.

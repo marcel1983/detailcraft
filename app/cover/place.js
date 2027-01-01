@@ -8,10 +8,10 @@
  *   recordOf(face, choices) → a record for addCover               choices: { shape, wide, t, label, start, max, lap, over, fix, … } as in cover-rec.js; what is null or NaN is not given
  *   planeThrough([a, b, c, …], eye) → { plane, outline, kind } | { why: 'line' | 'off', vars }       three points fix it, the rest have to lie in it. eye: a wall looks to where one stands
  *   recordByPoints(points, eye, choices) → a record | { why, vars }
- *   sumUp([made]) → { n, longest, metres, weight, problems }      weight: null as soon as one of them has none
+ *   sumUp([made]) → { n, longest, metres, weight, problems, noSky?, noSkyIn? }      weight: null as soon as one of them has none. noSky: how many skylight sheets are not in it, because nobody said what they weigh; metres are of them too. noSkyIn: [ids] of their surfaces, when those of another are in it
  *   openingFrom(made, p, q) → { u, s, w, h } | { why, vars }       two corners, on whole centimetres
  *   startAt(made, u) → the patch of a start line put there         jointsOf(made, key) → [{ s, u, cols }]       the end laps that can be moved: all alike, or only those of one column
- *   moveJoint(made, joint, s) → { s, patch } | null                it goes to the nearest support, and takes the other laps of its columns along as they are
+ *   moveJoint(made, joint, s) → { s, patch } | null                it goes to the nearest support, and takes the other laps of its columns along as they are. Those of a skylight sheet stay where it is, and are not written down
  *   cutLine(made, u) → the nearest line between two sheets         divide(made, u) → { patch, more } | { why }        two surfaces with the same sheets as before
  *   reshape(w, shape, own) → the patch for another shape: what was said of the old one only (its weight, its width, its laps and screws as they were proposed) does not stay. What the new one says itself is not written on the surface
  *   unsaid(choices, shape, kind) → the same choices without what the shape says itself, so that the surface follows it
@@ -19,7 +19,7 @@
  */
 import { wasOf, LAP } from './cover-build.js';
 import { shapeOf, proposed } from './shapes.js';
-import { letGo, placeOf, rulesOf, RANGE } from './cover-rec.js';
+import { letGo, placeOf, rulesOf, holesOf, RANGE } from './cover-rec.js';
 import { within, edgeOf } from './body.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
@@ -61,8 +61,8 @@ export function recordByPoints(pts, eye, choices) { const r = planeThrough(pts, 
 
 export function sumUp(list) {
   const out = { n: 0, longest: 0, metres: 0, weight: 0, problems: [] };
-  for (const m of list) { out.n += m.laid.pieces.length; out.longest = Math.max(out.longest, m.longest); out.metres += m.metres; out.weight = out.weight === null || m.weight === null ? null : out.weight + m.weight; for (const p of m.problems) out.problems.push({ ...p, id: m.id }); }
-  return out;
+  for (const m of list) { out.n += m.laid.pieces.length; out.longest = Math.max(out.longest, m.longest); out.metres += m.metres + (m.sky?.metres || 0); if (m.sky && m.sky.weight === null) out.noSky = (out.noSky || 0) + m.sky.n; out.weight = out.weight === null || m.weight === null ? null : out.weight + m.weight; for (const p of m.problems) out.problems.push({ ...p, id: m.id }); }
+  const lit = list.filter((m) => m.sky), bare = lit.filter((m) => m.sky.weight === null); if (bare.length && bare.length < lit.length) out.noSkyIn = bare.map((m) => m.id); return out;
 }
 
 export function openingFrom(made, p, q) {
@@ -81,7 +81,8 @@ export function jointsOf(made, key = null) {
 }
 export function moveJoint(made, joint, s) {
   const to = made.supports.filter((q) => q.u0 <= joint.u && q.u1 >= joint.u).map((q) => q.s).reduce((b, v) => (b === null || Math.abs(v - s) < Math.abs(b - s) ? v : b), null); if (to === null) return null;
-  const joints = { ...(made.w.joints || {}) }; for (const c of joint.cols) joints[c] = [...new Set(made.laid.joints.filter((j) => j.col === c).map((j) => (Math.abs(j.s - joint.s) < 1 ? to : j.s)))].sort((a, b) => a - b);
+  const fixed = (c) => made.laid.joints.some((j) => j.sky && j.col === c && Math.abs(j.s - joint.s) < 1), cols = joint.cols.filter((c) => !fixed(c)); if (!cols.length) return null;
+  const joints = { ...(made.w.joints || {}) }; for (const c of cols) joints[c] = [...new Set(made.laid.joints.filter((j) => j.col === c && !j.sky).map((j) => (Math.abs(j.s - joint.s) < 1 ? to : j.s)))].sort((a, b) => a - b);
   return { s: to, patch: { joints } };
 }
 
@@ -94,7 +95,8 @@ export function divide(made, at) {
   const side = (k) => {   // k −1: what is left of the line, 1: what is right of it
     const [near, gone] = k < 0 ? ['left', 'right'] : ['right', 'left'], keeps = plain && (w.start === 'right') === (k > 0), from = keeps ? { start: w.start || 'left', way } : { start: u, way: k }, mine = made.laid.pieces.filter((p) => k * ((p.u0 + p.u1) / 2 - u) > 0);
     const cols = [...new Set(mine.map((p) => p.col))].map((c) => [c, mine.find((p) => p.col === c).u0]).sort((a, b) => from.way * (a[1] - b[1])).map(([c]) => c), joints = {}; cols.forEach((c, i) => { if (w.joints?.[c]) joints[i + 1] = w.joints[c]; });
-    const over = { ...(w.over || {}) }; delete over[gone]; const open = (w.open || []).filter((o) => (k < 0 ? o.u < u : o.u + o.w > u)), edges = (w.edges || []).filter((e) => e.edge !== gone && !/^c\d/.test(e.edge));
+    const over = { ...(w.over || {}) }; delete over[gone]; const meant = (o, l) => l.some((p) => { const m = (p.u0 + p.u1) / 2; return m >= o.u && m < o.u + o.w; }), here = (o) => (o.kind === 'skylight' && meant(o, made.laid.pieces) ? meant(o, mine) : k < 0 ? o.u < u : o.u + o.w > u), open = (w.open || []).filter(here),   // a skylight sheet goes with its columns
+      edges = (w.edges || []).filter((e) => e.edge !== gone && !/^c\d/.test(e.edge));
     // at the cut there is no edge, and a half without the door has none of its edges. Of one that holds nothing nobody knows where it is, so both keep it
     const there = ({ edge }) => { const runs = (made.trims || []).filter((q) => q.edge === edge), least = ['head', 'jamb', 'sill'].includes(edge) ? 1 : 100; return !runs.length || runs.some((q) => { const v = [q.a, q.b].map((p) => k * (flat(made.plane, p.map((c, i) => c - q.out[i] * 2))[0] - u)), [lo, hi] = [Math.min(...v), Math.max(...v)]; return hi > 0 && (hi - lo < 1 || hi - Math.max(0, lo) > Math.min(least, (hi - lo) / 2)); }); };   // 2 mm on the sheets: one jamb may stand on the line of the cut
     const trims = (w.trims || []).filter((e) => e.edge !== gone && !e.edge.endsWith('.' + gone) && there(e));
@@ -108,11 +110,11 @@ export function reshape(w, shape, own = []) {
   const a = proposed(shapeOf(w.shape, own)), b = proposed(shapeOf(shape, own)), fix = {}, was = (v, said) => (v === undefined ? a.follows || said === undefined : v === said);   // what a person typed stays
   for (const k of ['ends', 'field', 'screw', 'stitchScrew', ...(a.follows || b.follows ? ['stitch'] : [])]) if (was(w.fix?.[k], a.fix[k]) && (a.follows || b.follows || a.fix[k] !== b.fix[k])) { const v = b.follows ? null : b.fix[k] ?? null; if (v !== null || w.fix?.[k] !== undefined) fix[k] = v; }
   const lap = a.follows ? (w.lap === undefined && !b.follows && w.kind === 'roof' ? { lap: b.lap ?? LAP } : {}) : w.lap !== undefined && w.lap === (a.lap ?? LAP) ? { lap: b.follows ? null : b.lap ?? LAP } : {}, max = b.max && w.max === 12000 ? { max: null } : {};   // 12 m is what the program begins with where nobody says how long they are made
-  return { shape, wide: null, joints: null, kg: null, ...lap, ...max, ...(Object.keys(fix).length ? { fix } : {}) };
+  return { shape, wide: null, joints: null, kg: null, ...lap, ...max, ...(Object.keys(fix).length ? { fix } : {}), ...(w.sky?.kg === undefined ? {} : { sky: { kg: null } }) };
 }
 export function unsaid(c, shape, kind) {
   const p = proposed(shape); if (!p.follows) return c; const R = rulesOf({ kind }, shape), same = (v, s) => (v === s ? null : v);
   return { ...c, lap: shape.laps ? c.lap : same(c.lap, R.lap), max: same(c.max, R.max), fix: Object.fromEntries(Object.entries(c.fix || {}).map(([k, v]) => [k, same(v, p.fix[k])])) };
 }
 
-export function byPoints(w, made = null) { const at = made && !made.lost ? { ...w, was: wasOf({ plane: made.plane, ring: made.ring, holes: w.on?.gen ? made.clear.slice(0, made.clear.length - (w.open?.length || 0)) : [] }, {}) } : w; return placeOf(at) ? letGo({ ...at, plane: at.was?.plane || at.plane, outline: at.was?.outline || at.outline, was: at.was }, []) : null; }
+export function byPoints(w, made = null) { const at = made && !made.lost ? { ...w, was: wasOf({ plane: made.plane, ring: made.ring, holes: w.on?.gen ? made.clear.slice(0, made.clear.length - holesOf(w).length) : [] }, {}) } : w; return placeOf(at) ? letGo({ ...at, plane: at.was?.plane || at.plane, outline: at.was?.outline || at.outline, was: at.was }, []) : null; }

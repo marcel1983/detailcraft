@@ -1,8 +1,8 @@
 ---
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
-keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 3d409390
+keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, ventana, antepecho, láminas, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
+from: ca2d89a3
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -36,16 +36,29 @@ Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formu
 
 ## Una bodega completa, paso a paso
 
-{{ui:Bodega completa, paso a paso…}} pide una bodega de marcos rígidos en seis pasos, con una figura que sigue lo que usted escribe:
+{{ui:Bodega completa, paso a paso…}} pide una bodega de marcos rígidos en siete pasos, con una figura que sigue lo que usted escribe:
 
 1. **Medidas**: claros, entrejes, altura y pendiente del techo.
 2. **Marcos**: perfiles, esquinas y placas base.
 3. **Techo y laterales**: puntales y tensores de techo, contraventeo, largueros, aleros y contraflambeos.
-4. **Cabeceras y puertas**.
+4. **Cabeceras, puertas y ventanas**.
 5. **Zapatas** bajo las columnas, como en [Zapatas bajo muchas columnas](topic:footings-and-rebar#footings-under-many-columns).
-6. **Revisar y hacer**: los avisos de todo, y si se revisa la resistencia de marcos y largueros.
+6. **Láminas de techo y muros**: láminas y remates de la bodega, si los quiere. Al principio todo está sin marcar.
+7. **Revisar y hacer**: los avisos de todo, y si se revisa la resistencia de marcos y largueros.
 
 Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus marcos y elija {{ui:Paso a paso}}: las zapatas siguen a sus columnas y conservan sus medidas. La rejilla que se hizo con la bodega no cambia con ella. **La resistencia de cabeceras y zapatas no se revisa aquí.**
+
+### Láminas junto con la bodega
+
+El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Una línea bajo las casillas dice cuántas láminas se hacen así y cuánto pesan. Acero, zapatas, láminas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero. No se hacen canalones.
+
+- Al abrir de nuevo el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
+- **Los campos son para superficies nuevas.** Una que ya está sigue a la bodega, con sus huecos, traslapes y remates. Sin la marca de los remates no cambia nada más de ella. Con la marca, un borde sin remate recibe el suyo, también entre dos superficies que ya están; si la bodega ya tenía remates, solo lo reciben los bordes nuevos, así que un remate que usted quitó no regresa. Donde quedan láminas nuevas junto a una superficie que ya está, cambia también su remate de ese borde, y sus láminas se alargan hasta él.
+- **Una superficie que usted cambió a mano se deja como está**: no se le agrega, cambia ni quita ningún remate por las láminas nuevas, y sus láminas se quedan. El formulario dice cuáles son, y usted las termina en su propio panel. Cambiada a mano es la que tiene nombre, huecos, juntas, línea de inicio o medidas de remate propias, o un color, acabado, tornillos, espesor, largo máximo, forma o volado que las demás no tienen. Cuando dos superficies tienen el mismo color, acabado o tornillos, el formulario entiende que se eligió para la bodega.
+- Una casilla a medias quiere decir que solo una parte tiene láminas. Lo que usted quitó no regresa hasta que la marque.
+- Quite la marca para quitar las láminas. Si usted cambió alguna a mano, el programa pregunta antes.
+
+Los [largueros sobre marcos que ya tiene](#purlins-and-girts-on-frames-already-in-the-model) tienen los mismos campos, en la última parte de su formulario.
 
 ### A lo largo de la bodega, aleros y columnas internas
 
@@ -126,9 +139,10 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 - **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda, zetas encajadas) o de una sola pieza. El soporte es una placa soldada en taller o un ángulo atornillado al patín, y el larguero va atornillado o soldado a él. Los canales traslapados solo llevan la placa soldada, y las zetas traslapadas siempre van atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida zetas que encajen.
 - **Muros de cabecera** en el primer marco, el último o los dos: postes de viento sobre su placa base, sujetos bajo la viga con una placa de ranuras verticales, para que la viga pueda bajar sin apoyarse en ellos. Dé la separación máxima entre postes o una lista. Los largueros llevan el perfil y las alturas de los laterales y siguen hasta el techo. Un poste que caería en la cumbrera se coloca 200 mm a un lado. **La resistencia de los muros de cabecera no se revisa.**
 - **Puertas** en los muros laterales y de cabecera. Escriba `L2 3000x3000` para el muro izquierdo, segundo entreje, ancho por alto; `F` es el muro del primer marco y `B` el del último, con los entrejes entre postes contados desde la columna izquierda. Los largueros llegan hasta las jambas.
+- **Ventanas**: se escriben en el mismo campo, con su antepecho tras un signo más. `L2 1500x1200 +1000` mide 1500 de ancho y 1200 de alto, y empieza a 1000 del piso. La ventana lleva un larguero arriba, otro abajo y dos jambas entre ellos. Las hileras de largueros que estorban se omiten en ese entreje. Un entreje con ventana no admite otro hueco. **No se revisa la resistencia del acero alrededor de puertas y ventanas.**
 - **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero. Las **varillas diagonales** pueden llevar el jalón de una o dos líneas a los marcos, arriba de cada agua y de cada muro. Suben por los menos largueros que las dejen a 45° o menos, y llevan rondanas para varilla inclinada.
 - **Patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
-- **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
+- **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo la figura dice entre qué ejes queda cada puerta y cada ventana de los muros laterales, y a qué distancia del muro izquierdo queda una ventana de cabecera.
 - {{ui:Agregar un nivel en el techo, para su planta}} da a los planos una planta del techo cuando ningún nivel la muestra.
 - Las placas de las cartelas son de un espesor que se vende, no menor que el de la viga. Dé el suyo en los dos campos de placas de la cartela.
 
@@ -137,7 +151,7 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 Use {{ui:Largueros de techo y muro}} cuando las vigas y columnas ya existen: dibujadas a mano, importadas o de un formulario que soltó.
 
 1. Seleccione las vigas y columnas que los van a sostener y abra el formulario. Si no selecciona nada, propone los marcos que encuentra, y puede elegir otro grupo en **Se apoyan en**.
-2. Dé los perfiles, la separación, los soportes, los contraflambeos, las patas de gallo y las puertas, igual que en un marco rígido.
+2. Dé los perfiles, la separación, los soportes, los contraflambeos, las patas de gallo, las puertas y las ventanas, igual que en un marco rígido.
 3. Presione {{ui:Hacerla}}.
 
 Los marcos deben ser paralelos, con la cara superior de sus vigas en un mismo plano de marco a marco, con 3 mm de tolerancia. Las vigas pueden ser de distinto peralte si quedan a nivel por arriba. Los largueros de muro van en las columnas exteriores, sobre el patín. Las vigas y columnas pueden ser perfiles I o tubos rectangulares; un tubo solo acepta soportes soldados y no lleva patas de gallo.

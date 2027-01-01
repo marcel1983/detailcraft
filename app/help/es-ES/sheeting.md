@@ -1,8 +1,8 @@
 ---
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, albardilla, remate lateral, ancho desarrollado, chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: fac02ffb
+keywords: placa translúcida, translúcida, lucernario, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, albardilla, remate lateral, ancho desarrollado, chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
+from: 41f53185
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -18,9 +18,11 @@ Las chapas y los tornillos solo se cuentan. El programa no comprueba que resista
 3. Elija el perfil, el espesor, el lado donde va la primera chapa y la chapa más larga que acepta. {{ui:Solape y fijación}} tiene el solape de extremo, el vuelo en el alero y los tornillos.
 4. Pulse {{ui:Colocar las chapas}} o Intro. Todas las caras se crean en un solo paso de deshacer.
 
-Los faldones y las fachadas salen de [un pórtico o de correas hechos con un formulario](topic:forms), con una o varias luces, marquesinas, limahoyas, testeros y puertas. También sirven las correas y vigas que usted colocó a mano, si dos o más van una junto a otra en un mismo plano.
+Los faldones y las fachadas salen de [un pórtico o de correas hechos con un formulario](topic:forms), con una o varias luces, marquesinas, limahoyas, testeros, puertas y ventanas. También sirven las correas y vigas que usted colocó a mano, si dos o más van una junto a otra en un mismo plano.
 
 Un valor que deja vacío queda **sin dato**. Sin el espesor, o sin un espesor nominal con su peso, no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
+
+Una nave creada con un formulario también puede recibir sus chapas y remates ahí mismo: véase [Chapas junto con la nave](topic:forms#sheets-with-the-building).
 
 ## Dibujar una por puntos
 
@@ -45,6 +47,25 @@ Pulse una chapa para seleccionar su superficie. {{ui:Propiedades}} muestra el la
 - Seleccione varias superficies para cambiarlas juntas.
 
 Cuando cambia el formulario de la nave, las chapas se colocan de nuevo. Si elimina la nave, el programa pregunta si sus chapas también se van.
+
+## Placas translúcidas
+
+Una placa translúcida deja pasar la luz. Tiene las grecas de las chapas de al lado y ocupa el lugar de un tramo de chapa de acero, de una correa a otra. No es un hueco.
+
+Seleccione una cubierta o una fachada y abra {{ui:Placas translúcidas}} en su panel.
+
+1. Diga cada cuántas chapas va una, en qué chapa va la primera y en qué vanos. Un vano es el espacio entre dos correas, contado desde abajo.
+2. Pulse {{ui:Ponerlas}}. Solo van en chapas de ancho completo, y no donde hay un hueco. Si la cubierta o un hueco termina apenas pasada la correa, sin sitio para un solape, la placa translúcida sigue hasta ese borde.
+3. Escriba su material, espesor, peso por metro y color. El programa no conoce el peso: hasta que lo escriba, las listas dicen que no está en el total.
+
+Los números con que empieza son solo un punto de partida. **Cuánta luz hace falta lo decide usted, y no se comprueba la resistencia.**
+
+- {{ui:Dibujar una}} pide dos esquinas y pone una placa translúcida en las chapas y los apoyos que quedan entre ellas. Cada una está en la lista de abajo, con su lugar y su medida. {{ui:Quitar todas}} vuelve a poner chapas de acero.
+- Tienen su propia marca, SK1, SK2…, y sus propias filas en las listas. En el plano van rayadas, y en 3D se ve a través de ellas.
+- Las chapas de junta alzada no llevan solape de extremo, así que no admiten placas translúcidas.
+- **No pise las placas translúcidas.** El panel, las listas y los planos lo dicen. Pregunte al proveedor qué tornillos necesitan.
+
+Un proyecto con placas translúcidas necesita esta versión.
 
 ## Perfiles de chapa
 
@@ -138,7 +159,7 @@ Un proyecto con remates necesita esta versión del programa.
 
 ## Marcas y listas
 
-Las chapas iguales tienen una sola marca: RS1, RS2… en cubiertas y WS1, WS2… en fachadas. Al pulsar una chapa se ve su marca. La marca que está en un plano emitido se conserva.
+Las chapas iguales tienen una sola marca: RS1, RS2… en cubiertas, WS1, WS2… en fachadas y SK1, SK2… en placas translúcidas. Al pulsar una chapa se ve su marca. La marca que está en un plano emitido se conserva.
 
 La pestaña {{ui:Chapas}}, abajo, tiene las chapas por pedir con su marca, longitud, ancho, piezas, superficie, peso y cortes, y debajo los tornillos con los de repuesto. {{ui:Por superficie}} y {{ui:Por fase}} dividen la lista. Se puede guardar como CSV. {{ui:Excel, todas las listas}} trae las mismas tablas, y [sus propios informes](topic:own-reports) también pueden listar las chapas.
 

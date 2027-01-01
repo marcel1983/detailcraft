@@ -3,7 +3,8 @@
  * gen-names.js — what is written in the picture of portal frames: the number of each bay, the letters of the two walls, and the grid lines the frames and walls
  * (with F and B at the end walls) stand on, so that a door or a brace can be told by its bay; and where each door lands, in words. No DOM.
  *   namesOf(state, rec, made) → [{ at: [x, y, z], text, kind: 'bay' | 'wall' | 'grid' }]      made: what putGen gave (its `lines`), state: the model it was made in
- *   doorsAt(state, rec, made) → [{ wall: 'L' | 'R', bay, from, to, line }]                    from, to: the grid lines of the bay's two frames; line: the wall's
+ *   doorsAt(state, rec, made) → [{ wall: 'L' | 'R', bay, from, to, line, sill? }]             from, to: the grid lines of the bay's two frames; line: the wall's; sill: of a window
+ *                                and the windows of the end walls: { wall: 'F' | 'B', bay, sill, a, b }        a, b: how far they are from the left wall, for no grid line stands at a wind post
  */
 import { t } from './i18n.js';
 import { gridNames } from './gen-grid.js';
@@ -24,5 +25,6 @@ export function namesOf(state, rec, made) {
 export function doorsAt(state, rec, made) {
   const l = made.lines; if (!NAMED.has(rec.kind) || !l || !rec.doors) return []; rec = { ...rec, ...made.at };
   const g = gridNames(state, rec, l), bays = l.y.slice(1).map((y, i) => y - l.y[i]);
-  return (readDoors(rec.ends ? splitDoors(rec.doors).sides : rec.doors, bays) || []).map((d) => ({ wall: d.wall, bay: d.bay + 1, from: g?.frames[d.bay] || '', to: g?.frames[d.bay + 1] || '', line: g?.sides[d.wall === 'L' ? 0 : 1] || '' }));
+  const ends = (made.stats?.ends?.doors || []).filter((d) => d.sill !== undefined).map((d) => ({ wall: d.wall, bay: d.bay + 1, sill: d.sill, a: d.a - l.x[0], b: d.b - l.x[0] }));
+  return [...(readDoors(rec.ends ? splitDoors(rec.doors).sides : rec.doors, bays) || []).map((d) => ({ wall: d.wall, bay: d.bay + 1, from: g?.frames[d.bay] || '', to: g?.frames[d.bay + 1] || '', line: g?.sides[d.wall === 'L' ? 0 : 1] || '', ...(d.sill === undefined ? {} : { sill: d.sill }) })), ...ends];
 }

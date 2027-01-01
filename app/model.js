@@ -133,7 +133,7 @@ import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots i
 import { BARS, FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
-import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames, usesLongFrames, usesJoists } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
+import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames, usesLongFrames, usesJoists, usesWindows } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
@@ -173,7 +173,7 @@ import { usesShapes, topsMost } from './rc/outline.js';   // walls with a sloped
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, numberedGeneric, LIMITS as GWALL } from './gwall.js';   // generic walls
 import { sayWhy } from './gwall-edit.js';
-import { usesCovers, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
+import { usesCovers, usesSkylights, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
@@ -283,7 +283,9 @@ export const VERSION_COVER = 66;   // written only when the project has surfaces
 export const VERSION_PROFILE = 67;   // written only when a shape of sheets has what the assistant gives it: legs, laps by slope, a table of gauges, screws (cover/shapes.js usesProfiles). An older build would drop the shape, or its data, without a word. It says it cannot read the file
 export const VERSION_SEAM = 68;   // written only when a shape of sheets is a standing seam with its clips, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness (cover/shapes.js usesSeams), the same
 export const VERSION_TRIM = 69;   // written only when a surface of sheets has trims on its edges, or the project has trims of its own (cover/trims.js usesTrims): an older build would drop them without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_TRIM, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_WINDOW = 70;   // written only when a form of a building has a window in a wall, or more doors than a build before it holds (gen-kinds.js usesWindows): an older build would refuse the form, or cut its text. It says it cannot read the file
+export const VERSION_SKY = 71;   // written only when a surface of sheets has skylight sheets, or says what they are of (cover/cover-rec.js usesSkylights): an older build would leave a hole there and drop their material without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_SKY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -644,7 +646,9 @@ export class Model {
     if (usesCovers(this.state) || usesSheetFormats(out)) out.version = VERSION_COVER;
     if (usesProfiles(this.state)) out.version = VERSION_PROFILE;
     if (usesSeams(this.state)) out.version = VERSION_SEAM;
-    if (usesTrims(this.state)) out.version = VERSION_TRIM;   // the highest last
+    if (usesTrims(this.state)) out.version = VERSION_TRIM;
+    if (usesWindows(this.state)) out.version = VERSION_WINDOW;
+    if (usesSkylights(this.state)) out.version = VERSION_SKY;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

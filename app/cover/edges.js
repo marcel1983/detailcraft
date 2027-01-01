@@ -22,7 +22,7 @@
  */
 import { dot, sub, cross } from '../geom.js';
 import { outlineWith } from './lay.js';
-import { pointAt } from './cover-rec.js';
+import { pointAt, holesOf, kindAt } from './cover-rec.js';
 import { EDGE_KEYS, mirrorEdge, edgeOk } from './trims.js';
 
 export { EDGE_KEYS, mirrorEdge, edgeOk };
@@ -110,8 +110,8 @@ export function edgesOf(covers, has = () => null) {
   for (const z of st) {
     if (!z.seats.length) continue; z.seats.sort((x, y) => x.s.k - y.s.k); const says = (q) => has(q.s.m.id, q.key); z.hold = z.seats.find((q) => says(q) === 'trim') || z.seats.find((q) => says(q) === 'none') || z.seats[0]; held.add(z.hold.s.m.id + '/' + z.hold.key);
     const h = z.hold.s, spans = z.seats.map(({ s }) => { const v = [...z.at.get(s)]; if (v[0] < 1) v[0] -= s.ext[0]; if (v[1] > s.L - 1) v[1] += s.ext[1]; return s === h ? v : [along(h, on(s, v[0])), along(h, on(s, v[1]))].sort((p, q) => p - q); }); z.span = [Math.min(...spans.map((v) => v[0])), Math.max(...spans.map((v) => v[1]))];
-    // an opening that reaches the edge takes the trim away there, where no sheet of either surface is left. A skylight is a sheet too
-    const gone = z.seats.map(({ s }) => (s.m.clear || []).flatMap((P, i, l) => { const own = (s.m.w?.open || [])[i - (l.length - (s.m.w?.open?.length || 0))]; return own?.kind === 'skylight' ? [] : inside(P, [s.p[0] - s.o[0], s.p[1] - s.o[1]], s.v); }).map((v) => (s === h ? v : [along(h, on(s, v[0])), along(h, on(s, v[1]))].sort((p, q) => p - q)))); z.cuts = gone.length < 2 ? gone[0] : gone[0].flatMap(([p, q]) => both(gone[1], p, q));
+    // an opening that reaches the edge takes the trim away there, where no sheet of either surface is left. A skylight is a sheet too, and is not among them
+    const gone = z.seats.map(({ s }) => (s.m.clear || []).flatMap((P) => inside(P, [s.p[0] - s.o[0], s.p[1] - s.o[1]], s.v)).map((v) => (s === h ? v : [along(h, on(s, v[0])), along(h, on(s, v[1]))].sort((p, q) => p - q)))); z.cuts = gone.length < 2 ? gone[0] : gone[0].flatMap(([p, q]) => both(gone[1], p, q));
   }
   const nos = new Map(), push = (r) => { const k = r.id + '/' + r.edge, n = (nos.get(k) || 0) + 1; nos.set(k, n); runs.push({ ...r, n, on: has(r.id, r.edge) === 'trim' }); };
   const SIDE = { up: 'ridge', low: 'eave', left: 'left', right: 'right' }, endOf = (s, gap) => ({ id: s.m.id, side: SIDE[s.way], gap }), endsOf = (z) => [...z.seats.filter((q) => q.t !== null).map((q) => endOf(q.s, gapOf(z, q))), ...(z.by ? [endOf(z.by, z.tw - z.by.over)] : [])];
@@ -137,7 +137,7 @@ export function edgesOf(covers, has = () => null) {
 
 /** The heads, jambs and sills of the doors and windows of a wall, each on the line of its opening: `clear`, for `holes` go on through the overhang. */
 function openingsOf(m) {
-  const own = m.w?.open || [], R = tidy(m.ring), all = (m.clear || []).map((P, i, l) => { const o = own[i - (l.length - own.length)], of = (k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }; return { kind: o ? o.kind : 'door', u: of(0), s: of(1) }; }).filter((h) => h.kind !== 'skylight');
+  const own = holesOf(m.w), R = tidy(m.ring), foot = Math.min(...m.ring.map((p) => p[1])), all = (m.clear || []).map((P, i, l) => { const o = own[i - (l.length - own.length)], of = (k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }; return { kind: o ? o.kind : kindAt(of(1)[0], foot), u: of(0), s: of(1) }; });
   const ring = (h) => [[h.u[0], h.s[0]], [h.u[1], h.s[0]], [h.u[1], h.s[1]], [h.u[0], h.s[1]]], alike = (h, q) => [0, 1].every((i) => Math.abs(h.u[i] - q.u[i]) < 50 && Math.abs(h.s[i] - q.s[i]) < 50), L = all.filter((h, i) => !all.slice(0, i).some((q) => alike(h, q))), out = [];   // a door typed over the one of the building is that door
   for (const h of L) {
     if (h.kind !== 'door' && h.kind !== 'window') continue;

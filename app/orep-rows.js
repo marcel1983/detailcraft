@@ -30,9 +30,9 @@ import { connTitle } from './conn-names.js';
 import { stairName } from './stair-model.js';
 import { changeRows } from './cmp-out.js';
 import { stateCode } from './cmp-words.js';
-import { madeOf, cutsText } from './cover/cover-list.js';
+import { madeOf, cutsText, shapeText } from './cover/cover-list.js';
 import { coverMarks, pieceId } from './cover/marks.js';
-import { coverName } from './cover/cover-words.js';
+import { coverName, skySays } from './cover/cover-words.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null), yn = (v) => (v ? 'y' : 'n');
 
@@ -154,12 +154,12 @@ function changes({ cmp }) {
 
 /** The ribbed sheets of roofs, walls and decks, one by one: as cover/cover-list.js counts them. */
 function sheets({ state, built }) {
-  const { rows: marks, of } = coverMarks(state, built), kinds = new Map(marks.map((k) => [k.mark, k])), at = new Map(marks.map((k, i) => [k.mark, i])), list = madeOf({ state, built }), rows = [];
+  const { rows: marks, of } = coverMarks(state, built), kinds = new Map(marks.map((k) => [k.mark, k])), at = new Map(marks.map((k, i) => [k.mark, i])), list = madeOf({ state, built }), rows = [], dim = (k) => k.sky && k.metre === null;
   for (const m of list) for (const p of m.laid.pieces) {
-    const k = kinds.get(of.get(pieceId(m, p))), kg = m.metre === null ? null : p.order / 1000 * m.metre;
-    rows.push({ mark: k.mark, use: m.kind, surface: coverName(m.w, state.covers), pos: p.key, shape: k.shape, tmm: num(k.t), gauge: k.label, finish: k.finish, colour: k.colour, length: p.order, across: p.wide, count: 1, run: p.order, acover: p.area / 1e6, abuy: p.order * m.shape.cover / 1e6, each: kg, weight: kg, cuts: cutsText(k), phase: String(m.w.phase || 1) });
+    const k = kinds.get(of.get(pieceId(m, p))), metre = p.sky ? m.sky.metre : m.metre, kg = metre === null ? null : p.order / 1000 * metre;
+    rows.push({ mark: k.mark, use: m.kind, surface: coverName(m.w, state.covers), pos: p.key, shape: shapeText(k), tmm: num(k.t), gauge: k.label, finish: k.finish, colour: k.colour, length: p.order, across: p.wide, count: 1, run: p.order, acover: p.area / 1e6, abuy: p.order * m.shape.cover / 1e6, each: kg, weight: kg, cuts: cutsText(k), phase: String(m.w.phase || 1) });
   }
-  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: [...(rows.length ? [t('cover.note')] : []), ...(rows.length ? [{ f: 'weight', s: t('clist.note.steel') }] : []), ...(rows.some((q) => q.tmm === null) ? [{ f: 'tmm', s: t('clist.note.no-t') }] : [])] };
+  return { rows: rows.sort((a, b) => at.get(a.mark) - at.get(b.mark)), notes: [...(list.some((m) => m.sky) ? [t('sky.step')] : []), ...(list.some((m) => m.sky && m.sky.weight === null) ? [{ f: 'weight', s: skySays(list.some((m) => m.sky && m.sky.weight !== null) ? marks.filter((k) => dim(k) && rows.some((q) => q.mark === k.mark)).map((k) => k.mark) : null) }] : []), ...(rows.length ? [t('cover.note')] : []), ...(rows.length ? [{ f: 'weight', s: t('clist.note.steel') }] : []), ...(rows.some((q) => q.tmm === null) ? [{ f: 'tmm', s: t('clist.note.no-t') }] : [])] };
 }
 
 const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes, sheets };

@@ -1,11 +1,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* i18n-ignore-file — marks and codes only; cover-list.js words them */
 /**
- * cover/marks.js — the marks of the sheets of roofs, walls and decks: RS1, WS1, DK1, and of their trims: TR1. Sheets that are ordered and delivered alike have one mark, wherever they lie. No DOM.
+ * cover/marks.js — the marks of the sheets of roofs, walls and decks: RS1, WS1, DK1, of their skylight sheets: SK1, and of their trims: TR1. Sheets that are ordered and delivered alike have one mark, wherever they lie. No DOM.
  *
  *   coverMarks(state, built) → { rows, of, trims }        over all the surfaces of the job (built.covers, cover-build.js), whatever is asked for of it. Kept while they are the same
  *     rows   [{ mark, prefix, form, shape: its name, own, t, label, finish, colour, len, wide, ripped, cuts: [[u0, u1, s0, s1]], site, metre, ids: [piece ids] }]    by prefix and number
  *              len: as it is ordered        wide: how wide it is, after ripping        cuts: what is taken out of its edges, from its own lower left corner        site: its end is not square, so it is cut on site
+ *              of a skylight sheet also sky: true and made: its material in words; its t, colour and metre are those of `sky` of the surface, and never those of the steel sheets
  *     of     Map(piece id → mark)         piece id: pieceId(made, piece), 'l1.12.2': surface, column, row; of a trim 'l1.t.ridge.1.3': surface, edge, run, piece
  *     trims  [{ mark, prefix, form, trim, name, legs, flat, hem, rib, cover, turn, t, label, finish, colour, stock, metre, ids }]      never among the rows, where whoever lists them looks for a length of sheet. Alike are those that are bent alike: how long their edge is does not count, for what is delivered is a piece of `stock`
  *   keptCovers(state, built, sheets) → the records for state.keptMarks (kept-marks.js) of the marks on these drawings (cover-sheet.js `coverMarks`), 'cover:RS1'. An issued mark stays; null = all of them
@@ -21,18 +22,19 @@ import { shapeOf, isProfile } from './shapes.js';
 import { TRIMS } from './trims.js';
 
 export const PREFIX = Object.freeze({ roof: 'RS', wall: 'WS', deck: 'DK' });
-export const TRIM_PREFIX = 'TR';
+export const TRIM_PREFIX = 'TR', SKY_PREFIX = 'SK';   // of roofs and walls alike
 export const pieceId = (made, p) => made.id + '.' + p.key;
-const ORDER = Object.values(PREFIX), r1 = (v) => Math.round(v * 10) / 10 + 0, r0 = (v) => Math.round(v) + 0, byWord = new Intl.Collator('en', { numeric: true }).compare;
+const ORDER = [...Object.values(PREFIX), SKY_PREFIX], r1 = (v) => Math.round(v * 10) / 10 + 0, r0 = (v) => Math.round(v) + 0, byWord = new Intl.Collator('en', { numeric: true }).compare;
 
 /** What the sheet is as it is ordered. */
 function kindOf(made, p, own) {
   const { w, shape: s } = made, shape = shapeOf(w.shape, own);
+  const own1 = p.sky ? { prefix: SKY_PREFIX, t: w.sky?.t ?? null, label: '', finish: '', colour: w.sky?.colour || '', metre: w.sky?.kg ?? null, sky: true, made: w.sky?.made || '' } : {};
   return { prefix: PREFIX[made.kind], shape: shape?.name || '', own: w.shape, cover: r1(made.shape.cover), ...(isProfile(s) ? { folds: [s.form, s.pitch, s.depth, s.top ?? null, s.base ?? null, s.lapped ?? null, s.sideLap ?? null, s.legs || null, ...(s.form === 'seam' ? [s.seam] : [])] } : {}), t: made.t ?? null, label: w.label || '', finish: w.finish || '', colour: w.colour || '', len: r1(p.order), wide: r1(p.wide), ripped: p.wide < made.shape.cover - 0.5, metre: made.metre,
-    cuts: p.notches.filter((h) => !h.site).map((h) => [h.u0 - p.u0, h.u1 - p.u0, h.s0 - p.s0, h.s1 - p.s0].map(r0)).sort((a, b) => a[2] - b[2] || a[0] - b[0]), site: !!p.site };
+    cuts: p.notches.filter((h) => !h.site).map((h) => [h.u0 - p.u0, h.u1 - p.u0, h.s0 - p.s0, h.s1 - p.s0].map(r0)).sort((a, b) => a[2] - b[2] || a[0] - b[0]), site: !!p.site, ...own1 };
 }
 /** What makes two of them the same. */
-const formOf = (k) => JSON.stringify([k.prefix, k.own, k.cover, k.t, k.label, k.finish, k.colour, k.len, k.wide, k.cuts, k.site ? 1 : 0, k.metre === null ? null : Math.round(k.metre * 1000), ...(k.folds ? [k.folds] : [])]);
+const formOf = (k) => JSON.stringify([k.prefix, k.own, k.cover, k.t, k.label, k.finish, k.colour, k.len, k.wide, k.cuts, k.site ? 1 : 0, k.metre === null ? null : Math.round(k.metre * 1000), ...(k.folds ? [k.folds] : []), ...(k.sky ? [['sky', k.made]] : [])]);   // a steel sheet says nothing new, or every issued mark would be lost
 
 /** What a trim is as it is made. Angles to half a degree: nobody bends finer, and a wall that is a hair out of square is no other piece. */
 function trimOf(q, made) { const { trim, name, hem, rib, cover, t, label, finish, colour, stock } = q, turn = rib ? Math.round(q.turn * 2) / 2 : null, legs = q.legs && q.legs.map(([l, a]) => [r1(l), Math.round(a * 2) / 2 + 0]), metre = q.metre; return { prefix: TRIM_PREFIX, form: JSON.stringify([TRIM_PREFIX, trim, legs, hem, t, label, finish, colour, stock, ...(rib ? [made.w.shape, cover, turn] : []), ...(q.back && name ? ['back'] : [])]), trim, name, legs, flat: q.flat, hem, rib, cover, turn, t, label, finish, colour, stock, metre, ids: [] }; }

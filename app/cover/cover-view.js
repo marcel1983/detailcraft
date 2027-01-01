@@ -4,6 +4,7 @@
  * cover/cover-view.js — the sheets of roofs and walls in the 3D view: a layer beside the steel, so that an edit of one makes nothing of the other again.
  * Sheets that are alike are one body put in many places (an instanced mesh), and neighbours are kept together, so what is out of sight is not drawn. Near, a sheet has its ribs; far, it is a flat plate,
  * and from still farther only the edge of the whole surface has a line. Only sheets cut askew or notched have a body of their own: those of one block are one mesh.
+ * A skylight sheet has the same body in its own colour, and one sees through it, also when its surface is selected.
  * The trims of a surface (trim-body.js) are one body beside its sheets, made again only when they are others; they are hidden, shown and selected with it.
  *
  *   view.coverLayer = new CoverLayer(view, MM)
@@ -70,15 +71,15 @@ export class CoverLayer {
     const ring = (P) => P.map((p, i) => [[...p, D + LINE], [...P[(i + 1) % P.length], D + LINE]]); it.edge = line([ring(edgeOf(made)), ...made.holes.map(ring)].flat(), 'edge');
     if (!made.laid.pieces.length) return it;   // nothing holds it any more, or it has no shape: only its edge
     for (const { pieces, mid, r } of blocksOf(made)) {
-      const c = new THREE.Vector3(mid[0], mid[1], D / 2).applyMatrix4(M), b = { mid: c.toArray(), r: r + D, like: [], odd: null, lines: null, made: 0 }, by = new Map(), odd = [];
-      for (const p of pieces) { if (!isPlain(p)) { odd.push(p); continue; } const from = fromOf(made, p), k = from.toFixed(1) + '|' + (p.u1 - p.u0).toFixed(1), l = by.get(k); if (l) l.push(p); else by.set(k, [p]); }
+      const c = new THREE.Vector3(mid[0], mid[1], D / 2).applyMatrix4(M), b = { mid: c.toArray(), r: r + D, like: [], odd: [], lines: null, made: 0 }, by = new Map(), odd = [];
+      for (const p of pieces) { if (!isPlain(p)) { odd.push(p); continue; } const from = fromOf(made, p), k = from.toFixed(1) + '|' + (p.u1 - p.u0).toFixed(1) + (p.sky ? '|sky' : ''), l = by.get(k); if (l) l.push(p); else by.set(k, [p]); }
       for (const list of by.values()) {
         const wide = list[0].u1 - list[0].u0, from = fromOf(made, list[0]), flat = geometryOf([[[0, 0, D / 2], [wide, 0, D / 2], [wide, 1, D / 2], [0, 1, D / 2]]]), mesh = new THREE.InstancedMesh(flat, undefined, list.length), m = new THREE.Matrix4();
-        list.forEach((p, i) => mesh.setMatrixAt(i, m.makeScale(1, p.s1 - p.s0, 1).setPosition(p.u0, p.s0, (p.row - 1) * LIFT))); mesh.computeBoundingSphere(); mesh.userData.k = 'sheet'; g.add(mesh);
+        list.forEach((p, i) => mesh.setMatrixAt(i, m.makeScale(1, p.s1 - p.s0, 1).setPosition(p.u0, p.s0, (p.row - 1) * LIFT))); mesh.computeBoundingSphere(); mesh.userData.k = list[0].sky ? 'sky' : 'sheet'; g.add(mesh);
         b.like.push({ mesh, flat, ribs: null, make: () => geometryOf(foldsOf(made.shape, from, wide).map(([x0, h0, x1, h1]) => [[x0, 0, h0], [x1, 0, h1], [x1, 1, h1], [x0, 1, h0]])) });
       }
-      const put = (ribs) => { const faces = odd.flatMap((p) => pieceBody(made, p, ribs).map((Q) => Q.map(([a, q, h]) => [a, q, h + (p.row - 1) * LIFT]))); if (!faces.length) return null; const x = new THREE.Mesh(geometryOf(faces)); x.userData.k = 'sheet'; g.add(x); return x; };
-      if (odd.length) b.odd = { flat: put(false), ribs: null, make: () => put(true) };
+      const put = (list, ribs) => { const faces = list.flatMap((p) => pieceBody(made, p, ribs).map((Q) => Q.map(([a, q, h]) => [a, q, h + (p.row - 1) * LIFT]))); if (!faces.length) return null; const x = new THREE.Mesh(geometryOf(faces)); x.userData.k = list[0].sky ? 'sky' : 'sheet'; g.add(x); return x; };
+      for (const list of [odd.filter((p) => !p.sky), odd.filter((p) => p.sky)]) if (list.length) b.odd.push({ flat: put(list, false), ribs: null, make: () => put(list, true) });
       b.lines = () => line(pieces.flatMap((p) => pieceLines(made, p).map((q) => q.map((e) => [...e, D + LINE + (p.row - 1) * LIFT]))), 'line'); it.blocks.push(b);
     }
     return it;
@@ -87,8 +88,8 @@ export class CoverLayer {
   /** The colours: what is selected, what is only shown, and the rest. */
   lit() {
     if (this.marked && !(this.view.selection || []).some((r) => r.kind === 'cover' && r.id === this.marked.id)) this.unmark();   // its surface was let go
-    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet) => { for (const g of [it.group, it.bent?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'trim' ? trim : line; }); };
-    for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover);
+    const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet, sky = sheet) => { for (const g of [it.group, it.bent?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'sky' ? sky : k === 'trim' ? trim : line; }); };
+    for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover, on.has(id) ? v.mats.pickSky || v.mats.pick : v.mats.sky || v.mats.cover);
     for (const it of this.shown) paint(it, v.mats.pickGlass, v.mats.pickLine);
     if (this.spot) { this.spot.children[0].material = v.mats.markFill; this.spot.children[1].material = v.mats.markLine; }
   }
@@ -97,12 +98,12 @@ export class CoverLayer {
     for (const it of [...this.items.values(), ...this.shown]) for (const b of it.blocks) {
       const [x, y, z] = b.mid, seen = sight.sees(x, y, z, b.r), px = sight.px(x, y, z, b.r), ribs = seen && px * it.pitch >= RIBS, lines = seen && px * it.wide >= LINES;
       for (const q of b.like) { q.mesh.visible = seen; if (ribs) q.ribs ||= q.make(); if (seen) q.mesh.geometry = ribs ? q.ribs : q.flat; }
-      if (b.odd?.flat) { if (ribs && !b.odd.ribs) { b.odd.ribs = b.odd.make(); if (b.odd.ribs) b.odd.ribs.material = b.odd.flat.material; } b.odd.flat.visible = seen && !(ribs && b.odd.ribs); if (b.odd.ribs) b.odd.ribs.visible = ribs; }
+      for (const q of b.odd) if (q.flat) { if (ribs && !q.ribs) { q.ribs = q.make(); if (q.ribs) q.ribs.material = q.flat.material; } q.flat.visible = seen && !(ribs && q.ribs); if (q.ribs) q.ribs.visible = ribs; }
       if (lines && typeof b.lines === 'function') { b.lines = b.lines(); b.lines.material = it.edge.material; } if (typeof b.lines !== 'function') b.lines.visible = lines;
     }
   }
   /** How the blocks in sight are drawn now (tests). */
-  drawn() { const out = { sheets: 0, ribs: 0, meshes: 0, lines: 0 }; for (const it of this.items.values()) for (const b of it.blocks) { for (const q of b.like) if (q.mesh.visible) { out.meshes++; out.sheets += q.mesh.count; if (q.mesh.geometry === q.ribs) out.ribs += q.mesh.count; } if (b.odd?.flat?.visible || b.odd?.ribs?.visible) out.meshes++; if (typeof b.lines !== 'function' && b.lines.visible) out.lines++; } return out; }
+  drawn() { const out = { sheets: 0, ribs: 0, meshes: 0, lines: 0 }; for (const it of this.items.values()) for (const b of it.blocks) { for (const q of b.like) if (q.mesh.visible) { out.meshes++; out.sheets += q.mesh.count; if (q.mesh.geometry === q.ribs) out.ribs += q.mesh.count; } for (const q of b.odd) if (q.flat?.visible || q.ribs?.visible) out.meshes++; if (typeof b.lines !== 'function' && b.lines.visible) out.lines++; } return out; }
 
   unmark() { this.marked = null; if (this.spot) { this.spot.traverse((o) => o.geometry?.dispose()); this.spot.removeFromParent(); this.spot = null; } }
   mark(id, key) {

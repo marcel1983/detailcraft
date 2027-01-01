@@ -1,8 +1,8 @@
 ---
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
-keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 3d409390
+keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, ventana, antepecho, chapas, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
+from: ca2d89a3
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -36,16 +36,29 @@ Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El
 
 ## Una nave completa, paso a paso
 
-{{ui:Nave completa, paso a paso…}} pide una nave de pórticos en seis pasos, con una figura que sigue lo que usted escribe:
+{{ui:Nave completa, paso a paso…}} pide una nave de pórticos en siete pasos, con una figura que sigue lo que usted escribe:
 
 1. **Medidas**: luces, vanos, altura y pendiente de la cubierta.
 2. **Pórticos**: perfiles, esquinas y placas base.
 3. **Cubierta y laterales**: puntales y tirantes de cubierta, arriostramiento, correas, aleros y tirantillas.
-4. **Testeros y puertas**.
+4. **Testeros, puertas y ventanas**.
 5. **Zapatas** bajo los pilares, como en [Zapatas bajo muchos pilares](topic:footings-and-rebar#footings-under-many-columns).
-6. **Revisar y crear**: los avisos de todo, y si se comprueba la resistencia de pórticos y correas.
+6. **Chapas de cubierta y fachadas**: chapas y remates de la nave, si los quiere. Al principio todo está sin marcar.
+7. **Revisar y crear**: los avisos de todo, y si se comprueba la resistencia de pórticos y correas.
 
 Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus pórticos y elija {{ui:Paso a paso}}: las zapatas siguen a sus pilares y conservan sus medidas. La rejilla que se creó con la nave no cambia con ella. **La resistencia de testeros y zapatas no se comprueba aquí.**
+
+### Chapas junto con la nave
+
+El paso {{ui:Chapas de cubierta y fachadas}} tiene una casilla para la cubierta, otra para las fachadas laterales y otra para los testeros. Elija el perfil, el espesor, el lado donde empiezan y la chapa más larga. {{ui:Remates en cumbrera, bordes y esquinas}} añade los remates propuestos. Una línea bajo las casillas dice cuántas chapas se crean así y cuánto pesan. Acero, zapatas, chapas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se crea el acero. No se hacen canalones.
+
+- Al volver a abrir el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
+- **Los campos son para superficies nuevas.** Una que ya está sigue a la nave, con sus huecos, solapes y remates. Sin la marca de los remates no cambia nada más de ella. Con la marca, un borde sin remate recibe el suyo, también entre dos superficies que ya están; si la nave ya tenía remates, solo lo reciben los bordes nuevos, así que un remate que usted quitó no vuelve. Donde quedan chapas nuevas junto a una superficie que ya está, cambia también su remate de ese borde, y sus chapas se alargan hasta él.
+- **Una superficie que usted cambió a mano se deja como está**: no se le añade, cambia ni quita ningún remate por las chapas nuevas, y sus chapas se quedan. El formulario dice cuáles son, y usted las termina en su propio panel. Cambiada a mano es la que tiene nombre, huecos, juntas, línea de inicio o medidas de remate propias, o un color, acabado, tornillos, espesor, largo máximo, forma o vuelo que las demás no tienen. Cuando dos superficies tienen el mismo color, acabado o tornillos, el formulario entiende que se eligió para la nave.
+- Una casilla a medias quiere decir que solo una parte tiene chapas. Lo que usted quitó no vuelve hasta que la marque.
+- Quite la marca para quitar las chapas. Si usted ha cambiado alguna a mano, el programa pregunta antes.
+
+Las [correas sobre pórticos que ya tiene](#purlins-and-girts-on-frames-already-in-the-model) tienen los mismos campos, en la última parte de su formulario.
 
 ### A lo largo de la nave, aleros y pilares interiores
 
@@ -126,9 +139,10 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 - **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda, Z encajadas) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles U solapados solo llevan la chapa soldada, y las Z solapadas van siempre atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida perfiles en Z que encajen.
 - **Testeros** en el primer pórtico, el último o los dos: pilares hastiales sobre su placa base, sujetos bajo el dintel con una chapa de agujeros rasgados verticales, para que el dintel pueda bajar sin apoyarse en ellos. Indique la separación máxima entre pilares o una lista. Las correas llevan el perfil y las alturas de las laterales y siguen hasta la cubierta. Un pilar que caería en la cumbrera se coloca 200 mm a un lado. **La resistencia de los testeros no se comprueba.**
 - **Puertas** en las fachadas laterales y los testeros. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto; `F` es la fachada del primer pórtico y `B` la del último, con los vanos entre pilares contados desde el pilar izquierdo. Las correas llegan hasta las jambas.
+- **Ventanas**: se escriben en el mismo campo, con su antepecho tras un signo más. `L2 1500x1200 +1000` mide 1500 de ancho y 1200 de alto, y empieza a 1000 del suelo. La ventana lleva una correa encima, otra debajo y dos jambas entre ellas. Las filas de correas que estorban se omiten en ese vano. Un vano con ventana no admite otro hueco. **No se comprueba la resistencia del acero alrededor de puertas y ventanas.**
 - **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa. Las **varillas diagonales** pueden llevar el tiro de una o dos líneas a los pórticos, en lo alto de cada faldón y fachada. Suben por las menos correas que las dejen a 45° o menos, y llevan arandelas para varilla inclinada.
 - **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
-- **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
+- **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo la figura dice entre qué ejes queda cada puerta y cada ventana de las fachadas laterales, y a qué distancia de la fachada izquierda queda una ventana de un testero.
 - {{ui:Añadir un nivel en la cubierta, para su planta}} da a los planos una planta de la cubierta cuando ningún nivel la muestra.
 - Las chapas de las cartelas son de un espesor que se vende, no menor que el del dintel. Dé el suyo en los dos campos de chapas de la cartela.
 
@@ -137,7 +151,7 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 Use {{ui:Correas de cubierta y fachada}} cuando las vigas y pilares ya existen: dibujados a mano, importados o de un formulario que soltó.
 
 1. Seleccione las vigas y pilares que las van a sostener y abra el formulario. Si no selecciona nada, propone los pórticos que encuentra, y puede elegir otro grupo en **Se apoyan en**.
-2. Dé los perfiles, la separación, los apoyos, las tirantillas, los tornapuntas y las puertas, igual que en un pórtico.
+2. Dé los perfiles, la separación, los apoyos, las tirantillas, los tornapuntas, las puertas y las ventanas, igual que en un pórtico.
 3. Pulse {{ui:Crearla}}.
 
 Los pórticos deben ser paralelos, con la cara superior de sus vigas en un mismo plano de pórtico a pórtico, con 3 mm de tolerancia. Las vigas pueden ser de distinto canto si quedan a nivel por arriba. Las correas de fachada van en los pilares exteriores, sobre el ala. Las vigas y pilares pueden ser perfiles I o tubos rectangulares; un tubo solo admite apoyos soldados y no lleva tornapuntas.
