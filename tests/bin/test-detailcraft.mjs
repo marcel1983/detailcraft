@@ -516,7 +516,7 @@ section('Clipboard: copy, paste, marks, undo, tampered clipboards');
   // tampered or foreign clipboards are refused plainly; bad parts inside are dropped like a bad file's
   ok(throws(() => Cb.readClip('not json'), /does not hold DetailCraft/), 'not JSON → refused');
   ok(throws(() => Cb.readClip({ format: 'modelcraft-clip', version: 1 }), /does not hold DetailCraft/), 'another app\'s clipboard → refused');
-  ok(throws(() => Cb.readClip({ format: 'detailcraft-clip', version: 9, base: [0, 0, 0], members: [] }), /newer DetailCraft/), 'a newer clipboard version → refused');
+  ok(throws(() => Cb.readClip({ format: 'detailcraft-clip', version: 999, base: [0, 0, 0], members: [] }), /newer DetailCraft/), 'a newer clipboard version → refused');
   ok(throws(() => Cb.readClip({ format: 'detailcraft-clip', version: 1, base: [0, 'x', 0], members: [] }), /base point/), 'a bad base point → refused');
   ok(throws(() => Cb.readClip({ format: 'detailcraft-clip', version: 1, base: [0, 0, 0], members: { length: 1 } }), /damaged/), 'members not a list → refused');
   ok(throws(() => Cb.readClip({ format: 'detailcraft-clip', version: 1, base: [0, 0, 0], members: new Array(20001).fill(0) }), /too many/), 'too many members → refused before reading them');
