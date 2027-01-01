@@ -70,7 +70,7 @@ import { layout as bendLayout } from './bend.js';   // a plate bent on a press b
 import { shapePart, sayShell } from './shell-part.js';   // a plate rolled, conical or twisted
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
-import { buildStuds, embedStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
+import { buildStuds, embedStuds, upOf, STUD_RIBS } from './studs.js';   // camber and shear studs of composite beams
 import { formShop } from './gen-shop.js';   // what the shop has to know of a form's pieces
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
@@ -539,7 +539,8 @@ export function build(state, opts = {}) {
     }
   }
   // last, on the parts as they came out: the studs miss what is on the flange (or it is said)
-  const st = buildStuds(state.members.filter((m) => m.studs && byId.has(m.id)).map((m) => [byId.get(m.id), m.studs]), parts);
+  const steelFrom = (m, p) => (m.studs.mode === STUD_RIBS ? dot(sub(p.frame.o, m.start), p.frame.x) : 0);   // studs in ribs are measured from the member's start
+  const st = buildStuds(state.members.filter((m) => m.studs && byId.has(m.id)).map((m) => [byId.get(m.id), m.studs, steelFrom(m, byId.get(m.id))]), parts);
   problems.push(...st.problems); embedStuds(parts, st.studs);
   const footSeen = cache ? new Map() : null;
   const footings = state.footings.map((f) => {

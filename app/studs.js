@@ -15,6 +15,12 @@
  *   slab       'solid' | 'parallel' | 'perp' (the deck's ribs against the beam): it decides two of the limits below
  *   clear      true: studs that would meet something on the flange are left out (else they stay and it is said)
  *
+ * Mode 'ribs', over steel deck (cover/stud-ribs.js sets it out): { d, length, rows 1 to 3, gage, mode, every, want?, off, toward, aside, e1, e2, where, slab: 'perp', clear?, at: [{ x, n?, k?, u? }] }
+ *   at         the places themselves. They were worked out from the deck once and are only read after that: no change of a deck moves a stud
+ *     x        from the member's `start` and not from the end of its steel, so a connection that sets the steel back leaves them in their ribs; to the middle of the group
+ *     n, k, u  how many there, when not `rows` · how far the group leans with an askew rib: mm along for 1 mm across · how far its middle is from that of the flange
+ *   every, want, off, toward, aside   the choices that made them: each, each second or third rib · a number somebody gave · beside the middle of the rib, and which way · single ones to both sides of the middle of the flange in turn
+ *
  * build.js gives part.camber = { c, axis, s } (which way is up in the section: axis 'v' or 'u', s 1|-1: a beam turned over is a different
  * piece) and built.studs = Map(part id → { spec, member, phase, side, at: [{ x, u }], places, off, hits, weight (one stud, kg) }).
  *
@@ -31,6 +37,7 @@ export const STUD_HEADS = { 10: { D: 19, T: 7.1 }, 13: { D: 25, T: 7.1 }, 16: { 
 export const STUD_SIZES = Object.keys(STUD_HEADS).map(Number);
 export const STUD_DEFAULTS = Object.freeze({ d: 19, length: 100, rows: 1, gage: 0, mode: 'uniform', spacing: 300, e1: 150, e2: 150, where: 'shop', slab: 'solid' });
 export const STUD_MODES = ['uniform', 'count', 'zones'], STUD_WHERE = ['shop', 'field'], STUD_SLABS = ['solid', 'parallel', 'perp'];
+export const STUD_RIBS = 'ribs', STUD_TOWARD = ['ends', 'start', 'end'];   // not in STUD_MODES: whoever offers those gives numbers, and these places come from the deck
 export const STUD_KINDS = ['I', 'C', 'RHS'];   // sections with a flat top
 export const CAMBER_MAX = 500, MAX_ZONES = 20;
 const MAX_PLACES = 2000, CROSS = 1e-6;
@@ -49,8 +56,9 @@ export function cleanStuds(s) {
   const d = STUD_SIZES.find((x) => Math.abs(x - Number(o.d)) <= 0.5), length = num(o.length, 20, 600), rows = Number(o.rows), e1 = num(o.e1, 0, 1e5), e2 = num(o.e2, 0, 1e5);
   if (!d || length === null || length <= STUD_HEADS[d].T || !Number.isInteger(rows) || rows < 1 || rows > 6 || e1 === null || e2 === null) return null;
   const gage = rows > 1 ? num(o.gage, STUD_HEADS[d].D, 1000) : 0;   // two heads cannot be in one place
-  if (gage === null || !STUD_MODES.includes(o.mode)) return null;
+  if (gage === null || ![...STUD_MODES, STUD_RIBS].includes(o.mode)) return null;
   const out = { d, length, rows, gage, mode: o.mode };
+  if (o.mode === STUD_RIBS) return cleanRibs(s, out, num);
   const whole = (v, hi) => (Number.isInteger(Number(v)) && v >= 1 && v <= hi ? Number(v) : null);
   if (o.mode === 'uniform') { if ((out.spacing = num(o.spacing, STUD_HEADS[d].D, 1e4)) === null) return null; }
   else if (o.mode === 'count') { if ((out.n = whole(o.n, 5000)) === null) return null; }
@@ -61,6 +69,27 @@ export function cleanStuds(s) {
   }
   return { ...out, e1, e2, where: STUD_WHERE.includes(o.where) ? o.where : 'shop', slab: STUD_SLABS.includes(o.slab) ? o.slab : 'solid', ...(o.clear === true ? { clear: true } : {}) };
 }
+
+function cleanRibs(s, { rows, ...out }, num) {
+  const or = (v, d, lo, hi) => (v === undefined || v === null || v === '' ? d : num(v, lo, hi)), every = or(s.every, 1, 1, 3), want = or(s.want, 0, 1, 5000), off = or(s.off, 0, 0, 200), aside = or(s.aside, 0, 0, 200), e1 = or(s.e1, 75, 0, 1e5), e2 = or(s.e2, 75, 0, 1e5);
+  if (rows > 3 || [every, want, off, aside, e1, e2].includes(null) || !Number.isInteger(every) || !Number.isInteger(want) || !Array.isArray(s.at) || !s.at.length || s.at.length > MAX_PLACES) return null;
+  const at = s.at.map((q) => {
+    const x = num(q?.x ?? NaN, -1e5, 1e5), n = or(q?.n, rows, 1, rows), k = Number(q?.k ?? 0), u = or(q?.u, 0, -200, 200);   // before the start: a beam whose start was moved in
+    return x === null || n === null || !Number.isInteger(n) || !(Math.abs(k) <= 6) || u === null ? null : { x: x + 0, ...(n < rows ? { n } : {}), ...(Math.abs(k) >= 5e-5 ? { k: Math.round(k * 1e4) / 1e4 } : {}), ...(u ? { u } : {}) };
+  });
+  if (at.some((q, i) => !q || (i && q.x <= at[i - 1].x))) return null;
+  const { d, length, gage, mode } = out;
+  return { d, length, rows, gage, mode, every, ...(want ? { want } : {}), off, toward: STUD_TOWARD.includes(s.toward) ? s.toward : 'ends', aside, e1, e2, where: STUD_WHERE.includes(s.where) ? s.where : 'field', slab: 'perp', ...(s.clear === true ? { clear: true } : {}), at };
+}
+/** The studs of one place { n, k, u } of a layout: [{ dx (along, from the place), u (across) }]. */
+export const studGroup = (s, { n = s.rows, k = 0, u = 0 } = {}) => Array.from({ length: n }, (_, i) => { const a = (i - (n - 1) / 2) * s.gage; return { dx: a * k, u: a + u }; });
+/** How many studs stand at the places of studPlaces. */
+export const studSum = (s, { xs, more }) => (more ? more.reduce((t, q) => t + (q.n || s.rows), 0) : xs.length * s.rows);
+/** A place seen from a section whose u runs su of this one's, and its line sx. */
+export const turnPlace = (q, sx, su) => ({ ...q, ...(q.k ? { k: sx * su * q.k } : {}), ...(q.u ? { u: su * q.u } : {}) });
+/** The studs of a beam that became its mirror image, from the same end; null when they say nothing of left and right. */
+export const mirrorStuds = (s, su) => (s?.mode === STUD_RIBS && su < 0 && s.at.some((q) => q.k || q.u) ? { ...s, at: s.at.map((q) => turnPlace(q, 1, su)) } : null);
+export const usesRibStuds = (state) => state.members.some((m) => m.studs?.mode === STUD_RIBS);
 
 /** "12 x 3000; 6 x 2500; 12" → zones, and back. null when it cannot be read. `read` turns a length into mm (feet and inches too). */
 export function parseZones(text, read = Number) {
@@ -75,11 +104,13 @@ export function studWeight(s) {
   return Math.PI / 4 * (s.d * s.d * (s.length - h.T) + h.D * h.D * h.T) * STEEL_DENSITY * 1e-9;
 }
 
-/** The rows' places across the flange. */
-export const studRows = (s) => Array.from({ length: s.rows }, (_, i) => (i - (s.rows - 1) / 2) * s.gage);
+/** The rows' places across the flange; in ribs those of the fullest rib. */
+export const studRows = (s) => (s.mode === STUD_RIBS ? ribRows(s) : Array.from({ length: s.rows }, (_, i) => (i - (s.rows - 1) / 2) * s.gage));
+const ribRows = (s, all = false) => { const n = Math.max(...s.at.map((q) => q.n || s.rows)); return [...new Set(s.at.filter((q) => all || (q.n || s.rows) === n).flatMap((q) => studGroup(s, q).map((g) => r3(g.u))))].sort((a, b) => a - b); };
 
-/** The places along a beam of length L: { xs, over: zones or ends that do not fit, made: the studs that come of it, asked: a count that does not divide by the rows }. */
-export function studPlaces(s, L) {
+/** The places along a beam of length L: { xs, over: zones or ends that do not fit, made: the studs that come of it, asked: a count that does not divide by the rows }. In ribs also more: [{ n, k, u }] beside xs; from: where the steel starts on the member's line. */
+export function studPlaces(s, L, from = 0) {
+  if (s.mode === STUD_RIBS) { const xs = s.at.map((q) => r3(q.x - from)); return { xs, over: xs.some((x) => x < -0.5 || x > L + 0.5), uneven: false, more: s.at.map(({ x: _, ...q }) => q) }; }
   const a = s.e1, b = L - s.e2, xs = [], per = (n) => Math.ceil(n / s.rows - CROSS);
   let over = b < a - 0.5, uneven = false;
   if (over) return { xs, over, uneven };
@@ -103,10 +134,12 @@ export function studPlaces(s, L) {
 
 /**
  * The layout that puts a beam's studs at the places `xs` (sorted) of a piece of steel of length L: `s` as it was set out when that still says it,
- * else zones. For a beam that is cut or joined (edit-members.js), whose studs must not move. null when no layout says it.
+ * else zones. For a beam that is cut or joined (edit-members.js), whose studs must not move. null when no layout says it. In ribs the same places, with what each has (more), from where that steel starts on its member's line;
+ * a number that was given goes when some of them did: it was for the whole beam.
  */
-export function studsAt(s, xs, L) {
+export function studsAt(s, xs, L, more = null, from = 0) {
   if (!xs.length) return null;
+  if (s.mode === STUD_RIBS) { const { want, ...rest } = s, at = xs.map((x, i) => ({ ...more[i], x: x + from })), sum = (l) => studSum(s, { more: l }); return cleanStuds({ ...rest, ...(want && sum(at) === sum(s.at) ? { want } : {}), at }); }
   const last = xs.length - 1, step = last ? (xs[last] - xs[0]) / last : 0, even = xs.every((x, i) => Math.abs(x - xs[0] - i * step) < 0.05);
   const { spacing, n: _n, zones: _z, ...rest } = s, ends = { e1: r3(xs[0]), e2: r3(Math.max(0, L - xs[last])) };
   let out = null;
@@ -149,7 +182,7 @@ export function upOf(frame) {
 /** What the codes say of a layout on this section: [{ key, fills }]. xs: the places along the beam. */
 export function studLimits(s, profile, xs) {
   const out = [], say = (key, fills) => out.push({ key: 'studs.warn.' + key, fills }), mm = (v) => String(Math.round(v * 10) / 10);
-  const tf = profile.kind === 'RHS' ? profile.t : profile.tf, us = studRows(s), overWeb = profile.kind === 'I' && us.every((u) => Math.abs(u) <= profile.tw / 2 + CROSS);
+  const tf = profile.kind === 'RHS' ? profile.t : profile.tf, us = s.mode === STUD_RIBS ? ribRows(s, true) : studRows(s), overWeb = profile.kind === 'I' && us.every((u) => Math.abs(u) <= profile.tw / 2 + CROSS);
   if (s.d > 2.5 * tf + CROSS && !overWeb) say('thin', { d: s.d, max: mm(2.5 * tf), t: mm(tf) });
   // AWS has no exception for a stud over the web: a third of the diameter when it is welded straight to the steel, 2.5 times the thickness through a deck
   else if (s.slab !== 'solid' && s.where === 'field' && s.d > 2.5 * tf + CROSS) say('thin-deck', { d: s.d, max: mm(2.5 * tf), t: mm(tf) });
@@ -161,7 +194,7 @@ export function studLimits(s, profile, xs) {
   if (s.rows > 1 && s.gage < 4 * s.d) say('across', { s: mm(s.gage), min: 4 * s.d });
   const k = s.slab === 'perp' ? 4 : 6, gaps = xs.slice(1).map((x, i) => x - xs[i]), low = Math.min(...gaps), high = Math.max(...gaps);
   if (gaps.length && low < k * s.d - 0.05) say('close', { s: mm(low), min: k * s.d, k });
-  if (gaps.length && high > 900.05) say('far', { s: mm(high) });
+  if (gaps.length && high > 900.05 && s.mode !== STUD_RIBS) say('far', { s: mm(high) });
   return out;
 }
 
@@ -187,7 +220,7 @@ const boxOf = (p) => {
 };
 
 /**
- * The studs of a built model: { studs: Map, problems }. `specs`: [[part, member.studs]]. Every part with something on the flange (a splice or a
+ * The studs of a built model: { studs: Map, problems }. `specs`: [[part, member.studs, where its steel starts on the member's line]]. Every part with something on the flange (a splice or a
  * moment plate, a column standing on the beam, bolts, a cope, a slanted end) is looked at.
  */
 export function buildStuds(specs, parts) {
@@ -196,14 +229,14 @@ export function buildStuds(specs, parts) {
   // the parts by where they are in plan, so a floor of beams does not look at every part of the building for every stud
   const CELL = 3000, cells = new Map(), boxes = new Map(), key = (i, j) => i + ',' + j, span = (B, fn) => { for (let i = Math.floor(B[0][0] / CELL); i <= Math.floor(B[0][1] / CELL); i++) for (let j = Math.floor(B[1][0] / CELL); j <= Math.floor(B[1][1] / CELL); j++) fn(key(i, j)); };
   for (const p of parts) { const B = boxOf(p); boxes.set(p, B); span(B, (k) => { const c = cells.get(k); if (c) c.push(p); else cells.set(k, [p]); }); }
-  for (const [part, s] of specs) {
+  for (const [part, s, from = 0] of specs) {
     const up = upOf(part.frame), P = part.profile, say = (key, fills, hard = false) => problems.push({ ref: part.member, text: t('studs.warn.' + key, fills), hard });
     if (part.attachTo) { say('attached', {}, true); continue; }   // the studs are the main part's, in every list and drawing
     if (!STUD_KINDS.includes(P.kind)) { say('kind', { profile: part.profileName }, true); continue; }
     if (up.axis !== 'v' || Math.abs(part.frame.v[2]) < 0.5) { say('no-top', {}, true); continue; }
-    const { xs, over, uneven } = studPlaces(s, part.length), side = up.s, h2 = P.depth / 2, us = studRows(s), face = side > 0 ? 'top' : 'bottom', r = s.d / 2;
+    const { xs, over, uneven, more } = studPlaces(s, part.length, from), side = up.s, h2 = P.depth / 2, us = studRows(s), face = side > 0 ? 'top' : 'bottom', r = s.d / 2;
     if (!xs.length) { say('no-room', {}, true); continue; }
-    if (over) say('over', {});
+    if (over && !more) say('over', {});
     if (uneven) say('uneven', { rows: s.rows, n: xs.length * s.rows });
     for (const w of studLimits(s, P, xs)) problems.push({ ref: part.member, text: t(w.key, w.fills), hard: false });
     const B = boxes.get(part).map(([a, b]) => [a - s.length, b + s.length]), near = new Set();
@@ -228,7 +261,7 @@ export function buildStuds(specs, parts) {
     };
     const at = [], hits = {};
     let off = 0;
-    for (const x of xs) for (const u of us) { const why = blocked(x, u); if (why) hits[why] = (hits[why] || 0) + 1; if (why && s.clear) off++; else at.push({ x, u }); }
+    for (const [x, u] of more ? xs.flatMap((x, i) => studGroup(s, more[i]).map((g) => [r3(x + g.dx), r3(g.u)])) : xs.flatMap((x) => us.map((u) => [x, u]))) { const why = blocked(x, u); if (why) hits[why] = (hits[why] || 0) + 1; if (why && s.clear) off++; else at.push({ x, u }); }
     const n = Object.values(hits).reduce((a, b) => a + b, 0);
     if (n) say(s.clear ? 'left-out' : 'hits', { n, why: Object.keys(hits).map((k) => t('studs.hit.' + k)).join(', ') });
     if (at.length) studs.set(part.id, { spec: s, member: part.member, phase: part.phase || 1, side, at, off, hits, weight: studWeight(s) });

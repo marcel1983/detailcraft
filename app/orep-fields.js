@@ -49,6 +49,7 @@ const DEF = {
   sheets: [text('mark'), one('use', ['roof', 'wall', 'deck'], (v) => t('cover.v.kind.' + v)), said('surface'), text('pos'), text('shape'), F('tmm', 'num'), text('gauge'), text('finish'), text('colour'), F('length', 'len'), F('across', 'len'), sum('count'), sum('run', 'run'), sum('acover', 'area'), sum('abuy', 'area'), F('waste', 'pct', { after: (r) => (r.abuy ? 1 - r.acover / r.abuy : null) }), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), said('cuts'), F('phase', 'enum', { opts: [], phase: true })],
   gutters: [...WET, F('width', 'size'), ...BUY],
   downspouts: [...WET, text('pos'), F('a', 'size'), F('b', 'size'), ...BUY],
+  stops: [text('mark'), said('surface'), said('where'), text('gauge'), said('basis'), F('tmm', 'num'), F('overhang', 'size'), F('high', 'size'), text('finish'), ...BUY],
 };
 for (const l of Object.values(DEF)) Object.freeze(l);
 export const LISTS = Object.freeze(Object.keys(DEF));

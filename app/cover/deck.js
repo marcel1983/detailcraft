@@ -24,6 +24,7 @@
 import { SHAPES, shapeOf, shapeWith, shapeProfile, lineText } from './shapes.js';
 import { outlineWith } from './lay.js';
 import { bodyOf } from '../rc/elements.js';
+import { seatStops } from './stop-rec.js';
 
 export const DECK = Object.freeze({ bear: 38, lap: 50, max: 12000, min: 1800, siteHole: 300, strip: 300, over: 50, level: 25, near: 1000, line: 2 });   // bear 1 1/2 in: INT, LANL. lap 2 in of lapped ends, and over, the concrete above the deck, 2 in: two papers each. max, min, siteHole and strip are proposals
 export const TREATS = Object.freeze(['none', 'sheet', 'bars', 'framed']);
@@ -107,7 +108,9 @@ export function seatDeck(w, m, before, after, p, mirror = false) {
   const deck = { ...m.deck }; if (dir || w.deck?.dir !== undefined) deck.dir = dir; const B = slabFace(after, { deck }), to = flatIn(B.plane, q), du = to[0] - k * mid[0], ds = to[1] - mid[1], out = { ...m };
   if (typeof m.start === 'number') out.start = m.start + du; if (m.outline) out.outline = m.outline.map(([u, v]) => [u + du, v + ds]); if (m.open) out.open = m.open.map((o) => ({ ...o, u: o.u + du, s: o.s + ds }));
   if (deck.cuts) deck.cuts = Object.fromEntries(Object.entries(deck.cuts).map(([c, l]) => [c, l.map((v) => v + ds)]));
-  if (deck.treats) { const own = (el) => { const t = el.rot * Math.PI / 180; return [Math.cos(t), Math.sin(t)]; }, [c, n] = own(before), [c1, n1] = own(after); deck.treats = deck.treats.map((e) => { const g = p([before.x + e.x * c - e.y * n, before.y + e.x * n + e.y * c, before.z]), a = g[0] - after.x, b = g[1] - after.y; return { ...e, x: a * c1 + b * n1, y: b * c1 - a * n1 }; }); }
+  const own = (el) => { const t = el.rot * Math.PI / 180; return [Math.cos(t), Math.sin(t)]; }, [c, n] = own(before), [c1, n1] = own(after), spot = ([x, y]) => { const g = p([before.x + x * c - y * n, before.y + x * n + y * c, before.z]), a = g[0] - after.x, b = g[1] - after.y; return [a * c1 + b * n1, b * c1 - a * n1]; };
+  if (deck.treats) deck.treats = deck.treats.map((e) => { const [x, y] = spot([e.x, e.y]); return { ...e, x, y }; });
+  if (w.deck?.stops) { const N = A.ring.length, z = spot([0, 0]); deck.stops = seatStops(w.deck.stops, { swap: (e) => (!mirror ? e : { left: 'right', right: 'left' }[e] || (/^c\d/.test(e) ? 'c' + (((2 * N - 2 - Number(e.slice(1))) % N) + N) % N : e)), at: spot, way: (v) => spot(v).map((q, i) => q - z[i]) }); }   // by the lines of the slab, also in a part with an outline of its own
   if (typeof out.start === 'number') out.start = r3(out.start); if (out.outline) out.outline = out.outline.map((q) => q.map(r3)); if (out.open) out.open = out.open.map((o) => ({ ...o, u: r3(o.u), s: r3(o.s) }));
   if (deck.cuts) deck.cuts = Object.fromEntries(Object.entries(deck.cuts).map(([c, l]) => [c, l.map(r3)])); if (deck.treats) deck.treats = deck.treats.map((e) => ({ ...e, x: r3(e.x), y: r3(e.y) }));
   if (Object.keys(deck).length) out.deck = deck; return { ...out, was: wasUnder(after, out) };

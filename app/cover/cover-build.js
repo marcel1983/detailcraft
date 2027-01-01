@@ -12,6 +12,7 @@
  *       slope    in per cent; null for a wall        metre   kg of one metre of a sheet, or null: not given, and then weight is null too        metres, weight, longest   as ordered, whole sheets
  *       sky      { n, metres, metre, weight, t, made, colour } of its skylight sheets, metre and weight null: not given; absent when none is laid. metre and metres above are those of the other sheets, weight is of these too when it is known, longest is of all
  *       slab, dir, low, above, levels, skew, along, tilted, treats, depth, bars, loose, out     of a deck: deck-supports.js deckFacts
+ *       stops    of a deck under a slab with pour stops: stops.js
  *       lost     'face' when what it stands on has no such surface now: it is shown where it was, as an outline, and no sheets are laid        key   of the sheet it is about
  *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'longest' (a sheet longer than its maker makes), 'half' (its cover ends at half a wave, so its sheets do not meet: shapes.js halfWave), 'spacing' (supports farther apart than its supplier says: once, at the worst sheet), 'twice' (another surface, vars.other, has sheets in the same place), and those of a deck: deck-supports.js
  *   placeNow(state, built, w) → { plane, outline, doors? } | null      for `was`: the place it has now, and the doors of its host      wasOf(face, w)
@@ -31,6 +32,7 @@ import { trimsMade } from './trim-build.js';
 import { guttersMade } from './gutter-build.js';
 import { slabFace, startOf, jointsFrom, layoutOf } from './deck.js';
 import { deckFacts, deckProblems, decksTogether } from './deck-supports.js';
+import { stopsMade } from './stops.js';
 
 export { LAP };
 export const MOST_SHEETS = 200000;   // of a whole project: far more than any building has, and a file that asks for millions does not hold the page
@@ -87,6 +89,7 @@ export function coversMade(state, built, { cache = null, trims = true } = {}) {
   for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache, full: n >= MOST_SHEETS }); if (m) { out.set(w.id, m); n += m.laid.pieces.length; } }
   if (cache) for (const id of cache.keys()) if (!out.has(id)) cache.delete(id);
   for (const [id, m] of decksTogether(out, state)) out.set(id, m);
+  stopsMade(out, state, built);   // the pour stops of the decks under a slab
   return trims ? guttersMade(trimsMade(sayTwice(out), state), state, built) : sayTwice(out);
 }
 /** Two surfaces in one place, as when two people each cover it: their sheets would be bought twice. It is said of the later one. */
