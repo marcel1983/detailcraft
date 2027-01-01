@@ -437,11 +437,16 @@ export function fitWords(f, o) {
   return o.w('rc.fit.kind.' + f.kind) + ' ' + size;
 }
 
+/** A bar on one curve with its chord level and its middle up. */
+function level(l) {
+  const a = l[0], b = l.at(-1), c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / c, (b[1] - a[1]) / c], m = l[l.length >> 1], g = (m[1] - a[1]) * u[0] - (m[0] - a[0]) * u[1] < 0 ? -1 : 1;
+  return l.map(([x, y]) => [g * ((x - a[0]) * u[0] + (y - a[1]) * u[1]), g * ((y - a[1]) * u[0] - (x - a[0]) * u[1])]);
+}
 /** MW.1645: the true shape of a curved or non-planar piece in its cell, each radius written. */
 function curveSketch(K, row, o, x, y, wdt, h) {
   const { P, T } = K, { pts, rc } = row.curve, V = barViews(pts), line = tessellate(pts, rc, 4), bw = wdt / V.views.length;
   V.views.forEach((view, i) => {
-    const q = line.map(view), e = extent(q), sc = Math.min((bw - 3) / e.U, (h - 7) / e.V);
+    const q = (row.shape === 'arc' ? level : (l) => l)(line.map(view)), e = extent(q), sc = Math.min((bw - 3) / e.U, (h - 7) / e.V);
     const x0 = x + i * bw + (bw - e.U * sc) / 2, y0 = y + 6 + (h - 7 - e.V * sc) / 2;
     P(q.map((p) => [x0 + (p[0] - e.u0) * sc, y0 + (p[1] - e.v0) * sc]), { w: 0.35 });
   });

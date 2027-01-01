@@ -67,7 +67,7 @@ export function planView(el, o, { n, whole = false, f = 0.7 }, sheetKit) {
     if (room > t + 11) P([p, go(-t - 3.4), go(-t - 3.9, 1.3), go(-t - 4.9, -1.3), go(-t - 5.4), go(-t - 9)], THIN);   // the line goes on to a center that is not on the sheet
     P([far, [far[0] + side * 2, far[1]]], THIN); T(R, far[0] + side * 2.6, far[1] - 0.8, TEXT, { align: side < 0 ? 'right' : 'left' });
   }
-  const has = boxOf(K.items, o.textWidth), says = [['centre', A.R], ['outer', A.Ro], ['inner', A.Ri]].map(([q, r]) => o.w('rc.arc.at.' + q) + ' R ' + fmt(r)).join(', ') + '. ' + o.w('rc.arc.angle') + ' ' + A.deg.toFixed(1) + '. ' + o.w('rc.arc.size', { l: fmt(A.L), c: fmt(A.C), h: fmt(A.h) });
+  const has = boxOf(K.items, o.textWidth), says = o.w('rc.sheet.arc.says', { r: fmt(A.R), outer: fmt(A.Ro), inner: fmt(A.Ri), deg: A.deg.toFixed(1), l: fmt(A.L), c: fmt(A.C), h: fmt(A.h) });
   wrapped([says], Math.max(80, has[2] - has[0]), TEXT, o.textWidth, false).forEach((q, i) => T(q, has[0], has[1] - 4.5 - i * LINE, TEXT));
   T(o.w('rc.sheet.arc.plan', { scale: '1:' + n }), has[0], has[3] + 3, 3, { bold: true });
   return { items: K.items, dims: K.dims };

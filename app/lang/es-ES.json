@@ -7371,6 +7371,7 @@
   "rc.chk.arc-lintel": "El muro sobre el hueco {n} es curvo y también se tuerce. Esto no se calcula",
   "rc.sheet.arc.unrolled": "Alzado desarrollado {scale}, longitudes reales en el eje",
   "rc.sheet.arc.plan": "Planta {scale}",
+  "rc.sheet.arc.says": "Radio {r} en el eje, {outer} en la cara exterior y {inner} en la cara interior. El arco gira {deg}° y mide {l} en el eje; cuerda {c}, flecha {h}.",
   "rc.sheet.arc.set": "Replanteo desde la cuerda",
   "rc.sheet.arc.x": "Desde el centro de la cuerda",
   "rc.sheet.arc.not": "Este plano no incluye barras de espera, barras de esquina, tracción anular ni presión.",
