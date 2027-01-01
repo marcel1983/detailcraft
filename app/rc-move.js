@@ -15,6 +15,7 @@
  *   rcSpot(el)                    where it stands, as a key: two with the same one stand on the same place, whatever their sizes
  *
  * A beam and a wall keep their start as their start in every case, so what is measured from it (openings, a sloped top, laps, dapped ends) lands right by itself.
+ * A curved wall keeps its radius, and in a mirror it curves to the other side (rc/wall-arc.js).
  * In a mirror what lies across them changes over: a beam's bars are counted from the other side, a wall's near mesh is its far one. A column keeps its x side and turns its y side over.
  * A slab turns over the side whose bars are set evenly, so that what is typed by distance from an edge (laps, a number of bars at a spacing) keeps its edge.
  */
@@ -23,6 +24,8 @@ import { cleanOne, ctxOf, rcLabels } from './rc-detail.js';
 import { elementBars } from './rc/elements.js';
 import { flipInner } from './rc/inner-ties.js';
 import { topsOf } from './rc/outline.js';
+import { isArc } from './rc/wall-arc.js';
+import { geoOf, stations } from './gwall.js';
 import { t } from './i18n.js';
 
 const R = Math.PI / 180;
@@ -72,6 +75,7 @@ export function movedRc(el, xf, { bars = null, stock } = {}) {
     if (over) slabOver(el, o, stock);
   } else {
     o.a = p([...el.a, 0]).slice(0, 2); o.b = p([...el.b, 0]).slice(0, 2); o.z0 = high(el.z0); o.z1 = high(el.z1);
+    if (over && el.rise) o.rise = -el.rise;
     if (over && el.mesh) o.mesh = { ...(el.mesh.far ? { near: el.mesh.far } : {}), ...(el.mesh.near ? { far: el.mesh.near } : {}) };
   }
   const out = fitted(o, el);
@@ -104,6 +108,7 @@ function wallRing(el) {
   return [up(el.a, 0), up(el.b, 0), up(el.b, h1), ...(at === undefined ? [] : [up([0, 1].map((i) => el.a[i] + (el.b[i] - el.a[i]) * at / l), peak)]), up(el.a, h0)];
 }
 export function rcLines(el) {
+  if (isArc(el)) { const G = geoOf(el), at = stations(el, 20, [], G).map((s) => G.at(s)), up = (z) => at.map((p) => [...p, z]); return round([...up(el.z0), ...up(el.z1).reverse()]); }
   if (el.kind === 'beam') return [[el.a, el.b]];
   if (el.kind === 'slab') return round(slabRing(el));
   if (el.kind === 'wall') return round(wallRing(el));
@@ -126,7 +131,7 @@ export const listed = (all) => { const names = [...new Set(all)]; return names.s
 
 export function rcSpot(e) {
   const say = (...v) => v.map((q) => Math.round(q) + 0).join(','), ends = () => [say(...e.a), say(...e.b)].sort();
-  return [e.kind, ...(e.kind === 'beam' ? ends() : e.kind === 'wall' ? [...ends(), say(e.z0)] : e.kind === 'column' ? [say(e.x, e.y, e.z0, e.z1)] : [say(e.x, e.y, e.z)])].join('|');
+  return [e.kind, ...(e.kind === 'beam' ? ends() : e.kind === 'wall' ? [...ends(), say(e.z0), ...(isArc(e) ? [say(...geoOf(e).at(geoOf(e).L / 2))] : [])] : e.kind === 'column' ? [say(e.x, e.y, e.z0, e.z1)] : [say(e.x, e.y, e.z)])].join('|');
 }
 
 /** Which way a beam runs for the project's rule of beams at the columns (rc/joints.js, settings.fit). */

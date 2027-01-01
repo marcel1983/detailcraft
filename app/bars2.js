@@ -17,7 +17,7 @@
  *   usesBars6(state)             has it what programs before file version 45 do not know of it: the bars of the columns bent into the lap of a narrower one above (settings.crank, crank of a
  *                                column), the ties of the columns in their joints with beams (settings.jointTies), or a list that was sent with such bars
  *   usesBars7(state)             has it what programs before file version 49 do not know of it: the moment frame somebody chose for the columns (settings.frame, frame of a column), a force given for its checks (pu, vs),
- *                                a column whose bars begin over its foot or go on further over its top (start, rise)
+ *                                a column whose bars begin over its foot or go on further over its top (start, rise; the rise of a wall is another thing: rc/wall-arc.js)
  *   usesBars8(state)             has it what programs before file version 51 do not know of it: the moment frame said of one beam, or its axial force (frame, pu of a beam)
  *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
  *   barWays(state) → { on, settings, sent, book }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
@@ -36,7 +36,7 @@ const hoops = (x) => x?.ties?.inner?.k === 'hoops';
 export const usesBars3 = (s) => usesFcGiven(s) || !!s.rc?.elements?.some(hoops) || !!s.footings?.some((f) => f.peds?.some(hoops));
 export const usesBars6 = (s) => s.rc?.settings?.crank !== undefined || s.rc?.settings?.jointTies !== undefined || !!s.rc?.elements?.some((x) => x.crank !== undefined) || !!s.barLists?.some((l) => l.rows?.some((r) => r.s === 'Z'));
 const FRAME = ['frame', 'pu', 'vs', 'start', 'rise'];
-export const usesBars7 = (s) => s.rc?.settings?.frame !== undefined || !!s.rc?.elements?.some((x) => FRAME.some((k) => x[k] !== undefined));
+export const usesBars7 = (s) => s.rc?.settings?.frame !== undefined || !!s.rc?.elements?.some((x) => x.kind !== 'wall' && FRAME.some((k) => x[k] !== undefined));
 const framed = (x) => x.kind === 'beam' && (x.frame !== undefined || x.pu !== undefined);
 export const usesBars8 = (s) => !!s.rc?.elements?.some(framed);
 export const usesBars5 = (s) => s.rc?.settings?.sheet === 3 || s.rc?.settings?.fitGap !== undefined;
