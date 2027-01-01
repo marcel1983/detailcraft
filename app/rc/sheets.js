@@ -32,6 +32,8 @@ import { topAt, ringSpans, shaped } from './outline.js';
 import { beamSheet, overBeam, noteLines, wrapped } from './beam-sheet.js';
 import { dressed, gapped } from './shape-sheet.js';
 import { leftPlan, drawLeft, ownSize, withHeight } from './column-sheet.js';
+import { arcSheet } from './arc-sheet.js';   // a wall on an arc
+import { isArc } from './wall-arc.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -94,6 +96,7 @@ const fewRows = (all, under) => (x, w) => { const rows = all(), a = x - w / 2 - 
 
 /** One element's shop drawing. */
 export function elementSheet(item, o) {
+  if (isArc(item.el)) return arcSheet(item, o, { sheetKit, drawn, finished });
   if (shaped(item.el)) {   // a sloped wall, a slab by points: both views as large as they can be with all that is written round them, whatever the settings of the sheets
     const F = panelFrame(item.el), its = item.res.info?.slope?.slopes > 1 ? { ...item, notes: [...(item.notes || []), o.w('rc.sheet.peak')] } : item, slab = item.el.kind === 'slab', q = { ...o, clear: true, round: new Map(), least: !!item.res.info?.mesh?.some((L) => L.cells) };   // round: what is written round the view at each scale, once for all the scales of the section that are tried with it. least: a section too long for every scale is drawn at the smallest
     const sheetOf = (q, notes = []) => beamSheet({ ...q, size: [F.U, F.V], section: slab ? [F.U, F.t] : [F.t, F.V] }, { notes, draw: (at) => drawn(its, { ...q, at }) }); let r = sheetOf(q, its.notes);
@@ -434,11 +437,16 @@ export function fitWords(f, o) {
   return o.w('rc.fit.kind.' + f.kind) + ' ' + size;
 }
 
+/** A bar on one curve with its chord level and its middle up. */
+function level(l) {
+  const a = l[0], b = l.at(-1), c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / c, (b[1] - a[1]) / c], m = l[l.length >> 1], g = (m[1] - a[1]) * u[0] - (m[0] - a[0]) * u[1] < 0 ? -1 : 1;
+  return l.map(([x, y]) => [g * ((x - a[0]) * u[0] + (y - a[1]) * u[1]), g * ((y - a[1]) * u[0] - (x - a[0]) * u[1])]);
+}
 /** MW.1645: the true shape of a curved or non-planar piece in its cell, each radius written. */
 function curveSketch(K, row, o, x, y, wdt, h) {
   const { P, T } = K, { pts, rc } = row.curve, V = barViews(pts), line = tessellate(pts, rc, 4), bw = wdt / V.views.length;
   V.views.forEach((view, i) => {
-    const q = line.map(view), e = extent(q), sc = Math.min((bw - 3) / e.U, (h - 7) / e.V);
+    const q = (row.shape === 'arc' ? level : (l) => l)(line.map(view)), e = extent(q), sc = Math.min((bw - 3) / e.U, (h - 7) / e.V);
     const x0 = x + i * bw + (bw - e.U * sc) / 2, y0 = y + 6 + (h - 7 - e.V * sc) / 2;
     P(q.map((p) => [x0 + (p[0] - e.u0) * sc, y0 + (p[1] - e.v0) * sc]), { w: 0.35 });
   });
@@ -499,6 +507,9 @@ export function bendingPages(rows, paper, notes = null, bySize = true, label = n
   return pages;
 }
 
+/** What the sheets say of the shapes whose letters are no legs: Z, and a bar of a curved wall. One that comes straight and is sprung on site has a star at its code. */
+export const bendNotes = (rows, w) => [['rc.sheet.bbs.z', (r) => r.shape === 'Z'], ['rc.sheet.bbs.arc', (r) => r.shape === 'arc'], ['rc.sheet.bbs.arc.site', (r) => !!r.site]].filter(([, is]) => rows.some(is)).map(([k]) => w(k));
+
 /** Bar-bending sheets: as many as the rows need. o.bySize false: one total for all, no line for each size (a list of what changed). */
 export function bendingSheets(rows, o) {
   const k = o.paper.k || 1;
@@ -534,7 +545,7 @@ export function bendingSheets(rows, o) {
       }
       const y = top - 9;
       const d = o.scheduleDims(r.shape, r.dims);
-      const cells = [r.mark, o.barLabel(r.bar), '', o.shapeCode(r.shape), d.A === undefined ? '' : fmt(d.A), d.B === undefined ? '' : fmt(d.B), d.C === undefined ? '' : fmt(d.C), ...(four ? [r.shape === 'Z' && d.D !== undefined ? fmt(d.D) : ''] : []), String(r.count), fmt(r.length), (r.totalLength / 1000).toFixed(2), rowVolume(r, o.bar).toFixed(3), r.totalWeight.toFixed(1), o.label ? o.label(r) : (r.roles || []).join('; ')];
+      const cells = [r.mark, o.barLabel(r.bar), '', o.shapeCode(r.shape) + (r.site ? ' *' : ''), d.A === undefined ? '' : fmt(d.A), d.B === undefined ? '' : fmt(d.B), d.C === undefined ? '' : fmt(d.C), ...(four ? [r.shape === 'Z' && d.D !== undefined ? fmt(d.D) : ''] : []), String(r.count), fmt(r.length), (r.totalLength / 1000).toFixed(2), rowVolume(r, o.bar).toFixed(3), r.totalWeight.toFixed(1), o.label ? o.label(r) : (r.roles || []).join('; ')];
       if (o.names) {
         const used = cells.pop().replace(/∠/g, o.w('bar2.list.turned') + ' '), steel = r.grade || o.w('bar2.list.no-steel'), two = (l, x) => l.forEach((s, i) => T(s, x, y + (l.length > 1 ? 5.1 - i * 3.3 : 3), 2.1));
         cells.forEach((c, i) => { if (i !== 2) T(c, xs[i] + 1, y + (roomy ? 3 : 5.3), 2.3, { bold: i === 0 }); });

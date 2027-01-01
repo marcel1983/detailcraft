@@ -13,7 +13,7 @@ import { listRows, twiceNow, since, sentTwice } from './bar-sent.js';
 import { barLabel, scheduleDims, shapeCode } from './rebar.js';
 import { barOf } from './rc-detail.js';
 import { listFrame, frameRows } from './rc-frame.js';
-import { bendingSheets } from './rc/sheets.js';
+import { bendingSheets, bendNotes } from './rc/sheets.js';
 import { paperOf } from './paper.js';
 import { modelRef } from './drawings.js';
 import { textWidth } from './pdf.js';
@@ -22,7 +22,7 @@ import { localDay } from './numtext.js';
 import { t } from './i18n.js';
 
 /** A row of the schedule, or what a list says of one, as the lists show it. */
-const seen = (x) => (x.m === undefined ? { bar: x.bar, shape: x.shape, dims: x.dims, length: x.length, grade: x.grade || '' } : { bar: x.b, shape: x.s, dims: x.d, length: x.L, grade: x.g || '' });
+const seen = (x) => (x.m === undefined ? { bar: x.bar, shape: x.shape, dims: x.dims, length: x.length, grade: x.grade || '', ...(x.site ? { site: true } : {}) } : { bar: x.b, shape: x.s, dims: x.d, length: x.L, grade: x.g || '', ...(x.site ? { site: true } : {}) });
 const signed = (n, plain = false) => plain ? String(n) : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), what = (x) => t('bar2.sent.k.' + x.k);
 
 export function changeTable(changes, { codes = 'dc', naming = 'imperial', plain = false } = {}) {
@@ -40,7 +40,7 @@ export const changeHead = (x) => ({ title: t('bar2.sent.sheet-title', { no: x.no
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, bySize: false, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...(o.frame || [])] });
+  return bendingSheets(rows, { ...o, bySize: false, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [...bendNotes(rows, t), ...(o.frame || [])] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {

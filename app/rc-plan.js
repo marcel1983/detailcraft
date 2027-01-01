@@ -19,6 +19,8 @@ import { t } from './i18n.js';
 import { crc32 } from './zip.js';
 import { lenText } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
+import { isArc } from './rc/wall-arc.js';
+import { geoOf, planLoops } from './gwall.js';   // the outline of a wall on an arc
 import { topAt, ringPoint } from './rc/outline.js';
 import { rcLabels } from './rc-detail.js';
 import { bandNote } from './sheet-dir.js';
@@ -36,7 +38,7 @@ const sizeOf = (el) => (el.kind === 'beam' ? lenText(el.w) + ' x ' + lenText(el.
 
 export function rcPrints(state) {
   const count = {}, num = (v) => (Array.isArray(v) ? v.map(num) : typeof v === 'number' ? r1(v) : v);
-  const shows = (el) => (el.kind === 'beam' ? [el.a, el.b, el.w, el.h] : el.kind === 'column' ? [el.x, el.y, el.z0, el.z1, el.w, el.d, el.rot] : el.kind === 'slab' ? [el.x, el.y, el.z, el.L, el.B, el.t, el.rot, el.open.map((o) => [o.x, o.y, o.w, o.h]), ...(el.outline ? [el.outline] : [])] : [el.a, el.b, el.z0, el.z1, el.t, el.open.map((o) => [o.at, o.sill, o.w, o.h]), ...(el.tops ? [el.tops] : [])]);
+  const shows = (el) => (el.kind === 'beam' ? [el.a, el.b, el.w, el.h] : el.kind === 'column' ? [el.x, el.y, el.z0, el.z1, el.w, el.d, el.rot] : el.kind === 'slab' ? [el.x, el.y, el.z, el.L, el.B, el.t, el.rot, el.open.map((o) => [o.x, o.y, o.w, o.h]), ...(el.outline ? [el.outline] : [])] : [el.a, el.b, el.z0, el.z1, el.t, el.open.map((o) => [o.at, o.sill, o.w, o.h]), ...(el.tops ? [el.tops] : []), ...(isArc(el) ? ['arc', el.rise] : [])]);
   return new Map((state.rc?.elements || []).map((el) => { const n = count[el.kind] = (count[el.kind] || 0) + 1; return [RC_ON + '.' + el.id, print([el.kind, el.name || n, ...num(shows(el))])]; }));
 }
 
@@ -54,7 +56,10 @@ export function planConcrete(state, view, z, kit) {
     if (el.kind === 'beam') { q.pts = [at(0, 0, c), at(a, 0, c), at(a, b, c), at(0, b, c)].map(P); q.along = [P(at(0, b / 2, c)), P(at(a, b / 2, c))]; q.under = [at(0, b / 2, 0), at(a, b / 2, 0)].map((p) => [...P(p), dot(p, view.N)]); }
     else if (el.kind === 'column') q.pts = [at(0, 0, 0), at(a, 0, 0), at(a, b, 0), at(0, b, 0)].map(P);
     else if (el.kind === 'slab') { q.pts = (B.ring || [[0, 0], [a, 0], [a, b], [0, b]]).map(([u, v]) => P(at(u, v, 0))); if (B.ring) q.mid = P(at(...ringPoint(B.ring), 0)); q.open = B.openings.map(([u0, v0, u1, v1]) => [at(u0, v0, 0), at(u1, v0, 0), at(u1, v1, 0), at(u0, v1, 0)].map(P)); q.spot = (u, v) => P(at(a * u, b * v, 0)); }
-    else {   // a wall that goes on over the level is cut as high as the plan looks up; an opening there is a gap in it
+    else if (isArc(el)) {   // the same of one on an arc, with both faces as they run
+      const cut = z1 > z + 1 ? Math.min(view.hi, z1 - 1) : null, { solid, gaps } = planLoops(el, cut), G = geoOf(el), flat = (l) => l.map(([x, y]) => P([x, y, z0]));
+      q.pts = flat(planLoops(el).solid[0]); q.run = (k) => P([...G.at(G.L * k), z0]); if (gaps.length) { q.open = gaps.map((g) => flat(g.loop)); q.solid = solid.map(flat); }
+    } else {   // a wall that goes on over the level is cut as high as the plan looks up; an opening there is a gap in it
       const cut = z1 > z + 1 ? Math.min(view.hi, z1 - 1) - z0 : -1, strip = (u0, u1) => [at(u0, 0, 0), at(u1, 0, 0), at(u1, 0, c), at(u0, 0, c)].map(P);
       q.pts = strip(0, a); q.along = [P(at(0, 0, c / 2)), P(at(a, 0, c / 2))]; const gaps = B.openings.filter(([, v0, , v1]) => v0 < cut && v1 > cut).sort((x, y) => x[0] - y[0]);
       if (gaps.length) { q.open = gaps.map(([u0, , u1]) => strip(u0, u1)); q.solid = []; let u = 0; for (const [u0, , u1] of gaps) { if (u0 > u) q.solid.push(strip(u, u0)); u = Math.max(u, u1); } if (u < a) q.solid.push(strip(u, a)); }
@@ -96,7 +101,7 @@ export function planConcrete(state, view, z, kit) {
         if (first) { q.from = first.from; q.with = first; return; }   // the column over or under another of its size: drawn once
         const gone = [...(q.el.kind === 'wall' ? before.map((u) => u.poly) : []), ...above], loops = q.solid ? q.solid.map((l) => l.map(M)) : [q.poly];
         for (const l of loops) line(q, l, true, CUT, gone);
-        for (const h of q.solid ? q.holes : []) { line(q, [h[0], h[1]], false, FINE, gone); line(q, [h[3], h[2]], false, FINE, gone); }
+        for (const h of q.solid ? q.holes : []) if (q.run) { line(q, h.slice(0, h.length / 2), false, FINE, gone); line(q, h.slice(h.length / 2), false, FINE, gone); } else { line(q, [h[0], h[1]], false, FINE, gone); line(q, [h[3], h[2]], false, FINE, gone); }
         const clear = [...before.map((u) => u.poly), ...steel.filter((o) => meet(o.box, q.box) && o.low >= q.z0).map((o) => o.poly)];
         for (const l of loops) for (const h of kit.hatchLines([l], HATCH)) for (const r of clear.length ? kit.runsBehind(h, false, clear) : [{ pts: h }]) if (!r.hidden) S.P(r.pts, FINE);
       });
@@ -122,6 +127,12 @@ export function planConcrete(state, view, z, kit) {
   /** Where the name of an element may go, the best first, and the points on it that a leader can go to. */
   function spots(q, text) {
     const b = q.box;
+    if (q.run) {   // along the arc, turned as it runs there
+      const off = q.el.t / scale / 2 + 1.2, ks = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88], wide = textWidth(text, H) / 2, side = Math.sign(geoOf(q.el).sgn), out = [];
+      for (const k of ks) { const [p, a, c] = [k, k - 1e-3, k + 1e-3].map((v) => map(q.run(v))); let w = Math.atan2(c[1] - a[1], c[0] - a[0]); const turned = w > Math.PI / 2 + 1e-6 || w <= -Math.PI / 2 + 1e-6, rot = turned ? w - Math.sign(w) * Math.PI : w, r = geoOf(q.el).R / scale, sag = wide < r ? r - Math.sqrt(r * r - wide * wide) : wide;   // on the hollow side the wall comes nearer at the ends of the word
+        for (const d of [off, -(off + 1.6), off + 3, -(off + 4.6)]) { const hollow = (d > 0) === (turned ? side < 0 : side > 0) ? 0 : Math.min(sag, 8), e = d + Math.sign(d) * hollow; out.push([p[0] - Math.sin(rot) * e, p[1] + Math.cos(rot) * e, { align: 'center', rot }]); } }
+      return { cands: out, ats: ks.map((k) => map(q.run(k))) };
+    }
     if (q.along) {
       const [p0, p1] = q.along.map(map); let ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]); if (ang > Math.PI / 2 + 1e-6) ang -= Math.PI; else if (ang <= -Math.PI / 2 + 1e-6) ang += Math.PI;
       const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), half = (q.el.kind === 'beam' ? q.el.w : q.el.t) / scale / 2, off = half + 1.2, at = (k) => [(p0[0] + p1[0]) / 2 + Math.cos(ang) * k * len, (p0[1] + p1[1]) / 2 + Math.sin(ang) * k * len], out = [], ks = [0, 0.15, -0.15, 0.25, -0.25, 0.35, -0.35];

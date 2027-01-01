@@ -28,7 +28,7 @@ function leaves(field, a, b, put, deep = 0) {
   put({ field });
 }
 function named(list, x, f) {
-  const word = list === 'connections' && f.field.startsWith('params.') ? paramKey(x?.type, f.field.slice(7)) : fieldKey(list, f.field); if (word) f.word = word; if (list === 'members' && f.part) f.what = '';   // of a member it is said by what is made
+  const word = list === 'connections' && f.field.startsWith('params.') ? paramKey(x?.type, f.field.slice(7)) : list === 'rc/elements' && x?.kind === 'wall' && f.field === 'rise' ? 'cmp.f.rise' : fieldKey(list, f.field); if (word) f.word = word; if (list === 'members' && f.part) f.what = '';   // of a member it is said by what is made
  
   if (list === 'connections' && f.field.startsWith('params.') && x) for (const k of ['from', 'to']) if (f[k] === null) f[k] = small({ ...laterParams(x.type), ...allParams({ type: x.type }) }[f.field.slice(7)]) ?? null;   // what it is when the file does not say it
   return f;

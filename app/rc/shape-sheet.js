@@ -12,6 +12,7 @@
  *     there are two layers its marks and laps with the word for it. What it gives back
  *     is the places of these words: no line of a bar or of a sheet goes through them (`gapped`), and no word stands on the edge of a sheet
  *     the heights of a wall, or lines of dimensions that place every corner of a slab, and nearer to the concrete those that size and place every opening
+ *     with o.gaps also of a mark that stands on the bars, and of a label that a line of another one has to pass (arc-sheet.js)
  *   gapped(items, boxes) → the items with every open line left open at the boxes
  *   markRuns(marks) → [[mark, …]]      each with nothing missing in it, in the order of their numbers
  */
@@ -87,7 +88,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
 
   // ---------------- the marks at the bars
   const strokes = () => all.flatMap((q) => q.bars.map(({ a, b }) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])])), stood = [], own = [];   // own: the lines from marks to their bars
-  let inside = null;
+  let inside = null; const within = new Set();
   const free = (b) => !texts.some((q) => meet(b, q, 0.35)) && !lines.some((q) => meet(b, q, 0.25)) && !own.some(([c, d]) => crosses(c, d, b));
   function markAt(bar, dir, first) {
     const s = bar.mark, w = width(s, SMALL), up = dir === 'v', tries = [], ends = [bar.lo, bar.hi];
@@ -107,11 +108,14 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     }
     // no end of it at the edge of the concrete, or no room there: along the bar, where the fewest others cross the text
     inside ||= strokes(); let best = null;
-    for (let i = 1; i < 30; i++) for (const side of [1, -1]) {
-      const m = (bar.s0 + (bar.s1 - bar.s0) * i / 30) * sE, q = bar.q * sE, [x, y] = up ? [q + (side > 0 ? -0.6 : 0.6 + SMALL * 0.74), m] : [m, q + (side > 0 ? 0.6 : -0.6 - SMALL * 0.74)], st = { align: 'center', rot: up ? Math.PI / 2 : 0 }, b = boxed(s, x, y, SMALL, st);
-      if (!free(b)) continue; const cost = inside.filter((c) => meet(b, c, 0.4)).length + Math.abs(i - 15) * 0.02 + ((bar.s1 - bar.s0) * sE < w ? 1 : 0); if (!best || cost < best.cost) best = { cost, x, y, st };
+    const edges = o.gaps ? [...R.map((p, i) => [p, R[(i + 1) % R.length]]), ...opens.flatMap((n) => { const [a, b, c, d] = n.map((v) => v * sE); return [[[a, b], [c, b]], [[c, b], [c, d]], [[c, d], [a, d]], [[a, d], [a, b]]]; })] : [], onEdge = (b) => edges.some(([p, q]) => crosses(p, q, [b[0] - 0.2, b[1] - 0.2, b[2] + 0.2, b[3] + 0.2]));   // these stay whole: no mark on them where it can be helped
+    for (let i = 1; i < 30; i++) for (const side of o.gaps && up ? [1, -1, 2, -2] : [1, -1]) {
+      const flat = Math.abs(side) > 1, m = (bar.s0 + (bar.s1 - bar.s0) * i / 30) * sE, q = bar.q * sE, [x, y] = flat ? [q + side * 0.3, m - SMALL * 0.36] : up ? [q + (side > 0 ? -0.6 : 0.6 + SMALL * 0.74), m] : [m, q + (side > 0 ? 0.6 : -0.6 - SMALL * 0.74)], st = flat ? { align: side > 0 ? 'left' : 'right' } : { align: 'center', rot: up ? Math.PI / 2 : 0 }, b = boxed(s, x, y, SMALL, st);   // flat: beside a short upright, across it
+      if (!free(b)) continue; const cost = (onEdge(b) ? 50 : 0) + (flat ? 0.5 : 0) + inside.filter((c) => meet(b, c, 0.4)).length + Math.abs(i - 15) * 0.02 + ((bar.s1 - bar.s0) * sE < w ? 1 : 0); if (!best || cost < best.cost) best = { cost, x, y, st };
     }
-    if (best) write(s, best.x, best.y, SMALL, best.st); else write(s, bar.q * sE, bar.s0 * sE, SMALL, {});
+    if (o.gaps && best?.cost >= 50 && within.has(s)) return;   // only on an edge, and the mark is written at another bar of the row
+    within.add(s); if (best) write(s, best.x, best.y, SMALL, best.st); else write(s, bar.q * sE, bar.s0 * sE, SMALL, {});
+    if (o.gaps) holes.push(wider(texts.at(-1), 0.3));   // on the bars: they are left open there
   }
   // ---------------- welded mesh: under the labels, which go round its marks
   let left = 0; const tags = [], outer = [], gone = opens.map((n) => n.map((v) => v * sE)), holes = [], mesh = (res.info?.mesh || []).filter((L) => L.cells), px = ([u, v]) => [u * sE, v * sE], both = new Set(mesh.map((L) => L.face)).size > 1, named = (L, what) => (both && L.face === 1 ? o.w('rc.sheet.mesh.top', { what }) : what);
@@ -223,7 +227,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     return { ...best, h, l };
   };
   const draw = (best) => {
-    const { l, h, b } = best, w = b[2] - b[0]; texts.push(b); const way = opened(best.x, best.y, best.line[3], figures, 0); P([...(best.hop === best.x ? [] : [[best.hop, best.y]]), [best.x, best.y], [best.x, way[0][1]]], { w: 0.13 }); for (const [c, d] of way.slice(1)) P([[best.x, c], [best.x, d]], { w: 0.13 }); C([best.hop, best.y], 0.45, { fill: true, w: 0.13 });
+    const { l, h, b } = best, w = b[2] - b[0]; texts.push(b); if (o.gaps) holes.push([b[0] - 0.3, b[1] - 0.3, b[2] + 0.3, b[3] + 0.3]); const way = opened(best.x, best.y, best.line[3], figures, 0); P([...(best.hop === best.x ? [] : [[best.hop, best.y]]), [best.x, best.y], [best.x, way[0][1]]], { w: 0.13 }); for (const [c, d] of way.slice(1)) P([[best.x, c], [best.x, d]], { w: 0.13 }); C([best.hop, best.y], 0.45, { fill: true, w: 0.13 });
     l.forEach((q, i) => T(q, best.way < 0 ? best.x0 + w : best.x0, best.b[1] + (l.length - 1 - i) * LINE, h, best.way < 0 ? { align: 'right' } : {}));
   };
   const jobs = rest.map(({ g, mark, bars }) => ({ s: (/^edge/.test(g.role) ? o.w('rc.role.' + g.role) + ': ' : '') + g.count + ' ' + o.barLabel(g.bar) + ' ' + mark, h: TEXT, at: places(bars) }));
@@ -264,7 +268,7 @@ const ringIn = (R, x, y) => { let on = false; R.forEach((a, i) => { const b = R[
 /** The line at a from p to q, up (k 0) or level (k 1), left open where it crosses a figure: [[from, to]], from its lower end. */
 const opened = (a, p, q, figures, k) => figures.filter((b) => a > b[k] - 0.2 && a < b[k + 2] + 0.2).reduce((l, b) => l.flatMap(([c, d]) => [[c, Math.min(d, b[1 - k] - 0.4)], [Math.max(c, b[3 - k] + 0.4), d]].filter(([e, f]) => f > e)), [[Math.min(p, q), Math.max(p, q)]]);
 /** Does the line from p to q pass through a box. */
-function crosses(p, q, b) {
+export function crosses(p, q, b) {
   let t0 = 0, t1 = 1;
   for (const k of [0, 1]) { const d = q[k] - p[k]; if (Math.abs(d) < 1e-9) { if (p[k] <= b[k] || p[k] >= b[k + 2]) return false; continue; } const s = [(b[k] - p[k]) / d, (b[k + 2] - p[k]) / d].sort((x, y) => x - y); t0 = Math.max(t0, s[0]); t1 = Math.min(t1, s[1]); }
   return t0 < t1;

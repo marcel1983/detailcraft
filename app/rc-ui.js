@@ -24,13 +24,14 @@ import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { shaped, topsOf, ringPoint } from './rc/outline.js';
 import { peakAdd, fitOpening, cornersOf, outlinePatch, changesCorners, levelOnly, handPast, handWatch } from './rc-place.js';
-import { topDone, handSaid } from './rc-place-ui.js';
+import { topDone, handSaid, measured, setMeasured, measuredChoices, arcWhy, widthIn, widthSaid } from './rc-place-ui.js';
+import { isArc, arcSays, arcRadius, lengthOf, toCentre, fromCentre, widthFromCentre } from './rc/wall-arc.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { diagonalOf } from './rc/mesh-ring.js';
 import { toCsv } from './csv.js';
 import { checkDapped, dappedDrawing } from './dapped.js';
 import { checkCorbel, corbelDrawing } from './corbel.js';
-import { elementSheet, bendingSheets, bendingPages, placedSheet } from './rc/sheets.js';
+import { elementSheet, bendNotes, bendingSheets, bendingPages, placedSheet } from './rc/sheets.js';
 import { tieNotes } from './rc-ties.js';
 import { barNames, fewNames } from './bar-rows.js';
 import { sentHead } from './bar-sent-ui.js';
@@ -186,7 +187,7 @@ export function mountRc(app) {
     out.push(el('p', { className: 'dc-note' }, t('rc.engineer')));
     return out;
   }
-  const sizeText = (e) => (e.kind === 'beam' ? mm(e.w) + ' × ' + mm(e.h) : e.kind === 'column' ? mm(e.w) + ' × ' + mm(e.d) : e.kind === 'slab' ? mm(e.L) + ' × ' + mm(e.B) + ' × ' + mm(e.t) : mm(Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1])) + ' × ' + (e.tops ? mm(Math.min(e.tops[0], e.tops[1])) + '–' : '') + mm(e.z1 - e.z0) + ' × ' + mm(e.t));   // i18n-ignore: sizes
+  const sizeText = (e) => (e.kind === 'beam' ? mm(e.w) + ' × ' + mm(e.h) : e.kind === 'column' ? mm(e.w) + ' × ' + mm(e.d) : e.kind === 'slab' ? mm(e.L) + ' × ' + mm(e.B) + ' × ' + mm(e.t) : mm(lengthOf(e)) + ' × ' + (e.tops ? mm(Math.min(e.tops[0], e.tops[1])) + '–' : '') + mm(e.z1 - e.z0) + ' × ' + mm(e.t));   // i18n-ignore: sizes
 
   // ---------------------------------------------------------------- properties of one element
   /** The heights of a wall over its foot, and its higher point. */
@@ -196,9 +197,26 @@ export function mountRc(app) {
   function topRows(e, N) {
     const [a, b, ...peak] = topsOf(e), at = peak.length > 0;
     if (e.bars === 'imported' && !e.tops) return app.field(t('rc.draw.height'), el('span', { id: 'dc-rc-height' }, mm(a)));   // its bars would not follow
-    if (levelOnly(e)) return N(t('rc.draw.height'), a, (v) => setTop(e, [v, v]), 'height');   // one height: with two, the first of them typed would be a slope
+    if (levelOnly(e) || isArc(e)) return N(t('rc.draw.height'), a, (v) => setTop(e, [v, v]), 'height');   // one height: with two, the first of them typed would be a slope
     return [...N(t('rc.draw.top.start'), a, (v) => setTop(e, [v, b, ...peak]), 'top-start'), ...N(t('rc.draw.top.end'), b, (v) => setTop(e, [a, v, ...peak]), 'top-end'),
       ...(at ? [...N(t('rc.draw.top.at'), peak[0], (v) => setTop(e, [a, b, v, peak[1]]), 'top-at'), ...N(t('rc.draw.top.peak'), peak[1], (v) => setTop(e, [a, b, peak[0], v]), 'top-peak')] : [])];
+  }
+  /** Straight or curved. A wall that is made curved starts with a rise of an eighth of its length, to the left. */
+  function shapeRow(e) {
+    return app.field(t('gwall.shape'), app.selectIn([['line', t('gwall.shape.line')], ['arc', t('gwall.shape.arc')]], isArc(e) ? 'arc' : 'line', (v) => { unfolded = v === 'arc'; if (editEl(e.id, { rise: v === 'arc' ? Math.round(lengthOf(e) / 8) : 0 }) === null) app.renderProps(); else app.print(saidOf(e)); }, { id: 'dc-rc-shape' }));
+  }
+  let unfolded = false;   // is its curve open in the panel
+  const said1 = (v) => String(Math.round(v * 10) / 10 + 0), saidOf = (e) => { const now = S().rc?.elements.find((x) => x.id === e.id); return (now ? handSaid(e, S().rc) : '') + (isArc(now) ? arcText(now) : t('rc.arc.straight')); };
+  const arcText = (e) => { const A = arcSays(e); return t('rc.arc.size', { l: said1(A.L), c: said1(A.C), h: said1(A.h) }); };
+  /** What a curved wall is measured by (wall-arc.js). The record has the centre line; where a radius or a width is measured is only how it is shown and typed. */
+  function curveBlock(e) {
+    if (!isArc(e)) return [];
+    const A = arcSays(e), at = measured.radius, put = (r) => { if (r.why) { app.print(arcWhy(r, e.t)); app.renderProps(); } else if (editEl(e.id, r.patch) !== null) app.print(saidOf(e)); }, sel = (key, opts, v, fn, id) => app.field(t(key), app.selectIn(opts, v, fn, { id: 'dc-rc-' + id })), again = (k) => (v) => { setMeasured(k, v); app.renderProps(); };
+    const rows = [...app.field(t('rc.arc.radius'), app.numIn(Math.round(fromCentre(A.R, e.t, at) * 10) / 10, (v) => put(arcRadius(e, toCentre(v, e.t, at))), { id: 'dc-rc-arc-R', min: 1 })), ...sel('rc.arc.at', measuredChoices(), at, again('radius'), 'arc-at'),
+      ...sel('rc.arc.side', ['left', 'right'].map((k) => [k, t('rc.arc.side.' + k)]), e.rise < 0 ? 'right' : 'left', (v) => put({ patch: { rise: (v === 'right' ? -1 : 1) * Math.abs(e.rise) } }), 'arc-side'),
+      ...sel('rc.arc.bend', ['auto', 'shop', 'site'].map((k) => [k, t('rc.arc.bend.' + k)]), e.bend || 'auto', (v) => editEl(e.id, { bend: v === 'auto' ? null : v }), 'arc-bend'), ...sel('rc.arc.width', measuredChoices(), measured.width, again('width'), 'arc-width'),
+      ...app.field(t('rc.arc.angle'), el('span', { id: 'dc-rc-arc-angle' }, said1(A.deg)))];
+    return [el('details', { className: 'dc-bg-more', open: unfolded, ontoggle: (x) => { unfolded = x.target.open; }, dataset: { rcCurve: e.id } }, el('summary', {}, t('rc.arc.title')), el('div', { className: 'dc-props' }, ...rows), el('p', { className: 'dc-note', dataset: { rcArcSize: '' } }, arcText(e)))];
   }
   function peakButton(e) {
     const has = !!e.tops && e.tops.length === 4, go = () => { if (has) { setTop(e, e.tops.slice(0, 2)); return; } const r = peakAdd(e); if (r.ok) setTop(e, r.tops); else app.print(t('rc.draw.err.' + r.why, r.vars || {})); };
@@ -281,7 +299,7 @@ export function mountRc(app) {
       if (e.edges.on) rows.push(...B(t('rc.f.edge.bar'), e.edges.bar, (v) => set({ edges: { bar: v } }), 'edge-bar'), ...N(t('rc.f.s'), e.edges.s, (v) => set({ edges: { s: v } }), 'edge-s'));
       rows.push(...B(t('rc.f.trim'), e.trim.bar, (v) => set({ trim: { bar: v } }), 'trim'), ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
     } else {
-      rows.push(...topRows(e, N), ...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.cover'), e.cover, (v) => set({ cover: v }), 'cover'),
+      rows.push(...shapeRow(e), ...topRows(e, N), ...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.cover'), e.cover, (v) => set({ cover: v }), 'cover'),
         ...E(t('rc.f.faces'), [['2', t('rc.faces.2')], ['1', t('rc.faces.1')]], String(e.faces), (v) => set({ faces: Number(v) }), 'faces'),
         ...B(t('rc.f.wall.u'), e.u.bar, (v) => set({ u: { bar: v } }), 'u'), ...mat(e.u, (o) => ({ u: o }), 'us', 0, 'u'),
         ...B(t('rc.f.wall.v'), e.v.bar, (v) => set({ v: { bar: v } }), 'v'), ...mat(e.v, (o) => ({ v: o }), 'vs', 0, 'v'),
@@ -290,9 +308,9 @@ export function mountRc(app) {
         ...B(t('rc.f.trim'), e.trim.bar, (v) => set({ trim: { bar: v } }), 'trim'), ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
     }
     const out = [el('div', { className: 'dc-props', dataset: { rcProps: e.id } }, ...rows)];
-    if (e.kind === 'wall') out.push(el('div', { className: 'dc-actions' }, peakButton(e), app.cutWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcCut: e.id }, onclick: () => app.cutWall(e.id) }, t('rc.draw.cut.go')), app.trimWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcTrim: e.id }, onclick: () => app.trimWall(e.id) }, t('rc.draw.trim.go'))));   // (el leaves out what is not there)
+    if (e.kind === 'wall') out.push(...curveBlock(e), el('div', { className: 'dc-actions' }, !isArc(e) && peakButton(e), app.cutWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcCut: e.id }, onclick: () => app.cutWall(e.id) }, t('rc.draw.cut.go')), app.trimWall && !isArc(e) && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcTrim: e.id }, onclick: () => app.trimWall(e.id) }, t('rc.draw.trim.go'))));   // (el leaves out what is not there)
     if (e.kind === 'slab' && app.deckUnder) out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcDeck: e.id }, onclick: () => app.deckUnder(e.id) }, t(app.deckOf(e.id) ? 'deck.go' : 'deck.under'))));
-    if (e.kind === 'slab' || e.kind === 'wall') out.push(...cornersBlock(e), ...openingsBlock(e), ...meshBlock(e, it));
+    if (e.kind === 'slab' || e.kind === 'wall') out.push(...cornersBlock(e), ...openingsBlock(e), ...(isArc(e) ? [] : meshBlock(e, it)));
     out.push(...lapPlanBlock(e), ...lapsBlock(it), ...checksBlock(it), ...barsBlock(it));
     if (app.phaseField) out.push(el('div', { className: 'dc-props dc-block', dataset: { rcPhase: '' } }, ...app.phaseField([{ kind: 'rc', id: e.id }], e.phase || 1)));
     out.push(el('div', { className: 'dc-actions' },
@@ -317,7 +335,7 @@ export function mountRc(app) {
       el('td', {}, app.selectIn(roles, z.role, (v) => zset(lp.free.map((x, j) => (j === i ? { ...x, role: v } : x))), { id: 'dc-rc-lpz' + i + '-role' })),
       el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => zset(lp.free.filter((_, j) => j !== i)) }, t('rc.lp.free.remove')))));
     const addZone = () => {
-      const len = e.kind === 'beam' ? Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]) : e.kind === 'column' ? e.z1 - e.z0 : e.kind === 'slab' ? e.L : Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]);
+      const len = e.kind === 'beam' ? Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]) : e.kind === 'column' ? e.z1 - e.z0 : e.kind === 'slab' ? e.L : lengthOf(e);
       const z = { from: Math.round(len / 3), to: Math.round(2 * len / 3), role: e.kind === 'beam' ? 'bot' : 'all' };
       if (zset([...lp.free, z]) !== undefined) app.print(t('rc.lp.free.added'));
     };
@@ -375,17 +393,18 @@ export function mountRc(app) {
     const list = e.open || [];
     const wall = e.kind === 'wall';
     const keys = wall ? ['at', 'sill', 'w', 'h'] : ['x', 'y', 'w', 'h'];
-    const rows = list.map((o, i) => el('tr', {}, ...keys.map((k) => el('td', {}, app.numIn(o[k], (v) => { const next = list.map((x) => ({ ...x })); next[i][k] = v; editEl(e.id, { open: next }, t('rc.undo.opening')); }, { id: 'dc-rc-op' + i + '-' + k }))),
+    const R = isArc(e) && measured.width !== 'centre' ? arcSays(e).R : 0, shown = (k, v) => (R && k === 'w' ? Math.round(widthFromCentre(v, R, e.t, measured.width) * 10) / 10 : v), typed = (k, v) => (k === 'w' ? widthIn(e, v) : v);   // the width of an opening of a curved wall, where it is measured
+    const rows = list.map((o, i) => el('tr', {}, ...keys.map((k) => el('td', {}, app.numIn(shown(k, o[k]), (v) => { const next = list.map((x) => ({ ...x })); next[i][k] = typed(k, v); editEl(e.id, { open: next }, t('rc.undo.opening')); }, { id: 'dc-rc-op' + i + '-' + k }))),
       el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => editEl(e.id, { open: list.filter((_, j) => j !== i) }, t('rc.undo.opening-remove')) }, t('rc.open.remove')))));
     const addOne = () => {
       let o = wall ? { at: Math.max(e.cover + 100, 500), sill: 900, w: 900, h: 1200 } : { x: 0, y: 0, w: 600, h: 600 };
-      if (shaped(e)) { if (!wall) [o.x, o.y] = ringPoint(e.outline).map(Math.round); const r = fitOpening(e, o); if (r.why) { app.print(t('rc.draw.err.' + r.why, r.vars || {})); return; } o = r.open; }
+      if (shaped(e) || isArc(e)) { if (!wall) [o.x, o.y] = ringPoint(e.outline).map(Math.round); o.w = widthIn(e, o.w); const r = fitOpening(e, o); if (r.why) { app.print(t('rc.draw.err.' + r.why, widthSaid(e, r.vars))); return; } o = r.open; }
       if (editEl(e.id, { open: [...list, o] }, t('rc.undo.opening')) !== undefined) app.print(t('rc.open.added'));
     };
     return [el('h4', { className: 'dc-sub' }, t('rc.open.title', { n: list.length })),
       ...(list.length ? [el('table', { className: 'dc-table', dataset: { rcOpenings: e.id } }, el('thead', {}, el('tr', {}, ...keys.map((k) => el('th', { scope: 'col' }, t('rc.open.' + (wall ? 'wall.' : '') + k))), el('th', {}, ''))), el('tbody', {}, ...rows))] : []),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcOpenAdd: '' }, onclick: addOne }, t('rc.open.add'))),
-      el('p', { className: 'dc-note' }, t(wall ? 'rc.open.note.wall' : 'rc.open.note.slab'))];
+      ...(R ? [el('p', { className: 'dc-note', dataset: { rcArcWidth: '' } }, t('rc.arc.width') + ': ' + t('rc.arc.at.' + measured.width))] : []), el('p', { className: 'dc-note' }, t(wall ? 'rc.open.note.wall' : 'rc.open.note.slab'))];
   }
   // ---------------------------------------------------------------- mesh sheets (MW.407)
   const meshSel = { id: '', key: '', idx: -1 };   // the sheet picked in the plan (not saved)
@@ -572,7 +591,7 @@ export function mountRc(app) {
     const lapped = only ? [] : [...new Set((rb.hand || []).filter((g) => g.part).map((g) => g.recId))].map((id) => rb.hand.filter((g) => g.recId === id));
     // one element alone: the bending schedule counts that element's bars only (rowsOf)
     const rows = !only ? sch.rows : items[0] ? rowsOf(sch, items[0]) : sch.rcRows.filter((r) => r.elements.includes(only)), fittings = fittingsOf(sch, only);
-    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], before = items.length + tables + kinds.length, more = newer(sch, only), total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes, true, null, !!more.names).length;
+    const listNotes = [...tieNotes(rb, app.barLabel, only), ...bendNotes(rows, t), ...base.frame], before = items.length + tables + kinds.length, more = newer(sch, only), total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes, true, null, !!more.names).length;
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: codeText(s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),

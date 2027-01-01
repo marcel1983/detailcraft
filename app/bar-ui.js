@@ -16,6 +16,8 @@ import { tessellate } from './rc/bars.js';
 import { cleanBarLap, flatten, pointAt, dragLap, barLine } from './rc/barlaps.js';   // MW.1514
 import { lapShift } from './rc/laps.js';
 import { ringSegs } from './winsel.js';
+import { isArc, lengthOf } from './rc/wall-arc.js';
+import { edgesOf, pointAt as onWall } from './gwall.js';
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -114,6 +116,7 @@ export function mountBarUi(ctx) {
     for (const it of ST.rcb?.items || []) {
       if (ST.hidden?.off?.('rc:' + it.el.id)) continue;
       const B = it.res.body, [a, b, c] = B.size;
+      if (isArc(it.el)) { edges.push(...edgesOf(it.el)); for (const s of [0, lengthOf(it.el)]) for (const off of [it.el.t / 2, -it.el.t / 2]) for (const z of [it.el.z0, it.el.z1]) corners.push(onWall(it.el, s, off, z)); continue; }   // its box is not its concrete
       if (B.ring) { const segs = ringSegs(B.o, B.ex, B.ey, B.ez, B.ring, c); edges.push(...segs); corners.push(...segs.filter((_, i) => i % 3 === 2).flat()); continue; }   // the third of each three goes through it, from corner to corner
       const q = (i, j, k) => add(add(add(B.o, mul(B.ex, a * i)), mul(B.ey, b * j)), mul(B.ez, c * k));
       for (const i of [0, 1]) for (const j of [0, 1]) for (const k of [0, 1]) corners.push(q(i, j, k));
@@ -161,7 +164,7 @@ export function mountBarUi(ctx) {
     if (best) return { p: best.map(r3), snap: true, ...(under.normal ? { n: under.normal, onFace: true } : {}), host };
     const step = opts.shape.step > 0 ? opts.shape.step : 10;
     const snapPlane = (p, n) => p.map((v, i) => (Math.abs(n[i]) > 0.5 ? r3(v) : Math.round(v / step) * step + 0));
-    if (under.point && under.normal) { const n = under.normal, ring = host && ST.rcb?.items.find((it) => it.el.id === host)?.res.body.ring; return { p: ring ? onFace(under.point, n, step) : snapPlane(under.point, n), n, face: true, host }; }
+    if (under.point && under.normal) { const n = under.normal, on = host && ST.rcb?.items.find((it) => it.el.id === host), ring = on?.res.body.ring || isArc(on?.el); return { p: ring ? onFace(under.point, n, step) : snapPlane(under.point, n), n, face: true, host }; }
     const P = ctx.plateUi.planes().find((q) => q.key === opts.shape.plane) || ctx.plateUi.plane();
     if (!P) return null;
     const hit = V.rayPlane(l, P.n, P.to3(0, 0));

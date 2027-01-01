@@ -21,7 +21,7 @@ export const thing = (w) => {
 };
 export const TRUCK = ['L', 'W', 'H', 'kg', 'over', 'gap', 'wood', 'offA', 'offL', 'kind'];   // of a load: said as one thing
 /** What a setting of it is called, and its value. */
-const RC = { L: 'rc.f.len', B: 'rc.f.wid', ties: 'rc.f.tie.bar', stir: 'rc.f.stir.bar', long: 'rc.f.long.bar', skin: 'rc.f.skin.bar', top: 'rc.f.top.bar', bot: 'rc.f.bot.bar', x: 'central.field.at', y: 'central.field.at', a: 'central.field.start', b: 'central.field.end', phase: 'central.field.phase' };
+const RC = { L: 'rc.f.len', B: 'rc.f.wid', ties: 'rc.f.tie.bar', stir: 'rc.f.stir.bar', long: 'rc.f.long.bar', skin: 'rc.f.skin.bar', top: 'rc.f.top.bar', bot: 'rc.f.bot.bar', x: 'central.field.at', y: 'central.field.at', a: 'central.field.start', b: 'central.field.end', phase: 'central.field.phase', bend: 'rc.arc.bend' };
 /** Of concrete: the words of its form (rc-ui.js), without the unit. What has no word of its own is said by what it is part of. */
 export function ofConcrete(f) {
   for (let p = f.replace(/^settings\./, 'set.'); p; p = p.slice(0, Math.max(0, p.lastIndexOf('.')))) { const k = Object.hasOwn(RC, p) ? RC[p] : [p.startsWith('set.') ? 'rc.' + p : 'rc.f.' + p, ...(p.startsWith('set.') ? ['rc.' + p.toLowerCase()] : []), 'central.field.' + p].find(has); if (k) { const w = t(k).replace(/ \([^()]*\)$/, ''); return /^\p{Lu}\p{Ll}/u.test(w) ? w[0].toLowerCase() + w.slice(1) : w; } }
@@ -38,6 +38,7 @@ export function sayBars(f, v) {
   if (k === 'barCut' && o) return t('bar2.say.cut', { kerf: o.kerf ?? 0, extra: o.extra ?? 0, keep: o.keep ?? 0 });
   if (k === 'under' && typeof v === 'boolean') return t('rc.under.' + (v ? 'yes' : 'no'));
   if (k === 'crank' && typeof v === 'boolean') return t('rc.crank.' + (v ? 'yes' : 'no'));
+  if (k === 'bend' && (v === 'shop' || v === 'site')) return t('rc.arc.bend.' + v);
   if (k === 'frame' && typeof v === 'string' && has('rc.frame.' + v)) return t('rc.frame.' + v);
   if (k === 'sheet' && (v === 2 || v === 3)) return t(v === 2 ? 'rc.apart.on' : 'rc.apart.beams');
   if ((k === 'hookR' || k === 'hookO') && (v === 'auto' || v === 'one')) return t('bar2.hook.' + v);

@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Dibuje muros y losas de concreto con clics, o agregue vigas, columnas, losas y muros por ejes, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, tablaroca, muro de tabique, muro de block, mampostería, fachada, muro curvo, varillas en U, estribos cerrados, varillas de borde, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: e2c3b452
+keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, tablaroca, muro de tabique, muro de block, mampostería, fachada, muro curvo, muro de concreto curvo, radio, arco, varillas dobladas, varillas en U, estribos cerrados, varillas de borde, puerta, ventana, abertura, dividir un muro, dividir una columna, columna en tramos, muro inclinado, muro con pendiente, muro a dos aguas, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
+from: 40b900dc
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -27,6 +27,29 @@ Elija la pestaña {{ui:Concreto}} debajo de la vista. En una disposición de cin
 4. Presione {{key:Enter}} o elija {{ui:Terminar la cadena}} para terminar. {{key:Esc}} también termina la cadena, y si la presiona de nuevo deja la herramienta.
 
 Cada muro es un paso de deshacer. Los puntos se capturan o se escriben como en el acero: intersecciones de ejes, extremos y esquinas, `6000, 0` o `@4000, 0` ([Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes)). Mientras dibuja muros y losas también se capturan los ejes y las esquinas de los muros de concreto y las esquinas superiores de las losas. En una elevación el muro se apoya en el nivel donde hace clic, o en el que queda justo abajo, y sus dos extremos deben estar en lugares distintos de la planta.
+
+### Un muro de concreto curvo {#a-curved-concrete-wall}
+
+1. Elija {{ui:Muro}}, y {{ui:Curvo}} en {{ui:Forma}}.
+2. Haga clic en el inicio, en el final y en un punto del arco. El contorno del muro se ve antes del tercer clic. {{key:Backspace}} quita el segundo clic.
+3. Siga haciendo clic para el muro siguiente, o presione {{key:Enter}}.
+
+Si escribe un radio, el tercer clic solo dice el lado. Si llena también {{ui:Ángulo (grados), o vacío para marcar su final}}, haga clic hacia donde va el muro y después del lado hacia el que sale el arco. Después de otro muro basta un clic: hágalo del lado hacia el que va su final, y sigue sin esquina. Estos clics pueden ser en cualquier lugar, no solo en un cruce de ejes. Los muros curvos no se dibujan en una elevación.
+
+Para hacer curvo o recto un muro que ya existe, selecciónelo y cambie su {{ui:Forma}}. En {{ui:Curva}}, dentro de {{ui:Propiedades}}:
+
+- **Radio.** {{ui:Medido en}} dice dónde: en el eje del muro, en la cara exterior o en la cara interior. Lo que se guarda es el eje, así que elegir otro lugar cambia solo lo que lee y escribe, no el muro. La elección se guarda en este navegador.
+- **{{ui:El arco sale hacia la}}.** Izquierda o derecha: el lado en que está la mitad del arco, yendo del inicio del muro a su final. Un muro que da vuelta a la izquierda al recorrerlo tiene el arco hacia la derecha.
+- **{{ui:Cómo se curvan las varillas horizontales}}.** {{ui:Según la tabla}} dice de cada varilla si se dobla en taller, o si llega recta y se curva en obra. La tabla es una propuesta inicial según el tamaño de la varilla, su radio y su longitud: pregunte a quien dobla sus varillas. {{ui:Dobladas en taller}} y {{ui:Rectas, se curvan en obra}} lo dicen para todo el muro. Con un radio interior menor que 300 mm una revisión le pide que vea las varillas: es un valor inicial de DetailCraft, no una regla de norma.
+- **{{ui:Ancho de las aberturas medido en}}.** El eje o una cara. El ancho que escribe se mide ahí, también con {{ui:Abertura, puerta o ventana}}; el lugar donde empieza la abertura va por el eje. Una puerta es más ancha en la cara exterior que en la interior; el plano da las dos medidas.
+
+Arrastre la mitad del arco para cambiar el radio, de 10 en 10 mm, o un extremo: el radio se conserva. Las puertas, los traslapes, dividir, copiar, girar y reflejar funcionan como en un muro recto. Las distancias a lo largo del muro van por su eje.
+
+La tabla de doblado tiene una forma para las varillas curvas: A es el radio en el exterior de la varilla, B la cuerda y C la flecha. En la hoja de doblado un asterisco después del código marca una varilla que llega recta: no se dobla. El plano del muro lo muestra desarrollado, como si fuera recto, con una planta, una sección y una tabla para trazarlo desde la cuerda. En un papel pequeño la tabla o la planta pueden faltar; una nota lo dice.
+
+Las varillas en U de los dos extremos de un muro curvo tienen tramos rectos, así que hay menos lugar para ellas que en un muro recto. Las que no se pueden doblar en ese lugar no se dibujan, y una revisión dice cuántas son. Otra dice a qué distancia quedan los tramos rectos de las varillas curvas, y si chocan con varillas verticales.
+
+Un muro curvo es menor que medio círculo: dibuje uno más largo como dos muros. Su parte superior es horizontal: no se puede inclinar ni recortar a una viga. Lleva varillas, no malla, y un muro cuyas varillas vinieron de un archivo se queda recto. Las varillas de espera, las de esquina y la tensión anular no se hacen ni se calculan, así que esto no es el diseño de un tanque. Un proyecto con un muro de concreto curvo necesita esta versión.
 
 ### Losas {#slabs}
 
@@ -114,10 +137,10 @@ Las varillas del muro se generan de nuevo para cada parte y no las unen. Si las 
 ### Lo que conviene saber de los muros dibujados {#what-to-know-about-drawn-walls}
 
 - Donde se encuentran dos muros, la esquina no se une: cada muro termina en el punto de su propio eje, falta el cuadro exterior de la esquina, y las varillas de los dos se enciman. Para llenar el cuadro, dibuje uno de los muros más largo, la mitad del espesor del otro, escribiendo su punto final. Detalle usted las varillas de la esquina.
-- Arrastre un muro o una losa completos para desplazarlos, o [desplácelos, gírelos, refléjelos o repítalos](topic:select-and-change#move-rotate-or-mirror) con su formulario. Los extremos de un muro y las esquinas de una losa no se pueden arrastrar: deshaga y dibuje de nuevo, o elimine el elemento. Las esquinas de una losa por puntos se pueden escribir.
+- Arrastre un muro o una losa completos para desplazarlos, o [desplácelos, gírelos, refléjelos o repítalos](topic:select-and-change#move-rotate-or-mirror) con su formulario. Los extremos de un muro recto y las esquinas de una losa no se pueden arrastrar: deshaga y dibuje de nuevo, o elimine el elemento. Las esquinas de una losa por puntos se pueden escribir.
 - Las varillas colocadas a mano no siguen los cambios de la parte superior de un muro, de las esquinas de una losa ni del largo y el ancho de una losa rectangular. La barra de estado dice cuántas hay, o cuántas quedaron fuera del concreto. Mientras alguna salga, las {{ui:Verificaciones}} de ese muro o losa dicen cuántas. En un muro horizontal o una losa rectangular lo dicen solo de los cambios hechos desde que se abrió el archivo. Muévalas o cámbielas usted; las que salen a propósito, como las varillas de espera, pueden quedarse. No se revisa su recubrimiento, ni si alguna pasa por una abertura.
 - Las puertas y ventanas son solo medidas de inicio para un hueco: no hay una lista de ellas. Los planos de los muros con la parte superior inclinada y de las losas por puntos acotan cada abertura; los de los muros horizontales y las losas rectangulares muestran las aberturas sin acotarlas.
-- Los muros de concreto son rectos y verticales, con la parte superior horizontal o con una o dos pendientes. Las losas son horizontales, de lados rectos. Las aberturas son rectángulos.
+- Los muros de concreto son verticales, rectos o [curvos](#a-curved-concrete-wall). La parte superior de uno recto es horizontal o tiene una o dos pendientes; la de uno curvo es horizontal. Las losas son horizontales, de lados rectos. Las aberturas son rectángulos.
 
 :::touch
 En una pantalla táctil, un toque coloca el punto y el contorno aparece después del primero. Use {{ui:Terminar la cadena}} para terminar. Al recortar un muro, el primer toque en una viga muestra la nueva parte superior y el segundo toque en ella recorta.
@@ -226,7 +249,7 @@ Si reduce el número de varillas, se descartan los lugares de las que ya no exis
 
 {{ui:Las barras traslapadas se dibujan}} elige {{ui:Lado a lado}} (la pieza traslapada queda a un diámetro de barra junto a la otra), {{ui:Una línea, con una marca en cada extremo del traslape}} o {{ui:Una línea, con una marca de traslape}}. Esto también fija dónde se sitúan las barras en la vista 3D y en el archivo IFC, y las marcas se dibujan en la vista y en el plano de taller; las longitudes de corte y los pesos no cambian.
 
-No cubierto: varillas de vigas, losas y muros dobladas hacia un traslape (las de columnas sí: vea [Varillas de columna bajo una columna más angosta](topic:reinforced-concrete#column-bars-under-a-narrower-column)), acopladores en las varillas de los elementos de concreto, empalmes soldados, traslapes en las varillas curvadas de los elementos de concreto. Una varilla colocada a mano admite [ganchos, piezas de extremo y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split), y tiene sus propios traslapes, sea recta, doblada o curvada: vea [Traslapes en varillas colocadas](topic:reinforced-concrete#laps-on-placed-bars).
+No cubierto: varillas de vigas, losas y muros dobladas hacia un traslape (las de columnas sí: vea [Varillas de columna bajo una columna más angosta](topic:reinforced-concrete#column-bars-under-a-narrower-column)), acopladores en las varillas de los elementos de concreto, empalmes soldados. Las varillas curvas de un [muro curvo](#a-curved-concrete-wall) llevan traslapes como las rectas. Una varilla colocada a mano admite [ganchos, piezas de extremo y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split), y tiene sus propios traslapes, sea recta, doblada o curvada: vea [Traslapes en varillas colocadas](topic:reinforced-concrete#laps-on-placed-bars).
 
 **ACI 318-19** (SI): barras rectas en tensión 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, traslapes en tensión 25.5.2.1 (Clase B, o Clase A en la configuración), traslapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el traslape en tensión).
 

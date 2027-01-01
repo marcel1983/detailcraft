@@ -57,6 +57,7 @@ import { nodes as gridNodes } from './model.js';
 import { barPolyline, BARS } from './rebar.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // 0.9 RC.1
 import { tessellate } from './rc/bars.js';
+import { isArc } from './rc/wall-arc.js';   // a concrete wall on an arc
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { TYPES as GWALL_TYPES, meshOf as gwallMesh } from './gwall.js';   // generic walls
@@ -534,7 +535,12 @@ export class View3D {
           basis.setPosition(new THREE.Vector3(...q.o).addScaledVector(n, -q.width / 2));
           concrete(new THREE.Shape(q.pts.map(([x, y]) => new THREE.Vector2(x, y))), q.width, basis, q.ref ? { kind: 'rc', id: el.id, tab: q.ref.tab, rec: q.ref.id } : { kind: 'rc', id: el.id });
         }
-        if (!B.profile) {
+        if (isArc(el)) {   // the mesh of a curved generic wall: its edges are the true ones, not those between the facets
+          const g = gwallMesh(el), at = (i) => g.pos.slice(3 * i, 3 * i + 3), geo = new THREE.BufferGeometry(), lines = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(g.idx.flatMap(at), 3)); geo.computeVertexNormals(); geo.computeBoundingBox(); this.box.union(geo.boundingBox);
+          const m = new THREE.Mesh(geo, this.mats.concrete); m.renderOrder = 2; addPick(m, { kind: 'rc', id: el.id }, 'concrete');
+          lines.setAttribute('position', new THREE.Float32BufferAttribute(g.edges.flatMap(at), 3)); this.root.add(new THREE.LineSegments(lines, this.mats.edge));
+        } else if (!B.profile) {
           const shp = new THREE.Shape((B.ring || [[0, 0], [a, 0], [a, b], [0, b]]).map(([u, v]) => new THREE.Vector2(u, v)));   // ring: a wall with a sloped top or a slab by points
           for (const [u0, v0, u1, v1] of B.openings || []) shp.holes.push(new THREE.Path([new THREE.Vector2(u0, v0), new THREE.Vector2(u0, v1), new THREE.Vector2(u1, v1), new THREE.Vector2(u1, v0)]));
           const basis = new THREE.Matrix4().makeBasis(v3(B.ex), v3(B.ey), v3(B.ez));
@@ -543,7 +549,7 @@ export class View3D {
         }
         for (const g of it.res.groups) {
           const bar = rcBarOf(g.bar);
-          for (const pts of g.polys) drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rc', id: el.id });
+          for (const pts of g.polys) drawBar(tessellate(pts, g.rc, 4, g.arc ? 1 : undefined), bar.db / 2, { kind: 'rc', id: el.id });
         }
         // MW.501: lap marks (a tick at each end of a lap, or a bracket along it) when laps are drawn as one line
         if (it.res.marks?.length && this.barsMode !== 'hide') {

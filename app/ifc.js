@@ -34,7 +34,9 @@
  */
 import { shaped } from './rc/outline.js';
 import { writeGrids } from './ifc-grid.js';
-import { writeGeneric } from './gwall-ifc.js';   // generic walls
+import { writeGeneric, sectorOf } from './gwall-ifc.js';   // generic walls
+import { geoOf } from './gwall.js';
+import { isArc } from './rc/wall-arc.js';   // a concrete wall on an arc
 import { writeMasonry } from './mas/mas-ifc.js';   // walls of block and brick
 import { placeRows } from './site-places.js';
 import { runLines, lengthOf } from './hand-welds.js';
@@ -526,8 +528,10 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const el = it.el, B = it.res.body, [a, bsz, c] = B.size;
       const zs = [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => B.o[2] + B.ex[2] * a * i + B.ey[2] * bsz * j + B.ez[2] * c * k)));
       const st = storeyFor(Math.min(...zs));
-      let lp, solid;
-      if (el.kind === 'beam' && B.profile) {   // MW.1506: a dapped beam: the notched side profile extruded across the width
+      let lp, solid; const arc = isArc(el) ? geoOf(el) : null, sector = arc && ((s0, s1, d) => w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(sectorOf(arc)(s0, s1, d)) + ')'));
+      if (arc) {   // its plan, with true arcs, from the center of the arc, pushed up
+        lp = place(st, [arc.c[0], arc.c[1], el.z0], [0, 0, 1], [1, 0, 0]); solid = extrude(sector(0, arc.L, el.t / 2), el.z1 - el.z0);
+      } else if (el.kind === 'beam' && B.profile) {   // MW.1506: a dapped beam: the notched side profile extruded across the width
         lp = place(st, el.a, B.ex, B.ey);
         // in the beam's placement: X across, Y up, Z along. The solid's own axes: x along the beam, y up, extruded toward -X from the +w/2 face.
         const pos = w.add('IFCAXIS2PLACEMENT3D(' + w.pt([el.w / 2, 0, 0]) + ',' + w.add('IFCDIRECTION((-1.,0.,0.))') + ',' + w.add('IFCDIRECTION((0.,0.,1.))') + ')');
@@ -555,13 +559,15 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       // MW.1506: the dapped ends and corbels placed on this member travel in its definition, so DetailCraft rebuilds them
       const hostedRecs = { dap: (state.dappedEnds || []).filter((r) => r.host?.el === el.id), corbel: (state.corbels || []).filter((r) => r.host?.el === el.id) };
       const withPlaced = hostedRecs.dap.length || hostedRecs.corbel.length ? { placed: hostedRecs } : {};
-      // a sloped top and an outline go under a name of their own: a build before them looks at no version here, and would make a level wall and a rectangle of them
-      psets.push([hid, [['Definition', 'IFCTEXT', JSON.stringify({ format: shaped(el) ? 'detailcraft-rc-shape' : 'detailcraft-rc', version: 1, element: def, settings: rcb.settings, ...withPlaced })], ['Phase', 'IFCINTEGER', el.phase || 1], ...(decked.has(el.id) ? [['DeckRibs', 'IFCLABEL', 'not shown: the slab is drawn solid down to the underside of the deck']] : [])]]);   // i18n-ignore (IFC property values, a data format)
-      (B.openings || []).forEach(([u0, v0, u1, v1], i) => {
+      // a sloped top, an outline and an arc go under a name of their own: a build before them looks at no version here, and would make a level wall, a rectangle and a straight wall of them
+      psets.push([hid, [['Definition', 'IFCTEXT', JSON.stringify({ format: arc ? 'detailcraft-rc-arc' : shaped(el) ? 'detailcraft-rc-shape' : 'detailcraft-rc', version: 1, element: def, settings: rcb.settings, ...withPlaced })], ['Phase', 'IFCINTEGER', el.phase || 1], ...(decked.has(el.id) ? [['DeckRibs', 'IFCLABEL', 'not shown: the slab is drawn solid down to the underside of the deck']] : [])]]);   // i18n-ignore (IFC property values, a data format)
+      const voided = (op, i) => voidsRc.push([hid, op, 'rcopen' + el.id + ':' + i]);
+      if (arc) el.open.forEach((o, i) => voided(w.add('IFCOPENINGELEMENT(' + S(seed('rcopen' + el.id + ':' + i)) + ",$,'Opening',$,$," + w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, 0, 0]) + ',$,$)') + ')') + ',' + shape([extrude(sector(o.at, o.at + o.w, el.t / 2 + 10), o.h, o.sill)]) + ',$,.OPENING.)'), i));   // i18n-ignore (IFC element name, a data format); 10 past both faces
+      else (B.openings || []).forEach(([u0, v0, u1, v1], i) => {
         const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([(u0 + u1) / 2, (v0 + v1) / 2, -1]) + ',$,$)') + ')');
         const rect = w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(u1 - u0) + ',' + R(v1 - v0) + ')');
         const op = w.add('IFCOPENINGELEMENT(' + S(seed('rcopen' + el.id + ':' + i)) + ",$,'Opening',$,$," + olp + ',' + shape([extrude(rect, c + 2)]) + ',$,.OPENING.)');
-        voidsRc.push([hid, op, 'rcopen' + el.id + ':' + i]);
+        voided(op, i);
       });
       const markOf = new Map((schedule?.byElement?.get(el.id) || []).map((m) => [m.group, m.mark]));
       const barIds = [];
