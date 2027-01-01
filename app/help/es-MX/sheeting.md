@@ -2,7 +2,7 @@
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: canalón, canalones, CANALON, bajada pluvial, bajadas, BAJADA, limahoya, lluvia, lámina traslúcida, traslúcida, tragaluz, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, remate lateral, ancho desarrollado, láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: 10853e5a
+from: 1bb10ad0
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -170,10 +170,12 @@ Un canalón va en un alero, en una limahoya o en el lado alto de un techo de una
 Con un techo seleccionado, el mismo comando abre **Canalones y bajadas pluviales** en su panel. {{ui:Proponer canalones para el edificio}} da uno a cada alero y a cada limahoya a nivel que no lo tiene. El [formulario de una bodega](topic:forms#sheets-with-the-building) también puede hacerlos.
 
 - **El canalón.** Elija {{ui:Cajón}}, {{ui:Media caña}} o {{ui:Forma K}}, y escriba las medidas de su proveedor. Hasta entonces todas son propuestas. {{ui:Lámina, piezas, soportes y pendiente}} tiene el espesor, el acabado, el color, el largo de pieza, el traslape, los soportes, las juntas de dilatación y la pendiente. El panel da el ancho desarrollado, las piezas y el peso. {{ui:Sin canalón}} también es una decisión: ese borde no se vuelve a proponer.
-- **Las bajadas** van en las columnas, y no frente a una puerta o ventana. Pueden ser rectangulares o redondas. Cada una tiene sus codos, abrazaderas y codo de salida, y termina 150 mm arriba de la base del muro. Escriba otra altura para que termine en un nivel. Si el edificio cambia, se vuelven a colocar.
+- **Las bajadas** van en las columnas, y no frente a una puerta o ventana. Pueden ser rectangulares o redondas. Cada una tiene sus abrazaderas y su codo de salida, y codos donde debe regresar hacia un muro o una columna. Termina 150 mm arriba de la base del muro. Escriba otra altura para que termine en un nivel. Si el edificio cambia, se vuelven a colocar.
 - **Mover una bajada.** Haga clic en ella y oprima la flecha izquierda o derecha: cada vez se mueve 100 mm. También puede arrastrar su punto, o escribir su distancia desde el extremo izquierdo del canalón. Desde entonces todas las bajadas de ese borde se quedan donde usted las puso. {{ui:Colocarlas de nuevo}} las devuelve al programa.
 - **Una limahoya** solo lleva canalón de cajón. Oprima {{ui:Terminar las láminas sobre el canalón}} y las láminas de las dos aguas terminan 50 mm adentro de sus lados. Quite el canalón y vuelven a pasar de la limahoya.
-- **Los remates se quedan.** El goterón termina dentro del canalón. Los remates de los muros no cambian: córtelos en obra donde pasa el canalón. {{ui:Problemas}} avisa cuando el agua no cae en el canalón, y cuando un canalón o una bajada choca con el acero.
+- **Dónde cuelga.** Su respaldo va junto al muro. Cuando el vuelo de las láminas es largo, cuelga más afuera, para que terminen sobre su centro, y sus bajadas vuelven al muro con codos. Cuando el vuelo es muy corto, las láminas terminan antes del canalón: {{ui:Problemas}} dice qué vuelo basta.
+- **Los remates se quedan.** El goterón termina dentro del canalón. Los remates de los muros no cambian: córtelos en obra donde pasa el canalón. {{ui:Problemas}} avisa cuando el agua no cae en el canalón, cuando un canalón o una bajada choca con el acero, cuando una bajada tiene más fondo que su canalón, y cuando una atraviesa un techo más bajo. Si hay un techo más bajo frente al muro, mueva la bajada o dele una altura que termine arriba de esas láminas.
+- **Juntas de dilatación y pendiente.** El canalón tiene extremos cerrados a los dos lados de una junta de dilatación, así que cada tramo lleva sus propias bajadas. Un canalón que baja hacia un solo lado necesita una en su extremo bajo.
 
 ### ¿Es suficiente?
 
@@ -183,12 +185,14 @@ Ayuda para dimensionar. Un ingeniero debe revisarla. No tiene margen de segurida
 
 Abra {{ui:¿Es suficiente?}} en el panel de un canalón. Escriba la lluvia de su lugar para una tormenta de 5 minutos y de dónde obtuvo el valor. El programa no la conoce ni propone ninguna. Cada paso se muestra con su fórmula, en unidades métricas y de EE. UU.:
 
-1. El techo que atiende la bajada más cargada, visto desde arriba, por un factor según la pendiente.
+1. El techo que atiende la bajada más cargada, visto desde arriba, por un factor según la pendiente. Se suma el agua que baja por una limahoya con pendiente. Donde los canalones de dos aleros se juntan bajo esa limahoya, se cuenta completa en cada uno.
 2. El agua: lluvia por área. Se toma que escurre toda.
 3. La abertura que necesita la bajada: 1 in² por cada 1200 ft² con 1 in de lluvia por hora, y nunca menos de 7 in². La boca se cuenta ¼ in menor en cada lado.
-4. El ancho que necesita el canalón, con las fórmulas que publicó en 1934 el National Bureau of Standards de EE. UU., para un canalón a nivel.
+4. El ancho que necesita el canalón, con las fórmulas que publicó en 1934 el National Bureau of Standards de EE. UU., para un canalón a nivel. Una forma K cuenta como un cajón con la misma área y profundidad, así que el ancho que este paso le da es menor que el que usted escribió.
 
-Las letras junto a un paso son sus fuentes: NBS, el documento de esa oficina (dominio público); BER, GS, EXC, SMC, TOH y FHB, guías públicas de canalones. Si es insuficiente, {{ui:Poner más bajadas}} busca cuántas bastan. No hay resultado para un canalón de limahoya, porque ahí el agua que se desborda entra al edificio; para un techo más inclinado que 12 en 12; ni con un valor de lluvia de una hora, que es demasiado bajo para estas fórmulas.
+El programa no encuentra el agua de otro techo ni de un muro más alto que escurre sobre este techo. Escriba esa área en {{ui:Más área, m²}}.
+
+Las letras junto a un paso son sus fuentes: NBS, el documento de esa oficina (dominio público); BER, GS, EXC, SMC, TOH y FHB, guías públicas de canalones. Si es insuficiente, {{ui:Poner más bajadas}} busca cuántas bastan en las columnas. También puede agregar algunas a mano entre las columnas. No hay resultado para un canalón de limahoya, porque ahí el agua que se desborda entra al edificio; para un canalón sobre el que no terminan las láminas, o con un tramo que ninguna bajada desagua; para un techo más inclinado que 12 en 12; ni con un valor de lluvia de una hora, que es demasiado bajo para estas fórmulas.
 
 {{ui:Mostrar este resultado en el dibujo}} pone el resultado en el plano de colocación, siempre con la frase de arriba.
 

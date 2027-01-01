@@ -3,6 +3,8 @@
 /**
  * cover/drain-draw.js — the section of a gutter as it is drawn in the panel of its roof (drain-ui.js): its sizes, the sheets that end over it, and the downspout under it. The same scale across and up. Pure: no DOM. y goes down, as on a screen.
  *
+ * A sheet that ends beside the gutter is drawn beside it, by as much as it is, and by no more than the gutter is wide.
+ *
  *   gutterScene(g, { len, say, slope }) → scene as those of trim-draw.js        g: of made.gutters        len(mm) → text        say('sheet' | 'pipe') → text        slope    of the roof, per cent
  */
 import { sectionOf } from './gutter-body.js';
@@ -11,10 +13,10 @@ const W = 340, H = 240, SIDE = 78, TOP = 52, LOW = 48, CHAR = 7.4, r2 = (v) => M
 const line = (c, ...pts) => ({ k: 'line', c, pts: pts.map((p) => p.map(r2)) }), text = (x, y, s, at = 'middle', c = 'dim') => ({ k: 'text', x: r2(x), y: r2(y), s: String(s), at, c });
 
 export function gutterScene(g, { len = String, say = (k) => k, slope = 0 } = {}) {
-  const S = sectionOf(g), deep = -Math.min(...S.map((p) => p[1])), valley = g.edge === 'valley', lips = valley ? g.lip : 0, wide = g.w + 2 * lips, k = Math.min((W - 2 * SIDE) / wide, (H - TOP - LOW) / deep), x0 = (W - wide * k) / 2 + lips * k, X = (x) => x0 + (x - g.x0) * k, Y = (z) => TOP - z * k, items = [line('sheet', ...S.map(([x, z]) => [X(x), Y(z)]))];
+  const S = sectionOf(g), deep = -Math.min(...S.map((p) => p[1])), valley = g.edge === 'valley', lips = valley ? g.lip : 0, own = [g.x0 - lips, g.x0 + g.w + lips], full = own[1] - own[0], E = (g.sheets || []).map(([x]) => Math.max(own[0] - full, Math.min(own[1] + full, x))), from = Math.min(own[0], ...E), wide = Math.max(own[1], ...E) - from, k = Math.min((W - 2 * SIDE) / wide, (H - TOP - LOW) / deep), X = (x) => (W - wide * k) / 2 + (x - from) * k, Y = (z) => TOP - z * k, items = [line('sheet', ...S.map(([x, z]) => [X(x), Y(z)]))];
   const left = X(g.x0), right = X(g.x0 + g.w), low = Y(-deep), top = Y(0), front = valley || g.form === 'half' ? g.back : g.front, rim = g.form === 'half' ? Y(-g.back) : Y(-(deep - front)), tan = slope / 100;
   // the sheets come down to it, a little over its back so that one sees where they end
-  (g.sheets || []).forEach(([x], i) => { const d = i ? 1 : -1, a = Math.max(left - lips * k, Math.min(right + lips * k, X(x))), far = d < 0 ? 14 : W - 14, rise = Math.min(22, Math.abs(far - a) * tan); items.push(line('ext', [a, top - 7], [far, top - 7 - rise])); if (!i) items.push(text(far, top - 7 - rise - 9, say('sheet'), 'start', 'note')); });
+  E.forEach((x, i) => { const d = i ? 1 : -1, a = X(x), far = d < 0 ? 14 : W - 14, rise = Math.min(22, Math.abs(far - a) * tan); items.push(line('ext', [a, top - 7], [far, top - 7 - rise])); if (!i) items.push(text(far, top - 7 - rise - 9, say('sheet'), 'start', 'note')); });
   // its sizes, each on its own side
   const at = (s) => String(s).length * CHAR, side = (s, x, y, d) => { const t = len(s); items.push(text(d < 0 ? Math.max(at(t) + 2, x) : Math.min(W - at(t) - 2, x), y, t, d < 0 ? 'end' : 'start')); };
   if (g.back > 0) side(g.back, left - 8, (top + (g.form === 'half' ? Y(-g.back) : low)) / 2 + 5, -1); if (front > 0 && g.form !== 'half') side(front, right + 8, (rim + low) / 2 + 5, 1);

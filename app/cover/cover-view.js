@@ -73,7 +73,7 @@ export class CoverLayer {
   untrim(it, slot = 'bent') { if (!it[slot]) return; this.group.remove(it[slot].group); it[slot].group.traverse((o) => o.geometry?.dispose()); it[slot] = null; }
   /** Its gutters and downspouts, one body too. n: of how many parts of gutter and legs of pipe it is. */
   rain(it) {
-    const list = it.made.gutters || [], text = list.length ? JSON.stringify(list.map((g) => [g.key, g.a, g.b, g.form, g.legs, g.w, g.back, g.lip, g.x0, g.top, g.fall, g.slope, g.parts.map((p) => [p.u0, p.u1]), g.downs.map((d) => [d.key, d.u, d.pipe, d.legs])])) : ''; if (text === (it.wet?.text || '')) return; this.untrim(it, 'wet'); if (!text) return;
+    const list = it.made.gutters || [], text = list.length ? JSON.stringify(list.map((g) => [g.key, g.a, g.b, g.form, g.legs, g.w, g.back, g.lip, g.x0, g.top, g.fall, g.slope, g.parts.map((p) => [p.u0, p.u1, p.shut, p.mitre]), g.downs.map((d) => [d.key, d.u, d.pipe, d.legs])])) : ''; if (text === (it.wet?.text || '')) return; this.untrim(it, 'wet'); if (!text) return;
     const all = list.flatMap((g) => [...gutterBody(g).map((b) => [g.key, b]), ...g.downs.flatMap((d) => downBody(g, d).map((b) => [d.key, b]))]), by = new Map(); for (const [k, b] of all) { const q = by.get(k) || { faces: [], lines: [] }; q.faces.push(...b.faces); q.lines.push(...b.lines); by.set(k, q); } if (all.length) it.wet = { text, by, n: all.length, group: this.bodyOf(all.map((q) => q[1])) };
   }
   drop(it) { this.untrim(it); this.untrim(it, 'wet'); this.group.remove(it.group); it.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); for (const b of it.blocks) for (const x of b.like) { x.ribs?.dispose(); x.flat.dispose(); } }

@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: canalón, canalones, CANALON, bajante, bajantes, BAJANTE, limahoya, lluvia, placa translúcida, translúcida, lucernario, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, albardilla, remate lateral, ancho desarrollado, chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 10853e5a
+from: 1bb10ad0
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -170,10 +170,12 @@ Un canalón va en un alero, en una limahoya o en el lado alto de una cubierta de
 Con una cubierta seleccionada, el mismo comando abre **Canalones y bajantes** en su panel. {{ui:Proponer canalones para el edificio}} da uno a cada alero y a cada limahoya a nivel que no lo tiene. El [formulario de una nave](topic:forms#sheets-with-the-building) también puede crearlos.
 
 - **El canalón.** Elija {{ui:Cuadrado}}, {{ui:Semicircular}} o {{ui:Forma K}}, y escriba las medidas de su proveedor. Hasta entonces todas son propuestas. {{ui:Chapa, piezas, soportes y pendiente}} tiene el espesor, el acabado, el color, la longitud de pieza, el solape, los soportes, las juntas de dilatación y la pendiente. El panel da el ancho desarrollado, las piezas y el peso. {{ui:Sin canalón}} también es una decisión: ese borde no se vuelve a proponer.
-- **Las bajantes** van en los pilares, y no delante de una puerta o ventana. Pueden ser rectangulares o redondas. Cada una tiene sus codos, abrazaderas y pieza de salida, y termina 150 mm por encima de la base de la fachada. Escriba otra altura para que termine en un nivel. Si el edificio cambia, se vuelven a colocar.
+- **Las bajantes** van en los pilares, y no delante de una puerta o ventana. Pueden ser rectangulares o redondas. Cada una tiene sus abrazaderas y su pieza de salida, y codos donde tiene que volver hacia un muro o un pilar. Termina 150 mm por encima de la base de la fachada. Escriba otra altura para que termine en un nivel. Si el edificio cambia, se vuelven a colocar.
 - **Mover una bajante.** Púlsela y use la flecha izquierda o derecha: cada vez se mueve 100 mm. También puede arrastrar su punto, o escribir su distancia desde el extremo izquierdo del canalón. Desde entonces todas las bajantes de ese borde se quedan donde usted las ha puesto. {{ui:Colocarlas de nuevo}} las devuelve al programa.
 - **Una limahoya** solo lleva canalón cuadrado. Pulse {{ui:Terminar las chapas sobre el canalón}} y las chapas de los dos faldones terminan 50 mm por dentro de sus lados. Quite el canalón y vuelven a pasar de la limahoya.
-- **Los remates se quedan.** El goterón termina dentro del canalón. Los remates de las fachadas no cambian: córtelos en obra donde pasa el canalón. {{ui:Problemas}} avisa cuando el agua no cae en el canalón, y cuando un canalón o una bajante choca con el acero.
+- **Dónde cuelga.** Su parte trasera va junto al muro. Cuando el vuelo de las chapas es largo, cuelga más afuera, para que terminen sobre su centro, y sus bajantes vuelven al muro con codos. Cuando el vuelo es demasiado corto, las chapas terminan antes del canalón: {{ui:Problemas}} dice qué vuelo basta.
+- **Los remates se quedan.** El goterón termina dentro del canalón. Los remates de las fachadas no cambian: córtelos en obra donde pasa el canalón. {{ui:Problemas}} avisa cuando el agua no cae en el canalón, cuando un canalón o una bajante choca con el acero, cuando una bajante tiene más fondo que su canalón, y cuando una atraviesa una cubierta más baja. Si hay una cubierta más baja delante del muro, mueva la bajante o dele una altura que termine por encima de esas chapas.
+- **Juntas de dilatación y pendiente.** El canalón tiene extremos cerrados a los dos lados de una junta de dilatación, así que cada tramo lleva sus propias bajantes. Un canalón que baja hacia un solo lado necesita una en su extremo bajo.
 
 ### ¿Es suficiente?
 
@@ -183,12 +185,14 @@ Ayuda para dimensionar. Un ingeniero tiene que revisarla. No tiene margen de seg
 
 Abra {{ui:¿Es suficiente?}} en el panel de un canalón. Escriba la lluvia de su lugar para una tormenta de 5 minutos y de dónde ha obtenido el valor. El programa no la conoce ni propone ninguna. Cada paso se muestra con su fórmula, en unidades métricas y de EE. UU.:
 
-1. La cubierta que atiende la bajante más cargada, vista desde arriba, por un factor según la pendiente.
+1. La cubierta que atiende la bajante más cargada, vista desde arriba, por un factor según la pendiente. Se suma el agua que baja por una limahoya con pendiente. Donde los canalones de dos aleros se juntan bajo esa limahoya, se cuenta entera en cada uno.
 2. El agua: lluvia por superficie. Se supone que escurre toda.
 3. La abertura que necesita la bajante: 1 in² por cada 1200 ft² con 1 in de lluvia por hora, y nunca menos de 7 in². La boca se cuenta ¼ in menor en cada lado.
-4. El ancho que necesita el canalón, con las fórmulas que publicó en 1934 el National Bureau of Standards de EE. UU., para un canalón a nivel.
+4. El ancho que necesita el canalón, con las fórmulas que publicó en 1934 el National Bureau of Standards de EE. UU., para un canalón a nivel. Una forma K cuenta como un canalón cuadrado con la misma sección y profundidad, así que el ancho que este paso le da es menor que el que usted ha escrito.
 
-Las letras junto a un paso son sus fuentes: NBS, el documento de esa oficina (dominio público); BER, GS, EXC, SMC, TOH y FHB, guías públicas de canalones. Si es insuficiente, {{ui:Poner más bajantes}} busca cuántas bastan. No hay resultado para un canalón de limahoya, porque ahí el agua que se desborda entra en el edificio; para una cubierta más inclinada que 12 en 12; ni con un valor de lluvia de una hora, que es demasiado bajo para estas fórmulas.
+El programa no encuentra el agua de otra cubierta ni de un muro más alto que escurre sobre esta cubierta. Escriba esa superficie en {{ui:Más superficie, m²}}.
+
+Las letras junto a un paso son sus fuentes: NBS, el documento de esa oficina (dominio público); BER, GS, EXC, SMC, TOH y FHB, guías públicas de canalones. Si es insuficiente, {{ui:Poner más bajantes}} busca cuántas bastan en los pilares. También puede añadir algunas a mano entre los pilares. No hay resultado para un canalón de limahoya, porque ahí el agua que se desborda entra en el edificio; para un canalón sobre el que no terminan las chapas, o con un tramo que ninguna bajante desagua; para una cubierta más inclinada que 12 en 12; ni con un valor de lluvia de una hora, que es demasiado bajo para estas fórmulas.
 
 {{ui:Mostrar este resultado en el plano}} pone el resultado en el plano de colocación, siempre con la frase de arriba.
 

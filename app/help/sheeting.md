@@ -171,10 +171,12 @@ A gutter hangs at an eave, in a valley, or at the high side of a roof with one s
 With a roof selected, the same command opens **Gutters and downspouts** in its panel. {{ui:Propose gutters for the building}} gives one to every eave and every level valley that has none. The [form of a building](topic:forms#sheets-with-the-building) can make them too.
 
 - **The gutter.** Choose {{ui:Box}}, {{ui:Half round}} or {{ui:K form}}, and type the sizes of your supplier. All sizes are proposals until you do. {{ui:Sheet, pieces, hangers and fall}} has the thickness, finish, color, length of a piece, lap, hangers, expansion joints and fall. The panel gives the flat width, the pieces and the weight. {{ui:No gutter}} is a decision too: that edge is not proposed again.
-- **The downspouts** stand at the columns, and not in front of a door or a window. They can be rectangular or round. Each has its elbows, clips and a shoe, and ends 150 mm above the foot of the wall. Type another height to end it at a level. If the building changes, they are placed again.
+- **The downspouts** stand at the columns, and not in front of a door or a window. They can be rectangular or round. Each has its clips and a shoe, and elbows where it has to come back to a wall or a column. It ends 150 mm above the foot of the wall. Type another height to end it at a level. If the building changes, they are placed again.
 - **Move a downspout.** Click it, then press arrow left or right: each press moves it 100 mm. You can also drag its handle, or type its distance from the left end of the gutter. From then on all the downspouts of that edge stay where you put them. {{ui:Place them again}} gives them back to the program.
 - **A valley** has only a box gutter. Press {{ui:End the sheets over the gutter}} and the sheets of both slopes end 50 mm past its sides. Take the gutter off and they go past the valley again.
-- **The trims stay.** The eave drip ends inside the gutter. Wall trims are not changed: cut them on site where the gutter passes. {{ui:Problems}} says when the water misses the gutter, and when a gutter or a downspout runs into steel.
+- **Where it hangs.** Its back lies at the wall. When the overhang of the sheets is long, it hangs farther out, so that they end over its middle, and its downspouts come back to the wall with elbows. When the overhang is too short, the sheets end before the gutter: {{ui:Problems}} says which overhang is enough.
+- **The trims stay.** The eave drip ends inside the gutter. Wall trims are not changed: cut them on site where the gutter passes. {{ui:Problems}} says when the water misses the gutter, when a gutter or a downspout runs into steel, when a downspout is deeper than the bottom of its gutter, and when one goes through a lower roof. Where a lower roof stands before the wall, move the downspout or give it a height that ends above those sheets.
+- **Expansion joints and fall.** The gutter has closed ends on both sides of an expansion joint, so each part has its own downspouts. A gutter that falls one way needs one at its low end.
 
 ### Is it big enough?
 
@@ -184,12 +186,14 @@ Aid for sizing. An engineer has to review it. It has no safety margin.
 
 Open {{ui:Is it big enough?}} in the panel of a gutter. Type the rain of your place for a storm of 5 minutes and where you have the value from. The program does not know it and proposes none. Each step is shown with its formula, in metric and in US units:
 
-1. The roof that the busiest downspout serves, seen from above, times a factor for the slope.
+1. The roof that the busiest downspout serves, seen from above, times a factor for the slope. Water that comes down a sloping valley is added. Where the gutters of two eaves meet under that valley, all of it is counted in each.
 2. The water: rain times area. All of it is taken as running off.
 3. The opening that the downspout needs: 1 in² for each 1200 ft² at 1 in of rain an hour, and never less than 7 in². The inlet counts ¼ in smaller on each side.
-4. The width that the gutter needs, by the formulas that the US National Bureau of Standards published in 1934, for a level gutter.
+4. The width that the gutter needs, by the formulas that the US National Bureau of Standards published in 1934, for a level gutter. A K form is counted as a box with the same area and depth, so the width that this step gives for it is less than the one you typed.
 
-The letters beside a step are its sources: NBS, the paper of the Bureau of Standards (public domain); BER, GS, EXC, SMC, TOH and FHB, public guides to gutters. If it is too small, {{ui:Place more downspouts}} looks for enough of them. There is no result for a valley gutter, because water that overflows there gets into the building; for a roof steeper than 12 in 12; or from a rain value of one hour, which is too low for these formulas.
+Water from another roof or from a wall above that runs onto this roof is not found by the program. Type that area in {{ui:More area, m²}}.
+
+The letters beside a step are its sources: NBS, the paper of the Bureau of Standards (public domain); BER, GS, EXC, SMC, TOH and FHB, public guides to gutters. If it is too small, {{ui:Place more downspouts}} looks for enough of them at the columns. You can also add some between the columns by hand. There is no result for a valley gutter, because water that overflows there gets into the building; for a gutter that the sheets do not end over, or with a part that no downspout drains; for a roof steeper than 12 in 12; or from a rain value of one hour, which is too low for these formulas.
 
 {{ui:Show this result on the drawing}} puts the result on the layout drawing, always with the sentence above.
 

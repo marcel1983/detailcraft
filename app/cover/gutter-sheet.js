@@ -5,9 +5,9 @@
  *   guttersOn(made, built, of) → { any, gut: [{ q, mark, edge, mine, by, n, at(u) → [u, s] }], down: [{ q, d, mark, mine, by, wall: false, at: [u, s], far } | { …, wall: true, u, col, legs: [[u, s], [u, s]], clips: [s] }] }
  *       on a roof those of its edges, those that another surface holds too; on a wall the pipes that run down in front of it. Without any the drawing is what it was
  *       n    out of the surface there, along it        far    how far out of the edge the pipe stands, mm        col   where the column beside it is; null: none
- *   wetRoom(W, k) → { low, top }      mm of paper that they take at 1:k under and over the surface
+ *   wetRoom(W, k) → { low, top }      mm of paper that they take at 1:k under and over the surface, whose sheets may end before the line of a valley
  *   drawWet(kit, S, W, { X, Y, k, foot, boxes, view, start }) → [marks that have no room]      what is written goes to `boxes`, for the lines that are drawn later        start: where the line to the first sheet comes down: a word stands beside it where it can
- *   wetBoxes(kit, W) → [{ key: 'gutter', mark, list, marks } | { key: 'drains', rows, notes, marks }]      one section for each mark of gutter, and the table, in as many parts as it needs        wetBox(kit, Q, d, x, y, w, h, no, built)   draws one in a room w × h
+ *   wetBoxes(kit, W, room) → [{ key: 'gutter', mark, list, marks } | { key: 'drains', rows, notes, marks }]      one section for each mark of gutter, and the table, in as many parts as it needs: room(i) → [w, h] of the i-th of these boxes        wetBox(kit, Q, d, x, y, w, h, no, built)   draws one in a room w × h
  *   fallText(mm for each metre) → '0.2 %'
  *
  * A gutter that is less than 2 mm wide on paper is two lines 1.2 apart. A size in the view is written only where there is room for it between its ends: the table has them all. Nothing here says that it is big enough, but where the person asked for it, and then with the sentence that an engineer has to review it.
@@ -49,7 +49,7 @@ export function guttersOn(made, built, of) {
 function bandOf(q, k) { const a = q.x0 / k, b = (q.x0 + q.w) / k; return b - a >= 2 ? [a, b] : q.edge === 'valley' ? [-0.6, 0.6] : [a, a + 1.2]; }
 const offOf = (q, k) => Math.max(GRID, bandOf(q, k)[1]), chainOf = (W, k) => W.down.filter((z) => z.wall && z.col !== null && Math.abs(z.col - z.u) > 1).map((z) => ({ z, d: Math.abs(z.col - z.u) })).filter(({ d }) => textWidth(lenText(d), dimStyle().h) + 1 <= d / k);
 export function wetRoom(W, k) {
-  if (!W.any || !k) return { low: 0, top: 0 }; const of = (y) => Math.max(0, ...W.gut.filter((g) => g.n[1] * y > 0.5).map((g) => offOf(g.q, k) + ROW)), pipes = W.down.some((z) => z.wall); return { low: Math.max(of(-1), pipes ? GRID + ROW + (chainOf(W, k).length ? CHAIN : 0) : 0), top: of(1) };
+  if (!W.any || !k) return { low: 0, top: 0 }; const of = (y) => Math.max(0, ...W.gut.filter((g) => g.n[1] * y > 0.5).map((g) => Math.max(0, g.q.gap[g.mine ? 0 : 1] ?? 0) / k + offOf(g.q, k) + ROW)), pipes = W.down.some((z) => z.wall); return { low: Math.max(of(-1), pipes ? GRID + ROW + (chainOf(W, k).length ? CHAIN : 0) : 0), top: of(1) };
 }
 
 const steps = (to, by = 1) => { const L = [0]; for (let v = by; v <= to; v += by) L.push(v, -v); return L; };
@@ -81,7 +81,7 @@ export function drawWet(kit, S, W, { X, Y, k, foot, boxes, view, start = null })
     const { q, n } = g; for (const p of q.parts) {
       const e = on(g.at(p.u0)), f = on(g.at(p.u1)), L = Math.hypot(f[0] - e[0], f[1] - e[1]); if (L < 0.5) continue; const v = [(f[0] - e[0]) / L, (f[1] - e[1]) / L], say = g.mark + (q.fall ? '  ' + fallText(q.fall) : ''), at = word(say, [(e[0] + f[0]) / 2, (e[1] + f[1]) / 2], n, v, offOf(q, k), Math.max(0, L / 2 - 3), { extra: q.fall ? 7 : 0 }); if (!at || !q.fall) continue;
       // which way the water goes there: to its low end, or to the nearest pipe
-      const here = p.u0 + (p.u1 - p.u0) * (((at.c[0] - e[0]) * v[0] + (at.c[1] - e[1]) * v[1]) / L), near = q.downs.filter((d) => d.legs.length && d.u >= p.u0 && d.u <= p.u1).sort((x, y) => Math.abs(x.u - here) - Math.abs(y.u - here))[0], to = q.slope === 'left' ? 1 : q.slope === 'right' ? -1 : near ? Math.sign(near.u - here) || 1 : 0; if (!to) continue;
+      const here = p.u0 + (p.u1 - p.u0) * (((at.c[0] - e[0]) * v[0] + (at.c[1] - e[1]) * v[1]) / L), near = q.downs.filter((d) => d.legs.length && d.u >= p.u0 && d.u <= p.u1).sort((x, y) => Math.abs(x.u - here) - Math.abs(y.u - here))[0], to = q.way === 'left' ? 1 : q.way === 'right' ? -1 : near ? Math.sign(near.u - here) || 1 : 0; if (!to) continue;
       const w = to * Math.sign(v[0] * at.along[0] + v[1] * at.along[1]), A = w > 0 ? at.end : go(at.end, at.along, 6), B = w > 0 ? go(at.end, at.along, 6) : at.end, d = at.along.map((c) => c * w), o = [-d[1], d[0]]; S.P([A, B], THIN); S.P([B, go(go(B, d, -2), o, 0.5), go(go(B, d, -2), o, -0.5)], { w: 0.1, closed: true, fill: true });
     }
   }
@@ -116,11 +116,11 @@ function saysUnder(W) {
   for (const z of W.down) if (z.mine || z.wall) { const p = z.d.pipe; once(z.mark, t('cdwg.g.pipe', { mark: z.mark, size: pipeSays(p), flat: tenthText(z.d.flat ?? roundOf(p)), sheet: sheetOf(p) }) + ' ' + t('cdwg.g.pipe.pieces', { stock: lenText(p.stock), lap: lenText(p.lap) })); }
   if (W.gut.some((z) => z.mine)) out.push(t('cdwg.g.hold')); return out;
 }
-export function wetBoxes(kit, W) {
+export function wetBoxes(kit, W, room = () => [54, 40]) {
   const M = new Map(); for (const z of W.gut) (M.get(z.mark) || M.set(z.mark, []).get(z.mark)).push(z); const out = [...M].sort((a, b) => byWord(a[0], b[0])).map(([mark, l]) => ({ key: 'gutter', mark, list: [...l].sort((a, b) => b.mine - a.mine), marks: [mark] }));
-  const rows = rowsOf(W), w = 54, room = 40, notes = saysUnder(W); if (!rows.length) return out; let C = colsOf(rows, w), part = null, left = 0; const next = () => { out.push(part = { key: 'drains', all: rows, rows: [], notes: [], marks: [] }); left = room - 4; }; next();   // the smallest room that a detail has
-  for (const r of rows) { const h = tall(kit, r, C); if (h > left && part.rows.length) next(); part.rows.push(r); if (!part.marks.includes(r.mark)) part.marks.push(r.mark); left -= h; }
-  for (const s of notes) { const h = kit.wrapped(s, w, TXT).length * 3; if (h > left && (part.rows.length || part.notes.length)) next(); part.notes.push(s); left -= h; } return out;
+  const rows = rowsOf(W), notes = saysUnder(W); if (!rows.length) return out; let w, C, part = null, left = 0; const next = () => { const [wide, high] = room(out.length); w = wide; C = colsOf(rows, w); out.push(part = { key: 'drains', all: rows, rows: [], notes: [], marks: [] }); left = high - 4; }; next();
+  for (const r of rows) { let h = tall(kit, r, C); if (h > left && part.rows.length) { next(); h = tall(kit, r, C); } part.rows.push(r); if (!part.marks.includes(r.mark)) part.marks.push(r.mark); left -= h; }
+  for (const s of notes) { const high = () => kit.wrapped(s, w, TXT).length * 3; let h = high(); if (h > left && (part.rows.length || part.notes.length)) { next(); h = high(); } part.notes.push(s); left -= h; } return out;
 }
 export const wetBox = (kit, Q, d, ...o) => (d.key === 'gutter' ? sectionBox : tableBox)(kit, Q, d, ...o);
 
@@ -136,8 +136,8 @@ export function gutterScene(q, built) {
   const P = sectionOf(q), made = built?.covers?.get(q.id), thin = [], c = Math.hypot(q.out[0], q.out[1]) || 1, reach = Math.max(60, q.w * 0.35), z0 = q.a[2] - q.top, sheet = (side, gap, rise, depth) => {   // side −1: the one it belongs to; rise: of its slope
     const n = Math.hypot(1, rise), a = [side * gap / n, z0 + gap * rise / n], b = [a[0] + side * reach, a[1] + reach * rise], o = [-side * rise / n * depth, depth / n]; for (const k of depth > 0 ? [0, 1] : [0]) thin.push([[a[0] + o[0] * k, a[1] + o[1] * k], [b[0] + o[0] * k, b[1] + o[1] * k]]); if (depth > 0) thin.push([a, [a[0] + o[0], a[1] + o[1]]]);
   };
-  sheet(-1, q.gap[0] ?? 0, -q.out[2] / c, made?.shape?.depth || 0); const mate = built?.covers?.get(q.mate?.id), n2 = q.mate?.normal; if (q.edge === 'valley' && mate && n2) sheet(1, q.gap[1] ?? 0, Math.hypot(n2[0], n2[1]) / (Math.abs(n2[2]) || 1), mate.shape?.depth || 0);
-  if (q.edge !== 'valley' && mate?.kind === 'wall') { const low = Math.min(...P.map((p) => p[1])) - 25, D = mate.shape?.depth || 0; for (const x of D > 0 ? [q.x0 - 5, q.x0 - 5 - D] : [q.x0 - 5]) thin.push([[x, 0], [x, low]]); }
+  sheet(-1, q.edge === 'valley' ? q.gap[0] ?? 0 : Math.max(0, q.gap[0] ?? 0), -q.out[2] / c, made?.shape?.depth || 0); const mate = built?.covers?.get(q.mate?.id), n2 = q.mate?.normal; if (q.edge === 'valley' && mate && n2) sheet(1, q.gap[1] ?? 0, Math.hypot(n2[0], n2[1]) / (Math.abs(n2[2]) || 1), mate.shape?.depth || 0);
+  if (q.edge !== 'valley' && mate?.kind === 'wall') { const low = Math.min(...P.map((p) => p[1])) - 25, D = mate.shape?.depth || 0; const at = q.x0 - (q.off || 5); for (const x of D > 0 ? [at, at - D] : [at]) thin.push([[x, 0], [x, low]]); }
   const bent = made?.trims?.find((y) => y.edge === q.edge && y.run === runOf(q.key)); if (bent && q.edge !== 'valley') { const S = sectionAt(bent, made.shape?.depth || 0, mate?.shape?.depth ?? null).map(([x, y]) => [bent.out, bent.normal].reduce((p, v, i) => { const k = i ? y - OFF : x; return [p[0] + (v[0] * q.h[0] + v[1] * q.h[1]) * k, p[1] + v[2] * k]; }, [0, z0])); thin.push(S); }
   const far = ends(P, 0)[1]; thin.push([P[0], [far, Math.max(...P.filter((p) => p[0] > far - 0.01).map((p) => p[1]))]]);   // what holds it: a bar, for no real part was chosen
   return { P, thin };
@@ -150,18 +150,19 @@ export function gutterAt(q, built, [w, h], scaleOf) {
   else { const said = new Set(); (q.legs || []).forEach(([l], i) => { const key = q.edge === 'valley' ? Math.round(l * 10) : i; if (said.has(key)) return; said.add(key); if (!put(l, P[i], P[i + 1])) lost = true; }); }
   return { k, lines, labels, lost };
 }
-/** The result of the aid for its size, only where the person wants it on the drawing. */
+/** The result of the aid for its size, only where the person wants it on the drawing. Of several gutters with one mark the one that comes out worst. */
+const worst = (L) => L.map((z) => z.q).filter((q) => q.rec?.rain?.shown && q.size).sort((a, b) => Number(a.size.ok) - Number(b.size.ok) || Number(!!a.size.closed) - Number(!!b.size.closed))[0] || L[0].q;
 function sizeSays(q) {
-  const z = q.size; if (!q.rec?.rain?.shown || !z) return []; return [z.closed ? t('cdwg.g.size.closed') : t(z.ok ? 'cdwg.g.size.ok' : 'cdwg.g.size.small', { i: q.rec.rain.i, src: q.rec.rain.src }), t('cdwg.g.size.review')];
+  const z = q.size, R = q.rec?.rain; if (!R?.shown || !z) return []; const n = (v, d) => v.toLocaleString(locale(), { maximumFractionDigits: d }), i = dimStyle().units === 'ftin' ? n(R.i / 25.4, 2) + ' in/h' : n(R.i, 1) + ' mm/h'; return [z.closed ? t('cdwg.g.size.closed') : t(z.ok ? 'cdwg.g.size.ok' : 'cdwg.g.size.small', { i, src: R.src }), t('cdwg.g.size.review')];
 }
 function sectionBox(kit, Q, d, x, y, w, h, no, built) {
-  const q = d.list[0].q, mine = d.list.filter((z) => z.mine), from = Q.items.length, id = 'cover:gutter:' + d.mark, others = [...new Set(d.list.filter((z) => !z.mine).map((z) => t('cdwg.t.with', { edge: edgeName(z.edge), no: no(z.by) })))], sizes = t('cdwg.g.size.' + (q.edge === 'valley' ? 'valley' : q.form), { w: tenthText(q.w), back: tenthText(q.back), front: tenthText(q.front || 0), lip: tenthText(q.lip || 0), foot: tenthText(q.foot || 0) });
-  const say = (lost) => [t('cdwg.g.form.' + (q.edge === 'valley' ? 'valley' : q.form)) + (lost ? ' ' + sizes : ''), ...[...new Set(mine.map((z) => z.edge))].map((e) => t('cdwg.g.run', { edge: edgeName(e), len: lenText(mine.filter((z) => z.edge === e).reduce((s, z) => s + z.q.len, 0)) })), ...others, t(q.form === 'k' ? 'cdwg.g.flat.k' : 'cdwg.t.flat', { flat: tenthText(q.flat) }) + ' ' + sheetOf(q).replace(/^./, (c) => c.toUpperCase()) + '.', ...sizeSays(q)];
+  const q = d.list[0].q, mine = d.list.filter((z) => z.mine), from = Q.items.length, id = 'cover:gutter:' + d.mark, others = [...new Set(d.list.filter((z) => !z.mine).map((z) => t('cdwg.t.with', { edge: edgeName(z.edge), no: no(z.by) })))], sized = worst(d.list), away = [...new Set(mine.filter((z) => z.q.off).map((z) => lenText(z.q.off)))], miss = d.list.some((z) => z.q.miss > 0), sizes = t('cdwg.g.size.' + (q.edge === 'valley' ? 'valley' : q.form), { w: tenthText(q.w), back: tenthText(q.back), front: tenthText(q.front || 0), lip: tenthText(q.lip || 0), foot: tenthText(q.foot || 0) });
+  const say = (lost) => [t('cdwg.g.form.' + (q.edge === 'valley' ? 'valley' : q.form)) + (lost ? ' ' + sizes : ''), ...[...new Set(mine.map((z) => z.edge))].map((e) => t('cdwg.g.run', { edge: edgeName(e), len: lenText(mine.filter((z) => z.edge === e).reduce((s, z) => s + z.q.len, 0)) })), ...others, t(q.form === 'k' ? 'cdwg.g.flat.k' : 'cdwg.t.flat', { flat: tenthText(q.flat) }) + ' ' + sheetOf(q).replace(/^./, (c) => c.toUpperCase()) + '.', ...(away.length ? [t('cdwg.g.off', { d: away.join(', ') })] : []), ...(miss ? [t('cdwg.g.miss')] : []), ...sizeSays(sized)];
   let lines, room, R, lost = false; for (let i = 0; i < 2; i++) { lines = say(lost).flatMap((s) => kit.wrapped(s, w, TXT)); room = Math.max(8, h - 6 - lines.length * 3 - 1); R = gutterAt(q, built, [w, room], (a, b) => sheetScale('details', Math.max(5, kit.pickScale(a, Math.max(6, w - 20)), kit.pickScale(b, Math.max(4, room - 8))))); if (!R.lost || lost) break; lost = true; }
   const cx = x + w / 2, cy = y - 5 - room / 2; Q.toView(null); Q.T(d.mark + '   ' + kit.ratio(R.k), x, y - 3, 2.5, { bold: true }); Q.toView(id, R.k); for (const l of R.lines) Q.P(l.pts.map((p) => [cx + p[0], cy + p[1]]), { w: l.w }); for (const l of R.labels) Q.T(l.s, cx + l.x, cy + l.y, TXT, { align: 'center' });
   Q.toView(null); let yy = y - h + lines.length * 3 - 2; for (const s of lines) { Q.T(s, x, yy, TXT); yy -= 3; }
-  Q.says('cover.gutter.' + d.mark, [q.form, q.legs, q.w, q.back, q.front, q.lip, q.foot, q.flat, q.t, q.label, q.finish, q.colour, d.list.map((z) => [z.edge, z.mine, Math.round(z.q.len)]), ...(sizeSays(q).length ? [q.rec.rain, q.size.ok, q.size.closed || ''] : [])], from);
+  Q.says('cover.gutter.' + d.mark, [q.form, q.legs, q.w, q.back, q.front, q.lip, q.foot, q.flat, q.t, q.label, q.finish, q.colour, d.list.map((z) => [z.edge, z.mine, Math.round(z.q.len)]), ...(away.length || miss ? [away, miss] : []), ...(sizeSays(sized).length ? [sized.rec.rain, sized.size.ok, sized.size.closed || ''] : [])], from);
 }
 /** What the notes of the drawing say of them. */
 export const wetNotes = (W) => [[t('cdwg.g.title'), true], [t(W.gut.length ? 'cdwg.g.note' : 'cdwg.g.note.wall', { marks: [W.gut, W.down].flatMap((L) => [...new Set(L.map((z) => z.mark))].sort(byWord)).join(', ') }), false]];
-export const wetSaid = (W) => [W.gut.map((g) => [g.mark, g.edge, g.q.fall || 0, g.q.slope || 0, [Math.round(g.q.x0), Math.round(g.q.w)], g.q.parts.map((p) => [g.at(p.u0), g.at(p.u1)].map((p) => p.map(Math.round)))]), W.down.map((z) => [z.mark, ...(z.wall ? [Math.round(z.u), z.legs.map((l) => l.map((p) => p.map(Math.round))), z.clips.map(Math.round)] : [z.at.map(Math.round)])])];
+export const wetSaid = (W) => [W.gut.map((g) => [g.mark, g.edge, g.q.fall || 0, g.q.way || g.q.slope || 0, [Math.round(g.q.x0), Math.round(g.q.w)], g.q.parts.map((p) => [g.at(p.u0), g.at(p.u1)].map((p) => p.map(Math.round)))]), W.down.map((z) => [z.mark, ...(z.wall ? [Math.round(z.u), z.legs.map((l) => l.map((p) => p.map(Math.round))), z.clips.map(Math.round)] : [z.at.map(Math.round)])])];
