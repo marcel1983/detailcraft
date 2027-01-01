@@ -56,6 +56,7 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
     const out = [];
     if (d.material === 'concrete') {
       if (d.bars.length) out.push(tr('codes.diff.bars', { names: d.bars.slice(0, SHOWN).map((x) => x.name).join(', ') }) + (d.bars.length > SHOWN ? ' ' + tr('codes.diff.more', { n: d.bars.length - SHOWN }) : ''));
+      if (d.hand) out.push(tr('codes.diff.hand', { n: d.hand }));
       if (d.fails.a !== d.fails.b) out.push(tr('codes.diff.fail', d.fails));
     } else {
       if (d.conns) out.push(tr('codes.diff.conns', { n: d.conns }));

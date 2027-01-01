@@ -77,7 +77,7 @@ export function mountDrawings(ctx) {
    */
   const paperOf = (k) => { const x = k === 'tabloid' ? 'ANSI-B' : String(k || '').replace(/^iso-/i, '').toUpperCase(); return PAPER_KEYS.includes(x) ? x : opts().paper; };   // tabloid is this app's ANSI B
   const sheetRows = (set, block = false) => { const st = sheetStatus(set.sheets, ctx.model.state.issues); return set.sheets.map((sh) => ({ id: sh.id, number: sh.number, title: sh.title, scale: sh.scale, revision: st.get(sh.id)?.rev || '', paper: sh.paper, block })); };
-  const drawable = () => ctx.built.parts.length > 0 || madeOf({ state: ctx.model.state, built: ctx.built }).some((m) => m.laid.pieces.length);   // steel, or sheets by points on nothing
+  const drawable = () => ctx.built.parts.length > 0 || madeOf({ state: ctx.model.state, built: ctx.built }).some((m) => m.laid.pieces.length) || !!ctx.model.state.masonry?.length;   // steel, sheets by points on nothing, or walls of block or brick
   const exportSet = {
     kinds: ['pdf', 'dstv', 'ifc'],
     sheets: () => (drawable() ? sheetRows(makeDrawings()) : []),

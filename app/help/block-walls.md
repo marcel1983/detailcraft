@@ -56,8 +56,8 @@ A long or high wall goes on over more sheets. On a small paper the count has a s
 
 The tab {{ui:Block walls}} has the walls, the cut pieces with their sizes, and the pieces to buy, for all walls, by wall or by phase, also as CSV. They are in the workbook with every list too.
 
-- A cut piece is counted as one whole piece. What is left of it is not used again.
-- Waste and mortar are counted only if you type them. Mortar is in litres for each square metre, from the maker of the piece.
+- A cut piece is counted as one whole piece, and so is a half piece. What is left of them is not used again.
+- Waste and mortar are counted only if you type them, and the list says when the mortar has waste in it. Mortar is in litres for each square metre, from the maker of the piece.
 - The pieces are not in any weight.
 
 ## With the rest of the program

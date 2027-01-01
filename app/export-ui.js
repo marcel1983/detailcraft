@@ -43,7 +43,7 @@ import { sheetsOfScope } from './scope.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // MW.1795
 
 /** Is there anything an IFC file would hold: a part, a footing, concrete, a loose bar, one placed by hand or a surface with sheets? */
-export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length || rcb?.hand?.length || madeOf({ state: model.state, built }).some((m) => m.laid.pieces.length));
+export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length || rcb?.hand?.length || madeOf({ state: model.state, built }).some((m) => m.laid.pieces.length) || model.state.masonry?.length);
 
 export function mountExports(ctx) {
   const { print, safeName, download, nestResult, ask } = ctx;

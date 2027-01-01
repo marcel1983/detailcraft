@@ -134,5 +134,5 @@ export function olderModel(model, { built, marks }) {
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks, ribs: ribs?.to.size || 0, edged };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks, ribs: ribs?.to.size || 0, edged, ...(usesUnknownCode(model.state) ? { code: model.state.rc.settings.code } : {}) };
 }

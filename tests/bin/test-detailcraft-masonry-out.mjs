@@ -99,4 +99,10 @@ await part('the IFC file', async () => {
   // as in test-detailcraft-gwall-out.mjs: the library draws no sides in an opening
   eq(got.length, 1, 'one body'); near(got[0], 2 * 12.924 + 2 * 2.4 * 0.12, 'as another program reads it: two faces and two ends', 2e-3);
 });
+await part('a job with nothing but such a wall', async () => {
+  const { mountDrawings } = await load('drawings-ui.js'), { hasSolid } = await load('export-ui.js'), k = new Md.Model(Md.emptyState('w')); add(k, WALL({ open: [WINDOW] }));
+  const node = () => ({ dataset: {}, style: {}, value: '0', textContent: '', lastChild: {}, selectedOptions: [], options: [], get parentElement() { return node(); }, classList: { toggle() {} }, addEventListener() {}, before() {}, setAttribute() {}, querySelector: () => node(), querySelectorAll: () => [], append() {}, replaceChildren() {} }), keep = [globalThis.document, globalThis.window]; globalThis.document = { createElement: node, addEventListener() {} }; globalThis.window = {};
+  const can = (f, kind) => mountDrawings({ ui: new Proxy({}, { get: (o, key) => (o[key] ||= node()) }), print() {}, model: { state: f.state }, built: f.built, marks: f.marks, settings: { paper: 'A3' } }).exportSet.can(kind), none = full(Md.emptyState('e')), one = full(k.state);
+  eq([can(one, 'pdf'), can(one, 'ifc'), can(one, 'dstv')], [null, null, 'empty'], 'has drawings and an IFC file to give, and no cutting files'); eq([can(none, 'pdf'), can(none, 'ifc')], ['empty', 'empty'], 'an empty one has none'); ok(hasSolid({ built: one.built, model: one }), 'and its part of the job'); [globalThis.document, globalThis.window] = keep;
+});
 console.log(`test-detailcraft-masonry-out: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

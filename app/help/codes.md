@@ -17,7 +17,7 @@ Press {{ui:Codes of this project}} under the name of the model. In the {{ui:Draf
 2. Read what would be judged differently: elements whose bars get other lengths, checks that do not pass, connections whose bolt distances follow another code, and whether the analysis has to be run again. In a large model press {{ui:Show what would change}} first.
 3. Press {{ui:Use this code}}. It is one undo step.
 
-Another steel code also brings its usual steel grade. Bars placed by hand, or taken from a file, keep their lengths.
+Another steel code also brings its usual steel grade. A bar placed by hand keeps its shape, but a hook or a lap that follows the code can change its length, and the screen says how many. Bars taken from a file keep their lengths.
 
 :::warning
 Changing a code does not check the design of the structure. The responsible engineer chooses the code.
@@ -25,6 +25,6 @@ Changing a code does not check the design of the structure. The responsible engi
 
 ## A concrete code that is not known here
 
-A file can name a concrete code that this version does not have. The name is kept and shown, and the screen says with which code the lengths are worked out meanwhile. If you choose another one, only Undo brings the first back.
+A file can name a concrete code that this version does not have. The name is kept and shown, and the screen says with which code the lengths are worked out meanwhile. If you choose another one, only Undo brings the first back. A copy saved for version 0.10 cannot have that name, and you are told.
 
 Looking at this screen stores nothing in the file. In a central project only those who may change everything can change a code; the others can read them.

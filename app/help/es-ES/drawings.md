@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, hormigón en las plantas, vigas de hormigón en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro, cajetín lateral, nombre de la oficina, dirección, dibujado por
-from: 719fdda8
+from: 9cf2bcee
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -364,7 +364,7 @@ Las plantas pueden mostrar las vigas, pilares, muros y losas de hormigón junto 
 
 ### Los muros genéricos en los planos generales {#generic-walls-on-the-general-drawings}
 
-Las plantas y alzados generales muestran los [muros genéricos](topic:reinforced-concrete#generic-walls) con una línea tenue, sin nombre, cota ni rayado. La planta los corta a 1,2 m sobre su nivel: una puerta es un vacío, y una ventana un vacío con dos líneas. El acero, los textos y los círculos de la rejilla quedan delante de ellos. Un muro que sigue más allá del borde de la vista termina ahí con una línea de rotura. Nunca cambian la escala, un número ni una marca, y ningún plano emitido necesita una revisión por ellos. Los demás planos no los llevan.
+Las plantas y alzados generales muestran los [muros genéricos](topic:reinforced-concrete#generic-walls) con una línea tenue, sin nombre, cota ni rayado. La planta los corta a 1,2 m sobre su nivel: una puerta es un vacío, y una ventana un vacío con dos líneas. El acero, los textos y los círculos de la rejilla quedan delante de ellos. Un muro que sigue más allá del borde de la vista termina ahí con una línea de rotura. Nunca cambian la escala, un número ni una marca, y ningún plano emitido necesita una revisión por ellos. Los demás planos no los llevan. [Los muros de bloque y ladrillo](topic:block-walls) se muestran igual, y el mismo botón los quita.
 
 Para dibujar sin ellos, abra {{ui:Cómo se escriben los planos}} y pulse {{ui:Quitarlos de los planos}}; {{ui:Mostrarlos en los planos}} los devuelve. La elección se guarda en el proyecto. En DWG y DXF van en su propia capa: DC-GENERIC, o A-WALL con los nombres del National CAD Standard.
 

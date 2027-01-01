@@ -1,8 +1,8 @@
 ---
 title: Muros de block y tabique
 summary: Dibuje un muro con dos clics y queda detallado por piezas: hiladas, piezas enteras, medias y cortadas, puertas y ventanas, los largos que no obligan a cortar, un plano con su elevación y una lista para comprar. Sin refuerzo y sin resistencia.
-keywords: muro de block, muro de tabique, mampostería, block de concreto, tabique, tabicón, hilada, hiladas, cuatrapeado, a hueso, mortero, junta, medio block, corte, desperdicio, largo modular, dintel, puerta, ventana, BLOCKWALL, BRICKWALL, MURODEBLOCK, LISTABLOCKS
-from: 8c818494
+keywords: muro de block, muro de tabique, mampostería, block de concreto, tabique, tabicón, hilada, hiladas, cuatrapeado, juntas alineadas, junta corrida, mortero, junta, medio block, corte, desperdicio, largo modular, dintel, puerta, ventana, BLOCKWALL, BRICKWALL, MURODEBLOCK, LISTABLOCKS
+from: 67a1eb82
 ---
 
 {{ui:Muro de block o tabique}} está en {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `MURODEBLOCK`, y `LISTABLOCKS` para las listas.
@@ -55,8 +55,8 @@ Un muro largo o alto sigue en más láminas. En un papel chico la cuenta va en u
 
 La pestaña {{ui:Muros de block}} tiene los muros, las piezas cortadas con sus medidas y las piezas por comprar, de todos los muros, por muro o por fase, también en CSV. Están además en el libro con todas las listas.
 
-- Cada pieza cortada cuenta como una entera. Lo que sobra de ella no se aprovecha.
-- El desperdicio y el mortero solo se cuentan si usted los escribe. El mortero va en litros por metro cuadrado, según el fabricante de la pieza.
+- Cada pieza cortada cuenta como una entera, y cada media también. Lo que sobra de ellas no se aprovecha.
+- El desperdicio y el mortero solo se cuentan si usted los escribe, y la lista dice cuándo el mortero incluye desperdicio. El mortero va en litros por metro cuadrado, según el fabricante de la pieza.
 - Las piezas no están en ningún peso.
 
 ## Con el resto del programa

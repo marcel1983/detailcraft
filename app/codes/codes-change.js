@@ -6,8 +6,8 @@
  *   withCode(state, material, id) → a copy of the state with that code; the state itself is not changed
  *   gradeWith(id) → the grade that goes with a steel code, or ''
  *   differ(state, material, id, { problems }) → worked out on such a copy
- *     concrete   { material, bars: [{ id, name }] elements whose bars get other lengths or numbers, fails: { a, b } checks that do not pass now and then, kept: how many bars, or elements with bars of a file,
- *                keep their lengths because the program does not work them out, same }
+ *     concrete   { material, bars: [{ id, name }] elements whose bars get other lengths or numbers, hand: how many bars put in by hand get another length (a hook of the table, a lap), fails: { a, b } checks that
+ *                do not pass now and then, kept: how many bars, or elements with bars, of a file keep their lengths because the program does not work them out, same }
  *     steel      { material, conns: connections, and bolts put in by hand, whose distances are judged by another code, problems: { a, b } | null, results: has the project an analysis, whose results have to be run again, same }
  *     problems   (state) → how many problems it has; given by who can build it
  *     same       nothing would be judged differently
@@ -36,14 +36,16 @@ export const bigJob = (state, material) => material === 'concrete' && (state.rc?
 
 /** What is ordered of an element: each of its bars by size, form and length, with their number. */
 const orderOf = (it) => it.res.groups.map((g) => [g.role, g.bar, g.shape, Math.round(g.length * 10) / 10, g.count].join('|')).sort().join('\n');
+/** The bars put in by hand, by their id. */
+const handOf = (rb) => { const M = new Map(); for (const g of rb.hand) (M.get(g.recId) || M.set(g.recId, []).get(g.recId)).push([g.bar, g.shape, Math.round(g.length * 10) / 10, g.count].join('|')); return new Map([...M].map(([id, l]) => [id, l.sort().join('\n')])); };
 const failsOf = (rb) => rb.items.reduce((n, it) => n + it.checks.filter((c) => c.status === 'fail').length, 0);
 
 export function differ(state, material, id, { problems = null } = {}) {
   const then = withCode(state, material, id);
   if (material === 'concrete') {
-    const els = state.rc?.elements || []; if (!els.length) return { material, bars: [], fails: { a: 0, b: 0 }, kept: (state.rc?.placed?.length || 0) + (state.rc?.loose?.length || 0), same: true };
-    const a = rcBuild(state), b = rcBuild(then), bars = a.items.filter((it, i) => orderOf(it) !== orderOf(b.items[i])).map((it) => ({ id: it.el.id, name: a.labels.get(it.el.id) || it.el.id })), fails = { a: failsOf(a), b: failsOf(b) };
-    return { material, bars, fails, kept: els.filter((e) => e.bars === 'imported').length + (state.rc.placed?.length || 0) + (state.rc.loose?.length || 0), same: !bars.length && fails.a === fails.b };
+    const els = state.rc?.elements || [], read = els.filter((e) => e.bars === 'imported').length + (state.rc?.loose?.length || 0); if (!els.length && !state.rc?.placed?.length) return { material, bars: [], hand: 0, fails: { a: 0, b: 0 }, kept: read, same: true };
+    const a = rcBuild(state), b = rcBuild(then), bars = a.items.filter((it, i) => orderOf(it) !== orderOf(b.items[i])).map((it) => ({ id: it.el.id, name: a.labels.get(it.el.id) || it.el.id })), fails = { a: failsOf(a), b: failsOf(b) }, put = handOf(b), hand = [...handOf(a)].filter(([k, s]) => put.get(k) !== s).length;
+    return { material, bars, hand, fails, kept: read, same: !bars.length && !hand && fails.a === fails.b };
   }
   const own = new Map((state.ownConns || []).map((d) => [d.id, d])), bolted = (c) => (c.extra?.own ? own.get(c.extra.own)?.bolts?.length : c.params?.grade);
   const conns = (state.connections || []).filter((c) => bolted(c) && connCode(state, c) !== connCode(then, c)).length + (state.bolts || []).filter((q) => boltCode(state, q.grade) !== boltCode(then, q.grade)).length;

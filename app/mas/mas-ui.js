@@ -118,12 +118,12 @@ export function mountMasonry(ctx) {
   }
   /** Joints, bond, where course 1 begins, waste and mortar. v: the record's fields, start as 'a', 'b' or 'at'; set(field, value). */
   function layRows(id, v, set) {
-    const N = (label, value, fn, k, x = {}) => ctx.field(label, ctx.numIn(value, fn, { id: id + k, ...x })), J = { min: LIMITS.joint0, max: LIMITS.joint1 }, W = { min: 0, max: LIMITS.waste, empty: true };
+    const N = (label, value, fn, k, x = {}) => ctx.field(label, ctx.numIn(value, fn, { id: id + k, ...x })), J = { min: LIMITS.joint0, max: LIMITS.joint1 }, W = { min: 0, max: LIMITS.waste, empty: true, plain: true };
     return [...N(inMm('mas.f.joint'), v.joint, (x) => set('joint', x), 'joint', J), ...N(inMm('mas.f.head'), v.head, (x) => set('head', x), 'head', J),
       ...ctx.field(tr('mas.f.bond'), ctx.selectIn([['running', tr('mas.v.bond.running')], ['stack', tr('mas.v.bond.stack')]], v.bond, (x) => set('bond', x), { id: id + 'bond' })),
       ...ctx.field(tr('mas.f.start'), ctx.selectIn([['a', tr('mas.v.start.a')], ['b', tr('mas.v.start.b')], ['at', tr('mas.start.at')]], v.start, (x) => set('start', x), { id: id + 'start' })),
       ...(v.start === 'at' ? N(inMm('mas.start.from'), v.at, (x) => set('at', x), 'at', { min: 0 }) : []),
-      ...N(inPercent('mas.f.waste.pieces'), v.waste?.pieces, (x) => set('waste', { ...v.waste, pieces: x }), 'waste', W), ...N(inPercent('mas.f.waste.mortar'), v.waste?.mortar, (x) => set('waste', { ...v.waste, mortar: x }), 'waste-mortar', W), ...N(tr('mas.mortar.l'), v.mortar, (x) => set('mortar', x), 'mortar', { min: 0, max: LIMITS.mortar, empty: true })];
+      ...N(inPercent('mas.f.waste.pieces'), v.waste?.pieces, (x) => set('waste', { ...v.waste, pieces: x }), 'waste', W), ...N(inPercent('mas.f.waste.mortar'), v.waste?.mortar, (x) => set('waste', { ...v.waste, mortar: x }), 'waste-mortar', W), ...N(tr('mas.mortar.l'), v.mortar, (x) => set('mortar', x), 'mortar', { min: 0, max: LIMITS.mortar, empty: true, plain: true })];
   }
   const fold = (rows) => el('details', { className: 'dc-bg-more', open: more, dataset: { masMore: '' }, ontoggle: (e) => { more = e.target.open; } }, el('summary', {}, tr('mas.more')), el('div', { className: 'dc-props' }, ...rows));
   const says = (piece) => [...(toVerify(piece) ? [note(tr('mas.proposal'), { masProposal: '' })] : []), note(tr('mas.nobars') + ' ' + tr('mas.cast', { tool: tr('rc.kind.wall') }))];
@@ -140,28 +140,31 @@ export function mountMasonry(ctx) {
   // ---------------------------------------------------------------- its panel
   const withLength = (w, L) => { const u = geoOf(bodyOf(w)).T(0); return { a: w.a, b: [w.a[0] + u[0] * L, w.a[1] + u[1] * L] }; };
   function counted(w) { const C = countOf(w), cut = C.cuts.reduce((s, q) => s + q.n, 0); return tr('mas.said', { courses: tr('mas.count', { n: layOf(w).N }), whole: C.whole, half: C.half, cut: cut ? tr('mas.count.cut', { n: cut }) : tr('mas.fit.no') }); }
+  /** The button that was pressed is gone with the panel that was drawn: the box of what it changed has the focus. */
+  const then = (fn, k) => (e) => { const d = e?.target?.ownerDocument || document; const back = () => { const a = d.activeElement; if (!a || a === d.body) d.getElementById?.('dc-mwp-' + k)?.focus(); }; fn(); back(); setTimeout(back, 0); };   // again a moment later: while the focus is in the panel, it is drawn then (refresh, detailcraft.js)
   /** Where the cuts come from, and the lengths and the joint that avoid them. Each length is tried on the wall first. */
   function advice(w, A, set) {
     if (!A.cut) return []; const now = r1(lenOf(w)) + ' mm', out = [];
     const ways = [A.lower, A.upper].filter((v) => v !== null).map((v) => ({ v, r: patchMasonry(w, withLength(w, v)) })).filter((q) => q.r.ok).map((q) => ({ v: q.v, clean: !countOf(q.r.w).cuts.length })), at = ways.map((q) => r1(q.v) + ' mm');
     if (ways.length) {
       out.push(note(!ways.every((q) => q.clean) ? tr('mas.fit.rest', { l: now, at: at.length > 1 ? tr('mas.fit.or', { a: at[0], b: at[1] }) : at[0] }) : at.length > 1 ? tr('mas.fit.cut', { l: now, lower: at[0], upper: at[1] }) : tr('mas.fit.cut.one', { l: now, at: at[0] }), { masFit: '' }),
-        el('div', { className: 'dc-actions' }, ...ways.map((q, i) => button(at[i], { masLen: r1(q.v) }, () => set(withLength(w, q.v), () => tr('mas.fit.done', { l: r1(q.v) })), undefined, tr('mas.fit.take', { l: r1(q.v) })))));
-    } else if (A.line) out.push(note(tr('mas.fit.other'), { masFit: '' }));
-    if (A.head !== null) out.push(el('div', { className: 'dc-actions' }, el('span', { className: 'dc-note' }, tr('mas.fit.head', { j: r1(A.head) })), button(tr('mas.use'), { masHead: r1(A.head) }, () => set({ head: A.head }))));
+        el('div', { className: 'dc-actions' }, ...ways.map((q, i) => button(at[i], { masLen: r1(q.v) }, then(() => set(withLength(w, q.v), () => tr('mas.fit.done', { l: r1(q.v) })), 'len'), undefined, tr('mas.fit.take', { l: r1(q.v) })))));
+    } else if (A.line) out.push(note(tr('mas.fit.other'), { masFit: '' })); else if (A.head === null) out.push(note(tr(typeof w.start === 'number' ? 'mas.fit.start' : 'mas.fit.none'), { masFit: '' }));
+    if (A.head !== null) out.push(el('div', { className: 'dc-actions' }, el('span', { className: 'dc-note' }, tr('mas.fit.head', { j: r1(A.head) })), button(tr('mas.use'), { masHead: r1(A.head) }, then(() => set({ head: A.head }), 'len'))));
     return out;
   }
   function props(w) {
     const body = bodyOf(w), A = advise(w), id = 'dc-mwp-', N = (label, v, fn, k, x = {}) => ctx.field(label, ctx.numIn(v, fn, { id: id + k, ...x })), key = sameSizes(w.piece) ? w.piece.key : TYPED, some = (v) => (v > 0 ? v : undefined);
     const set = (patch, said = () => tr('mas.changed'), label = 'mas.undo.edit') => { const r = edit(tr(label), (tx) => tx.updateMasonry(w.id, patch)); if (r !== null) print(said()); else ctx.renderProps(); return r; };
-    const fit = (i, patch) => { const r = fitOn(body, { ...w.open[i], ...patch }, i); if (r.why) { print(whyText(r)); ctx.renderProps(); } else set(r.patch, undefined, 'rc.undo.opening'); };
+    const fit = (i, patch) => { const r = fitOn(body, { ...w.open[i], ...patch }, i); if (r.why) { print(whyText(r)); ctx.renderProps(); } else set(r.patch, () => (r.pushed ? tr('gwall.pushed') + ' ' : '') + tr('mas.changed'), 'rc.undo.opening'); };
     const pick = (k) => {
       if (k === TYPED) { const { key: _, ...p } = w.piece; set({ piece: p }); return; }
       const p = pieceOf(k), j = jointOf(p), old = jointOf(w.piece); o.last = k; set({ piece: p, ...(w.joint === old ? { joint: j } : {}), ...(w.head === old ? { head: j } : {}) });
     };
     const size = (k, v) => { const { key: _, ...p } = w.piece; set({ piece: { ...p, [k]: v || undefined } }); };
     const begins = typeof w.start === 'number' ? { start: 'at', at: w.start } : { start: w.start, at: 0 };
-    const lay = (k, v) => set(k === 'start' ? { start: v === 'at' ? 0 : v } : k === 'at' ? { start: v } : k === 'waste' ? { waste: some(v.pieces) || some(v.mortar) ? { pieces: some(v.pieces), mortar: some(v.mortar) } : null } : k === 'mortar' ? { mortar: some(v) ?? null } : { [k]: v });
+    const again = (v) => () => { const s = rec(w.id)?.start; return Math.abs(s - v) > 0.05 ? tr('mas.start.same', { m: r1(w.piece.l + w.head), a: r1(v), b: r1(s) }) : tr('mas.changed'); };
+    const lay = (k, v) => set(k === 'start' ? { start: v === 'at' ? 0 : v } : k === 'at' ? { start: v } : k === 'waste' ? { waste: some(v.pieces) || some(v.mortar) ? { pieces: some(v.pieces), mortar: some(v.mortar) } : null } : k === 'mortar' ? { mortar: some(v) ?? null } : { [k]: v }, k === 'at' ? again(v) : undefined);
     const notes = inUnits(() => masonryProblems(ST.model.state)).filter((p) => p.ids.includes(w.id)), refs = [{ kind: 'masonry', id: w.id }];
     return [note(counted(w), { masSaid: '' }), ...advice(w, A, set), ...(notes.length ? [el('ul', { className: 'dc-msgs', dataset: { masNotes: '' } }, ...notes.slice(0, NOTES).map((p) => el('li', {}, p.text)))] : []),
       el('div', { className: 'dc-props', dataset: { masProps: w.id } }, ...pieceRows(id, { ...w.piece, key }, pick, size), ...N(tr('gwall.len'), lenOf(w), (v) => set(withLength(w, v)), 'len', { min: WALL.len }), ...N(tr('rc.draw.height'), w.z1 - w.z0, (v) => set({ z1: w.z0 + v }), 'height', { min: WALL.high, max: WALL.tall })),
@@ -171,8 +174,8 @@ export function mountMasonry(ctx) {
   }
   /** An opening: its boxes, and where it would meet the joints and the courses. */
   function opening(w, q, i, A, fit, set) {
-    const k = w.id + ':' + i, line = (word, values, act, data) => (values.length ? [el('div', { className: 'dc-actions' }, el('span', { className: 'dc-note' }, tr(word)), ...values.map((v) => button(r1(v), { [data]: r1(v) }, () => act(v))))] : []);
-    const at = A.at === null ? [] : [el('div', { className: 'dc-actions' }, el('span', { className: 'dc-note' }, tr('mas.open.at', { at: r1(A.at) })), button(tr('mas.open.move'), { masOpenAt: r1(A.at) }, () => fit(i, { at: A.at })))];
+    const k = w.id + ':' + i, line = (word, values, act, data) => (values.length ? [el('div', { className: 'dc-actions' }, el('span', { className: 'dc-note' }, tr(word)), ...values.map((v) => button(r1(v), { [data]: r1(v) }, then(() => act(v), 'op' + i + '-' + (data === 'masSill' ? 'sill' : 'h')))))] : []);
+    const at = A.at === null ? [] : [el('div', { className: 'dc-actions' }, el('span', { className: 'dc-note' }, tr('mas.open.at', { at: r1(A.at) })), button(tr('mas.open.move'), { masOpenAt: r1(A.at) }, then(() => fit(i, { at: A.at }), 'op' + i + '-at')))];
     return openingForm(ctx, { o: q, i, id: 'dc-mwp-op', data: 'masOpening', isOpen: unfolded.has(k), fold: (to) => { if (to) unfolded.add(k); else unfolded.delete(k); }, to: (patch) => fit(i, patch), off: () => { unfolded.clear(); set({ open: w.open.filter((_, j) => j !== i) }, undefined, 'rc.undo.opening'); },
       more: [...at, ...line('mas.open.sill', A.sill, (v) => fit(i, { sill: v }), 'masSill'), ...line('mas.open.head', A.head, (v) => fit(i, { h: v - q.sill }), 'masTop')] });
   }

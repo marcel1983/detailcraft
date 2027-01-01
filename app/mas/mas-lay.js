@@ -15,7 +15,7 @@
  *
  * The rules. Course n goes from (n-1)(h + joint) to n(h + joint) over z0, its joint at the bottom. Odd courses begin at the start, even ones half a module (l + head) before it, or at the same
  * place in stack bond; the pattern goes on over doors and windows. In a run between two ends or jambs: whole and half pieces when the upright joints can share the difference (each loses TIGHT at
- * most; they gain one joint together at most, and none gets over WIDE); else no piece is under a quarter of a piece, its neighbour gives what is missing; a run shorter than a piece is one piece.
+ * most; they gain one joint together at most, and none gets over WIDE); else no piece is under a quarter of a piece, its neighbour gives what is missing; a run no longer than a piece is one piece, or two halves with their joint.
  * Beside an opening a course is cut straight at the jamb; under a sill and over a head that are not on a course stand pieces cut in height, when they are LEAST high and a quarter of the piece.
  * TIGHT, a quarter and LEAST are choices made here; WIDE is the joint that is usual at most with made pieces. Nothing of this is a check of strength.
  */
@@ -37,6 +37,7 @@ function fit(S, p, q, l, j) {
   if (n) for (const i of [n, 0]) for (const to of [l, (l - j) / 2]) {   // an end piece that is whole or half but for little
     const d = S[i] - to; if (Math.abs(d) > E && gap + d >= -TIGHT * n - E && (gap + d <= TIGHT * n + E || (gap + d <= j + E && j + (gap + d) / n <= wide + E))) { S[i] = to; gap = left(); }
   }
+  if (q - p <= l + TIGHT + E && !(n === 1 && S.every((v) => Math.abs(v - (l - j) / 2) <= E))) return [[r3(p), r3(Math.min(q, p + l))]];
   if (n && gap / n + j <= wide + E && gap >= -TIGHT * n - E && S[0] >= least - E && S[n] >= least - E) return place(gap);
   const mend = (i, o) => { const both = S[o] + S[i]; if (S[i] < least - E && both >= 2 * least) { S[i] = least; S[o] = both - least; } };   // an end under a quarter: its neighbour gives what is missing
   if (n) { mend(n, n - 1); mend(0, 1); gap = left(); }

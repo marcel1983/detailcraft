@@ -18,7 +18,7 @@ import { lenText, tenthText, areaText, dimStyle } from '../dim-style.js';
 import { sheetScale } from '../sheet-context.js';
 import { numberOf } from '../gwall.js';
 import { layOf } from './mas-lay.js';
-import { masName } from './mas-words.js';
+import { masName, mortarText } from './mas-words.js';
 import { toVerify } from './mas-pieces.js';
 import { courseLines } from './mas-body.js';
 import { cornersIn } from './mas-list.js';
@@ -26,7 +26,7 @@ import { cornersIn } from './mas-list.js';
 export const SCALES = Object.freeze([20, 25, 50, 100]);
 const LOW = 1.2, SHORT = 2, PARTS = [50, 25, 20];   // mm on paper: the least pitch of the courses and the least piece; the scales of a wall on several sheets
 const SIDE = 92, GAP = 6, LEFT = 8, RIGHT = 17, DIMS = 16, PLAN = 8, SMALL = 300;   // the table and what is between it and the view; the room for the numbers of the courses, the heights, the lengths; over and under a plan; a drawing area narrower than this is a small paper
-const THIN = { w: 0.13 }, JOINT = { w: 0.13 }, EDGE = { w: 0.5 }, OPEN = { w: 0.3 }, CUT = { w: 0.09 }, MATCH = { w: 0.25, dash: [8, 1.5, 1, 1.5] }, H = 2.1, NUM = 1.8, E = 0.5, YD3 = 0.764554857984;
+const THIN = { w: 0.13 }, JOINT = { w: 0.13 }, EDGE = { w: 0.5 }, OPEN = { w: 0.3 }, CUT = { w: 0.09 }, MATCH = { w: 0.25, dash: [8, 1.5, 1, 1.5] }, H = 2.1, NUM = 1.8, E = 0.5;
 
 export const sheetNo = (w, list) => 'MW-' + String(numberOf(w, list)).replace(/^\d+/, (n) => n.padStart(2, '0')).replace(/ \((\d+)\)$/, '-$1');
 const letterOf = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(97 + (n - 1) % 26) + s; return s; };
@@ -70,7 +70,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     t('mas.dwg.piece', { piece: [thick, h, l].map(tenthText).join(' x '), joint: tenthText(w.joint), head: tenthText(w.head), bond: t(w.bond === 'stack' ? 'mas.dwg.bond.stack' : 'mas.dwg.bond.running') }),
     ...(toVerify(w.piece) ? [t('mas.verify')] : []), t('mas.dwg.nobars'), ...(others.length ? [t('mas.dwg.corner', { names: others.join(', ') })] : []), t('mas.limits'),
   ];   // always in this order
-  const said = [...new Set([...(sum.cuts.length ? [t('mas.dwg.cut')] : []), ...lay.fill.map((f) => ((f.over ?? f.under) === undefined ? t('mas.dwg.fill', { h: lenText(f.h), n: f.n }) : t('mas.dwg.fill.open', { h: lenText(f.h), n: f.n, i: (f.over ?? f.under) + 1 })))])];
+  const said = [...new Set([...(sum.cuts.length ? [t('mas.dwg.cut')] : []), ...lay.fill.map((f) => ((f.over ?? f.under) === undefined ? t('mas.dwg.fill', { h: lenText(f.h), n: f.n }) : t('mas.dwg.fill.' + (f.over === undefined ? 'under' : 'over'), { h: lenText(f.h), i: (f.over ?? f.under) + 1 })))])];
 
   // ---- the scale, and the parts of a wall that is too long for one sheet
   const used = small ? Math.max(0, kit.wrapped(facts.join(' '), wide - 4, H).length - 3) * 3 : 0;   // the notes of a small paper are over the view, in three lines that take nothing from it
@@ -116,13 +116,12 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     return [
       row(t('mas.dwg.count'), '', '', { bold: true }), row(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
       ...(sum.whole ? [row(t('mas.dwg.whole'), size(l, h), String(sum.whole))] : []), ...(sum.half ? [row(t('mas.dwg.half'), size((l - w.head) / 2, h), String(sum.half))] : []),
-      ...sum.cuts.map((q) => row(q.letter + '   ' + t('mas.dwg.cut.one'), plainCut(q), String(q.n))), row(t('rep.total'), '', String(sum.pieces), { bold: true, keep: tall * (2 + (W.pieces !== undefined) + !!w.mortar) }),
+      ...sum.cuts.map((q) => row(q.letter + '   ' + t('mas.dwg.cut.one'), plainCut(q), String(q.n))), row(t('rep.total'), '', String(sum.pieces), { bold: true, keep: tall * (2 + (W.pieces > 0) + !!w.mortar) }),
       row(t('mas.dwg.net'), '', areaText(sum.m2) + (dimStyle().units === 'ftin' ? ' ft²' : ' m²')),
-      ...(W.pieces !== undefined ? [row(t('mas.dwg.waste', { p: W.pieces }), '', String(bought(W.pieces)))] : []),
-      ...(w.mortar ? [row(t('mas.dwg.mortar'), '', volume(sum.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)))] : []), { h: 3, draw() {} },
+      ...(W.pieces > 0 ? [row(t('mas.dwg.waste', { p: W.pieces }), '', String(bought(W.pieces)))] : []),
+      ...(w.mortar ? [row(W.mortar > 0 ? t('mas.dwg.mortar.waste', { p: W.mortar }) : t('mas.dwg.mortar'), '', mortarText(sum.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)))] : []), { h: 3, draw() {} },
     ];
   }
-  function volume(m3) { return dimStyle().units === 'ftin' ? (m3 / YD3).toFixed(3) + ' yd³' : m3.toFixed(3) + ' m³'; }
   /** Rows one under the other in columns [x, top, wide, bottom]; the notes after them, whole. null: the next column. → the rows that have no room */
   function flow(S, rows, notes, cols) {
     const left = [...rows], need = high2(notes); let k = 0, y = cols[0][1];
@@ -172,16 +171,16 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     S.says('mas.view', [page, lay.courses.map((c) => c.pieces.map((p) => [p.x0, p.x1, p.z0, p.z1].map(Math.round))), open.map((o) => [o.kind, o.at, o.sill, o.w, o.h].map((v) => (typeof v === 'number' ? Math.round(v) : v))), Math.round(thick)], from);
     return lost;
 
-    /** A chain with the whole beyond it. A figure with no room between its ticks stands on the other side of the line, moved along it if it must be. */
+    /** A chain with the whole beyond it. A figure with no room between its ticks stands on the other side of the line, moved along it if it must be, past the ends of the lines and a millimetre from the next figure; else it is in the note of what had no room. */
     function chain(way, vals) {
-      const h1 = way === 'h', P = h1 ? X : Y, base = h1 ? oy : x1, side = h1 ? -1 : 1, near = base + side * Math.max(4.5, F + 2), far = base + side * 12, ends = [P(vals[0]), P(vals.at(-1))];   // the lines of the whole go past the figures of the parts
+      const h1 = way === 'h', P = h1 ? X : Y, base = h1 ? oy : x1, side = h1 ? -1 : 1, near = base + side * Math.max(4.5, F + 2), far = base + side * 13, ends = [P(vals[0]), P(vals.at(-1))];   // the lines of the whole go past the figures of the parts
       S.track.begin(V, way, base, 'mas' + way + vals.map(Math.round).join(','));
       const put = (a, b, at) => {
-        S[h1 ? 'dimH' : 'dimV'](P(a), P(b), at, base, b - a, V); const it = S.items.at(-1), r = () => textBox(it.s, it.x, it.y, it.h, it), long = Math.abs(P(b) - P(a)); if (textWidth(it.s, it.h) + 1 <= long || at === far) { boxes.push(r()); return; }
-        const along = h1 ? 'x' : 'y', c = it[along]; it[h1 ? 'y' : 'x'] = at + side * (it.h + 1.1); for (const d of steps(14, 1)) { it[along] = c + d; const q = r(); if (free(q) && !ends.some((v) => v > q[along + '0'] - 0.3 && v < q[along + '1'] + 0.3)) { boxes.push(r()); if (Math.abs(d) > long / 2 + 1) S.P(h1 ? [[c, at], [c + d, at - 0.9]] : [[at, c], [at + 0.9, c + d]], THIN); return; } }
+        S[h1 ? 'dimH' : 'dimV'](P(a), P(b), at, base, b - a, V); const it = S.items.at(-1), r = () => textBox(it.s, it.x, it.y, it.h, it), long = Math.abs(P(b) - P(a)); if (textWidth(it.s, it.h) + 2 <= long || at === far) { boxes.push(r()); return; }
+        const along = h1 ? 'x' : 'y', c = it[along]; it[h1 ? 'y' : 'x'] = at + side * (it.h + 1.9); for (const d of steps(14, 1)) { it[along] = c + d; const q = r(), w1 = { ...q, [along + '0']: q[along + '0'] - 0.4, [along + '1']: q[along + '1'] + 0.4 }; if (free(w1) && !ends.some((v) => v > q[along + '0'] - 0.3 && v < q[along + '1'] + 0.3)) { boxes.push(r()); if (Math.abs(d) > long / 2 + 1) S.P(h1 ? [[c, at], [c + d, at - 1.5]] : [[at, c], [at + 1.5, c + d]], THIN); return; } }
         lost.push(it.s); S.items.pop();
       };
-      if (vals.length > 2) for (let k = 1; k < vals.length; k++) put(vals[k - 1], vals[k], near); put(vals[0], vals.at(-1), vals.length > 2 ? far : near); S.track.end();
+      put(vals[0], vals.at(-1), vals.length > 2 ? far : near); if (vals.length > 2) for (let k = 1; k < vals.length; k++) put(vals[k - 1], vals[k], near); S.track.end();
     }
 
     /** The numbers of the courses: each, or every fifth and the last where they are close. */

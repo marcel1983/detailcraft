@@ -25,7 +25,7 @@ await part('the two first courses, by hand', () => {
   eq(two(2775), [[...six, 375], [190, ...six, 175]], '2775');
   for (const L of [2790, 2785, 2800]) eq(two(L), [[...six, 390], [190, ...six, 190]], L + ': the joints take it');
   eq(two(2805), [[...six, 297.5, 97.5], [190, ...six, 205]], '2805: over one joint'); eq(two(795), [[390, 287.5, 97.5], [190, 390, 195]], '795: one joint cannot take 5');
-  eq([two(390), two(300)], [[[390], [190, 190]], [[300], [190, 100]]], 'short ones'); eq(two(6000), [Array(15).fill(390), [190, ...Array(14).fill(390), 190]], '6000');
+  eq([two(390), two(300)], [[[390], [190, 190]], [[300], [300]]], 'as long as a piece: one, and two halves; a shorter one is one piece in every course'); eq(two(6000), [Array(15).fill(390), [190, ...Array(14).fill(390), 190]], '6000');
   eq(two(2775, { start: 'b' }), [[375, ...six], [175, ...six, 190]], 'from the other end'); eq(two(2775, { start: 150 }), [[140, ...six, 225], [340, ...Array(5).fill(390), 317.5, 97.5]], 'from a place between');
   eq(two(2775, { bond: 'stack' }), [[...six, 375], [...six, 375]], 'stack bond');
 });
@@ -48,6 +48,16 @@ await part('every length', () => {
   eq(bad, 0, 'both ends filled'); ok(max <= 390.001 && min >= 97.499, 'no piece over a whole one or under a quarter', [min, max]); ok(jmin >= 8.99 && jmax <= 12.01, 'joints of 9 to 12', [jmin, jmax]); ok(apart >= 92, 'no joint over a joint', apart);
 });
 
+await part('a pier no longer than a piece', () => {
+  const bad = []; let n = 0; for (const l of [390, 397, 240]) for (let at = 300; at <= 300 + l + 10; at += 23) for (let pier = 60; pier <= l; pier += 7) for (const [bond, start] of [['running', 'a'], ['running', 'b'], ['stack', 137]]) {
+    const w = W(6000, 800, { piece: { ...P, l }, bond, start, open: [{ kind: 'door', at, sill: 0, w: 900, h: 600 }, { kind: 'door', at: at + 900 + pier, sill: 0, w: 900, h: 600 }] });
+    for (const c of La.layOf(w).courses.slice(0, 2)) { const q = c.pieces.filter((p) => p.x0 > at + 899 && p.x1 < at + 901 + pier), d = q.map((p) => p.x1 - p.x0); n++; if (!(q.length === 1 && Math.abs(d[0] - pier) < 0.01) && !(q.length === 2 && d.every((v) => Math.abs(v - (l - 10) / 2) < 0.01))) bad.push([l, at, pier, d]); }
+  }
+  ok(n > 5000 && !bad.length, 'is one piece, or two halves', bad.slice(0, 5));
+  const w = W(4000, 2448, { piece: Pi.pieceOf('block15'), open: [{ kind: 'door', at: 900, sill: 0, w: 900, h: 2040 }, { kind: 'window', at: 1910, sill: 816, w: 900, h: 1224 }] }); eq([course(w, 6).filter((v) => v < 130), La.smallOf(w)], [[110], []], 'between a door and a window 110 apart: 110, not 21.5 and 78.5'); ok(!La.countOf(w).cuts.some((q) => q.l < 90), 'and nothing thinner in the list', La.countOf(w).cuts);
+  for (const q of [W(5990, 2400), W(2775, 2500, { start: 'b' }), W(300, 300), W(6000, 3000, { piece: { l: 50, h: 30, t: 50 }, joint: 3, head: 3 })]) ok(Re.mostOf(q) >= La.countOf(q).pieces, 'never more pieces than what is counted on for the limit', [Re.mostOf(q), La.countOf(q).pieces]);
+});
+
 await part('what would avoid the cuts', () => {
   const a = La.advise(W1); eq([a.cut, a.lower, a.upper, a.head], [true, 2590, 2790, 7.5], '2775'); eq(count(W(2775, 2400, { head: 7.5 }))[2], [], 'with that joint there is none');
   const b = La.advise(W(6000, 400, { piece: { ...P, l: 397 } })); eq([b.lower, b.upper, b.head], [5891.5, 6095, null], 'a joint of 3.2 is not offered'); eq(La.advise(W(2790, 2400)).cut, false, 'none to avoid');
@@ -66,12 +76,14 @@ await part('the lists', () => {
   eq([all.buy.length, all.buy[0].n, all.buy[0].order, all.unsaid.map((q) => q.id)], [1, 261, 266, ['i2']], 'two walls of one piece'); eq(Li.countWalls([v]).mortar, null, 'not given');
   eq(['all', 'wall', 'phase'].map((by) => Li.masonryGroups(X, by).map((g) => g.list.length)), [[2], [1, 1], [1, 1]], 'in groups');
   const [T] = Li.masonryTables(X); eq(T.walls.slice(1).map((r) => r.slice(2, 5)), [['72', '6', '12'], ['153', '18', '0'], ['225', '24', '12']], 'the walls and their sum', T.walls); eq(T.notes[0], I.t('mas.limits'), 'what is not checked comes first'); eq(Li.masonryCsv(X).split(/\r?\n/)[0].includes(I.t('mas.limits')), true, 'also in the CSV');
-  ok(Li.masonryTables({ state: { masonry: [v] } })[0].notes.includes(I.t('mas.mortar.none')), 'mortar: not given'); for (const k of ['walls', 'cuts', 'buy']) ok(T[k].every((r) => r.length === T[k][0].length), k + ': every row as long as the head');
+  ok(Li.masonryTables({ state: { masonry: [v] } })[0].notes.includes(I.t('mas.mortar.none')), 'mortar: not given'); ok(T.notes.some((s) => s.startsWith(I.t('mas.mortar.sum', { v: '0.133 m³' }))) && !T.notes.some((s) => /% of waste/.test(s)), 'the mortar, with no word of waste', T.notes);
+  const Z = Li.masonryTables({ state: { masonry: [{ ...w, waste: { pieces: 0, mortar: 10 } }] } })[0]; ok(Z.notes.some((s) => s.includes('0.147 m³') && s.includes(I.t('mas.mortar.waste', { p: 10 }))), 'and with its waste, which is said', Z.notes); ok(I.t('mas.list.once').includes('half'), 'a half one is bought as a whole one too: said');
+  for (const k of ['walls', 'cuts', 'buy']) ok(T[k].every((r) => r.length === T[k][0].length), k + ': every row as long as the head');
 });
 
 await part('the notes of the Problems panel', () => {
   const at = (id, a, b, o) => ({ id, phase: 1, ...W(1000, 2400, { a, b, ...o }) }), codes = (...l) => Li.masonryProblems({ masonry: l }).map((p) => [p.code, p.ids]);
-  eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [0, 0], [0, 3990])), [['mas-corner', ['i1', 'i2']]], 'a corner'); eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [500, 90], [500, 4080])), [], '30 apart: none'); eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [500, 75], [500, 4065])).length, 1, '15 apart');
+  eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [0, 0], [0, 3990])), [['mas-corner', ['i1', 'i2']]], 'a corner'); ok(!/walls block wall/i.test(Li.masonryProblems({ masonry: [at('i1', [0, 0], [3990, 0], { no: 1 }), at('i2', [0, 0], [0, 3990], { no: 2 })] })[0].text), 'its words do not say wall twice'); eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [500, 90], [500, 4080])), [], '30 apart: none'); eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [500, 75], [500, 4065])).length, 1, '15 apart');
   eq(codes(at('i1', [0, 0], [3990, 0]), at('i2', [0, 0], [3990, 0], { z0: 2400, z1: 4800 })), [], 'one over the other'); eq(codes(at('i1', [0, 0], [3990, 3990]), at('i2', [2500, 0], [3990, 1000])), [], 'slanted: not by the boxes round them');
   eq(codes(at('i1', [0, 0], [5990, 0], { z1: 2420 })), [['mas-fill', ['i1']]], 'a strip'); eq(codes(at('i1', [0, 0], [2000, 0], { z1: 400, open: [{ kind: 'door', at: 60, sill: 0, w: 900, h: 300 }] })).some((p) => p[0] === 'mas-small'), true, 'a short pier');
   eq(Li.masonryProblems({}), [], 'without such walls nothing');

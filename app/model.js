@@ -177,7 +177,7 @@ import { usesShapes, topsMost } from './rc/outline.js';   // walls with a sloped
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, numberedGeneric, LIMITS as GWALL } from './gwall.js';   // generic walls
 import { sayWhy } from './gwall-edit.js';
-import { usesMasonry, checkMasonry, patchMasonry, numberedMasonry, fromGeneric, LIMITS as MASONRY } from './mas/mas-rec.js';   // walls of block or brick
+import { usesMasonry, mostOf, roomFor, checkMasonry, patchMasonry, numberedMasonry, fromGeneric, LIMITS as MASONRY } from './mas/mas-rec.js';   // walls of block or brick
 import { sayWhy as masonryWhy } from './mas/mas-words.js';
 import { usesUnknownCode, cleanCode, codesOf } from './codes/codes.js';
 import { usesCovers, usesSkylights, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
@@ -1632,6 +1632,7 @@ class Tx {
     const r = checkMasonry(x), list = this._s.masonry || [];
     if (!r.ok) throw new Error(t(...masonryWhy(r)));
     if (list.length >= MASONRY.walls) throw new Error(t('mas.err.many', { n: MASONRY.walls }));
+    if (!roomFor(list, r.w)) throw new Error(t('mas.err.total', { n: MASONRY.total }));
     const id = this.nextId('i'), phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
     this._s.masonry = [...list, { id, phase, ...numberedMasonry(r.w, list) }];
@@ -1643,6 +1644,7 @@ class Tx {
     if (i < 0) throw new Error(t('mas.err.gone'));
     const { id: _, phase: was, ...w } = list[i], r = patchMasonry(w, patch), ph = phase === undefined ? was || 1 : cleanPhase(phase);
     if (!r.ok) throw new Error(t(...masonryWhy(r)));
+    if (!roomFor(list, r.w, id) && mostOf(r.w) > mostOf(list[i])) throw new Error(t('mas.err.total', { n: MASONRY.total }));
     if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(ph);
     this._s.masonry = list.map((x, k) => (k === i ? { id, phase: ph, ...r.w } : x));
@@ -2379,10 +2381,11 @@ export function readModel(text) {
     if (got.length < from.length) warnings.push(t('model.warn.gwall', { n: from.length - got.length }));
   }
   if (j.masonry !== undefined) {   // walls of block or brick (mas/mas-rec.js): the key exists only when there is one
-    const got = [], lost = [];
-    for (const x of first(j.masonry, MASONRY.walls)) { const r = checkMasonry(x); if (r.ok) got.push({ id: uid(x.id, 'i'), phase: cleanPhase(x.phase) || 1, ...r.w }); else if (r.why === 'way') throw new Error(t('mas.err.way')); else lost.push(cleanText(x?.name, 40) || (Number.isInteger(x?.no) ? String(x.no) : '?')); }   // one that is detailed in a way that is not known here would lose a part: the file is not opened
+    const got = [], lost = [], over = []; let pieces = 0;
+    for (const x of first(j.masonry, MASONRY.walls)) { const r = checkMasonry(x); if (r.ok && (pieces += mostOf(r.w)) > MASONRY.total) { pieces -= mostOf(r.w); over.push(r.w.name || String(r.w.no || '?')); } else if (r.ok) got.push({ id: uid(x.id, 'i'), phase: cleanPhase(x.phase) || 1, ...r.w }); else if (r.why === 'way') throw new Error(t('mas.err.way')); else lost.push(cleanText(x?.name, 40) || (Number.isInteger(x?.no) ? String(x.no) : '?')); }   // one that is detailed in a way that is not known here would lose a part: the file is not opened
     for (const w of got) if (!w.no) Object.assign(w, numberedMasonry(w, got));
     if (got.length) s.masonry = got;
+    if (over.length) warnings.push(t('model.warn.masonry-many', { n: MASONRY.total, list: over.slice(0, 12).join(', ') + (over.length > 12 ? ' …' : '') }));
     if (lost.length) warnings.push(t('model.warn.masonry', { list: lost.slice(0, 12).join(', ') + (lost.length > 12 ? ' …' : '') }));
   }
   if (j.covers !== undefined || j.coverShapes !== undefined || j.trimShapes !== undefined) {   // surfaces of sheets (cover/cover-rec.js) and the shapes typed for them. One whose host or shape is not there stays as it is: it says where it was

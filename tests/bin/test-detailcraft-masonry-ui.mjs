@@ -59,6 +59,29 @@ await part('its panel', () => {
   ok(H.panel.textContent.includes(t('mas.nobars')), 'it says that no reinforcement is defined'); ok(H.ui.describe(H.id).includes('Store'), 'and the status line names it', H.ui.describe(H.id));
 });
 
+await part('what is said when something typed is not what is kept', () => {
+  const H = one(2780); H.set('dc-mwp-start', 'at'); H.set('dc-mwp-at', 1000); eq([H.w().start, H.last()], [200, t('mas.start.same', { m: '400', a: '1000', b: '200' })], 'a place past the first piece is the same as a nearer one'); H.set('dc-mwp-at', 150); eq([H.w().start, H.last()], [150, t('mas.changed')], 'a near one is kept'); eq(H.text('[data-mas-fit]'), t('mas.fit.start'), 'where course 1 begins elsewhere no length is offered, and why');
+  const D = one(5990, { open: [{ kind: 'door', at: 1000, sill: 0, w: 900, h: 2000 }] }); D.set('dc-mwp-op0-at', 20); eq([D.w().open[0].at, D.last().startsWith(t('gwall.pushed'))], [50, true], 'an opening too near the end is moved in, and that is said', D.last());
+});
+
+await part('a button that is gone leaves the focus in the box of what it changed', async () => {
+  // as in the program: with the focus in the panel it is drawn a moment after the change, and the button is gone only then
+  const H = one(2780), draw = H.ctx.renderProps, moment = () => new Promise((r) => setTimeout(r, 5)); document.getElementById = (id) => H.by(id) || null;
+  const press = async (q) => { const b = H.panel.querySelector(q); b.focus(); H.ctx.renderProps = () => setTimeout(draw, 0); b.click(); await moment(); H.ctx.renderProps = draw; return document.activeElement?.getAttribute('id') ?? null; };
+  eq(await press('[data-mas-len="2790"]'), 'dc-mwp-len', 'a length'); H.m.change('o', (tx) => tx.updateMasonry(H.id, { open: [{ kind: 'window', at: 1000, sill: 850, w: 900, h: 1050 }] })); H.ctx.renderProps(); eq(await press('[data-mas-open-at]'), 'dc-mwp-op0-at', 'a joint'); eq(await press('[data-mas-sill]'), 'dc-mwp-op0-sill', 'a sill'); eq(await press('[data-mas-top]'), 'dc-mwp-op0-h', 'a head'); delete document.getElementById;
+});
+
+await part('a percentage is refused without a word about lengths', async () => {
+  const { numBox } = await load('num-box.js'), said = [], b = numBox((s) => said.push(s), 5, () => said.push('set'), { min: 0, max: 50, empty: true, plain: true }); const type = (v) => { b.value = v; b.dispatchEvent({ type: 'change', target: b }); }; type('x5'); eq(said.splice(0), [t('app.num.bad')], 'x5'); type('60'); eq(said.splice(0), [t('app.num.range', { min: '0', max: '50' })], '60'); type('2*3'); eq(said, ['set'], 'a calculation is read');
+  const src = fs.readFileSync(path.join(APP, 'mas/mas-ui.js'), 'utf8'); eq(src.split('plain: true').length - 1, 2, 'the boxes of waste and of mortar are such boxes');
+});
+
+await part('the switch of the general plans, in a project with these walls only', async () => {
+  const P = Node.prototype; P.before ??= function (x) { const k = this.parentNode.kids; k.splice(k.indexOf(this), 0, x); x.parentNode = this.parentNode; }; P.remove ??= function () { const k = this.parentNode.kids; k.splice(k.indexOf(this), 1); this.parentNode = null; }; P.showModal ??= () => {}; P.close ??= function () { this.dispatchEvent({ type: 'close', target: this }); };
+  const Sg = await load('sheet-gen-ui.js'), Bu = await load('build.js'), Mk = await load('marks.js'), H = one(2780), look = (m) => { const root = new Node('div'), d = new Node('dialog'), foot = new Node('div'), built = Bu.build(m.state), marks = Mk.markParts(built); foot.className = 'dc-dlg-foot'; d.append(foot); Sg.mountSheetGen({ ctx: { model: m, built, marks }, root, edit: (l, fn) => m.change(l, fn), draw: () => [], after() {}, dialogs: [d] }).open(); return root; };
+  const b = look(H.m).querySelector('[data-sheet-gen-do="gwalls-off"]'); ok(b, 'it is offered'); b?.click(); eq(H.m.state.sheetSetup?.genericWalls, false, 'and takes them off'); ok(look(H.m).querySelector('[data-sheet-gen-do="gwalls"]'), 'then it brings them back'); ok(!look(new Md.Model(Md.emptyState('Bare'))).querySelector('[data-sheet-gen-do="gwalls-off"]'), 'without such walls it is not there');
+});
+
 await part('doors and windows', () => {
   const H = one(5990), at = (p) => H.ui.over(p, null); H.ctx.setTool('opening'); eq(at([2000, 3000, 0]), null, 'no wall there'); const g = at([2000, 0, 0]); ok(g?.mas && g.w.id === H.id, 'the wall under the pointer'); ok(H.ui.openShown(g), 'the door is shown before'); H.ui.openDo(g); eq(H.w().open.map((o) => [o.kind, o.sill, o.w, o.h]), [['door', 0, 900, 2100]], 'a door'); eq([H.edits, H.last()], [[t('rc.undo.opening')], t('mas.open.done')], 'one step');
   H.opts.opening = { kind: 'window', w: 1200, h: 1200, sill: 900 }; H.ui.openDo(at([4200, 0, 0])); eq(H.w().open.length, 2, 'a window'); H.ui.openDo(at([4300, 0, 0])); eq(H.w().open.length, 2, 'not one over another'); ok(H.ui.inHole([2000, 0, 0]) !== undefined, 'a click in it goes through');

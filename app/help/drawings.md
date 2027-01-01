@@ -367,7 +367,7 @@ Plans can show the concrete beams, columns, walls and slabs with the steel, each
 
 ### Generic walls on the general drawings
 
-General plans and elevations show the [generic walls](topic:reinforced-concrete#generic-walls) with a faint line, without a name, a dimension or a hatch. A plan cuts them 1.2 m over its level: a door is a gap, and a window a gap with two lines. Steel, words and the circles of the grids stay in front of them. A wall that goes on past the edge of the view ends there in a break line. They never change the scale, a number or a mark, and no issued sheet needs a revision for them. The other sheets do not have them.
+General plans and elevations show the [generic walls](topic:reinforced-concrete#generic-walls) with a faint line, without a name, a dimension or a hatch. A plan cuts them 1.2 m over its level: a door is a gap, and a window a gap with two lines. Steel, words and the circles of the grids stay in front of them. A wall that goes on past the edge of the view ends there in a break line. They never change the scale, a number or a mark, and no issued sheet needs a revision for them. The other sheets do not have them. [Walls of block and brick](topic:block-walls) are shown in the same way, and the same button takes them off.
 
 To draw without them, open {{ui:How the sheets are written}} and press {{ui:Take them off the drawings}}; {{ui:Show them on the drawings}} brings them back. The choice is saved in the project. In DWG and DXF they are on a layer of their own: DC-GENERIC, or A-WALL with the names of the National CAD Standard.
 

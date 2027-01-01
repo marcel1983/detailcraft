@@ -227,7 +227,7 @@ function wholeWalls(ops, was, now) {
   });
 }
 /** The shape of a wall of pieces (mas/mas-rec.js) in the same way: its line, height, piece, joints, bond, start and openings. Its name, phase, waste and mortar go alone. It cannot be divided, so nothing is said of its length. */
-const MASONRY_SHAPE = ['a', 'b', 'side', 'z0', 'z1', 'piece', 'joint', 'head', 'bond', 'start', 'open', 'way'], masonryStep = (o) => (['put', 'atom'].includes(o.o) && o.path?.[0] === 'masonry' && o.path.length > 2 && MASONRY_SHAPE.includes(o.path[2]) ? o.path[1].slice(1) : null);
+export const MASONRY_SHAPE = ['a', 'b', 'side', 'z0', 'z1', 'piece', 'joint', 'head', 'bond', 'start', 'open', 'way'], masonryStep = (o) => (['put', 'atom'].includes(o.o) && o.path?.[0] === 'masonry' && o.path.length > 2 && MASONRY_SHAPE.includes(o.path[2]) ? o.path[1].slice(1) : null);
 function wholeMasonry(ops, to) {
   const done = new Set(); if (!ops.some(masonryStep)) return ops;
   return ops.flatMap((o) => {
