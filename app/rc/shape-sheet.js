@@ -7,8 +7,10 @@
  *   dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE })   writes:
  *     one label for the bars of a layer, with its marks as a range where no other mark lies between them, and a line to one of these bars; every other mark by itself
  *     at the bars of such a layer, outside the concrete: the mark of the first and the last of every row of bars whose marks go on one by one, and that of the longest
- *     the welded mesh of a slab by points (mesh-ring.js): each piece of a sheet with its cuts dashed, a diagonal and its mark, and the lap once each way
+ *     the welded mesh of a slab by points (mesh-ring.js): each piece of a sheet with its cuts dashed, a diagonal and its mark, and the lap once each way. What it gives back
+ *     is the places of these words: no line of a bar or of a sheet goes through them (`gapped`), and no word stands on the edge of a sheet
  *     the heights of a wall, or lines of dimensions that place every corner of a slab, and nearer to the concrete those that size and place every opening
+ *   gapped(items, boxes) → the items with every open line left open at the boxes
  *   markRuns(marks) → [[mark, …]]      each with nothing missing in it, in the order of their numbers
  */
 import { ringSpans, highestTop } from './outline.js';
@@ -110,22 +112,27 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
     if (best) write(s, best.x, best.y, SMALL, best.st); else write(s, bar.q * sE, bar.s0 * sE, SMALL, {});
   }
   // ---------------- welded mesh: under the labels, which go round its marks
-  const tags = [], mesh = (res.info?.mesh || []).filter((L) => L.cells), px = ([u, v]) => [u * sE, v * sE];
+  const tags = [], holes = [], lapsSaid = new Set(), mesh = (res.info?.mesh || []).filter((L) => L.cells), px = ([u, v]) => [u * sE, v * sE];
   for (const L of mesh) for (const p of L.pieces) { for (const [a, b, cut] of p.edges) P([px(a), px(b)], { w: 0.3, dash: cut ? [2, 1] : null }); P(diagonalOf(p).map(px), { w: 0.13, dash: L.face === 1 ? [2, 1] : null }); }
+  const rims = mesh.flatMap((L) => L.pieces.flatMap((p) => p.edges.map(([a, b]) => [px(a), px(b)]))), wires = mesh.length ? strokes() : [], wider = (b, e) => [b[0] - e, b[1] - e, b[2] + e, b[3] + e];
+  const clear = (b, l = rims) => { const q = wider(b, 0.2); return free(b) && !l.some(([c, d]) => crosses(c, d, q)); }, crossed = (b, l = wires) => l.reduce((n, q) => n + (meet(b, q, 0.1) ? 1 : 0), 0), tell = (s, x, y, h, st) => { write(s, x, y, h, st); holes.push(wider(texts.at(-1), 0.3)); };
   for (const L of mesh) {
     const pcs = L.pieces; for (const k of [0, 1]) {   // the lap along the panel, then the one across it: in the strip itself, where there is room for the words
       let best = null; for (let i = 0; i < pcs.length; i++) for (let j = i + 1; j < pcs.length; j++) {
         const a = pcs[i].rect, b = pcs[j].rect, lo = [Math.max(a[0], b[0]), Math.max(a[1], b[1])], hi = [Math.min(a[2], b[2]), Math.min(a[3], b[3])], d = hi[k] - lo[k], far = hi[1 - k] - lo[1 - k];
         if (pcs[i].sheet !== pcs[j].sheet && Math.abs(d - (k ? L.lapSide : L.lapEnd)) < 1 && d > 1 && far > d && (!best || far > best.far)) best = { lo, hi, d, far };
       }
-      if (!best) continue; const s = o.w('rc.sheet.mesh.lap', { len: fmt(best.d) }), m = (best.lo[k] + best.hi[k]) / 2 * sE, st = { align: 'center', rot: k ? 0 : Math.PI / 2 }; let put = null;
-      for (let i = 1; i < 20 && !put; i++) { const q = (best.lo[1 - k] + best.far * ((10 + (i % 2 ? 1 : -1) * (i >> 1)) / 20)) * sE; for (const side of [0, 3, -3]) { const [x, y] = k ? [q, m - SMALL * 0.36 + side] : [m + SMALL * 0.36 + side, q]; if (free(boxed(s, x, y, SMALL, st))) { put = [x, y, q]; break; } } }
-      if (!put) continue; write(s, put[0], put[1], SMALL, st); const e = put[2] + (width(s, SMALL) / 2 + 1), at = (v) => (k ? [e, v * sE] : [v * sE, e]); P([at(best.lo[k]), at(best.hi[k])], { w: 0.18 }); for (const v of [best.lo[k], best.hi[k]]) C(at(v), 0.3, { fill: true, w: 0.13 });
+      const same = best && [k, ...best.lo, ...best.hi].map(fmt).join(); if (!best || lapsSaid.has(same)) continue; lapsSaid.add(same); const s = o.w('rc.sheet.mesh.lap', { len: fmt(best.d) }), m = (best.lo[k] + best.hi[k]) / 2 * sE, st = { align: 'center', rot: k ? 0 : Math.PI / 2 }; let put = null; const half = best.d * sE / 2, aside = half + 1.5;
+      for (let i = 1; i < 20; i++) { const q = (best.lo[1 - k] + best.far * ((10 + (i % 2 ? 1 : -1) * (i >> 1)) / 20)) * sE; for (const side of half > 1.15 ? [0, aside, -aside] : [aside, -aside]) { const [x, y] = k ? [q, m - SMALL * 0.36 + side] : [m + SMALL * 0.36 + side, q], b = boxed(s, x, y, SMALL, st), cost = i * 0.2 + (side ? 3 : 0) + crossed(b); if ((!put || cost < put.cost) && onIt(b) && clear(b)) put = { x, y, q, side, cost }; } }   // beside the strip where it is too narrow on the paper
+      if (!put) continue; tell(s, put.x, put.y, SMALL, st); const e = put.q + (width(s, SMALL) / 2 + 1), at = (v) => (k ? [e, v] : [v, e]), ends = [best.lo[k] * sE, best.hi[k] * sE]; P([at(Math.min(ends[0], m + put.side)), at(Math.max(ends[1], m + put.side))], { w: 0.18 }); for (const v of ends) C(at(v), 0.3, { fill: true, w: 0.13 });
     }
     for (const p of pcs) {
-      const [a, b] = diagonalOf(p).map(px), on = (b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].every(([x, y]) => p.outline.reduce((s, l) => s !== ringIn(l.map(px), x, y), false)), st = { align: 'center', bold: true }; let put = null;
-      for (let i = 0; i < 19 && !put; i++) { const t = (10 + (i % 2 ? 1 : -1) * ((i + 1) >> 1)) / 20, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t - 0.8, q = boxed(p.mark, x, y, 2.4, st); if (on(q) && free(q)) put = [x, y]; }
-      if (put) write(p.mark, put[0], put[1], 2.4, st); else { const m = a.map((v, i) => (v + b[i]) / 2); tags.push({ s: p.mark, h: SMALL, at: [[m[0], m[1], m[0]]] }); }
+      const [a, b] = diagonalOf(p).map(px), r = [...px(p.rect), ...px(p.rect.slice(2))], m = a.map((v, i) => (v + b[i]) / 2), near = rims.filter(([c, d]) => crosses(c, d, wider(r, 1))), under = wires.filter((q) => meet(q, r)), on = (b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].every(([x, y]) => p.outline.reduce((s, l) => s !== ringIn(l.map(px), x, y), false)), spots = []; let put = null;
+      for (let i = 1; i < 16; i++) for (let j = 1; j < 12; j++) spots.push([r[0] + (r[2] - r[0]) * i / 16, r[1] + (r[3] - r[1]) * j / 12]);
+      for (const [h, rot, more] of [[2.4, 0, 0], [SMALL, 0, 3], [2.4, Math.PI / 2, 4], [SMALL, Math.PI / 2, 6]]) { if (put) break; for (const [x, y] of [m, ...spots]) {
+        const st = { align: 'center', bold: true, rot }, at = rot ? [x + h * 0.36, y] : [x, y - h * 0.36], q = boxed(p.mark, ...at, h, st), wide = Math.hypot(x - m[0], y - m[1]) * 0.15, cost = more + wide + (put && more + wide >= put.cost ? 0 : crossed(q, under)); if ((!put || cost < put.cost) && on(q) && clear(q, near)) put = { at, h, st, cost };
+      } }
+      if (put) tell(p.mark, ...put.at, put.h, put.st); else { const at = [m, ...spots.filter((q, i) => i % 7 === 0 && on([...q, ...q]))].map((q) => [q[0], q[1], q[0]]), was = tags.find((q) => q.mark === p.mark && q.face === L.face); if (was) { was.n++; was.s = was.n + ' ' + p.mark; was.at.push(...at); } else tags.push({ s: p.mark, mark: p.mark, face: L.face, n: 1, h: SMALL, at }); }   // too small for its mark: that stands outside, with a line to the piece; how many, and a line to one, where there are more alike
     }
   }
   const labels = [], said = new Map();
@@ -168,7 +175,7 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
   } else {
     const row = (dir, side) => {
       const l = plan[dir][side], out = side === 'low' ? -1 : 1, size = dir === 'u' ? H : W, edge = (openings(dir, side, l.map((q) => q.at)) ?? (side === 'low' ? 0 : size) + out * far[{ u: { low: 1, high: 3 }, v: { low: 0, high: 2 } }[dir][side]]) + out * 5.5; if (!l.length) return edge - out * 5.5;
-      return dimRow(K, o, { dir, out, line: edge, at: l.map((q) => q.at * sE), from: l.map((q) => q.from * sE + out), gap: l.slice(1).map((q, i) => q.at - l[i].at), across: l.map((q) => q.across), ...(gaps ? { put, figures } : {}) });
+      return dimRow(K, o, { dir, out, line: edge, at: l.map((q) => q.at * sE), from: l.map((q) => q.from * sE + out), gap: l.slice(1).map((q, i) => q.at - l[i].at), across: l.map((q) => q.across), ...(gaps || tags.length ? { put, figures } : {}) });
     };
     const whole = (dir, side, line, out) => dimRow(K, o, { dir, out, line, at: [0, (dir === 'u' ? U : V) * sE], from: [line - out * 4.5, line - out * 4.5], gap: [dir === 'u' ? U : V], across: [] });
     const under = row('u', 'low'), over = row('u', 'high'), aside = row('v', 'high'); row('v', 'low');
@@ -232,6 +239,21 @@ export function dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }) {
   best.l.forEach(draw);
   const name = o.w(wall ? 'rc.sheet.view.elevation' : 'rc.sheet.view.plan', { scale: '1:' + fmt(1 / sE) }), head = o.textWidth(name, 3, true);
   T(name, 0, Math.max(roofOver(0, head) + 4, ...texts.filter((b) => b[0] < head + 2).map((b) => b[3] + 3)), 3, { bold: true });
+  return holes;
+}
+
+export function gapped(items, boxes) {
+  return boxes.length ? items.flatMap((i) => {
+    if (i.k !== 'path' || i.closed || i.fill) return [i]; let runs = [i.pts], cut = false;
+    for (const b of boxes) runs = runs.flatMap((l) => {
+      const out = [[l[0]]]; for (let n = 1; n < l.length; n++) {
+        const p = l[n - 1], q = l[n]; if (!crosses(p, q, b)) { out.at(-1).push(q); continue; } cut = true; let t0 = 0, t1 = 1; const at = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        for (const k of [0, 1]) { const d = q[k] - p[k]; if (Math.abs(d) < 1e-9) continue; const s = [(b[k] - p[k]) / d, (b[k + 2] - p[k]) / d].sort((x, y) => x - y); t0 = Math.max(t0, s[0]); t1 = Math.min(t1, s[1]); }
+        if (t0 > 0) out.at(-1).push(at(t0)); out.push(t1 < 1 ? [at(t1), q] : [q]);
+      } return out.filter((m) => m.length > 1);
+    });
+    return cut ? runs.map((pts) => ({ ...i, pts })) : [i];
+  }) : items;
 }
 
 const ringIn = (R, x, y) => { let on = false; R.forEach((a, i) => { const b = R[(i + 1) % R.length]; if (a[1] > y !== b[1] > y && x < a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])) on = !on; }); return on; };

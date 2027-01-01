@@ -94,6 +94,18 @@ await part('the drawing', () => {
   }
 });
 
+await part('nothing on the words of the drawing', () => {
+  const box = (i) => { const w = Pdf.textWidth(i.s, i.h, i.bold), d = i.align === 'center' ? -w / 2 : i.align === 'right' ? -w : 0; return { i, c: Math.cos(i.rot || 0), n: Math.sin(i.rot || 0), b: [d + 0.05, 0.05, d + w - 0.05, 0.7 * i.h - 0.05] }; };
+  const on = ({ i, c, n, b }, p, q) => { const [a, e] = [p, q].map(([x, y]) => [(x - i.x) * c + (y - i.y) * n, (y - i.y) * c - (x - i.x) * n]); let t0 = 0, t1 = 1; for (const k of [0, 1]) { const d = e[k] - a[k]; if (Math.abs(d) < 1e-9) { if (a[k] < b[k] || a[k] > b[k + 2]) return false; continue; } const s = [(b[k] - a[k]) / d, (b[k + 2] - a[k]) / d].sort((x, y) => x - y); t0 = Math.max(t0, s[0]); t1 = Math.min(t1, s[1]); } return t1 > t0; };
+  const sides = ({ i, c, n, b }) => [[0, 1], [2, 1], [2, 3], [0, 3]].map(([u, v]) => [i.x + b[u] * c - b[v] * n, i.y + b[u] * n + b[v] * c]).map((p, k, l) => [p, l[(k + 1) % 4]]);
+  const U = ring([0, 0], [8000, 0], [8000, 6000], [5500, 6000], [5500, 2000], [2500, 2000], [2500, 6000], [0, 6000]), cut = ring([0, 0], [9000, 0], [9000, 3500], [6000, 7000], [0, 7000]), wide = ring([0, 0], [30000, 0], [30000, 14000], [22000, 20000], [0, 20000]);
+  for (const [k, o] of [['bars over it', { outline: cut, open: [{ x: 3000, y: 3000, w: 1200, h: 1000 }], mesh: mesh() }], ['two layers', { outline: U, open: [{ x: 1200, y: 1300, w: 900, h: 700 }], mesh: { ...mesh(), top: { type: TYPE } } }], ['30 by 20 m', { outline: wide, open: [{ x: 8000, y: 6000, w: 3000, h: 2400 }, { x: 20000, y: 12000, w: 600, h: 600 }], top: { on: false }, mesh: mesh() }]]) for (const paper of ['A1', 'A3', 'A4']) {
+    const m = slab({ x: 0, y: 0, meshPts: true, ...o }), rb = Rd.rcBuild(m.state), it = rb.items[0], s = Sh.elementSheet({ el: it.el, res: it.res, marks: Rd.mergeSchedule(Rb.bendingSchedule([]), rb).byElement.get(it.el.id), notes: [], n: 1, total: 1 }, { paper: Pa.paperOf(paper), textWidth: Pdf.textWidth, w: (k, v) => I.t(k, v), model: 'M', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d, codeName: 'c', apart: true, clear: true });
+    const T = s.items.filter((i) => i.k === 'text' && i.s.trim()).map(box), bad = [], said = k + ', ' + paper; T.forEach((a, i) => { if (T.some((b, j) => i !== j && sides(b).some(([p, q]) => on(a, p, q)))) bad.push('over another: ' + a.i.s); if (s.items.some((l) => l.k === 'path' && l.pts.some((p, j) => (j || l.closed) && on(a, l.pts.at(j - 1), p)))) bad.push('under a line: ' + a.i.s); if (sides(a).some(([[x, y]]) => x < 10 || y < 10 || x > s.w - 10 || y > s.h - 10)) bad.push('off the sheet: ' + a.i.s); });
+    eq(bad, [], said + ': no word over another, under a line or off the sheet'); const told = new Map(); for (const a of T) { const q = /^(?:(\d+) )?(M\d+[a-z]*)$/.exec(a.i.s); if (q) told.set(q[2], (told.get(q[2]) || 0) + Number(q[1] || 1)); } const want = new Map(); for (const p of it.res.info.mesh.flatMap((L) => L.pieces)) want.set(p.mark, (want.get(p.mark) || 0) + 1); eq([...told].sort(), [...want].sort(), said + ': and every piece is told');
+  }
+});
+
 await part('the clash check', () => {
   const m = slab(inBoth), b = build(m.state); b.rc = Rd.rcBuild(m.state); const l = ourPieces(m.state, b).list.filter((p) => p.key.startsWith('rcmesh')); eq(l.length, 3, 'a piece for each piece of a sheet'); ok(l.every((p) => p.group === 'rebar' && p.mark), 'with its mark');
   const t = Md && runNow({ state: m.state, built: b, rules: [{ id: 'r', kind: 'touch', a: 'rebar', b: 'rebar', gap: 1 }] }); ok(t.checked[0].a > 3, 'it runs', t.checked);

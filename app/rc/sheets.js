@@ -26,7 +26,7 @@ import { lapMarks } from './laps.js';
 import { beamFrame, columnFrame, panelFrame } from './elements.js';
 import { topAt, ringSpans, shaped } from './outline.js';
 import { SCALES, beamSheet, overBeam, noteLines, wrapped } from './beam-sheet.js';
-import { dressed } from './shape-sheet.js';
+import { dressed, gapped } from './shape-sheet.js';
 import { leftPlan, drawLeft, ownSize, withHeight } from './column-sheet.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -94,7 +94,7 @@ const fewRows = (all, under) => (x, w) => { const rows = all(), a = x - w / 2 - 
 /** One element's shop drawing. */
 export function elementSheet(item, o) {
   if (shaped(item.el)) {   // a sloped wall, a slab by points: both views as large as they can be with all that is written round them, whatever the settings of the sheets
-    const F = panelFrame(item.el), its = item.res.info?.slope?.slopes > 1 ? { ...item, notes: [...(item.notes || []), o.w('rc.sheet.peak')] } : item, slab = item.el.kind === 'slab', q = { ...o, clear: true, round: new Map() };   // round: what is written round the view at each scale, once for all the scales of the section that are tried with it
+    const F = panelFrame(item.el), its = item.res.info?.slope?.slopes > 1 ? { ...item, notes: [...(item.notes || []), o.w('rc.sheet.peak')] } : item, slab = item.el.kind === 'slab', q = { ...o, clear: true, round: new Map(), least: !!item.res.info?.mesh?.some((L) => L.cells) };   // round: what is written round the view at each scale, once for all the scales of the section that are tried with it. least: a section too long for every scale is drawn at the smallest
     return finished(its, q, beamSheet({ ...q, size: [F.U, F.V], section: slab ? [F.U, F.t] : [F.t, F.V] }, { notes: its.notes || [], draw: (at) => drawn(its, { ...q, at }) }));
   }
   if (o.clear && item.el.kind === 'beam' && !o.at && !item.details?.length) return finished(item, o, beamSheet({ ...o, size: [beamFrame(item.el).L, item.el.h], section: [item.el.w, item.el.h] }, { notes: item.notes || [], draw: (at) => drawn(item, { ...o, at }) }));
@@ -230,7 +230,7 @@ function drawn(item, o) {
   } else if (zl && !runs && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V, o.at ? low : null);
   if (o.at && !joined && !ring) dimH(X0, X0 + U * sE, Y0 - Math.max(16, deep() + 12.4), Y0 - Math.max(9.5, deep() + 8.6), U);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
-  if (ring) { let r = o.round.get(scaleE); if (!r) { const from = [K.items.length, K.dims.length]; dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }); r = { items: K.items.slice(from[0]), dims: K.dims.slice(from[1]) }; o.round.set(scaleE, r); } else { K.items.push(...r.items); K.dims.push(...r.dims); } }
+  if (ring) { let r = o.round.get(scaleE); if (!r) { const from = [K.items.length, K.dims.length]; const holes = dressed(K, o, { el, res, markOf, ring, ex, ey, U, V, sE }); r = { holes, items: K.items.slice(from[0]), dims: K.dims.slice(from[1]) }; o.round.set(scaleE, r); } else { K.items.push(...r.items); K.dims.push(...r.dims); } if (r.holes.length) K.items.splice(0, Infinity, ...gapped(K.items, r.holes)); }
   else if (o.at) T(o.w('rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) + 2.4, 3, { bold: true });
   if (!o.at) res.laps.forEach((l, i) => {
     const s = o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) });
