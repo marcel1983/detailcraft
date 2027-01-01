@@ -17,15 +17,21 @@
  *   signsNow()       a text that changes when signAt gives other places
  *   startCut(id)     the tool that divides this wall
  *   startTrim(id)    the tool that takes the top of this wall to a beam or a plane
+ *   thirdPlane()     where the third point of a curved wall falls, and a click that only says a way or a side: anywhere on the level of its ends; null otherwise        thirdOff(p)  this place says nothing there (no arc goes through it), so it is not caught
  *   inHand()         the refs of the wall being divided or trimmed, and of the first of the two beams, for the view's highlight; null with any other tool
  *
  * Walls go in a chain: each starts where the last one ended, on the base of the first click, and each is one undo step. A slab goes from corner to corner across, or by points:
  * its corners one after the other, all at the height of the first; it is made when it is finished, in one undo step.
+ * A curved wall (rc/wall-arc.js) takes three clicks: start, end, a point on the arc. With a radius typed in, the third only says the side; with an angle too, the second says which way it goes, and after
+ * another wall the one click that is left says the side: it goes on without a corner. Where a radius is measured (measured) is kept in this browser, and the record always has the centre line.
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { gridTurnAt, straightLines } from './grids.js';
 import { panelFrame } from './rc/elements.js';
+import { isArc, MEASURED, toCentre, fromCentre, widthToCentre, widthFromCentre, arcEnds, arcRadius, lengthOf } from './rc/wall-arc.js';
+import { geoOf, sOf, pointAt, arcRise, arcOfRadius, planLoops, LIMITS } from './gwall.js';
+import { levelPlane } from './work-plane.js';
 import { slabBox, topAt, topsOf, wallRing, nextCorner } from './rc/outline.js';
 import { triangulate } from './ifc/geo-tri.js';
 import { planeIn, planeOf, planeChoices } from './plane-list.js';
@@ -37,6 +43,26 @@ const ring = (pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
 const flat = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const GAP = { min: 0, max: 1000 };
 const concrete = (r, mat) => r?.kind === 'rc' && mat === 'concrete';   // its bars have the same ref
+
+const ten = (v) => Math.round(v / 10) * 10 + 0, r1 = (v) => String(Math.round(v * 10) / 10 + 0);
+/** The faces of a ring that goes along a wall and back, as of wallOutline: four corners each. */
+const faces = (pts) => Array.from({ length: pts.length / 2 - 1 }, (_, i) => [pts[i], pts[i + 1], pts[pts.length - 2 - i], pts[pts.length - 1 - i]]);
+
+/** Where the radius of a curved wall and the width of its openings are measured in the forms: 'centre' | 'outer' | 'inner'. Kept in this browser; until somebody chooses it is MEASURED. */
+const KEY = 'detailcraft.wallarc';
+export const measured = { ...MEASURED };
+try { const o = JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}'); for (const k of ['radius', 'width']) if (['centre', 'outer', 'inner'].includes(o[k])) measured[k] = o[k]; } catch { /* the usual ones */ }
+export function setMeasured(k, v) { measured[k] = v; try { localStorage.setItem(KEY, JSON.stringify(measured)); } catch { /* not kept */ } }
+export const measuredChoices = (list = ['centre', 'outer', 'inner']) => list.map((k) => [k, tr('rc.arc.at.' + k)]);
+
+/** Why an arc cannot be, for a wall t thick. The least radius is given where a radius is read and typed, and that place is named when it is a face. */
+export function arcWhy(r, t) {
+  const at = measured.radius, v = r.vars || {}; if (r.why !== 'radius' || at === 'centre') return tr('gwall.err.' + r.why, v);
+  return tr('gwall.err.radius', { min: Math.max(0, fromCentre(v.min, t, at)) }) + ' ' + tr('rc.arc.at') + ': ' + tr('rc.arc.at.' + at) + '.';
+}
+/** The width of an opening as it is typed, along the centre line of a wall: only on a curved one they differ. widthSaid: the most it can be (rc-place.js 'large'), back where it is typed. */
+export const widthIn = (e, w) => (isArc(e) && measured.width !== 'centre' && Number.isFinite(w) ? Math.round(widthToCentre(w, geoOf(e).R, e.t, measured.width) * 1000) / 1000 : w);
+export const widthSaid = (e, v = {}) => (isArc(e) && measured.width !== 'centre' && Number.isFinite(v.w) ? { ...v, w: Math.floor(widthFromCentre(v.w, geoOf(e).R, e.t, measured.width)) } : v);
 
 /** What is said once the top of a wall was changed. */
 export function topDone(e, mm) { const [a, b, at, peak] = topsOf(e); return at === undefined ? tr('rc.draw.top.done', { a: mm(a), b: mm(b) }) : tr('rc.draw.top.done-peak', { a: mm(a), b: mm(b), p: mm(peak) }); }
@@ -73,7 +99,7 @@ export function mountRcPlace(ctx) {
   const plan = () => ST.view?.mode === 'plan';
   const levelZ = () => ST.view.modeOpts.level?.z ?? 0;
   const kindWord = (k) => tr('rc.kind.' + k);
-  const why = (r) => r.why === 'gap' ? tr('app.num.range', GAP) : tr((/^(gone|tops|outline|size)$/.test(r.why) ? 'rc.err.' : 'rc.draw.err.') + r.why, r.vars || {});
+  const why = (r) => r.arc ? arcWhy(r, r.t ?? opts.wall.t) : r.why === 'gap' ? tr('app.num.range', GAP) : tr((/^(gone|tops|outline|size)$/.test(r.why) ? 'rc.err.' : 'rc.draw.err.') + r.why, r.vars || {});
   const away = (key, e) => !!ST.view?.hiddenPhases?.has(e.phase || 1) || !!ST.hidden?.off?.(key);
 
   /** The lines of the view and the faces between them (mark: on concrete, in the colour of the grips; path: a line with its corners, whole and not dashed). Others use the lines too (follow-lines-ui.js): while theirs are up nothing is drawn, and only what was put there here is taken off. → false when nothing was drawn for that reason */
@@ -103,22 +129,50 @@ export function mountRcPlace(ctx) {
 
   const again = (n, first) => pointAgain(ST.view, n, first);
   const closes = (n) => !!chain?.last && again(n, chain.first);
+  // a curved one: chain.end is the end whose third point is to come, chain.way how the last wall runs at its end, chain.curved whether that one is an arc
+  const curved = () => opts.wall.shape === 'arc', typedR = () => opts.wall.R > 0, turned = () => curved() && typedR() && opts.wall.angle > 0, flatView = () => ST.view?.mode === 'elevation';
+  const midR = () => toCentre(opts.wall.R, opts.wall.t, measured.radius);
+  const arcTo = (n) => { const a = ST.pending.p, r = typedR() ? arcOfRadius(a, chain.end.p, midR(), n.p) : arcRise(a, chain.end.p, n.p); return r.why ? { ...r, arc: true } : r; };
+  /** The end that a radius and an angle give: on from the wall before without a corner, towards the side of the pointer; or, of the first one, the way of the pointer, and then the side is still to be said. */
+  function aimed(n) {
+    const a = ST.pending.p, R = midR(), half = opts.wall.angle * Math.PI / 360, C = 2 * R * Math.sin(half), d = [n.p[0] - a[0], n.p[1] - a[1]], l = Math.hypot(...d); if (!(l > 1) || !(R > 0)) return null;
+    if (!chain.way) return { b: [a[0] + d[0] / l * C, a[1] + d[1] / l * C, chain.z] };
+    const [x, y] = chain.way, side = x * d[1] - y * d[0] < 0 ? -1 : 1, c = Math.cos(half), s = Math.sin(half) * side; return { b: [a[0] + (x * c - y * s) * C, a[1] + (x * s + y * c) * C, chain.z], rise: -side * R * (1 - c) };   // a wall that turns to the right has its arc on the left of its chord
+  }
+  /** What a curved wall waits for now; a straight one has its usual text. */
+  const waits = () => tr(!chain ? 'gwall.how.arc' : chain.end ? (typedR() ? 'rc.arc.which' : 'gwall.third') : turned() ? (chain.way ? 'rc.arc.turn' : 'rc.arc.way') : chain.n ? 'rc.arc.next' : 'gwall.first', { b: tr('rc.draw.end-chain') });
+  const tell = (text) => { print(text); ST.workspace?.refresh(); };
+  /** The end of the arc is let go: its start stays. */
+  function dropEnd() { const a = ST.pending.p; chain.end = null; begin(a); show(null); hover(ST.view?.hoverNode || null); ST.view?.drawOverlay(); ctx.renderProps(); tell(waits()); }
+  const anywhere = () => ST.tool === 'wall' && !!chain && !!ST.pending && !flatView() && (!!chain.end || turned()), thirdPlane = () => (anywhere() ? levelPlane({ z: chain.z }) : null), thirdOff = (p) => anywhere() && (chain.end ? !!arcTo({ p }).why : !aimed({ p }));
   function wallClick(n) {
     const o = opts.wall, levels = ST.model.state.levels;
+    if (curved() && flatView()) { print(tr('gwall.err.elev')); return; }
     if (!chain) {
       const Z = baseTop(levels, n.p[2], o); if (Z.why) { print(why(Z)); return; }
       chain = { model: ST.model, first: [...n.p], z: n.p[2], last: null, n: 0 }; begin([...n.p]);
-      ST.view?.drawOverlay(); ctx.renderProps(); print(tr('rc.draw.first')); return;
+      ST.view?.drawOverlay(); ctx.renderProps(); if (curved()) tell(waits()); else print(tr('rc.draw.first')); return;
     }
-    const end = closes(n), a = ST.pending.p, b = end ? chain.first : n.p;
-    if (end && chain.n === 1) { stop(tr('rc.draw.chain-end')); return; }   // back over the only wall there is
-    const Z = baseTop(levels, chain.z, o), W = Z.why ? Z : wallFrom(a, b, { t: o.t, ...Z });
+    if (chain.end) { const A = arcTo(n); if (A.why) print(why(A)); else make(chain.end.p, A.rise, chain.end.closed); return; }
+    if (curved()) {
+      const q = turned() ? aimed(n) : { b: n.p, closed: closes(n) }; if (!q) { print(tr('rc.draw.err.short', { min: MIN_WALL })); return; }
+      if (q.rise) { make(q.b, q.rise, false); return; }
+      const b = q.closed ? chain.first : q.b, Z = baseTop(levels, chain.z, o), W = Z.why ? Z : wallFrom(ST.pending.p, b, { t: o.t, ...Z }); if (W.why) { print(why(W)); return; }   // too short, or no level: before the third click
+      chain.end = { p: [b[0], b[1], chain.z], closed: !!q.closed }; if (ST.view) ST.view.rubberFrom = null;
+      hover(ST.view?.hoverNode || null); ST.view?.drawOverlay(); ctx.renderProps(); tell(waits()); return;
+    }
+    const end = closes(n), b = end ? chain.first : n.p;
+    if (end && chain.n === 1 && !chain.curved) { stop(tr('rc.draw.chain-end')); return; }   // back over the only wall there is
+    make(b, 0, end);
+  }
+  function make(b, rise, end) {
+    const o = opts.wall, a = ST.pending.p, Z = baseTop(ST.model.state.levels, chain.z, o), W = Z.why ? Z : wallFrom(a, b, { t: o.t, ...Z, ...(rise ? { rise } : {}) });
     if (W.why) { print(why(W)); return; }
     const made = ctx.rcMake('wall', W.e), id = edit(tr('rc.undo.add', { kind: kindWord('wall') }), (tx) => tx.addRc(made));
     if (!id || !chain) return;
     if (end) { stop(tr('rc.add.done', { kind: kindWord('wall') }) + ' ' + tr('rc.draw.chain-end')); return; }
-    chain.last = id; chain.n++; begin([b[0], b[1], chain.z]);
-    show(null); ST.view?.drawOverlay(); print(tr('rc.draw.next'));
+    const G = geoOf(W.e); Object.assign(chain, { last: id, n: chain.n + 1, end: null, curved: !!rise, way: G.T(G.L) }); begin([b[0], b[1], chain.z]);
+    show(null); ST.view?.drawOverlay(); if (curved()) { ctx.renderProps(); tell(tr('rc.add.done', { kind: kindWord('wall') }) + ' ' + waits()); } else print(tr('rc.draw.next'));
   }
   const turnAt = (a, b) => (ST.gridTurn === false ? null : gridTurnAt(ST.model.state, a) || gridTurnAt(ST.model.state, b));
   function slabClick(n) {
@@ -167,21 +221,26 @@ export function mountRcPlace(ctx) {
   const slabSaid = (G) => tr('rc.add.done', { kind: kindWord('slab') }) + (G ? ' ' + tr('grids.turned', { name: G.name, a: String(+G.turn.toFixed(2)) }) : '');
   function click(n) { if (ST.tool === 'wall') wallClick(n); else if (ST.tool === 'slab') slabClick(n); }
 
-  function wallLines(n) {
-    const o = opts.wall, a = ST.pending.p, b = closes(n) ? chain.first : n.p, Z = baseTop(ST.model.state.levels, chain.z, o), foot = wallOutline(a, b, o.t, Z.why ? chain.z : Z.z0);
-    if (Z.why || plan()) return foot;
-    const top = wallOutline(a, b, o.t, Z.z1);
-    return [...foot, ...top, ...foot.map(([p], i) => [p, top[i][0]])];
+  /** The lines of the wall a click at n would make, and the faces between them: on the floor in plan, else halfway through it. null where that is not known yet. */
+  function wallSeen(n) {
+    const a = ST.pending.p; let b = closes(n) ? chain.first : n.p, rise = 0;
+    if (curved()) {
+      const q = chain.end ? flatView() ? { why: 'line' } : arcTo(n) : turned() ? aimed(n) : null; if (!q) return null;
+      if (chain.end) { b = chain.end.p; rise = q.rise; } else { b = q.b; rise = q.rise; }
+      if (!rise) return { lines: [[a, b]], quads: [] };   // of an arc only its ends are known
+    }
+    const o = opts.wall, Z = baseTop(ST.model.state.levels, chain.z, o), foot = wallOutline(a, b, o.t, Z.why ? chain.z : Z.z0, rise), F = foot.map(([p]) => p), n1 = F.length; if (!n1) return null;
+    if (Z.why || plan()) return { lines: foot, quads: faces(F) };
+    const top = wallOutline(a, b, o.t, Z.z1, rise), T = top.map(([p]) => p), mid = (P, i) => P[i].map((v, k) => (v + P[n1 - 1 - i][k]) / 2);
+    return { lines: [...foot, ...top, ...[0, n1 / 2 - 1, n1 / 2, n1 - 1].map((i) => [F[i], T[i]])], quads: Array.from({ length: n1 / 2 - 1 }, (_, i) => [mid(F, i), mid(F, i + 1), mid(T, i + 1), mid(T, i)]) };
   }
-  /** Halfway through the wall of these lines (foot, top, uprights), from its foot to its top. */
-  function wallFace(l) { const mid = (p, q) => p.map((v, i) => (v + q[i]) / 2), end = (i) => [mid(l[i][0], l[3 - i][0]), mid(l[4 + i][0], l[7 - i][0])], [a, A] = end(0), [b, B] = end(1); return [a, b, B, A]; }
   function slabLines(n) {
     const a = ST.pending.p, S = slabFromCorners(a, n.p, turnAt(a, n.p)?.turn || 0, opts.slab.t); if (S.why) return null;
     const { x, y, z, L, B, rot = 0 } = S.e, c = Math.cos(rot * Math.PI / 180), s = Math.sin(rot * Math.PI / 180);
     return ring([[-L, -B], [L, -B], [L, B], [-L, B]].map(([u, v]) => [x + (u * c - v * s) / 2, y + (u * s + v * c) / 2, z]));
   }
   function hover(n) {
-    if (ST.tool === 'wall') { const l = n && chain && ST.pending ? wallLines(n) : null; show(l, !l?.length ? [] : [l.length > 4 ? wallFace(l) : l.slice(0, 4).map(([p]) => p)]); }
+    if (ST.tool === 'wall') { const s = n && chain && ST.pending ? wallSeen(n) : null; show(s?.lines || null, s?.quads || []); }
     else if (sketch()) cornersShow(ST.view?.mode === 'elevation' ? null : n);
     else if (ST.tool === 'slab') { const l = n && slab && ST.pending && ST.view.mode !== 'elevation' ? slabLines(n) : null; show(l, l ? [l.map(([p]) => p)] : []); }
   }
@@ -198,16 +257,19 @@ export function mountRcPlace(ctx) {
     const hit = v.pickRef(l, plan() ? (r, mat) => concrete(r, mat) && rec(r.id)?.kind === 'slab' : concrete, 'concrete'), e = hit.ref && rec(hit.ref.id);   // in plan the walls were asked for above: one met here is of the storey below
     return e ? { e, p: hit.point } : null;
   }
-  const openingOf = (at) => openingAt(at.e, at.p, { ...opts.opening, inPlan: plan() });
+  const openingOf = (at) => { const r = openingAt(at.e, at.p, { ...opts.opening, w: widthIn(at.e, opts.opening.w), inPlan: plan() }); return r.why === 'large' ? { ...r, vars: widthSaid(at.e, r.vars) } : r; };
   function openMove(l) {
     if (planShown !== plan()) ctx.renderProps();   // the sill of a plain opening is asked for in plan only
     const at = l && under(l), g = l && ctx.generic?.over(l, at); if (g) { const s = ctx.generic.openShown(g); showNow(s?.lines, s?.quads); return; }   // a generic wall is nearer (gwall-ui.js)
     const r = at && openingOf(at), q = r?.ok ? openingRect(at.e, r.open, { plan: plan() }) : null;
-    showNow(q && ring(q), q && [q]);
+    showNow(q && ring(q), q && faces(q));
   }
+  /** Is a place of the view inside these points, as they show on the screen? */
+  function onScreen(pts, l) { const P = pts.map((p) => ST.view.toScreen(p)); let c = false; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a.y > l.y) !== (b.y > l.y) && l.x < (b.x - a.x) * (l.y - a.y) / (b.y - a.y) + a.x) c = !c; }); return c && !P.some((q) => q.behind); }
   /** Through an opening there is already, with nothing behind it. */
   const inHole = (l) => (ST.model.state.rc?.elements || []).some((e) => {
     if (!e.open?.length || plan() && e.kind === 'wall' || away('rc:' + e.id, e)) return false;
+    if (isArc(e)) return e.open.some((o) => onScreen(openingRect(e, o), l));
     const F = panelFrame(e), p = ST.view.rayPlane(l, F.en, F.O), q = p && placeOn(e, p);
     const B = e.kind === 'slab' && slabBox(e);
     return !!q && e.open.some((o) => { const at = B ? [o.x - o.w / 2 - B.u0, o.y - o.h / 2 - B.v0] : [o.at, o.sill]; return q.u > at[0] && q.u < at[0] + o.w && q.v > at[1] && q.v < at[1] + o.h; });
@@ -224,6 +286,11 @@ export function mountRcPlace(ctx) {
   /** Where along the wall the pointer is, or null when it is away from it. Only this wall counts, whatever stands before it. */
   function cutPlace(l) {
     const e = cutWall(); if (!e) return null;
+    if (isArc(e)) {
+      const v = ST.view, near = (q) => { const { s, off } = sOf(e, q), L = lengthOf(e); return Math.hypot(Math.max(0, -s, s - L), Math.max(0, Math.abs(off) - e.t / 2)) <= OFF * mmPerPx(q); };
+      let p = plan() ? v.rayPlane(l, [0, 0, 1], [0, 0, levelZ()]) : v.pickRef(l, (r, mat) => concrete(r, mat) && r.id === cut, 'concrete').point; if (p && plan() && !near(p)) p = null;
+      return p && { e, ...cutAt(e, p, { lines: straightLines(ST.model.state), reach: CATCH * mmPerPx(p) }) };
+    }
     const v = ST.view, F = panelFrame(e), on = (p, i, k) => (p[0] - F.O[0]) * F[i][0] + (p[1] - F.O[1]) * F[i][1] + (p[2] - F.O[2]) * F[i][2] - k;
     let p = null;
     if (plan()) { p = v.rayPlane(l, [0, 0, 1], [0, 0, levelZ()]); if (p && Math.abs(on(p, 'en', F.t / 2)) > F.t / 2 + OFF * mmPerPx(p)) p = null; }
@@ -237,7 +304,7 @@ export function mountRcPlace(ctx) {
   function cutMove(l) {
     const c = l && cutPlace(l);
     if (!c) { cutAtS = null; showNow(null); return; }
-    const { e, F, s } = c, H = topAt(e, s), at = (v, n, d = 0) => [0, 1, 2].map((i) => F.O[i] + F.eu[i] * (s + d) + F.ev[i] * v + F.en[i] * n), q = [at(0, -OVER), at(0, F.t + OVER), at(H, F.t + OVER), at(H, -OVER)];
+    const { e, s } = c, F = c.F || { t: e.t, U: lengthOf(e), way: geoOf(e).T(s) }, H = topAt(e, s), at = (v, n, d = 0) => F.way ? pointAt(e, s, e.t / 2 - n, e.z0 + v).map((c, i) => c + (F.way[i] || 0) * d) : [0, 1, 2].map((i) => F.O[i] + F.eu[i] * (s + d) + F.ev[i] * v + F.en[i] * n), q = [at(0, -OVER), at(0, F.t + OVER), at(H, F.t + OVER), at(H, -OVER)];
     const w = 1.5 * mmPerPx(at(H / 2, F.t / 2)), band = (a, b) => [at(...a, -w), at(...b, -w), at(...b, w), at(...a, w)];   // seen edge on, in plan and in an elevation, the face is a line: 3 pixels wide
     showNow(ring(q), [q, plan() ? band([H, -OVER], [H, F.t + OVER]) : band([0, F.t / 2], [H, F.t / 2])]);
     if (s !== cutAtS) { cutAtS = s; print(tr('rc.draw.cut.at', { a: ctx.mm(s), b: ctx.mm(F.U - s) })); }
@@ -285,7 +352,7 @@ export function mountRcPlace(ctx) {
     const ref = ST.view.pickRef(l, isBeam, (mat) => mat !== 'bar' && mat !== 'bolt' && mat !== 'picture').ref; return ref ? { ref: { kind: ref.kind, id: ref.id } } : null;
   }
   function setFirst(T) { if (first === T) return; first = T; ST.workspace?.refresh(); }
-  function how() { return ST.tool === 'slab' && byPoints() ? tr('rc.draw.how.points') : ST.tool === 'walltrim' && first ? tr('rc.draw.trim.second') : ''; }
+  function how() { return ST.tool === 'wall' && curved() ? waits() : ST.tool === 'slab' && byPoints() ? tr('rc.draw.how.points') : ST.tool === 'walltrim' && first ? tr('rc.draw.trim.second') : ''; }
   const chosen = () => (opts.walltrim.plane ? { plane: opts.walltrim.plane } : null);
   function trimShow(T) {
     const e = cutWall(); if (!ST.view || !e) return null;
@@ -325,7 +392,7 @@ export function mountRcPlace(ctx) {
   }
   /** Without a keyboard there is no Escape: leaves the tool, also with the first of two beams in hand. */
   function trimStop() { setFirst(null); back(); }
-  function startTrim(id) { if (rec(id)?.kind !== 'wall') { print(tr('rc.err.gone')); return; } next = id; ctx.setTool('walltrim'); }
+  function startTrim(id) { if (rec(id)?.kind !== 'wall') { print(tr('rc.err.gone')); return; } if (isArc(rec(id))) { print(tr('rc.draw.err.arc-trim')); return; } next = id; ctx.setTool('walltrim'); }
 
   // ---------------------------------------------------------------- the tools
   const PICKS = { opening: { click: (hit, l) => openClick(l), move: (l) => { if (ST.tool === 'opening') openMove(l); } }, wallcut: { click: (hit, l) => cutClick(l), move: (l) => { if (ST.tool === 'wallcut') cutMove(l); } },
@@ -344,10 +411,13 @@ export function mountRcPlace(ctx) {
   }
   function key(e) {
     if (e.key === 'Backspace' && sketch()) { e.preventDefault(); dropCorner(); return true; }
+    if (e.key === 'Backspace' && ST.tool === 'wall' && chain?.end) { e.preventDefault(); dropEnd(); return true; }
     if (e.key !== 'Enter' || e.target?.closest?.('button, summary, a, input, select, textarea') || !(sketch() || (ST.tool === 'wall' && chain))) return false;
     e.preventDefault(); return endChain();
   }
-  function endChain() { if (sketch()) { finish(); return true; } if (ST.tool !== 'wall' || !chain) return false; stop(tr('rc.draw.chain-end')); return true; }
+  function endChain() { if (sketch()) { finish(); return true; } if (ST.tool !== 'wall' || !chain) return false;
+    if (chain.end) { const n = typedR() && ST.view?.hoverNode; if (n) click(n); else dropEnd(); return true; }   // the side the pointer is on; else the arc is not known yet
+    stop(tr('rc.draw.chain-end')); return true; }
   function back() {
     if (ST.tool === 'wall' && chain) { stop(tr(chain.n ? 'rc.draw.chain-end' : 'app.place.cancelled')); return true; }
     if (ST.tool === 'slab' && slab) { stop(tr(slab.pts ? 'edit.pick.cancel' : 'app.place.cancelled')); return true; }
@@ -376,11 +446,16 @@ export function mountRcPlace(ctx) {
     const p = el('div', { className: 'dc-props' }), note = (key) => el('p', { className: 'dc-note' }, tr(key)), field = (...a) => ctx.field(...a), numIn = (...a) => ctx.numIn(...a), selectIn = (...a) => ctx.selectIn(...a);
     if (ST.tool === 'wall') {
       const o = opts.wall, lv = ST.model.state.levels.map((l) => [l.name, l.name]);
-      p.append(...field(tr('rc.f.t'), numIn(o.t, (v) => { o.t = v; }, { id: 'dc-rcp-t', min: 100, max: 3000 })),
+      const again = () => { if (!chain) return; show(null); hover(ST.view?.hoverNode || null); ST.view?.drawOverlay(); }, said = () => { again(); tell(waits()); };
+      const byR = o.shape === 'arc' ? [selectIn(measuredChoices(), measured.radius, (v) => { setMeasured('radius', v); again(); }, { id: 'dc-rcp-at' }), numIn(o.angle, (v) => { o.angle = v; said(); }, { id: 'dc-rcp-angle', min: 1, max: 179, empty: true })] : [], on = (yes) => byR.forEach((b) => { b.disabled = !yes; }); on(o.R > 0);   // only with a radius; they come on while it is typed, so that Tab goes to them
+      p.append(...field(tr('gwall.shape'), selectIn([['line', tr('gwall.shape.line')], ['arc', tr('gwall.shape.arc')]], o.shape, (v) => { o.shape = v; if (chain?.end) { chain.end = null; begin(ST.pending.p); } ctx.renderProps(); again(); tell(v === 'arc' ? waits() : tr(chain ? chain.n ? 'rc.draw.next' : 'rc.draw.first' : 'app.tool.how.wall')); }, { id: 'dc-rcp-shape' })),
+        ...(o.shape === 'arc' ? [...field(tr('gwall.radius.if'), (() => { const b = numIn(o.R, (v) => { o.R = v; ctx.renderProps(); said(); }, { id: 'dc-rcp-R', min: LIMITS.inner, max: LIMITS.radius, empty: true }); b.addEventListener('input', () => on(b.value.trim() !== '')); return b; })()),
+          ...field(tr('rc.arc.at'), byR[0]), ...field(tr('rc.arc.angle.if'), byR[1])] : []),
+        ...field(tr('rc.f.t'), numIn(o.t, (v) => { o.t = v; }, { id: 'dc-rcp-t', min: 100, max: 3000 })),
         ...field(tr('rc.draw.base'), selectIn([['', tr('rc.draw.base.click')], ...lv], o.base, (v) => { o.base = v; }, { id: 'dc-rcp-base' })),
         ...field(tr('app.f.up-to'), selectIn([['', tr('app.f.up-to.next')], ...lv, [TO_HEIGHT, tr('rc.draw.to.height')]], o.to, (v) => { o.to = v; ctx.renderProps(); }, { id: 'dc-rcp-to' })),
         ...(o.to === TO_HEIGHT ? field(tr('rc.draw.height'), numIn(o.height, (v) => { o.height = v; }, { id: 'dc-rcp-height', min: MIN_WALL })) : []));
-      const end = chain ? [el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcEndChain: '' }, onclick: () => stop(tr('rc.draw.chain-end')) }, tr('rc.draw.end-chain')))] : [];
+      const end = chain?.end ? [el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcArcBack: '' }, onclick: dropEnd }, tr('gwall.back')))] : chain ? [el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcEndChain: '' }, onclick: () => stop(tr('rc.draw.chain-end')) }, tr('rc.draw.end-chain')))] : [];
       return [el('div', {}, p, ...end), note('rc.draw.by-grid')];
     }
     if (ST.tool === 'slab') {
@@ -395,7 +470,8 @@ export function mountRcPlace(ctx) {
       planShown = plan();
       p.append(...field(tr('rc.draw.kind'), selectIn(Object.keys(KINDS).map((k) => [k, tr('rc.draw.' + k)]), o.kind, (v) => { Object.assign(o, KINDS[v], { kind: v }); ctx.renderProps(); }, { id: 'dc-rcp-kind' })),
         ...num('w', 'rc.open.wall.w', OPEN_MIN), ...num('h', 'rc.open.wall.h', OPEN_MIN), ...(o.kind !== 'hole' || planShown ? num('sill', 'rc.draw.sill', 0) : []));
-      return [p, note('app.tool.how.opening')];
+      const curve = measured.width !== 'centre' && ST.model.state.rc?.elements.some(isArc);
+      return [p, ...(curve ? [el('p', { className: 'dc-note', dataset: { rcArcWidth: '' } }, tr('rc.arc.width') + ': ' + tr('rc.arc.at.' + measured.width) + '.')] : []), note('app.tool.how.opening')];
     }
     if (ST.tool === 'walltrim') {
       const o = opts.walltrim, now = planeIn(ST), again = () => { armed = said = ''; trimMove(null); }; if (o.plane === 'use' && now !== 'use') o.plane = now;
@@ -413,10 +489,26 @@ export function mountRcPlace(ctx) {
   // ---------------------------------------------------------------- grips
   let held = null;   // { model, was, p }: the model, the opening or the top as it was when it was taken hold of, and where the pointer is
   const sizes = (e, o) => (e.kind === 'wall' ? ['at', 'sill', 'w', 'h'] : ['x', 'y', 'w', 'h']).map((k) => tr('rc.open.' + (e.kind === 'wall' ? 'wall.' : '') + k) + ': ' + Math.round(o[k] * 10) / 10).join(' · ');
-  const isTop = (g) => g.part[0] === 't';
+  const isTop = (g) => g.part[0] === 't', isLine = (g) => g.part === 'a' || g.part === 'b' || g.part === 'arc';
+  /** The line of a curved wall: its two ends, with the radius kept, and the middle of its arc. */
+  const lineGrips = (e) => [['a', 0], ['arc', lengthOf(e) / 2], ['b', lengthOf(e)]].map(([part, s]) => ({ rc: true, id: e.id, part, p: pointAt(e, s, 0, e.z0), n: [0, 0, 1] }));
+  /** The points an end is drawn to: the crossings of the grids and the ends of the other walls. */
+  function catchEnd(p, e) {
+    const v = ST.view, S = v.toScreen(p), s = ST.model.state; let best = null, bd = CATCH;
+    for (const q of [...v.activeNodes().map((n) => n.p), ...[...(s.rc?.elements || []).filter((x) => x.kind === 'wall' && x !== e && !away('rc:' + x.id, x)), ...(s.genericWalls || []), ...(s.masonry || []).filter((x) => !away('masonry:' + x.id, x))].flatMap((x) => [x.a, x.b])]) { const at = v.toScreen([q[0], q[1], p[2]]), d = Math.hypot(at.x - S.x, at.y - S.y); if (!at.behind && d <= bd) { bd = d; best = [q[0], q[1]]; } }
+    return best || [ten(p[0]), ten(p[1])];
+  }
+  /** The line a grip dragged to p gives: { ok, patch } or why not. The radius of the arc goes in whole centimeters, where it is measured. */
+  function lineTo(g, e, p) {
+    if (g.part !== 'arc') { const q = catchEnd(p, e), r = g.part === 'a' ? arcEnds(e, q, e.b) : arcEnds(e, e.a, q); return r.why ? { ...r, arc: true, t: e.t } : r; }
+    const A = arcRise(e.a, e.b, p); if (A.why) return { ...A, arc: true };
+    const r = arcRadius(e, toCentre(ten(fromCentre(A.R, e.t, measured.radius)), e.t, measured.radius), A.rise < 0 ? 'right' : 'left'); return r.ok ? r : { ok: true, patch: { rise: A.rise } };
+  }
+  const lineSaid = (e) => tr('gwall.len') + ': ' + r1(lengthOf(e)) + ' · ' + tr('rc.arc.radius') + ', ' + tr('rc.arc.at.' + measured.radius) + ': ' + r1(fromCentre(geoOf(e).R, e.t, measured.radius));
+  function lineLoop(e) { const F = planLoops(e, null, 5).solid[0].map((p) => [...p, e.z0]); F.quads = faces(F); return F; }
   /** What must not change while it is held: the opening, or the wall's place and top. undefined when it is not there. */
-  const asIs = (g, e) => JSON.stringify(isTop(g) ? (e?.kind === 'wall' ? [e.a, e.b, e.z0, e.z1, e.tops ?? null] : undefined) : e?.open?.[g.i]);
-  const lostSaid = (g) => tr(isTop(g) && rec(g.id) ? 'drag.cancel' : 'rc.err.gone');   // the wall is there, but somebody changed it
+  const asIs = (g, e) => JSON.stringify(isLine(g) ? (isArc(e) ? [e.a, e.b, e.rise, e.z0, e.z1, e.t, e.open] : undefined) : isTop(g) ? (e?.kind === 'wall' ? [e.a, e.b, e.z0, e.z1, e.tops ?? null] : undefined) : e?.open?.[g.i]);
+  const lostSaid = (g) => tr((isTop(g) || isLine(g)) && rec(g.id) ? 'drag.cancel' : 'rc.err.gone');   // the wall is there, but somebody changed it
   /** The element of what is held as it is now; null when somebody changed it or took it out meanwhile, or another file is open. */
   const heldOf = (g) => { const e = rec(g.id); return e && held && held.model === ST.model && asIs(g, e) === held.was ? e : null; };
   /** Why the wall cannot have this top for what else it has; null when it can. */
@@ -434,21 +526,28 @@ export function mountRcPlace(ctx) {
       if (ST.tool !== 'select' || ST.multi.length || ST.sel?.kind !== 'rc') return [];
       const e = rec(ST.sel.id);
       if (!e || away('rc:' + e.id, e) || (plan() && e.kind === 'wall' && e.z0 >= levelZ() + 1500)) return [];
-      return [...gripsOf(e, { plan: plan() }), ...(plan() || e.bars === 'imported' ? [] : topGripsOf(e))];
+      return [...gripsOf(e, { plan: plan() }), ...(isArc(e) && e.bars !== 'imported' ? lineGrips(e) : []), ...(plan() || e.bars === 'imported' ? [] : topGripsOf(e))];
     },
     begin(g) { const was = asIs(g, rec(g.id)); held = was ? { model: ST.model, g, was, p: null } : null; },
     move(g, p) {
       const e = heldOf(g); if (!e) { print(lostSaid(g)); return null; }
       held.p = p;
       if (isTop(g)) { const r = topTo(g, e, p); print(r.why ? why(r) : topSaid(r.tops)); return r.ok ? topLoop(e, r.tops) : null; }
+      if (isLine(g)) { const r = lineTo(g, e, p), to = r.ok && { ...e, ...r.patch }; print(r.why ? why(r) : lineSaid(to)); return to ? lineLoop(to) : null; }
       const r = dragOpening(e, g.i, g.part, p);
       print(r.why ? why(r) : sizes(e, r.open));
-      return r.ok ? openingRect(e, r.open, { plan: plan() }) : null;
+      const q = r.ok ? openingRect(e, r.open, { plan: plan() }) : null; if (q && isArc(e)) q.quads = faces(q); return q;
     },
     end(g) {
       const e = heldOf(g), p = held?.p; held = null;
       if (!e) { print(lostSaid(g)); return; }
       if (!p) return;
+      if (isLine(g)) {
+        const r = lineTo(g, e, p); if (r.why) { print(why(r)); return; }
+        if (Object.entries(r.patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(e[k]))) return;
+        if (edit(tr('rc.undo.change'), (tx) => tx.updateRc(g.id, r.patch)) !== null) print(handSaid(e, ST.model.state.rc) + lineSaid(rec(g.id)));
+        return;
+      }
       if (isTop(g)) {
         const r = topTo(g, e, p); if (r.why) { print(why(r)); return; }
         if (JSON.stringify(r.tops) === JSON.stringify(topsOf(e))) return;
@@ -466,6 +565,7 @@ export function mountRcPlace(ctx) {
   function signAt(r) {
     const e = r?.kind === 'rc' ? rec(r.id) : null; if (e?.kind !== 'wall' && e?.kind !== 'slab') return null;
     if (ST.tool !== 'opening' && !(ST.tool === 'wallcut' || ST.tool === 'walltrim' ? cutWall() === e : ST.sel?.id === e.id && e.open?.length && grips.list().length)) return null;
+    if (isArc(e)) return pointAt(e, 0, -e.t / 2, e.z0);
     const F = panelFrame(e), far = ([u, v]) => Math.hypot(u, v - F.V), [u, v] = e.kind === 'wall' ? [0, 0] : F.ring ? F.ring.reduce((p, q) => (far(q) < far(p) ? q : p)) : [0, F.V];
     return F.O.map((c, i) => c + F.eu[i] * u + F.ev[i] * v + F.en[i] * F.t);
   }
@@ -473,5 +573,5 @@ export function mountRcPlace(ctx) {
   const signsNow = () => (ST.tool === 'opening' ? 'opening' : ST.tool === 'wallcut' || ST.tool === 'walltrim' ? 'cut ' + cut : signAt(ST.sel)?.join() || '');
   function inHand() { return (ST.tool === 'wallcut' || ST.tool === 'walltrim') && cutWall() ? [{ kind: 'rc', id: cut }, ...(first?.ref ? [first.ref] : [])] : null; }
 
-  return { click, hover, options, how, key, endChain, back, toolStarted, refreshed, grips, signAt, signsNow, startCut, startTrim, inHand };
+  return { click, hover, options, how, key, endChain, back, toolStarted, refreshed, grips, signAt, signsNow, startCut, startTrim, inHand, thirdPlane, thirdOff };
 }

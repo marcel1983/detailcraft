@@ -60,7 +60,7 @@ const BAR = [
   ['connect', W('endplates baseplate more'), W('sheartabs clipangles thruplates moments weldflanges splice mitre gusset tierod slots tiefootings purlins similar boltlengths ownlist ownsave ownapart')],
   ['output', W('ifc usd nc nc-send bom shop drawings more'), W('markrules bending rc-sheets rc-mesh weldlist weldreport report production send pnest loads xlsx ownreports sitebolts kiss exchange bcf nc-check cutdxf ids')],
 ];
-const REPORTS = W('problems bom bending rc phases welds nest pnest clashes analysis erection autopilot congestion foundation corbel dapped framing supply backgrounds refmodels clouds topics prod compare sheets');
+const REPORTS = W('problems bom bending rc phases welds nest pnest clashes analysis erection autopilot congestion foundation corbel dapped framing supply backgrounds refmodels clouds topics prod compare sheets masonry');
 const BOX = { file: P('file', 'new open import save'), edit: P('edit', 'undo redo move duplicate copy paste delete'), view: P('view', 'fit 3d plan elevation'), place: P('place', 'select beam column brace plate shape taper bolt weld handweld footing stair plant gen concrete'),
   connect: [...conn, ...P('connect', 'similar boltlengths ownlist ownsave ownapart')], output: P('output', 'drawings shop rc-sheets markrules bom report production send loads cutdxf') };
 
@@ -127,12 +127,12 @@ const src = read('ui.inc');
 for (const [g, t] of Object.entries(O.TOOLBAR)) if (t) { const l = [...(t.row || []), ...(t.more || [])].filter((x) => x !== '-'); same(l.filter((x, i) => l.indexOf(x) !== i), [], g + ': the table names each command once'); }
 ok(/\.dc-tools \.dc-menu-list button > i \{ display: none; \}/.test(read('detailcraft.css')), 'a button that stands in a menu has no icon, as the other items');
 function toolbar() {
-  const block = (from, g) => { const i = src.indexOf(`    '${g}' => [`, src.indexOf(from)); return [...src.slice(i, src.indexOf('\n    ]],', i)).matchAll(/^\s+\['([\w:-]+)',.*$/gm)].map((m) => [m[1], m[0].includes("Lang::t('gwall.sub')")]); };
+  const block = (from, g) => { const i = src.indexOf(`    '${g}' => [`, src.indexOf(from)); return [...src.slice(i, src.indexOf('\n    ]],', i)).matchAll(/^\s+\['([\w:-]+)',.*$/gm)].map((m) => [m[1], /Lang::t\('(gwall|mas)\.sub'\)/.test(m[0])]); };
   const make = (tag, attrs = {}, cls = '', ...kids) => { const e = new El(tag); e.className = cls; for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...kids); return e; }, item = (a) => make('button', { role: 'menuitem', 'data-act': a });
   const tools = make('div', {}, 'dc-tools');
   for (const g of ['file', 'edit', 'place', 'assist', 'connect', 'rebar', 'output']) {
     const row = make('div', {}, 'dc-tool-row', ...block('$__tools = [', g).map(([a]) => make('button', { 'data-act': a }, 'dc-tool')));
-    const more = g === 'edit' ? [...src.slice(src.indexOf('data-edit-menu>'), src.indexOf('</details>')).matchAll(/<hr>|data-act="([\w-]+)"/g)].map((m) => (m[1] ? item(m[1]) : make('hr'))) : ['file', 'rebar'].includes(g) ? null : block('$__groupMore = [', g).flatMap(([a, two]) => (two ? [make('hr'), item(a), make('hr')] : [item(a)]));
+    const more = g === 'edit' ? [...src.slice(src.indexOf('data-edit-menu>'), src.indexOf('</details>')).matchAll(/<hr>|data-act="([\w-]+)"/g)].map((m) => (m[1] ? item(m[1]) : make('hr'))) : ['file', 'rebar'].includes(g) ? null : block('$__groupMore = [', g).flatMap(([a, two], i, l) => (two ? [...(l[i - 1]?.[1] ? [] : [make('hr')]), item(a), make('hr')] : [item(a)]));
     if (more) row.append(make('details', { [`data-${g}-menu`]: '' }, 'dc-menu', make('summary'), make('div', {}, 'dc-menu-list', ...more)));
     tools.append(make('div', { role: 'group', 'aria-label': g.toUpperCase(), 'data-tool-group': g }, 'dc-tool-group', make('span', {}, 'dc-tool-label'), row));
   }
@@ -163,7 +163,7 @@ const every = (tools) => tools.querySelectorAll('[data-act]').map((b) => b.datas
   same(now.filter(Array.isArray).map(([n]) => n), BAR.map(([n]) => n), 'classic: the groups of before'); same(now.at(-1), 'INPUT', 'and the rest of the toolbar where it was');
   for (const [n, row, more] of BAR) { const q = now.find((x) => x[0] === n); same(q[1], row, n + ': the buttons of before, in their order'); if (more) same(q[2].filter((x) => x !== 'conn:tee' && x !== '-').slice(0, more.length), more, n + ': its menu of before, first'); }
   same(every(g.tools), [...all, 'conn:tee'].sort(), 'classic: every command, once'); ok(buttons.every((b) => g.tools.contains(b)), 'the same buttons, not new ones'); { const l = now.find((x) => x[0] === 'connect')[2]; same(l[l.indexOf('conn:tee') + 1], 'similar', 'an item put in later stays where it was put'); }
-  { const l = now.find((x) => x[0] === 'place')[2], i = l.indexOf('tool:gwall'); same([l[i - 1], l[i + 1], l.filter((x) => x === '-').length], ['-', '-', 2], 'the lines stand round the generic wall'); }
+  { const l = now.find((x) => x[0] === 'place')[2], i = l.indexOf('tool:gwall'); same([l[i - 1], l[i + 1], l.filter((x) => x === '-').length], ['-', '-', 3], 'the lines stand round the generic wall'); same(l.slice(-2), ['-', 'tool:mwall'], 'the wall of block or brick is the last, after a line of its own'); }
   const at = (a) => g.tools.querySelectorAll('[data-act]').find((b) => b.dataset.act === a), look = (a) => [at(a).classList.contains('dc-tool'), at(a).getAttribute('role')]; same([look('tool:bolt'), look('tool:stair')], [[false, 'menuitem'], [true, null]], 'a button in a menu is an item of it');
   ok(document.activeElement === held, 'the focus stays'); ok(g.changed === 1 && g.said.length === 1 && g.root.dataset.order === 'classic', 'the page is told, once'); same(g.kept(), { order: 'classic', asked: true }, 'and it is kept');
   // each command of the registry finds its one button, in both orders
@@ -228,8 +228,8 @@ const every = (tools) => tools.querySelectorAll('[data-act]').map((b) => b.datas
 { same(O.REPORTS, REPORTS, 'the report tabs of before, in their order'); const inPage = [...src.matchAll(/class="dc-tab(?: is-off)?"[^\n]*?data-tab="(\w+)"[^\n]*?data-of="(\w+)"/g)].map((m) => [m[1], m[2]]); same([...inPage.map(([a]) => a)].sort(), [...REPORTS].sort(), 'the same tabs in both');
   const { mountReportTabs } = await load('report-tabs.js'), root = new El('main'), row = new El('div'), strip = new El('div'); row.className = 'dc-tabgroups'; strip.className = 'dc-tabs'; root.append(row, strip); for (const g of new Set(inPage.map(([, g]) => g))) { const b = new El('button'); b.dataset.tabGroup = g; row.append(b); } for (const [a, g] of inPage) { const b = new El('button'); b.dataset.tab = a; b.dataset.of = g; strip.append(b); }
   let now = 'nest'; const T = mountReportTabs(root, { now: () => now, open(id) { now = id; T.sync(); }, store: memory() }), list = () => strip.children.map((b) => b.dataset.tab), off = () => strip.children.filter((b) => b.classList.contains('is-off')).length, key = (el, k) => el.dispatchEvent({ type: 'keydown', key: k }); T.sync(); const work = list(); ok(off() > 0, 'two rows: one stage at a time');
-  T.arrange(O.REPORTS); same(list(), REPORTS, 'classic: one row'); same([off(), now], [0, 'nest'], 'every tab is seen, and the one that was open stays open'); now = 'sheets'; T.sync(); key(strip, 'ArrowRight'); same(now, 'problems', 'the arrows go over all of them'); key(strip, 'ArrowLeft'); same(now, 'sheets', 'both ways'); ok(strip.children.every((b) => !b.hasAttribute('hidden')), 'none is [hidden]');
-  T.arrange(null); same(list(), work, 'and back'); ok(off() > 0 && now === 'sheets', 'at the same tab'); ok(/\.dc\[data-order="classic"\] \.dc-tabgroups \{ display: none; \}/.test(read('detailcraft.css')), 'classic has no row of stages'); }
+  T.arrange(O.REPORTS); same(list(), REPORTS, 'classic: one row'); same([off(), now], [0, 'nest'], 'every tab is seen, and the one that was open stays open'); now = 'masonry'; T.sync(); key(strip, 'ArrowRight'); same(now, 'problems', 'the arrows go over all of them'); key(strip, 'ArrowLeft'); same(now, 'masonry', 'both ways'); ok(strip.children.every((b) => !b.hasAttribute('hidden')), 'none is [hidden]');
+  T.arrange(null); same(list(), work, 'and back'); ok(off() > 0 && now === 'masonry', 'at the same tab'); ok(/\.dc\[data-order="classic"\] \.dc-tabgroups \{ display: none; \}/.test(read('detailcraft.css')), 'classic has no row of stages'); }
 
 // ---- the setting ----
 { const set = read('settings.inc'), main = read('detailcraft.js'); same([...set.matchAll(/name="dcOrder" value="(\w+)"/g)].map((m) => m[1]), O.ORDERS, 'Settings has the two orders'); ok(main.includes("t.name === 'dcOrder') cmdOrder.set(t.value)") && main.includes(`input[name="dcOrder"]`), 'and the page reads and shows it');

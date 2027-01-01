@@ -20,7 +20,7 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
   function open() {
     if (dlg) return;
     from = document.activeElement; picked = {};
-    F = { view: el('div', { className: 'dc-codes-view' }), say: el('span', { className: 'dc-note', role: 'status' }) };
+    F = { view: el('div', { className: 'dc-codes-view dc-drule-body' }), say: el('span', { className: 'dc-note', role: 'status' }) };
     dlg = el('dialog', { className: 'dc-dialog dc-codes', 'aria-labelledby': 'dc-codes-h' }, el('div', { className: 'dc-dlg' },
       el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-codes-h' }, tr('codes.title')), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('page.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))),
       F.view,
@@ -56,6 +56,7 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
     const out = [];
     if (d.material === 'concrete') {
       if (d.bars.length) out.push(tr('codes.diff.bars', { names: d.bars.slice(0, SHOWN).map((x) => x.name).join(', ') }) + (d.bars.length > SHOWN ? ' ' + tr('codes.diff.more', { n: d.bars.length - SHOWN }) : ''));
+      if (d.hand) out.push(tr('codes.diff.hand', { n: d.hand }));
       if (d.fails.a !== d.fails.b) out.push(tr('codes.diff.fail', d.fails));
     } else {
       if (d.conns) out.push(tr('codes.diff.conns', { n: d.conns }));

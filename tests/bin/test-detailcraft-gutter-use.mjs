@@ -35,7 +35,7 @@ await part('for an older program', () => {
 });
 
 await part('the clipboard', () => {
-  const m = hall(), ref = [{ kind: 'cover', id: of(m, 'S1').id }], v = () => Cl.copyClip(m.state, ref).clip.version, was = v(); put(m, 'S2', [V()]); eq([Cl.CLIP_DRAIN, v()], [9, was], 'what is not copied does not count'); put(m, 'S1', [FULL]); const { clip } = Cl.copyClip(m.state, ref); eq(clip.version, 9, 'one with a gutter says so'); const n = new Md.Model(Md.emptyState('B')); let r; n.change('p', (tx) => { r = Cl.pasteInto(tx, Cl.readClip(copy(clip)), [0, 0, 0]); }); const c = n.state.covers[0]; eq([r.refs.length, c.drains[0].w, c.drains], [1, 200, of(m, 'S1').drains], 'pasted into another project, with all of it'); ok(thrown(() => Cl.readClip({ ...copy(clip), version: Cl.CLIP_MASONRY + 1 })) !== null, 'a newer one is not read'); eq([...Cl.notHeld(clip, Cl.readClip(copy(clip)))], [], 'nothing is lost');
+  const m = hall(), ref = [{ kind: 'cover', id: of(m, 'S1').id }], v = () => Cl.copyClip(m.state, ref).clip.version, was = v(); put(m, 'S2', [V()]); eq([Cl.CLIP_DRAIN, v()], [9, was], 'what is not copied does not count'); put(m, 'S1', [FULL]); const { clip } = Cl.copyClip(m.state, ref); eq(clip.version, 9, 'one with a gutter says so'); const n = new Md.Model(Md.emptyState('B')); let r; n.change('p', (tx) => { r = Cl.pasteInto(tx, Cl.readClip(copy(clip)), [0, 0, 0]); }); const c = n.state.covers[0]; eq([r.refs.length, c.drains[0].w, c.drains], [1, 200, of(m, 'S1').drains], 'pasted into another project, with all of it'); ok(thrown(() => Cl.readClip({ ...copy(clip), version: Cl.CLIP_CONFINED + 1 })) !== null, 'a newer one is not read'); eq([...Cl.notHeld(clip, Cl.readClip(copy(clip)))], [], 'nothing is lost');
 });
 
 await part('two people', () => {

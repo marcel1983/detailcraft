@@ -33,7 +33,9 @@ await part('what is refused', () => {
   const why = (o) => { const r = Re.checkMasonry(WALL(o)); return r.ok ? 'ok' : r.why; };
   eq([{ way: 'cells' }, { way: 'x' }, { conf: {} }, { rise: 200 }, { tops: [2400, 2000] }].map(why), ['way', 'way', 'way', 'curved', 'sloped'], 'what this build does not lay'); eq([{ piece: { ...P, l: 49 } }, { piece: { ...P, h: 501 } }, { joint: 2 }, { head: 31 }, { waste: { pieces: 51 } }, { mortar: 201 }].map(why), ['piece', 'piece', 'joint', 'joint', 'waste', 'mortar'], 'the limits');
   ok(Wo.whyText(Re.checkMasonry(WALL({ joint: 2 }))).match(/3.*30/), 'with the numbers of them'); eq(why({ b: [500000, 0], z1: 50000, piece: { l: 50, h: 30, t: 50 } }) === 'ok', false, 'too many pieces'); eq(Object.keys(Re.cleanMasonry(WALL({ what: 7 }))).includes('what'), false, 'what is not known is left out');
-  const m = site(); m.change('w', (tx) => { for (let i = 0; i < 1000; i++) tx.addMasonry(WALL({ a: [0, i * 500], b: [2775, i * 500] })); }); ok(String(thrown(() => add(m, WALL()))).includes('1000'), 'the 1001st'); ok(thrown(() => site().change('x', (tx) => tx.updateMasonry('i9', { name: 'x' }))), 'one that is not there');
+  const m = site(); m.change('w', (tx) => { for (let i = 0; i < 1000; i++) tx.addMasonry(WALL({ a: [0, i * 500], b: [2775, i * 500] })); }); ok(String(thrown(() => add(m, WALL()))).includes('1000'), 'the 1001st'); const tiny = { b: [59000, 0], z1: 6000, piece: { l: 50, h: 30, t: 50 } }, q = site(), fits = Math.floor(1e6 / Re.mostOf(Re.cleanMasonry(WALL(tiny)))); q.change('w', (tx) => { for (let i = 0; i < fits; i++) tx.addMasonry(WALL({ ...tiny, a: [0, i * 500], b: [59000, i * 500] })); }); ok(String(thrown(() => add(q, WALL(tiny)))).includes('1000000'), 'all together have a limit too'); const first = q.state.masonry[0].id; ok(thrown(() => q.change('u', (tx) => tx.updateMasonry(first, { b: [80000, 0] }))), 'also when one grows'); eq(thrown(() => q.change('u', (tx) => tx.updateMasonry(first, { b: [3000, 0] }))), null, 'one can be made smaller');
+  const j = JSON.parse(q.toJSON()); j.masonry = Array.from({ length: fits + 9 }, (_, i) => ({ ...j.masonry[1], id: 'i' + (i + 1), no: i + 1, a: [0, i * 500], b: [59000, i * 500] })); const o = new Md.Model(), said = o.load(JSON.stringify(j)).warnings; eq([o.state.masonry.length, said.length, said[0]?.includes('1000000')], [fits, 1, true], 'and a file with more opens without the rest, which is said', said);
+  ok(thrown(() => site().change('x', (tx) => tx.updateMasonry('i9', { name: 'x' }))), 'one that is not there');
 });
 
 await part('the file', () => {
@@ -82,6 +84,13 @@ await part('two windows at once', () => {
 await part('a copy that is brought back', () => {
   const S = site(), [w] = add(S, WALL()), plan = (a, b) => { const mine = reopen(S), theirs = reopen(S); mine.change('c', (tx) => tx.updateMasonry(w, a)); theirs.change('c', (tx) => tx.updateMasonry(w, b)); return Jo.joinPlan(copy(S.state), mine.state, theirs.state); };
   eq(plan({ name: 'N' }, { z1: 3000 }).clashes, [], 'a name and a height: nothing is asked'); eq(plan({ z1: 2000 }, { z1: 3000 }).clashes.length, 1, 'two heights: one question');
+  // one side makes it shorter, the other moves the door to where the wall ends then
+  for (const [list, add1, up, make] of [['masonry', 'addMasonry', 'updateMasonry', WALL], ['genericWalls', 'addGeneric', 'updateGeneric', (o) => ({ type: 'masonry', a: [0, 0], b: [2775, 0], z0: 0, z1: 2400, t: 120, ...o })]]) {
+    const door = { ...DOOR, at: 1500 }, G = site(); let g; G.change('w', (tx) => { g = tx[add1](make({ open: [door] })); });
+    const meet = (a, b) => { const mine = reopen(G), theirs = reopen(G); mine.change('c', (tx) => tx[up](g, a)); theirs.change('c', (tx) => tx[up](g, b)); return [Jo.joinPlan(copy(G.state), mine.state, theirs.state), mine, theirs]; }, after = (p, theirs, take) => { const m = new Md.Model(copy(theirs.state)), ops = copy([...p.groups, ...(take ? p.clashes : [])].flatMap((q) => q.ops)), L = Lv.createLive(() => m); L.bind({ c: 1, undoStack: [], redoStack: [], pending: [], on() {}, localChange() {}, undo: () => false, redo: () => false, canUndo: () => false, canRedo: () => false }); const no = L.validate(ops); if (ops.length) L.apply(ops, 'remote'); return [no, m.state[list].find((w) => w.id === g)]; };
+    const [p, mine, theirs] = meet({ b: [2500, 0] }, { open: [{ ...door, at: 1750 }] }); eq(p.clashes.length, 1, list + ': a shorter line and a door past its end are one question', p); eq(after(p, theirs, false)[1], theirs.state[list][0], 'the project has its wall, whole'); eq(after(p, theirs, true), [null, mine.state[list][0]], 'or the copy has');
+    const [r, , there] = meet({ b: [2600, 0] }, { open: [{ ...door, at: 1400 }] }); eq(r.clashes, [], 'where both fit together nothing is asked'); const both = after(r, there, false)[1]; eq([both.b, both.open[0].at], [[2600, 0], 1400], 'and both are in');
+  }
 });
 
 await part('compared, brought back, merged', () => {

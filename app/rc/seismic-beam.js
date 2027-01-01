@@ -28,6 +28,8 @@
 import { across, stands } from './joints.js';
 import { slabBox, ringSpans, lowestTop, highestTop } from './outline.js';
 import { frameOf, frameIntro, gradeOf, measure, SHORT } from './seismic.js';
+import { isArc, arcBox } from './wall-arc.js';
+import { geoOf } from '../gwall.js';
 
 export const BEAM_ZONES = Object.freeze(['fr-b-s', 'fr-b-zone', 'fr-b-first', 'fr-b-mid', 'fr-b-lap-s']), FIRST = 50;
 const EPS = 1, FOOT = 100, PAD = 2, ALONG = Math.cos(20 * Math.PI / 180), FREE_MOST = 40, r1 = (v) => Math.round(v * 10) / 10, sum = (l) => l.reduce((a, b) => a + b, 0), RANK = ['typed', 'beam', 'wall', 'ped', 'column'];
@@ -40,6 +42,16 @@ function meets(el, box, L) {
   const a = across(el, box); if (a) return a; const b = across(el, { ...box, w: box.w + 2 * PAD, d: box.d + 2 * PAD }); if (!b) return null;
   return b.t1 <= 3 * PAD ? { ...b, t0: 0, t1: 0 } : b.t0 >= L - 3 * PAD ? { ...b, t0: L, t1: L } : null;
 }
+
+/** A curved wall seen from above: all of it, and the straight pieces of it that the beam meets: at each place its line crosses the wall's, or where the two are nearest. s: from where to where along the wall. */
+function arcPlan(c) { const B = arcBox(c), [l, , d] = B.size, at = (i) => B.o[i] + B.ex[i] * l / 2 + B.ez[i] * d / 2; return { x: at(0), y: at(1), w: l, d, rot: Math.atan2(B.ex[1], B.ex[0]) * 180 / Math.PI }; }
+function arcSpots(el, c) {
+  const G = geoOf(c), S = strip(el), [x, y] = [G.c[0] - el.a[0], G.c[1] - el.a[1]], m = x * S.u[0] + y * S.u[1], n = y * S.u[0] - x * S.u[1], pad = c.t / 2 + PAD, on = (t) => [el.a[0] + S.u[0] * t, el.a[1] + S.u[1] * t], deep = G.R * G.R - n * n;
+  let at = deep > 0 ? [-1, 1].map((k) => m + k * Math.sqrt(deep)).filter((t) => t > -pad && t < S.h + pad).map((t) => G.of(on(t)).s).filter((s) => s > -el.w && s < G.L + el.w) : [];
+  if (!at.length) at = [[0, 0], [0, G.L], ...[0, S.h, Math.max(0, Math.min(S.h, m))].map((t) => [t, G.of(on(t)).s])].map(([, s]) => Math.max(0, Math.min(G.L, s))).map((s) => { const [u, v] = S.to(...G.at(s)); return { s, d: Math.hypot(Math.max(0, -u, u - S.h), v) }; }).sort((p, q) => p.d - q.d).slice(0, 1).map((q) => q.s);
+  return at.map((q) => { const s = Math.max(0, Math.min(G.L, q)), T = G.T(s), sin = Math.max(0.25, Math.abs(T[0] * S.u[1] - T[1] * S.u[0])), half = (el.w / 2 + pad) / sin + PAD, p = Math.max(0, s - half), r = Math.min(G.L, s + half); return { ...arcPiece(G, c, p, r), s: [p, r] }; });
+}
+const arcPiece = (G, c, p, r) => { const m = (p + r) / 2, o = G.at(m), T = G.T(m), h = (r - p) / 2; return planBox([o[0] - T[0] * h, o[1] - T[1] * h], [o[0] + T[0] * h, o[1] + T[1] * h], c.t); };
 
 /** The box of a slab seen from above; that of one by points need not be round its x, y. */
 function slabPlan(s) {
@@ -62,7 +74,7 @@ function topUnder(el, c, { t0, t1 }, L) {
 /** What a building has that can hold a beam or go with it, found once for all its beams: each with its box seen from above, how far that goes from its middle, and between which heights it is. */
 function thingsOf(ctx) {
   if (ctx.holders) return ctx.holders; const out = { posts: [], beams: [], slabs: [], byId: new Map() }, put = (l, q, box, lo, hi) => l.push({ q, box, x: box.x, y: box.y, r: Math.hypot(box.w, box.d) / 2, lo, hi });
-  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e, e.z0, e.z1); else if (e.kind === 'wall') put(out.posts, e, planBox(e.a, e.b, e.t), e.z0, e.z1); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w), Math.min(e.a[2], e.b[2]) - e.h, Math.max(e.a[2], e.b[2])); else if (e.kind === 'slab') put(out.slabs, e, slabPlan(e), e.z - e.t, e.z); }
+  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e, e.z0, e.z1); else if (e.kind === 'wall') put(out.posts, e, isArc(e) ? arcPlan(e) : planBox(e.a, e.b, e.t), e.z0, e.z1); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w), Math.min(e.a[2], e.b[2]) - e.h, Math.max(e.a[2], e.b[2])); else if (e.kind === 'slab') put(out.slabs, e, slabPlan(e), e.z - e.t, e.z); }
   for (const f of ctx.footings || []) for (const p of f.peds || []) { const k = (f.rotation || 0) * Math.PI / 180; put(out.posts, { kind: 'ped', id: 'ped', z0: f.top, z1: f.top + p.h }, { x: f.x + p.x * Math.cos(k) - p.y * Math.sin(k), y: f.y + p.x * Math.sin(k) + p.y * Math.cos(k), w: p.w, d: p.d, rot: f.rotation || 0 }, f.top, f.top + p.h); }
   return (ctx.holders = out);
 }
@@ -75,13 +87,13 @@ export function beamSpans(el, ctx, { supInfo, joints, L }) {
     if (!s.col || seen.has(s.col)) return; seen.add(s.col); const c = T.byId.get(s.col), z = (i ? el.b : el.a)[2], a = across(el, c) || { t0: Math.min(s.near, s.far), t1: Math.max(s.near, s.far), all: true, top: z, low: z - el.h };
     if (c.z0 >= a.low - FOOT && !stands(c, ctx)) later.push({ a, id: c.id, why: 'above' }); else if (!holds(a)) later.push({ a, id: c.id, why: 'side' }); else put(Math.min(s.near, s.far), Math.max(s.near, s.far), 'column', c.id, c.z1 < a.top - EPS ? { low: true } : { full: true });
   });
-  for (const { q: c, box } of around(T.posts)) {
+  for (const { q: c, box: whole } of around(T.posts)) for (const box of isArc(c) ? arcSpots(el, c) : [whole]) {
     const wall = c.kind === 'wall', col = c.kind === 'column'; if (col && seen.has(c.id)) continue;
     const a = col ? across(el, c) : meets(el, box, L), [least, most] = a && wall ? topUnder(el, c, a, L) : [c.z1, c.z1]; if (!a || most < a.low - EPS || c.z0 > a.top + EPS) continue;   // of a sloped wall: its top where the beam is
     if (c.kind !== 'ped' && c.z0 >= a.low - (wall ? EPS : FOOT)) { later.push({ a, id: c.id, why: 'above' }); continue; }
     if (!holds(a) && !(!col && a.t1 - a.t0 < EPS)) { later.push({ a, id: c.id, why: 'side' }); continue; }
     if (least < a.low - EPS) { later.push({ a, id: c.id, why: 'slope' }); continue; }
-    if (wall && c.open.some((o) => { const k = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), at = (v) => [c.a[0] + (c.b[0] - c.a[0]) * v / k, c.a[1] + (c.b[1] - c.a[1]) * v / k], z = a.low - EPS - c.z0; return o.sill < z && o.sill + o.h > z - EPS && meets(el, planBox(at(o.at), at(o.at + o.w), c.t), L); })) { later.push({ a, id: c.id, why: 'open' }); continue; }
+    if (wall && c.open.some((o) => { const k = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), at = (v) => [c.a[0] + (c.b[0] - c.a[0]) * v / k, c.a[1] + (c.b[1] - c.a[1]) * v / k], z = a.low - EPS - c.z0; if (box.s) { const p = Math.max(o.at, box.s[0]), r = Math.min(o.at + o.w, box.s[1]); return o.sill < z && o.sill + o.h > z - EPS && r - p > EPS && meets(el, arcPiece(geoOf(c), c, p, r), L); } return o.sill < z && o.sill + o.h > z - EPS && meets(el, planBox(at(o.at), at(o.at + o.w), c.t), L); })) { later.push({ a, id: c.id, why: 'open' }); continue; }
     put(a.t0, a.t1, c.kind, c.id, !col ? {} : c.z1 < a.top - EPS ? { low: true } : { full: true });
   }
   for (const { q: g, box } of around(T.beams)) {

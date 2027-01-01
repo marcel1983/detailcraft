@@ -18,6 +18,8 @@
  *
  * Walls go in a chain: each starts where the last one ended, on the base of the first click, and each is one undo step. A curved one takes three clicks: start, end, a point on the arc;
  * with a radius typed in, the third only says the side. The shape can be changed between two walls. It is all for a wall that nothing counts: no bars, no marks, no quantities.
+ *
+ * For a wall laid by pieces too (mas/mas-ui.js), which has the same body: strip, bodyShape(w, plan), gapShape(w, o, plan), catchEnd(ST, p, skip), inGap(ST, walls, l), sides(), openingForm(ctx, o).
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
@@ -33,7 +35,38 @@ const REACH = 8, CATCH = 10, OFF = 40, OVER = 100;   // pixels: beside a wall in
 const ring = (pts) => pts.map((p, i) => [p, pts[(i + 1) % pts.length]]);
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0), ten = (v) => Math.round(v / 10) * 10 + 0;
 /** A band between two rows of points: its outline, the outline as lines, and faces of four corners. */
-function strip(lo, hi) { const loop = [...lo, ...[...hi].reverse()]; loop.quads = lo.slice(1).map((_, i) => [lo[i], lo[i + 1], hi[i + 1], hi[i]]); return { loop, lines: ring(loop), quads: loop.quads }; }
+export function strip(lo, hi) { const loop = [...lo, ...[...hi].reverse()]; loop.quads = lo.slice(1).map((_, i) => [lo[i], lo[i + 1], hi[i + 1], hi[i]]); return { loop, lines: ring(loop), quads: loop.quads }; }
+/** What a wall looks like: on the floor in plan, else its foot, its top and a face halfway through it. */
+export function bodyShape(w, plan) {
+  const S = stations(w, 5), h = w.t / 2, row = (off, z) => S.map((s) => pointAt(w, s, off, typeof z === 'function' ? z(s) : z)), top = (s) => topOf(w, s), foot = strip(row(-h, w.z0), row(h, w.z0)); if (plan) return foot;
+  const head = strip(row(-h, top), row(h, top)), n = S.length - 1, at = (s, off) => [pointAt(w, s, off, w.z0), pointAt(w, s, off, top(s))];
+  return { loop: foot.loop, lines: [...foot.lines, ...head.lines, at(S[0], -h), at(S[0], h), at(S[n], -h), at(S[n], h)], quads: strip(row(0, w.z0), row(0, top)).quads };
+}
+/** An opening as it shows: from above across the wall, else halfway through it. */
+export function gapShape(w, o, plan) {
+  const n = w.rise ? Math.max(2, Math.ceil(o.w / (geoOf(w).R * 0.1))) : 1, S = Array.from({ length: n + 1 }, (_, i) => o.at + o.w * i / n), row = (off, z) => S.map((s) => pointAt(w, s, off, z)), z = w.z0 + o.sill;
+  return plan ? strip(row(-w.t / 2, z + o.h / 2), row(w.t / 2, z + o.h / 2)) : strip(row(0, z), row(0, z + o.h));
+}
+/** Is a place of the screen in an opening of one of these walls? There is nothing of the wall to hit. */
+export function inGap(ST, walls, l) {
+  if (!ST.view || ST.view.mode === 'plan') return false;
+  const inside = (P) => { let c = false; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a.y > l.y) !== (b.y > l.y) && l.x < (b.x - a.x) * (l.y - a.y) / (b.y - a.y) + a.x) c = !c; }); return c; };
+  return walls.some((w) => (w.open || []).some((o) => { const P = gapShape(w, o, false).loop.map((p) => ST.view.toScreen(p)); return !P.some((q) => q.behind) && inside(P); }));
+}
+/** The points an end is drawn to: the crossings of the grids and the ends of the other walls, of concrete and of pieces too. skip: this one not. */
+export function catchEnd(ST, p, skip) {
+  const v = ST.view, S = v.toScreen(p), s0 = ST.model.state, seen = (kind) => (x) => x.id !== skip && !v.hiddenPhases?.has(x.phase || 1) && !ST.hidden?.off?.(kind + ':' + x.id); let best = null, bd = CATCH;
+  for (const q of [...v.activeNodes().map((n) => n.p), ...(ST.settings.genericWalls ? s0.genericWalls || [] : []).filter(seen('gwall')).flatMap((x) => [x.a, x.b]), ...(s0.masonry || []).filter(seen('masonry')).flatMap((x) => [x.a, x.b]), ...(s0.rc?.elements || []).filter((e) => e.kind === 'wall').flatMap((e) => [e.a, e.b])]) { const s = v.toScreen([q[0], q[1], p[2]]), d = Math.hypot(s.x - S.x, s.y - S.y); if (!s.behind && d <= bd) { bd = d; best = [q[0], q[1]]; } }
+  return best || [ten(p[0]), ten(p[1])];
+}
+export const sides = () => [['left', tr('gwall.line.left')], ['', tr('gwall.line.center')], ['right', tr('gwall.line.right')]];
+/** One opening in the panel of its wall. id: of its boxes; data: its data attributes; to(patch): what was typed; off(): take it out; more: under the boxes; isOpen, fold(on). */
+export function openingForm(ctx, { o, i, id, data, to, off, more = [], isOpen, fold }) {
+  const N = (q) => ctx.field(tr('rc.open.wall.' + q), ctx.numIn(o[q], (v) => to({ [q]: v }), { id: id + i + '-' + q, min: q === 'w' || q === 'h' ? OPEN_MIN : 0 }));
+  return el('details', { className: 'dc-bg-more', open: isOpen, ontoggle: (e) => fold(e.target.open), dataset: { [data]: String(i) } }, el('summary', {}, tr('gwall.open.row', { n: i + 1, kind: tr('rc.draw.' + o.kind), w: r1(o.w), h: r1(o.h) })),
+    el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn(OPEN_KINDS.map((q) => [q, tr('rc.draw.' + q)]), o.kind, (v) => to({ kind: v }), { id: id + i + '-kind' })), ...N('at'), ...N('sill'), ...N('w'), ...N('h')), ...more,
+    el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [data + 'Off']: String(i) }, onclick: off }, tr('rc.open.remove'))));
+}
 
 export function mountGwall(ctx) {
   const { ST, opts, print, edit } = ctx;
@@ -115,12 +148,7 @@ export function mountGwall(ctx) {
     if (chain && rec(last.id)) stop(tr('rc.draw.chain-end'));   // something else was done since: that is not taken back here
   }
 
-  /** What the wall looks like: on the floor in plan, else its foot, its top and a face halfway through it. */
-  function body(w) {
-    const S = stations(w, 5), h = w.t / 2, row = (off, z) => S.map((s) => pointAt(w, s, off, typeof z === 'function' ? z(s) : z)), top = (s) => topOf(w, s), foot = strip(row(-h, w.z0), row(h, w.z0)); if (plan()) return foot;
-    const head = strip(row(-h, top), row(h, top)), n = S.length - 1, at = (s, off) => [pointAt(w, s, off, w.z0), pointAt(w, s, off, top(s))];
-    return { loop: foot.loop, lines: [...foot.lines, ...head.lines, at(S[0], -h), at(S[0], h), at(S[n], -h), at(S[n], h)], quads: strip(row(0, w.z0), row(0, top)).quads };
-  }
+  const body = (w) => bodyShape(w, plan());
   function hover(n) {
     if (ST.tool !== 'gwall') return;
     if (!n || !chain || !ST.pending) { show(null); return; }
@@ -131,11 +159,7 @@ export function mountGwall(ctx) {
   }
 
   // ---------------------------------------------------------------- openings
-  /** An opening as it shows: from above across the wall, else halfway through it. */
-  function gap(w, o) {
-    const n = w.rise ? Math.max(2, Math.ceil(o.w / (geoOf(w).R * 0.1))) : 1, S = Array.from({ length: n + 1 }, (_, i) => o.at + o.w * i / n), row = (off, z) => S.map((s) => pointAt(w, s, off, z)), z = w.z0 + o.sill;
-    return plan() ? strip(row(-w.t / 2, z + o.h / 2), row(w.t / 2, z + o.h / 2)) : strip(row(0, z), row(0, z + o.h));
-  }
+  const gap = (w, o) => gapShape(w, o, plan());
   function over(l, at) {
     const v = ST.view; if (!v || !list().length || !on()) return null;
     if (plan()) {
@@ -151,11 +175,7 @@ export function mountGwall(ctx) {
     if (edit(tr('rc.undo.opening'), (tx) => tx.updateGeneric(g.w.id, r.patch)) !== null) print((r.pushed ? tr('gwall.pushed') + ' ' : '') + tr('gwall.open.done'));
   }
   /** Through an opening there is already: told on the screen, as there is nothing of the wall to hit. */
-  function inHole(l) {
-    if (plan() || !ST.view) return false;
-    const inside = (P) => { let c = false; P.forEach((a, i) => { const b = P[(i + 1) % P.length]; if ((a.y > l.y) !== (b.y > l.y) && l.x < (b.x - a.x) * (l.y - a.y) / (b.y - a.y) + a.x) c = !c; }); return c; };
-    return list().some((w) => w.open && !away('gwall:' + w.id, w) && w.open.some((o) => { const P = gap(w, o).loop.map((p) => ST.view.toScreen(p)); return !P.some((q) => q.behind) && inside(P); }));
-  }
+  const inHole = (l) => inGap(ST, list().filter((w) => w.open && !away('gwall:' + w.id, w)), l);
 
   // ---------------------------------------------------------------- dividing it
   const cutWall = () => (cut && cutOf === ST.model ? rec(cut) : null);
@@ -238,7 +258,7 @@ export function mountGwall(ctx) {
     const p = el('div', { className: 'dc-props' }), note = (k) => el('p', { className: 'dc-note' }, tr(k)), field = (...a) => ctx.field(...a), numIn = (...a) => ctx.numIn(...a), selectIn = (...a) => ctx.selectIn(...a); if (ST.tool === 'gwallcut') return [note('app.tool.how.gwallcut')];
     const o = opts.gwall, lv = ST.model.state.levels.map((l) => [l.name, l.name]), set = (k, again) => (v) => { o[k] = v; if (again) ctx.renderProps(); redraw(); };
     p.append(...field(tr('gwall.type'), selectIn(TYPES.map((k) => [k, tr('gwall.type.' + k)]), o.type, set('type'), { id: 'dc-gw-type' })),
-      ...field(tr('gwall.t'), numIn(o.t, set('t'), { id: 'dc-gw-t', min: LIMITS.tMin, max: LIMITS.tMax })), ...field(tr('gwall.line'), selectIn(SIDES(), o.side, set('side'), { id: 'dc-gw-side' })),
+      ...field(tr('gwall.t'), numIn(o.t, set('t'), { id: 'dc-gw-t', min: LIMITS.tMin, max: LIMITS.tMax })), ...field(tr('gwall.line'), selectIn(sides(), o.side, set('side'), { id: 'dc-gw-side' })),
       ...field(tr('gwall.shape'), selectIn([['line', tr('gwall.shape.line')], ['arc', tr('gwall.shape.arc')]], o.shape, (v) => { o.shape = v; if (chain?.end) begin(from()); ctx.renderProps(); redraw(); tell(waits()); }, { id: 'dc-gw-shape' })),
       ...(curved() ? field(tr('gwall.radius.if'), numIn(o.R, (v) => { o.R = v; redraw(); tell(waits()); }, { id: 'dc-gw-R', min: 1, max: LIMITS.radius, empty: true })) : []),
       ...field(tr('rc.draw.base'), selectIn([['', tr('rc.draw.base.click')], ...lv], o.base, set('base'), { id: 'dc-gw-base' })),
@@ -247,7 +267,6 @@ export function mountGwall(ctx) {
     const go = (k, data, onclick) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { [data]: '' }, onclick }, tr(k));
     return [el('div', {}, p, ...(chain ? [el('div', { className: 'dc-actions' }, ...(chain.end ? [] : [go('gwall.finish', 'gwEnd', () => stop(tr('rc.draw.chain-end')))]), go('gwall.back', 'gwBack', stepBack))] : [])), note('gwall.note')];
   }
-  const SIDES = () => [['left', tr('gwall.line.left')], ['', tr('gwall.line.center')], ['right', tr('gwall.line.right')]];
 
   // ---------------------------------------------------------------- its panel
   function props(w) {
@@ -256,26 +275,23 @@ export function mountGwall(ctx) {
     const bend = (to, r) => { const q = withRadius(w, to === 'line' ? 0 : r, to); put(q.why ? q : { patch: { rise: q.w.rise ?? null } }); }, N = (k, v, fn, i, o = {}) => field(tr(k), numIn(v, fn, { ...id(i), ...o })), tops = (l) => put(topsOn(w, l));
     const sloped = !!w.tops || slope === w.id, act = (k, data, onclick, more = '') => el('button', { type: 'button', className: 'btn-line btn-sm-dc' + more, dataset: { [data]: '' }, onclick }, tr(k)), chord = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
     const rows = [...field(tr('gwall.type'), selectIn(TYPES.map((k) => [k, tr('gwall.type.' + k)]), w.type, (v) => set({ type: v }), id('type'))), ...field(tr('gwall.own'), ctx.textIn(w.name || '', (v) => set({ name: v }), { ...id('name'), max: LIMITS.name })),
-      ...N('gwall.t', w.t, (v) => set({ t: v }), 't', { min: LIMITS.tMin, max: LIMITS.tMax }), ...field(tr('gwall.line'), selectIn(SIDES(), w.side || '', (v) => set({ side: v || null }), id('side'))),
+      ...N('gwall.t', w.t, (v) => set({ t: v }), 't', { min: LIMITS.tMin, max: LIMITS.tMax }), ...field(tr('gwall.line'), selectIn(sides(), w.side || '', (v) => set({ side: v || null }), id('side'))),
       ...field(tr('gwall.len'), el('span', id('len'), r1(G.L))),
       ...field(tr('gwall.shape'), selectIn([['line', tr('gwall.shape.line')], ['left', tr('gwall.bend.left')], ['right', tr('gwall.bend.right')]], !w.rise ? 'line' : w.rise > 0 ? 'left' : 'right', (v) => bend(v, R || Math.max(ten(chord), Math.ceil(chord / 2) + w.t + LIMITS.inner)), id('shape'))),
       ...(R ? N('gwall.radius', R, (v) => bend(w.rise > 0 ? 'left' : 'right', v), 'R', { min: 1 }) : []),
       ...N('gwall.z0', w.z0, (v) => set({ z0: v, z1: w.z1 + v - w.z0 }), 'z0'),
       ...(sloped ? [...N('rc.draw.top.start', a, (v) => tops([v, b, ...peak]), 'top0'), ...N('rc.draw.top.end', b, (v) => tops([a, v, ...peak]), 'top1')] : N('rc.draw.height', a, (v) => set({ z1: w.z0 + v, tops: null }), 'height')),
       ...(peak.length ? [...N('rc.draw.top.at', peak[0], (v) => tops([a, b, v, peak[1]]), 'peakat'), ...N('rc.draw.top.peak', peak[1], (v) => tops([a, b, peak[0], v]), 'peak')] : [])];
-    const out = [el('p', { className: 'dc-note' }, tr('gwall.note')), el('div', { className: 'dc-props', dataset: { gwProps: w.id } }, ...rows), ...(w.rise && w.tops ? [el('p', { className: 'dc-note' }, tr('gwall.top.arc'))] : []),
+    const out = [el('p', { className: 'dc-note' }, tr('gwall.note')), ...(w.type === 'masonry' ? ctx.detail(w) : []), el('div', { className: 'dc-props', dataset: { gwProps: w.id } }, ...rows), ...(w.rise && w.tops ? [el('p', { className: 'dc-note' }, tr('gwall.top.arc'))] : []),
       el('div', { className: 'dc-actions' }, sloped ? act('gwall.top.level', 'gwLevel', () => { slope = null; if (w.tops) set({ z1: w.z1, tops: null }); else ctx.renderProps(); }) : act('gwall.top.slope', 'gwSlope', () => { slope = w.id; ctx.renderProps(); ui('top1')?.focus(); }),
         peak.length ? act('rc.draw.top.remove', 'gwPeak', () => tops([a, b])) : act('rc.draw.top.add', 'gwPeak', () => put(peakOn(w))), act('rc.draw.cut.go', 'gwCut', () => startCut(w.id)))];
-    out.push(el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, { field, numIn, selectIn, put, set })), el('div', { className: 'dc-actions' }, act('rc.open.add', 'gwOpen', () => ctx.setTool('opening'))),
+    out.push(el('h4', { className: 'dc-sub' }, tr('rc.open.title', { n: (w.open || []).length })), ...(w.open || []).map((o, i) => opening(w, o, i, { put, set })), el('div', { className: 'dc-actions' }, act('rc.open.add', 'gwOpen', () => ctx.setTool('opening'))),
       el('div', { className: 'dc-props dc-block' }, ...ctx.phaseField([{ kind: 'gwall', id: w.id }], w.phase || 1)), el('div', { className: 'dc-actions' }, act('app.btn.delete', 'gwDelete', () => ctx.deleteSelection(), ' btn-danger')), ...ctx.xfBlock([{ kind: 'gwall', id: w.id }]));
     return out;
   }
   const ui = (k) => ctx.box()?.querySelector('#dc-gwp-' + k);
-  function opening(w, o, i, { field, numIn, selectIn, put, set }) {
-    const k = w.id + ':' + i, to = (patch) => put(fitOn(w, { ...o, ...patch }, i)), N = (q) => field(tr('rc.open.wall.' + q), numIn(o[q], (v) => to({ [q]: v }), { id: 'dc-gwp-op' + i + '-' + q, min: q === 'w' || q === 'h' ? OPEN_MIN : 0 }));
-    return el('details', { className: 'dc-bg-more', open: unfolded.has(k), ontoggle: (e) => { if (e.target.open) unfolded.add(k); else unfolded.delete(k); }, dataset: { gwOpening: String(i) } }, el('summary', {}, tr('gwall.open.row', { n: i + 1, kind: tr('rc.draw.' + o.kind), w: r1(o.w), h: r1(o.h) })),
-      el('div', { className: 'dc-props' }, ...field(tr('rc.draw.kind'), selectIn(OPEN_KINDS.map((q) => [q, tr('rc.draw.' + q)]), o.kind, (v) => to({ kind: v }), { id: 'dc-gwp-op' + i + '-kind' })), ...N('at'), ...N('sill'), ...N('w'), ...N('h')),
-      el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'dc-linkbtn', dataset: { gwOpenOff: String(i) }, onclick: () => { unfolded.clear(); set({ open: w.open.filter((_, j) => j !== i) }, 'rc.undo.opening'); } }, tr('rc.open.remove'))));
+  function opening(w, o, i, { put, set }) {
+    const k = w.id + ':' + i; return openingForm(ctx, { o, i, id: 'dc-gwp-op', data: 'gwOpening', isOpen: unfolded.has(k), fold: (to) => { if (to) unfolded.add(k); else unfolded.delete(k); }, to: (patch) => put(fitOn(w, { ...o, ...patch }, i)), off: () => { unfolded.clear(); set({ open: w.open.filter((_, j) => j !== i) }, 'rc.undo.opening'); } });
   }
   function describe(id) { const w = rec(id); return w ? tr('gwall.ref', { name: w.name ? w.name + ' (' + tr('gwall.type.' + w.type) + ')' : nameOf(w, tr, list()), l: r1(geoOf(w).L), h: r1(w.z1 - w.z0), t: r1(w.t) }) : ''; }
 
@@ -283,16 +299,10 @@ export function mountGwall(ctx) {
   let held = null;   // { model, g, was, p }: the wall as it was when it was taken hold of, and where the pointer is
   const lostSaid = (g) => tr(rec(g.id) ? 'drag.cancel' : 'gwall.err.gone'), heldOf = (g) => { const w = rec(g.id); return w && held?.model === ST.model && JSON.stringify(w) === held.was ? w : null; };
   const isEnd = (g) => g.part === 'a' || g.part === 'b' || g.part === 'arc';
-  /** The points an end is drawn to: the crossings of the grids and the ends of the other walls, of concrete too. */
-  function catchEnd(p, w) {
-    const v = ST.view, S = v.toScreen(p); let best = null, bd = CATCH;
-    for (const q of [...v.activeNodes().map((n) => n.p), ...list().filter((x) => x !== w && !away('gwall:' + x.id, x)).flatMap((x) => [x.a, x.b]), ...(ST.model.state.rc?.elements || []).filter((e) => e.kind === 'wall').flatMap((e) => [e.a, e.b])]) { const s = v.toScreen([q[0], q[1], p[2]]), d = Math.hypot(s.x - S.x, s.y - S.y); if (!s.behind && d <= bd) { bd = d; best = [q[0], q[1]]; } }
-    return best || [ten(p[0]), ten(p[1])];
-  }
   function dragged(g, w, p) {
     if (g.i !== undefined) return dragOpenOn(w, g.i, g.part, p);
     if (!isEnd(g)) return dragTopOn(w, g.part, p, { levels: ST.model.state.levels.map((l) => l.z), reach: CATCH * px(g.p) });
-    if (g.part !== 'arc') return dragEndOn(w, g.part, catchEnd(p, w));
+    if (g.part !== 'arc') return dragEndOn(w, g.part, catchEnd(ST, p, w.id));
     const r = dragEndOn(w, 'arc', p); if (r.why) return r;
     const R = ten(radiusOf({ ...w, ...r.patch })), q = withRadius(w, R, r.patch.rise < 0 ? 'right' : 'left'); return q.ok ? { ok: true, patch: { rise: q.w.rise } } : r;   // on whole centimeters of radius
   }

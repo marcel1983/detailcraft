@@ -14,6 +14,7 @@
  *     way     what the wall is detailed by besides its pieces: 'confined', with conf (confined-rec.js). WAYS has who reads each: a wall with another is refused, and the file with it (model.js)
  *
  *   checkMasonry(x) → { ok, w } | { why, vars }     untrusted; w without id and phase        cleanMasonry(x) → w | null        patchMasonry(w, patch) → as checkMasonry; null takes a field away
+ *   mostOf(w) → how many pieces it has at most; all walls of a project together: LIMITS.total        roomFor(list, w, but) → is there room for it beside those, without the one with the id `but`
  *   usesMasonry(state)          must the file say so: there is such a wall, or a rule of the clash check that is written names them
  *   bodyOf(w)                   for gwall.js and gwall-edit.js        moveMasonry(w, f, flipped) → w somewhere else; flipped: f is a mirror. Start and openings are counted from a, so they stay
  *   fromGeneric(g, piece, o) → { ok, w, was: its thickness } | { why, vars }        of a generic wall, without its number. o: other fields of the record
@@ -23,7 +24,7 @@ import { checkGeneric, moveGeneric, numberedGeneric } from '../gwall.js';
 import { sameSizes, jointOf } from './mas-pieces.js';
 import { checkConfined } from './confined-rec.js';   // castillos and dalas
 
-export const LIMITS = Object.freeze({ walls: 1000, pieces: 200000, l0: 50, l1: 1000, h0: 30, h1: 500, t0: 50, t1: 600, joint0: 3, joint1: 30, cells: 4, waste: 50, mortar: 200, from: 120 });
+export const LIMITS = Object.freeze({ walls: 1000, pieces: 200000, total: 1000000, l0: 50, l1: 1000, h0: 30, h1: 500, t0: 50, t1: 600, joint0: 3, joint1: 30, cells: 4, waste: 50, mortar: 200, from: 120 });
 /** The letter of the marks of bars in such a wall: that of no other kind in KIND_LETTER (rc/schedule.js), nor that of the footings. */
 export const MASONRY_LETTER = 'M';
 /** way → { check(x) → { ok, more: fields of the record } | { why, vars } }. Bars in the cells ('cells') are not read yet. */
@@ -39,6 +40,9 @@ function cleanPiece(p) {
 /** What gwall.js takes: a wall as thick as its piece. */
 export const bodyOf = (w) => ({ type: 'masonry', ...(w.no ? { no: w.no } : {}), ...(w.name ? { name: w.name } : {}), a: w.a, b: w.b, ...(w.side ? { side: w.side } : {}), z0: w.z0, z1: w.z1, t: w.piece.t, ...(w.open?.length ? { open: w.open } : {}) });
 
+export const mostOf = (w) => (Math.ceil(Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) / (w.piece.l + w.head)) + 1) * Math.ceil((w.z1 - w.z0) / (w.piece.h + w.joint));
+export const roomFor = (list, w, but = null) => list.reduce((n, x) => n + (x.id === but ? 0 : mostOf(x)), mostOf(w)) <= LIMITS.total;
+
 export function checkMasonry(x) {
   if (!x || typeof x !== 'object') return no('what');
   const way = given(x.way) ? (typeof x.way === 'string' && Object.hasOwn(WAYS, x.way) ? WAYS[x.way].check(x) : no('way')) : given(x.conf) || given(x.cells) ? no('way') : { ok: true };
@@ -48,7 +52,7 @@ export function checkMasonry(x) {
   const L = LIMITS, piece = cleanPiece(x.piece); if (!piece) return no('piece', { l0: L.l0, l1: L.l1, h0: L.h0, h1: L.h1, t0: L.t0, t1: L.t1 });
   const usual = jointOf(piece), joint = given(x.joint) ? x.joint : usual, head = given(x.head) ? x.head : usual; if (![joint, head].every((v) => within(v, L.joint0, L.joint1))) return no('joint', { min: L.joint0, max: L.joint1 });
   const body = checkGeneric({ ...bodyOf({ ...x, piece, open: null }), ...(given(x.open) ? { open: x.open } : {}) }); if (!body.ok) return body;
-  const { no: n, name, a, b, side, z0, z1, open } = body.w, M = piece.l + head, most = (Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / M) + 1) * Math.ceil((z1 - z0) / (piece.h + joint)); if (most > L.pieces) return no('pieces', { n: L.pieces });
+  const { no: n, name, a, b, side, z0, z1, open } = body.w, M = piece.l + head, most = mostOf({ a, b, z0, z1, piece, joint, head }); if (most > L.pieces) return no('pieces', { n: L.pieces });
   const start = x.start === 'b' ? 'b' : isNum(x.start) && Math.abs(x.start) < 1e7 ? r3(x.start >= 0 && x.start <= M ? x.start : ((x.start % M) + M) % M) : 'a';   // the joints come back every l + head
   const part = (v) => (given(v) ? v : 0), W = given(x.waste) ? [part(x.waste.pieces), part(x.waste.mortar)] : [0, 0]; if (!W.every((v) => within(v, 0, L.waste))) return no('waste', { max: L.waste });
   if (given(x.mortar) && !(isNum(x.mortar) && r3(x.mortar) > 0 && x.mortar <= L.mortar)) return no('mortar', { max: L.mortar });

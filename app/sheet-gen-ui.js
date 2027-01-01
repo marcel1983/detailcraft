@@ -138,9 +138,9 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
         told.replaceChildren(...l.map(note)); go.disabled = false; }, 30); }   // the window first: a large set takes a while to draw
       return [el('h3', { className: 'dc-h' }, tr('bar2.plan.title')), p(tr(on ? 'bar2.plan.on' : 'bar2.plan.off')), told, go];
     }
-    /** The generic walls (gwall.js) on the general plans and elevations. No sheet is another for them, so there is nothing to look into first. */
+    /** The generic walls (gwall.js) and those of pieces (mas/mas-plan.js) on the general plans and elevations. No sheet is another for them, so there is nothing to look into first. */
     function walls() {
-      const on = state.sheetSetup?.genericWalls !== false; if (!state.genericWalls?.length && on) return [];
+      const on = state.sheetSetup?.genericWalls !== false; if (!state.genericWalls?.length && !state.masonry?.length && on) return [];
       return [el('h3', { className: 'dc-h' }, tr('gwall.sheet.title')), p(tr(on ? 'gwall.sheet.on' : 'gwall.sheet.off')), note(tr('gwall.sheet.quiet')), act(on ? 'gwalls-off' : 'gwalls', tr(on ? 'gwall.sheet.back' : 'gwall.sheet.go'), (tx) => tx.setSheetSetup({ genericWalls: on ? false : null }))];
     }
     const bars = barListOn(state), next = withSetup(state, { sheetGen: bars ? 2 : f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];

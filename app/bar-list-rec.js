@@ -17,7 +17,7 @@ import { t } from './i18n.js';
 import { word as plain, isDay, newId, putList } from './prod-rec.js';
 
 export const BAR_LISTS = Object.freeze({ lists: 200, rows: 5000, all: 50000 }), NOTE = 300;
-const SIZE = /^(#(?:[3-9]|1[01])|1\/4|H(?:8|10|12|16|20|25|32|40)|Ø\d{1,3}(?:\.\d)?)$/, SHAPE = /^(S|L|U|X|X135|T|T90|K|Z)$/, PRINT = /^[0-9A-F]{16}$/, DIM = /^([A-H]|X\d{1,3})$/;
+const SIZE = /^(#(?:[3-9]|1[01])|1\/4|H(?:8|10|12|16|20|25|32|40)|Ø\d{1,3}(?:\.\d)?)$/, SHAPE = /^(S|L|U|X|X135|T|T90|K|Z|arc)$/, PRINT = /^[0-9A-F]{16}$/, DIM = /^([A-H]|X\d{1,3})$/;
 const word = (v, n) => [...plain(v, Infinity).replace(/\p{Cs}/gu, ' ')].slice(0, n).join('').trim();
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 
@@ -31,7 +31,7 @@ function cleanRow(x) {
   for (const [k, v] of dims) d[k] = v + 0;
   const g = word(x.g, 200);   // two steels under one mark are both in it
   if (x.f !== undefined && !num(x.f, 100, 1000)) return null;
-  return { m, k: x.k, b: x.b, s: x.s, d, L: x.L, n: x.n, ...(g ? { g } : {}), ...(x.f !== undefined ? { f: x.f } : {}) };
+  return { m, k: x.k, b: x.b, s: x.s, d, L: x.L, n: x.n, ...(g ? { g } : {}), ...(x.f !== undefined ? { f: x.f } : {}), ...(x.s === 'arc' && x.site === true ? { site: true } : {}) };
 }
 const when = (v) => { const m = /^(\d{4}-\d\d-\d\d)( (?:[01]\d|2[0-3]):[0-5]\d)?$/.exec(v); return m && isDay(m[1]) ? v : ''; };
 export function cleanBarList(x) {

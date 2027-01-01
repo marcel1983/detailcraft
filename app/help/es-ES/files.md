@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: c1b0d0f0
+from: a4bc3c52
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -59,6 +59,7 @@ Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta
 - Un modelo con más de 20 000 uniones, o que guarda una versión con nombre que las tiene, se guarda en una versión de archivo más reciente. Las versiones anteriores de DetailCraft abrían 20 000 como máximo y dejarían fuera las demás, así que dicen que no lo pueden leer, y {{ui:Guardar para 0.10}} no hace copia de un modelo que ahora tiene más.
 - Un modelo con [grupos](topic:select-and-change#groups) también se guarda en una versión de archivo más reciente, y las versiones anteriores de DetailCraft dicen que no lo pueden leer. {{ui:Guardar para 0.10}} conserva las piezas y deja fuera los grupos.
 - Lo mismo ocurre con un modelo que tiene [muros genéricos](topic:reinforced-concrete#generic-walls): {{ui:Guardar para 0.10}} los deja fuera y lo dice. Un modelo sin ellos se guarda como antes.
+- Y con un modelo que tiene [muros de bloque o ladrillo](topic:block-walls), que {{ui:Guardar para 0.10}} también deja fuera.
 
 ## Exportaciones
 

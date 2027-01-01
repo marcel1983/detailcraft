@@ -127,4 +127,12 @@ await part('what is said of an opening and of what was put in by hand', () => {
   const C = of(W({ open: [WIN] }, { at: [2500], levels: [1300] })); eq([chk(C, 'hand-room')[0].vars.by, chk(C, 'hand-room')[0].vars.n, chk(C, 'level-room')[0].vars.by], ['open', 1, 'open'], 'why'); ok(Co.confinedProblems([C.w]).filter((p) => p.code === 'mas-conf-note' && /Choose another/.test(p.text)).length === 2, 'both are in the list of problems');
   eq([chk(of(W({ z1: 3600 })), 'slender')[0].lim, chk(of(W()), 'concrete')[0].lim], ['most', 'least'], 'a check knows its side');
 });
+await part('small openings are laid as in a wall of pieces', () => {
+  const HOLE = (at, sill, w = 300, h = 300) => ({ kind: 'hole', at, sill, w, h }), gaps = (p) => { const bad = []; for (const c of p.lay.courses) for (const a of c.pieces) for (const b of c.pieces) if (a !== b && b.x0 > a.x0 - 0.01 && b.x0 < a.x1 + p.w.head - 1.02 && a.z0 < b.z1 - 0.01 && b.z0 < a.z1 - 0.01) bad.push([c.n, a, b]); return bad; };
+  for (const open of [[HOLE(1000, 900)], [HOLE(150, 900)], [HOLE(1000, 930, 350, 250), HOLE(4000, 1100, 125, 125)]]) for (const start of ['a', 'b', 137]) {
+    const w = W({ open, start }, { class: 'small' }), C = of(w), q = C.panels.filter((p) => p.open.length), name = JSON.stringify([open.map((o) => o.at), start]); ok(q.length && !C.openings.some((o) => o.framed), name + ': in the pieces, without castillos of its own'); eq(C.panels.flatMap(gaps).slice(0, 2), [], name + ': a joint at each jamb');
+    ok(q.every((p) => p.w.open.every((o) => p.lay.courses.every((c) => c.pieces.every((s) => s.x1 <= o.at + 0.02 || s.x0 >= o.at + o.w - 0.02 || s.z1 <= o.sill + 0.02 || s.z0 >= o.sill + o.h - 0.02)))), name + ': nothing in the opening');
+  }
+  const w = W({ open: [HOLE(1000, 900)] }, { class: 'small' }), c = Co.confinedCount(w, [w]), under = of(w).panels.flatMap((p) => p.lay.courses.flatMap((k) => k.pieces.filter((s) => p.x0 + s.x0 > 999 && p.x0 + s.x1 < 1301 && s.z1 - s.z0 < 189))); ok(under.length > 0 && under.every((s) => s.x1 - s.x0 <= 280.01), 'what is under it is two joints shorter than the opening', under); eq(c.pieces, of(w).panels.reduce((n, p) => n + La.countOf(p.w).pieces, 0), 'counted as it is laid'); eq(Co.confinedSmall(w, [w]), [], 'and it is no pier');
+});
 console.log(`confined: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

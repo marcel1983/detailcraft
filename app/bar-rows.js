@@ -66,7 +66,7 @@ export function placeRows(places) {
   const n = new Map(); for (const p of places) for (const b of p.bars) n.set(b.row, (n.get(b.row) || 0) + b.n);
   return [...n].map(([row, k]) => sized(row, k));
 }
-export const listedRows = (list) => list.rows.map((x) => sized({ mark: x.m, bar: x.b, shape: x.s, dims: x.d, length: x.L, mass: barOf(x.b)?.mass || 0, grade: x.g || '', roles: [], elements: [], kind: null }, x.n));
+export const listedRows = (list) => list.rows.map((x) => sized({ mark: x.m, bar: x.b, shape: x.s, dims: x.d, length: x.L, mass: barOf(x.b)?.mass || 0, grade: x.g || '', roles: [], elements: [], kind: null, ...(x.site ? { site: true } : {}) }, x.n));
 
 export function toBuy(rows) {
   const by = new Map();

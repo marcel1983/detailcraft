@@ -24,12 +24,12 @@ import { footprint } from '../gwall.js';
 import { bodyOf } from './mas-rec.js';
 import { countOf, layOf, smallOf } from './mas-lay.js';
 import { toVerify } from './mas-pieces.js';
-import { masName, pieceText } from './mas-words.js';
+import { masName, pieceText, mortarText } from './mas-words.js';
 import { confinedCount, confinedSmall, confinedFill, confinedQty, confinedProblems, solved } from './confined.js';   // with castillos and dalas
 import { codeNotes } from './confined-words.js';
 
 export const BY = Object.freeze(['all', 'wall', 'phase']), NUMERIC = Object.freeze({ walls: [2, 3, 4, 5], cuts: [1, 2, 3], buy: [1, 2, 3, 4, 6], concrete: [1, 3, 4, 5, 6] }), NEAR = 20;
-const all = (X) => (X.built?.whole?.state || X.state).masonry || [], FT3 = 0.028316846592, YD3 = 0.764554857984, isConf = (w) => w.way === 'confined', open = (walls) => cornersIn(walls).filter(([a, b]) => !solved(a, b, walls));
+const all = (X) => (X.built?.whole?.state || X.state).masonry || [], YD3 = 0.764554857984, isConf = (w) => w.way === 'confined', open = (walls) => cornersIn(walls).filter(([a, b]) => !solved(a, b, walls));
 export const wallsOf = (X) => X.state.masonry || [];
 
 export function masonryGroups(X, by = 'all') {
@@ -54,12 +54,12 @@ export function countWalls(list, walls = list) {
 
 const head = (l) => l.map((k) => headText(t('mas.c.' + k)));
 function tablesOf(X, g) {
-  const C = countWalls(g.list, all(X)), conf = g.list.filter(isConf), names = (l) => l.map((w) => masName(w, all(X))).join(', '), sum = (k) => C.rows.reduce((s, r) => s + r[k], 0), ft = dimStyle().units === 'ftin', meet = open(all(X)).filter((p) => p.some((w) => g.list.some((q) => q.id === w.id)));
-  const mortar = C.mortar === null ? t('mas.mortar.none') : t('mas.mortar.sum', { v: (ft ? C.mortar / FT3 : C.mortar).toFixed(ft ? 1 : 3), u: ft ? 'ft³' : 'm³' }) + (C.unsaid.length ? ' ' + t('mas.mortar.some', { list: names(C.unsaid) }) : '');
+  const C = countWalls(g.list, all(X)), conf = g.list.filter(isConf), names = (l) => l.map((w) => masName(w, all(X))).join(', '), sum = (k) => C.rows.reduce((s, r) => s + r[k], 0), extra = [...new Set(g.list.filter((w) => w.mortar).map((w) => w.waste?.mortar || 0))], meet = open(all(X)).filter((p) => p.some((w) => g.list.some((q) => q.id === w.id)));
+  const mortar = C.mortar === null ? t('mas.mortar.none') : t('mas.mortar.sum', { v: mortarText(C.mortar) }) + (extra.some((p) => p > 0) ? ' ' + t('mas.mortar.waste', { p: extra.sort((a, b) => a - b).join(' / ') }) : '') + (C.unsaid.length ? ' ' + t('mas.mortar.some', { list: names(C.unsaid) }) : '');
   return { key: g.key, title: g.title,
     walls: [head(['wall', 'piece', 'whole', 'half', 'cut', 'net']), ...C.rows.map((r) => [masName(r.w, all(X)), pieceText(r.w.piece), String(r.whole), String(r.half), String(r.cut), areaText(r.m2)]), ...(C.rows.length > 1 ? [[t('rep.total'), '', String(sum('whole')), String(sum('half')), String(sum('cut')), areaText(C.m2)]] : [])],
     cuts: [head(['piece', 'length', 'height', 'n']), ...C.cuts.map((q) => [pieceText(q.piece), lenText(q.l), lenText(q.h), String(q.n)])],
-    buy: [head(['piece', 'whole', 'half', 'cut', 'laid', 'waste', 'order']), ...C.buy.map((b) => [pieceText(b.piece), String(b.whole), String(b.half), String(b.cut), String(b.n), t(b.waste ? 'mas.waste.in' : 'mas.waste.none'), String(b.order)])], ...(conf.length ? { concrete: concreteOf(conf, all(X), ft) } : {}),
+    buy: [head(['piece', 'whole', 'half', 'cut', 'laid', 'waste', 'order']), ...C.buy.map((b) => [pieceText(b.piece), String(b.whole), String(b.half), String(b.cut), String(b.n), t(b.waste ? 'mas.waste.in' : 'mas.waste.none'), String(b.order)])], ...(conf.length ? { concrete: concreteOf(conf, all(X), dimStyle().units === 'ftin') } : {}),
     notes: [t('mas.limits'), t('mas.list.once'), mortar, ...(meet.length ? [t('mas.list.corner', { list: meet.map((p) => names(p)).join('; ') })] : []), ...(g.list.some((w) => toVerify(w.piece)) ? [t('mas.verify')] : []), t('mas.list.weight'), ...(conf.length ? [t('mas.list.bars'), t('mas.list.teeth'), ...codeNotes(X.built?.whole?.state || X.state)] : [])] };
 }
 /** Castillos and dalas by type: their number, sides, length, concrete and forms. */

@@ -8,6 +8,7 @@
  *   overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) → y         the marks of the bars and the laps in rows over the beam, each with a line to its bar; y: over the highest row
  *   wrapped(texts, max, h, textWidth, bold) → [line]                         texts broken into lines no wider than `max` mm
  *   noteLines(texts, o) → { lines, h, step, top }                            the notes of a sheet, left of its title block and clear of it; top: over the first line
+ *   boxOf(items, textWidth) → [x0, y0, x1, y1]      moved(items, dx, dy)      what is drawn, and the same somewhere else
  */
 export const SCALES = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500];
 const ROW = 3.5, FIRST = 2.4, AIR = 0.7, ROWS = 40;
@@ -29,7 +30,7 @@ export function noteLines(texts, o) {
 }
 
 /** What a set of items covers: [x0, y0, x1, y1]. */
-function boxOf(items, textWidth) {
+export function boxOf(items, textWidth) {
   const b = [Infinity, Infinity, -Infinity, -Infinity], put = (x, y) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); };
   for (const i of items) {
     if (i.k === 'path') for (const [x, y] of i.pts) put(x, y);
@@ -38,7 +39,7 @@ function boxOf(items, textWidth) {
   }
   return b;
 }
-const moved = (items, dx, dy) => { for (const i of items) { if (i.k === 'path') i.pts = i.pts.map(([x, y]) => [x + dx, y + dy]); else if (i.k === 'circle') i.c = [i.c[0] + dx, i.c[1] + dy]; else { i.x += dx; i.y += dy; } } };
+export const moved = (items, dx, dy) => { for (const i of items) { if (i.k === 'path') i.pts = i.pts.map(([x, y]) => [x + dx, y + dy]); else if (i.k === 'circle') i.c = [i.c[0] + dx, i.c[1] + dy]; else { i.x += dx; i.y += dy; } } };
 
 export function beamSheet(o, { notes, draw }) {
   const S = o.paper, foot = Math.max(52, noteLines(notes, o).top + 5), W = S.w - 32, H = S.h - 34 - foot, GAP = 14;   // between the title block, or the notes where they stand higher, and the name of the sheet

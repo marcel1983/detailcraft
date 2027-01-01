@@ -12,11 +12,13 @@
  *        'truck' the same pieces left on a load of the copy and on another one of the project: they go off the list of one of the two. names: loads, lots and bundles of the copy whose name the project has
  *        already: they get another one, and so do nestings of plates that have no sheet cut
  *        the parts of a wall or a concrete column that was divided are one group, or one question: one of them alone would stand in the wall that is still whole. Of a wall divided in both, the answer 'mine' takes the project's parts out, also when the project took out the first of them; the bars placed by hand on it go to the part they stand in, whichever wall it is
+ *        a generic wall or one of pieces that both changed is one question when its line from one side and its openings from the other are no wall together
  *   settle(groups, check, { limit, first }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in. first(groups) → { stay, refused }: what can be said of each without the whole check (central-quick.js)
  */
-import { stepsBetween, holderOf, WALL_SHAPE } from './live.js';
-import { geoOf, sOf, alongside } from './gwall.js';
+import { stepsBetween, holderOf, WALL_SHAPE, MASONRY_SHAPE } from './live.js';
+import { geoOf, sOf, alongside, checkGeneric } from './gwall.js';
+import { checkMasonry } from './mas/mas-rec.js';
 import { fieldOf, split } from './state-lists.js';
 import { isFyDefault } from './foot-live.js';
 import { disagree } from './cmp-made.js';
@@ -78,7 +80,12 @@ export function joinPlan(base, mine, theirs) {
     if (cut >= 0) { const p = at.slice(0, cut + 1), x = look(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
     const t = look(theirs, at), b = look(base, at), m = look(mine, at);
     if (same(t, m)) { alike++; continue; }
-    if ((at[0] === 'genericWalls' || at[0] === 'masonry') && at.length === 3 && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls)
+    const arc = at[1] === 'elements' && at.length === 4 && lineApart(...[base, mine, theirs].map((s) => look(s, at.slice(0, 3))));
+    if ((((at[0] === 'genericWalls' || at[0] === 'masonry') && at.length === 3) || arc) && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls, wholeArcs)
+    if (arc && ['a', 'b', 'rise'].includes(at[3])) {
+      if (arc === 'both') { const id = 'both:' + at.slice(0, 3).join('/') + '/rise', w = look(mine, at.slice(0, 3)), { if: made, ...plain } = op; if (clashes.has(id)) clashes.get(id).ops.push(plain); else clash({ id, why: 'both', what: whatIs(at, w), field: 'rise', mine: w.rise ?? null, theirs: look(theirs, at.slice(0, 3)).rise ?? null, ops: [plain] }); continue; }
+      op = at[3] === 'rise' ? (({ if: made, ...o }) => o)(op) : { ...op, if: { ...op.if, was: { ...op.if?.was, rise: look(theirs, at.slice(0, 3))?.rise } } };   // looked at here: only one of them changed its curve or its length
+    }
     if (op.o === 'add' && t !== undefined) {
       if (at[0] === 'keptMarks' && t.s === m.s) { const ids = [...new Set([...t.ids, ...m.ids])], o = [...new Set([...(t.o || []), ...(m.o || [])])]; into(at, undefined, { o: 'put', path: [...at, 'ids'], v: ids }); if (o.length > (t.o || []).length) into(at, undefined, { o: 'put', path: [...at, 'o'], v: o }); continue; }   // the same form under the same mark, kept in both: of the pieces of both
       clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: [{ o: 'del', path: op.path, id: op.id }, op] }); continue;
@@ -88,14 +95,21 @@ export function joinPlan(base, mine, theirs) {
     if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? look(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
+  for (const [list, shape, check] of BODIES) fitting(mine, theirs, groups, clashes, list, shape, check);
   for (const kind of WALLS) together(base, mine, groups, clashes, kind);
   for (const kind of WALLS) partsOf(base, mine, theirs, groups, clashes, kind);
   for (const kind of HANDS) handsOf(base, mine, theirs, groups, clashes, kind);
   return { groups: [...groups.values()].filter((g) => g.ops.length), clashes: [...clashes.values()], same: alike, names };
 }
 
+/** Of one concrete wall in three states, curved in any of them: did the copy and the project both change what line it is (its length or its rise)? → 'both' | 'one', or '' for a wall that was always straight */
+function lineApart(b, m, t) {
+  const l = [b, m, t]; if (!l.every((w) => w?.kind === 'wall' && w.a && w.b) || !l.some((w) => w.rise)) return '';
+  const q = l.map((w) => [Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]), w.rise || 0]), other = (i) => q[i].some((v, k) => Math.abs(v - q[0][k]) > 0.01); return other(1) && other(2) ? 'both' : 'one';
+}
 /** Is wall w all in the place of wall v: on its line, between its ends, and not in another storey. */
 function within(w, v) {
+  if (w.rise || v.rise) return withinLine(w, v);
   const x = v.b[0] - v.a[0], y = v.b[1] - v.a[1], l = Math.hypot(x, y); if (!(l > 0) || w.z0 >= v.z1 || w.z1 <= v.z0) return false;
   return [w.a, w.b].every((p) => { const s = ((p[0] - v.a[0]) * x + (p[1] - v.a[1]) * y) / l, n = ((p[1] - v.a[1]) * x - (p[0] - v.a[0]) * y) / l; return s > -1 && s < l + 1 && Math.abs(n) < 1; });
 }
@@ -110,13 +124,25 @@ function isPart(w, v) { const { side, ...line } = v; return alongside(w, v) && [
 const oneSpot = (w, v) => Math.hypot(w.x - v.x, w.y - v.y) < 1, inColumn = (w, v) => oneSpot(w, v) && w.z0 > v.z0 - 1 && w.z1 < v.z1 + 1, overColumn = (w, v) => oneSpot(w, v) && Math.min(w.z1, v.z1) - Math.max(w.z0, v.z0) > 1;
 const LINE = { ends: ['a', 'b'], part: isPart, over: alongside, long: (w) => geoOf(w).L }, concrete = (s, kind) => (s.rc?.elements || []).filter((e) => e.kind === kind);
 /** shape: what dividing a wall writes of it, or what was made for its length. ends: where it is. part, over: is one a part of the other, does one stand in the other. */
-const WALLS = [{ ...LINE, at: 'rc/elements/#', shape: ['a', 'b', 'tops', 'z0', 'z1', 'open', 'mesh', 'lapPlan', 'v'], of: (s) => concrete(s, 'wall').filter((e) => e.a && e.b), within }, { ...LINE, at: 'genericWalls/#', shape: WALL_SHAPE, of: (s) => (s.genericWalls || []).filter((w) => w.a && w.b), within: withinLine },
+const WALLS = [{ ...LINE, at: 'rc/elements/#', shape: ['a', 'b', 'rise', 'tops', 'z0', 'z1', 'open', 'mesh', 'lapPlan', 'v'], of: (s) => concrete(s, 'wall').filter((e) => e.a && e.b), within }, { ...LINE, at: 'genericWalls/#', shape: WALL_SHAPE, of: (s) => (s.genericWalls || []).filter((w) => w.a && w.b), within: withinLine },
   { at: 'rc/elements/#', ends: ['x', 'y', 'z0', 'z1'], shape: ['x', 'y', 'z0', 'z1', 'top', 'rise', 'crank', 'start', 'lapPlan'], of: (s) => concrete(s, 'column'), within: inColumn, part: overColumn, over: overColumn, long: (w) => w.z1 - w.z0 }];
 /** What is of a wall or a column and stands somewhere in it: the bars placed by hand, and the corbels. Does o say that it is of `id`. */
 const saysHost = (o, id) => o.o === 'put' && ((o.path[1] === 'placed' && o.path[3] === 'host' && o.v === id) || (o.path[0] === 'corbels' && o.path[2] === 'host' && o.v?.el === id));
 const HANDS = [{ of: WALLS[0], list: (s) => s.rc?.placed || [], path: ['rc', 'placed'], on: (x) => x.host, put: (x, id) => id, moved: (g) => g?.ops.some((o) => ['frame', 'set'].includes(o.path[3])), stays: () => true, holder: holderOf },
   { of: WALLS[2], list: (s) => (s.corbels || []).filter((c) => c.host?.el), path: ['corbels'], on: (x) => x.host.el, put: (x, id) => ({ ...x.host, el: id }), moved: (g) => g?.ops.some((o) => o.path[2] === 'h'),
     stays: (...l) => { const [p, ...rest] = l.filter(Boolean).map((x) => JSON.stringify([x.host.z, x.host.face])); return rest.every((q) => q === p); }, holder: (x, list) => list.find((w) => { const z = x.host.z - x.h / 2; return z > w.z0 - 1 && z < w.z1 + 1; }) }];
+/** The walls whose openings go along their line: what is said of their shape, and who reads it. */
+const BODIES = [['genericWalls', WALL_SHAPE, checkGeneric], ['masonry', [...MASONRY_SHAPE, 'conf'], checkMasonry]];
+/** One side made such a wall shorter and the other moved a door of it: each is right by itself, and both together may be no wall. Then it is one question: the wall as the copy has it, whole, or as the project has it. */
+function fitting(mine, theirs, groups, clashes, list, shape, check) {
+  const now = new Map((theirs[list] || []).map((w) => [w.id, w])), says = (o, id) => o.o === 'put' && o.path.length === 3 && o.path[0] === list && o.path[1] === '#' + id && shape.includes(o.path[2]);
+  for (const w of mine[list] || []) {
+    const t = now.get(w.id), at = list + '/#', own = groups.get(at + w.id)?.ops.filter((o) => says(o, w.id)) || [], asked = [...clashes.values()].filter((c) => c.ops && shape.some((k) => c.id === 'both:' + at + w.id + '/' + k)), first = own[0]; if (!t || (!own.length && !asked.length)) continue;
+    const put = (x, ops) => { const q = { ...x }; for (const o of ops) if (o.x) delete q[o.path[2]]; else q[o.path[2]] = o.v; return q; }, one = put(t, own), both = put(one, asked.flatMap((c) => c.ops).filter((o) => says(o, w.id))); if (check(one).ok && check(both).ok) continue;
+    if (!asked.length) { const k = first.path[2], id = 'both:' + first.path.join('/'); clashes.set(id, { id, why: 'both', what: whatIs(first.path, t), field: k, mine: w[k] ?? null, theirs: t[k] ?? null, ops: [] }); }
+    const c = oneAnswer(w.id, groups, clashes, { at, shape }); c.ops = [...c.ops.filter((o) => !says(o, w.id)), ...shape.filter((k) => k !== 'conf' || w.conf || t.conf).map((k) => ({ o: 'put', path: [list, '#' + w.id, k], ...(w[k] === undefined ? { x: 1 } : { v: w[k] }) }))];
+  }
+}
 /** What is asked about the shape of a wall, as one question: the copy's wall with its parts, or the project's. Its group when nothing is asked. */
 function oneAnswer(of, groups, clashes, { at: AT, shape: SHAPE }) {
   const deep = AT.split('/').length + 1, own = groups.get(AT + of), shape = (o) => o.o === 'put' && o.path.length === deep && SHAPE.includes(o.path[deep - 1]);

@@ -22,6 +22,8 @@ import { placedOf, placedChecks } from './placed-rc.js';   // MW.1506: dapped en
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { shaped, ringPoint } from './rc/outline.js';
+import { isArc } from './rc/wall-arc.js';
+import { geoOf } from './gwall.js';
 import { shapeOf } from './cover/shapes.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { cleanPlaced, placedGroups, formOf, bendOf, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
@@ -63,12 +65,18 @@ export function mergeInto(obj, patch) {
 
 const SAID = new Set(['top-low', 'peak-at', 'peak-low', 'steep', 'many', 'crosses', 'edge', 'small']);   // of a sloped top and an outline: why, where there are words for it
 /** The words of an element's refusal (rc.err.<code>); `box`: the key of the box a number was typed in. */
-export const errText = (r) => t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars?.box ? { ...r.vars, name: t(r.vars.box) } : r.vars || {});
+export const errText = (r) => (r.code === 'arc' ? t((r.vars.why.startsWith('arc-') ? 'rc.draw.err.' : 'gwall.err.') + r.vars.why, r.vars) : t(SAID.has(r.vars?.why) ? 'rc.draw.err.' + r.vars.why : 'rc.err.' + r.code, r.vars?.box ? { ...r.vars, name: t(r.vars.box) } : r.vars || {}));
 
 /** One element, checked (throws the refusal in words: say(refusal)). */
 export function cleanOne(e, say = errText) { const r = cleanElement(e, barsMap); if (!r.ok) throw new Error(say(r)); return r.element; }
 /** What an edit of a wall or a slab must not bring together: → its word (rc.draw.err.<word>) or null. What was together before it stays so, and can be edited: two people may each have made half of it. */
 export function shapeClash(was, now) {
+  if (isArc(now) || isArc(was)) {   // curved, or not any more
+    if (isArc(now) && now.tops) return 'arc-top';
+    if (isArc(now) && now.mesh) return 'arc-mesh';
+    const R = (e) => (isArc(e) ? geoOf(e).R * Math.sign(e.rise) : 0);
+    if (now.kind === 'wall' && now.bars === 'imported' && Math.abs(R(now) - R(was)) > 0.05) return 'arc-imported';   // moved or turned it has the same radius, but for the rounding of its ends
+  }
   if (!shaped(now)) return null;
   const made = (has) => has(now) && !(shaped(was) && has(was));
   if (made((e) => !!e.mesh && !e.meshPts)) return now.kind === 'wall' ? 'slope-mesh' : 'outline-mesh';
@@ -144,7 +152,7 @@ export function roleText(el, g) {
   const curve = (g.radii ? ', ' + t('rc.role.radius', { r: [...new Set(g.radii)].join(' / ') }) : '') + (g.space ? ', ' + t('rc.role.space') : '');
   if (el.kind === 'placed') return t(g.set ? 'rc.role.hand-set' : 'rc.role.hand') + curve + (g.bends ? ': ' + g.bends : '');
   if (el.kind === 'loose') return (g.hostName ? t('rc.role.loose-in', { host: g.hostName }) : t('rc.role.loose')) + curve + (g.bends ? ': ' + g.bends : '');
-  return t('rc.role.' + base) + ' (' + t('rc.kind.' + el.kind).toLowerCase() + ')';
+  return t('rc.role.' + base) + ' (' + t('rc.kind.' + el.kind).toLowerCase() + ')' + (g.arc ? curve : '');
 }
 
 /** The bends of a bar with no standard shape, as the schedule shows them: "45° / −45°" (− = back the other way), "90° ∠30°" (its plane turned 30°). */
@@ -289,6 +297,7 @@ export function rcAnchor(state, ref) {
   if (ref.kind !== 'rc') return null;
   const el = state.rc.elements.find((x) => x.id === ref.id);
   if (!el) return null;
+  if (isArc(el)) { const G = geoOf(el); return [...G.at(G.L / 2, -el.t / 2), (el.z0 + el.z1) / 2]; }   // the middle of its box is in the air
   const B = bodyOf(el), [a, b, c] = B.size, [u, v] = el.kind === 'slab' && B.ring ? ringPoint(B.ring) : [a / 2, b / 2];   // the middle of an L may be outside it; half the highest height of a sloped wall never is
   return [0, 1, 2].map((i) => B.o[i] + B.ex[i] * u + B.ey[i] * v + B.ez[i] * c);
 }

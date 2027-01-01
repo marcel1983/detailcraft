@@ -31,7 +31,7 @@ export function coverUp(root, name) {
   const c = { gone: false, say: (text) => wait.replaceChildren(el('strong', {}, name), el('span', {}, text)), done() { c.gone = true; wait.remove(); for (const k of held) k.inert = false; removeEventListener('keydown', hold, true); } }; return c;
 }
 
-const LISTS = { member: 'members', conn: 'connections', footing: 'footings', stair: 'stairs', rc: 'rc/elements', rchand: 'rc/placed', weld: 'welds', gwall: 'genericWalls', cover: 'covers' };
+const LISTS = { member: 'members', conn: 'connections', footing: 'footings', stair: 'stairs', rc: 'rc/elements', rchand: 'rc/placed', weld: 'welds', gwall: 'genericWalls', masonry: 'masonry', cover: 'covers' };
 /** The one thing that is picked, as the history of the project names it (server/history.mjs), or ''. */
 export const picked = (l) => (l?.length === 1 && Object.hasOwn(LISTS, l[0].kind) ? LISTS[l[0].kind] + '/#' + l[0].id : '');
 

@@ -17,6 +17,7 @@
  */
 import { geoOf, stations, planLoops, meshOf, topOf } from './gwall.js';
 import { bodyOf } from './rc/elements.js';
+import { isArc } from './rc/wall-arc.js';
 
 const PEN = { w: 0.13 }, CUT = 1200, ROOM = 4, MOST = 12, BAY = 80;   // mm on the paper. ROOM: round the box of the view, which has 2 already; MOST: past that at most, for a wall drawn whole; BAY: from one zigzag of a long break line to the next
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -79,6 +80,7 @@ function concreteOn(state, view) {
   return (state.rc?.elements || []).filter((el) => el.kind === 'column' || el.kind === 'wall').flatMap((el) => {
     const B = bodyOf(el), [a, b, c] = B.size, at = (i, j, k) => [0, 1, 2].map((q) => B.o[q] + B.ex[q] * i + B.ey[q] * j + B.ez[q] * k), hs = [at(0, 0, 0), at(a, b, c)].map((p) => dot(p, view.N));
     if (Math.max(...hs) < view.lo || Math.min(...hs) > view.hi) return [];
+    if (isArc(el)) return [planLoops(el).solid[0].map(([x, y]) => [x, y, el.z0]).map((p) => [dot(p, view.R), dot(p, view.U)])];
     return [(el.kind === 'column' ? [at(0, 0, 0), at(a, 0, 0), at(a, b, 0), at(0, b, 0)] : [at(0, 0, 0), at(a, 0, 0), at(a, 0, c), at(0, 0, c)]).map((p) => [dot(p, view.R), dot(p, view.U)])];
   });
 }

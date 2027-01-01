@@ -33,6 +33,7 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | Footings | IfcFooting (pad footing), with the concrete text as its material |
 | Each bar | IfcReinforcingBar with its bar mark, diameter, area and length, swept along its true centerline with real arcs at the bends |
 | [Generic walls](topic:reinforced-concrete#generic-walls) | IfcWall with its openings and its type, marked as not load-bearing, with no material and no quantities |
+| [Walls of block and brick](topic:block-walls) | IfcWall with its openings, the size of its piece as its material, and its net area; the pieces are not in the file |
 | [Sheets of roofs and walls](topic:sheeting), trims | IfcCovering, one for each sheet and each run of trim |
 | Gutters and downspouts | IfcPipeSegment, one for each part of a gutter and each leg of a downspout |
 | [Steel deck](topic:deck) | IfcPlate, one for each sheet |

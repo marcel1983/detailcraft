@@ -41,7 +41,7 @@ await part('versions', () => {
 
 await part('copy and paste', () => {
   const m = fresh((tx) => { tx.addRc({ ...SLAB, mesh: { bottom: MESH }, meshPts: true }); tx.addRc({ ...SLAB, y: 20000 }); }), [a, b] = slabs(m), copy = (e) => { const c = Cl.copyClip(m.state, [{ kind: 'rc', id: e.id }]); return c?.clip || c; }, c = copy(a), to = fresh();
-  eq([c.version, copy(b).version < 11], [Cl.CLIP_LAY, true], 'the number of the copy'); to.change('p', (tx) => { Cl.pasteInto(tx, Cl.readClip(JSON.stringify(c))); return true; }); ok(slabs(to)[0].meshPts && version(to) === 75, 'pasted with its mesh laid'); let why = ''; try { Cl.readClip(JSON.stringify({ ...c, version: 11 })); } catch (e) { why = e.message; } eq(why, '', 'one with the number of the step before is read'); try { Cl.readClip(JSON.stringify({ ...c, version: Cl.CLIP_MASONRY + 1 })); } catch (e) { why = e.message; } eq(why, t('clip.err.newer'), 'a newer one is refused');
+  eq([c.version, copy(b).version < 11], [Cl.CLIP_LAY, true], 'the number of the copy'); to.change('p', (tx) => { Cl.pasteInto(tx, Cl.readClip(JSON.stringify(c))); return true; }); ok(slabs(to)[0].meshPts && version(to) === 75, 'pasted with its mesh laid'); let why = ''; try { Cl.readClip(JSON.stringify({ ...c, version: 11 })); } catch (e) { why = e.message; } eq(why, '', 'one with the number of the step before is read'); try { Cl.readClip(JSON.stringify({ ...c, version: Cl.CLIP_CONFINED + 1 })); } catch (e) { why = e.message; } eq(why, t('clip.err.newer'), 'a newer one is refused');
 });
 
 await part('a copy for an older build', () => {

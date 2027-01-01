@@ -6,6 +6,7 @@
  *   rcSchedule(items, { bars, roleLabel, settings, book }) → { rows, byElement: Map(id → [{ group, mark }]), fittings: [{ kind, bar, length, dia, side, thick, count, marks, elements }] }
  *     items = [{ el: { id, kind }, groups, were? }]  (elements.js), plus loose bars as { el: { id, kind: 'loose' }, groups } (loose.js)
  *     row = { mark, bar, shape, dims, count, length, mass, roles: [text], elements: [id], kind, grade, sent, totalLength, unitWeight, totalWeight }
+ *       site: a bar of a curved wall that comes straight and is sprung to the curve on site (wall-arc.js)
  *       kind: 'footing' or that of the element · grade: the steel in words, '' when nobody said it (a bar read from a file) · sent: the list its mark went out with (bar-list-rec.js), or null
  *   steelName(settings, fy) → the name the project gives the steel with this fy (that of the settings when none is given); 'fy 550' when its name was given for another fy, or there is none
  *   The row has the shape of rebar.js bendingSchedule's rows, so the app's schedule table, CSV, report and totals read both.
@@ -31,8 +32,8 @@ export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) =
   const next = (pre, part = '') => { const free = (m) => !taken.has(m) && !book?.has(m); let n = (counters.get(pre) || 0) + 1; while (!free(pre + n) || !free(pre + n + part)) n++; counters.set(pre, n); return pre + n + part; };
   const keep = (el, g) => {
     const b = barOf(g.bar), K = KIND_LETTER[el.kind] || 'X'; if (!b) return;
-    const key = [K, g.bar, g.shape, Object.keys(g.dims).sort().map((k) => k + round(g.dims[k])).join(','), round(g.length), ''].join('|'); if (byKey.has(key) || held.has(key)) return;
-    const mark = (book && book.claim(book.print(K, g), { fy: settings?.fy, name: steelName(settings) }, '', taken)) || next(preOf(b, K));
+    const key = [K, g.bar, g.shape, Object.keys(g.dims).sort().map((k) => k + round(g.dims[k])).join(','), round(g.length), '', ...(g.form ? [g.form] : [])].join('|'); if (byKey.has(key) || held.has(key)) return;
+    const mark = (book && book.claim(book.print(K, g.form ? { ...g, bends: g.form } : g), { fy: settings?.fy, name: steelName(settings) }, '', taken)) || next(preOf(b, K));
     taken.set(mark, key); held.set(key, { mark, pre: preOf(b, K), at: rows.length }); rows.push(null);
   };
   for (const pass of [0, 1, 2]) {
@@ -58,7 +59,7 @@ export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) =
         if (!mark) mark = next(preOf(b, K), part);
         taken.set(mark, key);
         if (part) { const m = mark.slice(0, -part.length); if (!partMarks.has(partKey)) partMarks.set(partKey, m); taken.set(m, key); }
-        row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, ...(g.form ? { radii: g.radii, space: g.space } : {}), ...(g.form || (el.kind === 'placed' && g.shape === 'K') ? { curve: g.draw || { pts: g.centre?.pts || g.polys[0], rc: g.centre?.rc ?? g.rc } } : {}), ...(g.ends ? { ends: g.ends } : {}), ...(g.cranks ? { cranks: g.cranks } : {}), count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: el.kind, grade, sent: null };
+        row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, ...(g.form ? { radii: g.radii, space: g.space } : {}), ...(g.site ? { site: true } : {}), ...(g.form || (el.kind === 'placed' && g.shape === 'K') ? { curve: g.draw || { pts: g.centre?.pts || g.polys[0], rc: g.centre?.rc ?? g.rc } } : {}), ...(g.ends ? { ends: g.ends } : {}), ...(g.cranks ? { cranks: g.cranks } : {}), count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: el.kind, grade, sent: null };
         if (g.fy) row.fy = g.fy; if (book) Object.assign(row, { k, sent: book.no(mark), ...(fy !== undefined ? { fy } : {}), ...(fileMark && fileMark + part !== mark ? { fileMark } : {}) });
         byKey.set(key, row);
         if (kept) rows[kept.at] = row; else rows.push(row);

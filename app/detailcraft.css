@@ -379,6 +379,7 @@ body.app-shell:has(.dc[data-order="classic"]) .sp-tab { bottom: 15rem; }
 /* DC.132: the depth box of an elevation (view bar) and the per-elevation depths in the Grids section */
 .dc-vdepth { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; }
 .dc-vdepth .dc-input { width: 5.5rem; }
+#dc-rcp-at:disabled, #dc-rcp-angle:disabled { opacity: .45; cursor: default; }   /* a curved wall: only with a radius */
 .dc-edepth-list { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .3rem .6rem; }
 .dc-edepth-list li { display: grid; gap: .15rem; }
 /* Owner 2026-11-28 ("it seems to only show cursor over buttons/links -- not text ... strange ux"): the start card takes the mouse like the other apps'

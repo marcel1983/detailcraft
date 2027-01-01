@@ -16,6 +16,7 @@ import { t, locale } from './i18n.js';
 import { dimStyle } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
 import { solid, prism, box, cutAway, shares } from './rc/volume.js';
+import { isArc, arcPieces } from './rc/wall-arc.js';
 import { placedOf } from './placed-rc.js';
 import { rcLabels, cleanSettingsRc } from './rc-detail.js';
 import { planeTriangulate } from './ifc/geo-tri.js';
@@ -35,8 +36,9 @@ function footingPieces(f, pockets = []) {
   const bodies = [upright(f.x, f.y, f.top - f.H, turn, f.L, f.B, f.H), ...(f.peds || []).map((p, i) => { const q = pedSeat(f, i); return upright(q.x, q.y, f.top, turn, p.w, p.d, p.h); })];
   return bodies.flatMap((body) => solid({ body, holes: pits }));
 }
-/** The convex pieces of a beam, column, slab or wall, without its openings. placed: its dapped ends and corbels (placed-rc.js); the bearing pad on a corbel is no concrete. */
+/** The convex pieces of a beam, column, slab or wall, without its openings; of a curved wall in straight pieces that together have its exact volume. placed: its dapped ends and corbels (placed-rc.js); the bearing pad on a corbel is no concrete. */
 export function elementPieces(el, placed = null) {
+  if (isArc(el)) return arcPieces(el);
   const B = bodyOf(el, placed), more = (B.solids || []).filter((q) => q.part !== 'pad').map(prism);
   if (B.profile) return more;
   const holes = (B.openings || []).map(([u0, v0, u1, v1]) => ({ ...B, o: [0, 1, 2].map((k) => B.o[k] + B.ex[k] * u0 + B.ey[k] * v0 - B.ez[k]), size: [u1 - u0, v1 - v0, B.size[2] + 2] }));

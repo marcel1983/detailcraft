@@ -20,16 +20,16 @@ import { PLAIN_FY } from './confined-rec.js';
 import { checkText, codeNotes } from './confined-words.js';
 import { homeBars } from './confined-body.js';
 import { courseLines } from './mas-body.js';
-import { masName } from './mas-words.js';
+import { masName, mortarText } from './mas-words.js';
 import { toVerify } from './mas-pieces.js';
-import { sheetNo } from './mas-sheet.js';
+import { sheetNo, letterOf, within, on, beside, crosses, meets, holds, wrap, uniq, steps } from './mas-sheet.js';   // one way to letter, to keep words clear of each other and to draw beside them
 
 const SCALES = [20, 25, 50], LOW = 1.2, SHORT = 2, TIES = 0.8, FIG = 10;   // mm on paper: the least pitch of the courses, the least piece and the least pitch of ties that are drawn
 const SIDE = 92, GAP = 6, LEFT = 8, RIGHT = 17, DIMS = 16, PLAN = 34.7, SMALL = 300;   // as in mas-sheet.js; PLAN: what the plan over the elevation takes besides the thickness of the wall
 const THIN = { w: 0.13 }, JOINT = { w: 0.13 }, EDGE = { w: 0.5 }, OPEN = { w: 0.3 }, BODY = { w: 0.3 }, OTHER = { w: 0.25, dash: [2, 1] }, CUT = { w: 0.09 }, TIE = { w: 0.1 }, BAR = { w: 0.35 }, MATCH = { w: 0.25, dash: [8, 1.5, 1, 1.5] }, H = 2.1, NUM = 1.8, STROKES = 2.6, E = 0.5, YD3 = 0.764554857984;
 
 const OWN = new Set(['foot', 'no-class', 'no-code', 'cross', 'door-dala', 'sill', 'lintel']);   // notes of confined.js that the sheet has in words of its own
-const letterOf = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(97 + (n - 1) % 26) + s; return s; }, keyOf = (l, h) => Math.round(l) + 'x' + Math.round(h);
+const keyOf = (l, h) => Math.round(l) + 'x' + Math.round(h);
 const whole = (state, built) => built?.whole?.state || state, barText = (b) => (b === '1/4' ? '1/4"' : b);
 
 export function confinedRef(state, built, w) {
@@ -37,21 +37,6 @@ export function confinedRef(state, built, w) {
 }
 const ownerOf = (s, all) => { const v = all.find((x) => x.id === s.of); return v ? confinedOf(v, all).ks.find((k) => k.id === s.k) : null; }, typeAt = (s, all) => ownerOf(s, all)?.type || '';
 
-// ---------------------------------------------------------------- lines and boxes [paper mm], as in mas-sheet.js
-
-function within(a, b, B) {
-  let lo = 0, hi = 1;
-  for (const [k, m, n] of [[0, B.x0, B.x1], [1, B.y0, B.y1]]) { const d = b[k] - a[k]; if (Math.abs(d) < 1e-9) { if (a[k] < m - 1e-6 || a[k] > n + 1e-6) return null; continue; } const s = (m - a[k]) / d, e = (n - a[k]) / d; lo = Math.max(lo, Math.min(s, e)); hi = Math.min(hi, Math.max(s, e)); }
-  return hi - lo > 1e-9 ? [lo, hi] : null;
-}
-const on = (a, b, f) => (f === 0 ? a : f === 1 ? b : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
-function beside(a, b, boxes) {
-  const long = Math.hypot(b[0] - a[0], b[1] - a[1]); let L = [[0, 1]];
-  for (const q of boxes) { const c = within(a, b, q); if (c) L = L.flatMap(([s, e]) => [[s, Math.min(e, c[0])], [Math.max(s, c[1]), e]].filter(([x, y]) => (y - x) * long > 0.2)); }
-  return L.map(([s, e]) => [on(a, b, s), on(a, b, e)]);
-}
-const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, holds = (B, b) => b.x0 >= B.x0 && b.x1 <= B.x1 && b.y0 >= B.y0 && b.y1 <= B.y1;
-const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > E), steps = (to, by) => { const L = [0]; for (let v = by; v <= to; v += by) L.push(v, -v); return L; };
 const pairs = (pts) => pts.slice(1).map((p, k) => [pts[k], p]);
 
 export function confinedSheets(kit, state, built, w, i = 0) {
@@ -115,15 +100,16 @@ export function confinedSheets(kit, state, built, w, i = 0) {
 
   // ---- tables and notes, as rows with a height
 
-  function lines(list, room) { return list.flatMap((s) => kit.wrapped(s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q.trim(), x, y - 2.3, H) }))); }
-  function row(cells, o = {}) { return { h: 3.9, draw(S, x, y) { for (const [s, at, align = 'left'] of cells) if (s) S.T(s, x + at, y - 2.8, 2.2, { align, bold: !!o.bold }); if (o.line) S.P([[x, y - 3.7], [x + SIDE, y - 3.7]], THIN); } }; }
+  function lines(list, room) { return list.flatMap((s) => wrap(kit, s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q, x, y - 2.3, H) }))); }
+  /** keep: the height of what has to stay with it. */
+  function row(cells, o = {}) { return { h: 3.9, keep: o.keep, draw(S, x, y) { for (const [s, at, align = 'left'] of cells) if (s) S.T(s, x + at, y - 2.8, 2.2, { align, bold: !!o.bold }); if (o.line) S.P([[x, y - 3.7], [x + SIDE, y - 3.7]], THIN); } }; }
   function volume(m3) { return dimStyle().units === 'ftin' ? (m3 / YD3).toFixed(3) : m3.toFixed(3); }
   function table() {
     const of = (a, b, c, o) => row([[a, 0], [b, SIDE * 0.42], [c, SIDE, 'right']], o), size = (a, b) => tenthText(a) + ' x ' + tenthText(b), W = w.waste || {}, us = dimStyle().units === 'ftin';
     return [of(t('mas.dwg.count'), '', '', { bold: true }), of(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
       ...(count.whole ? [of(t('mas.dwg.whole'), size(l, h), String(count.whole))] : []), ...(count.half ? [of(t('mas.dwg.half'), size((l - w.head) / 2, h), String(count.half))] : []),
-      ...cutRows.map((q) => of(q.letter + '   ' + t('mas.dwg.cut.one'), size(q.l, q.h), String(q.n))), of(t('rep.total'), '', String(count.pieces), { bold: true }), of(t('mas.dwg.net'), '', areaText(count.m2) + (us ? ' ft²' : ' m²')),
-      ...(W.pieces !== undefined ? [of(t('mas.dwg.waste', { p: W.pieces }), '', String(Math.ceil(count.pieces * (1 + W.pieces / 100) - 1e-9)))] : []), ...(w.mortar ? [of(t('mas.dwg.mortar'), '', volume(count.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)) + (us ? ' yd³' : ' m³'))] : []), { h: 3, draw() {} }];
+      ...cutRows.map((q) => of(q.letter + '   ' + t('mas.dwg.cut.one'), size(q.l, q.h), String(q.n))), of(t('rep.total'), '', String(count.pieces), { bold: true, keep: 3.9 * (2 + (W.pieces > 0) + !!w.mortar) }), of(t('mas.dwg.net'), '', areaText(count.m2) + (us ? ' ft²' : ' m²')),
+      ...(W.pieces > 0 ? [of(t('mas.dwg.waste', { p: W.pieces }), '', String(Math.ceil(count.pieces * (1 + W.pieces / 100) - 1e-9)))] : []), ...(w.mortar ? [of(W.mortar > 0 ? t('mas.dwg.mortar.waste', { p: W.mortar }) : t('mas.dwg.mortar'), '', mortarText(count.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)))] : []), { h: 3, draw() {} }];
   }
   function concrete() {
     const Q = confinedQty(w, all), us = dimStyle().units === 'ftin', of = (a, b, c, d, e, o) => row([[a, 0], [b, 14], [c, 50, 'right'], [d, 70, 'right'], [e, SIDE, 'right']], o);
@@ -131,12 +117,12 @@ export function confinedSheets(kit, state, built, w, i = 0) {
       ...Q.rows.map((r) => of(r.type, r.size.map(tenthText).join(' x '), String(r.n), volume(r.m3), areaText(r.form))), of(t('rep.total'), '', '', volume(Q.m3), areaText(Q.form), { bold: true }), { h: 3, draw() {} }];
   }
   /** Rows one under the other. → those that have no room */
-  function column(S, rows, x, top, floor) { const from = S.items.length; let y = top, k = 0; for (; k < rows.length && y - rows[k].h >= floor; k++) { rows[k].draw(S, x, y); y -= rows[k].h; } S.says('mas.list', listSaid(), from); return rows.slice(k); }
+  function column(S, rows, x, top, floor) { const from = S.items.length; let y = top, k = 0; for (; k < rows.length && y - (rows[k].keep || rows[k].h) >= floor; k++) { rows[k].draw(S, x, y); y -= rows[k].h; } S.says('mas.list', listSaid(), from); return rows.slice(k); }
   function listSaid() { return [facts, [count.whole, count.half, cutRows.map((q) => [q.l, q.h, q.n]), Math.round(count.m2 * 1000), w.waste || null, w.mortar || null]]; }
   /** Rows as columns that are put on a sheet like figures. */
   function blocks(rows) {
     const most = A.y1 - 1 - more - A.y0, l2 = []; let now = [];
-    for (const r of rows) { if (now.length && tall(now) + r.h > most) { l2.push(now); now = []; } now.push(r); } if (now.length) l2.push(now);
+    for (const r of rows) { if (now.length && tall(now) + (r.keep || r.h) > most) { l2.push(now); now = []; } now.push(r); } if (now.length) l2.push(now);
     return l2.map((rs) => ({ w: SIDE, h: tall(rs), draw: (S, x, y) => column(S, rs, x, y, -1e9) }));
   }
   /** Figures in rows, from the top left. loose: one that is higher than the room is put there all the same when it is alone. → { at: [[figure, x, top]], rest } */
@@ -150,9 +136,9 @@ export function confinedSheets(kit, state, built, w, i = 0) {
   // ---- one part of the wall, with the plan of its castillos over it
 
   function view(S, T, page) {
-    const V = 'masonry', from = S.items.length, pw = thick / n, ox = A.x0 + LEFT, y1 = A.y1 - used - 1 - PLAN - pw, oy = y1 - (T.z1 - T.z0) / n, X = (s) => ox + (s - T.v0) / n, Y = (z) => oy + (z - T.z0) / n, x1 = X(T.v1), box = { x0: ox, x1, y0: oy, y1 }, boxes = [], drawn = [], F = dimStyle().h, inX = (k) => k.x1 > T.v0 + E && k.x0 < T.v1 - E;
+    const V = 'masonry', from = S.items.length, pw = thick / n, ox = A.x0 + LEFT, y1 = A.y1 - used - 1 - PLAN - pw, oy = y1 - (T.z1 - T.z0) / n, X = (s) => ox + (s - T.v0) / n, Y = (z) => oy + (z - T.z0) / n, x1 = X(T.v1), box = { x0: ox, x1, y0: oy, y1 }, boxes = [], leads = [], drawn = [], F = dimStyle().h, inX = (k) => k.x1 > T.v0 + E && k.x0 < T.v1 - E;
     S.toView(V, n);
-    const line = (a, b, o) => drawn.push([a, b, o]), textBox = (s, x, y, size, o = {}) => kit.textBox(s, x, y, size, o), free = (b) => !boxes.some((q) => meets(q, b)), say = (s, x, y, size, o = {}) => { S.T(s, x, y, size, o); boxes.push(textBox(s, x, y, size, o)); };
+    const line = (a, b, o) => drawn.push([a, b, o]), textBox = (s, x, y, size, o = {}) => kit.textBox(s, x, y, size, o), free = (b) => !boxes.some((q) => meets(q, b)) && !leads.some(([p, q]) => within(p, q, b)), say = (s, x, y, size, o = {}) => { S.T(s, x, y, size, o); boxes.push(textBox(s, x, y, size, o)); };
     const inPart = (s0, z0, s1, z1, o) => { const a = [X(s0), Y(z0)], b = [X(s1), Y(z1)], c = within(a, b, box); if (c) line(on(a, b, c[0]), on(a, b, c[1]), o); }, seen = posts.filter(inX), dalas = C.ds.filter((d) => d.z1 > T.z0 + E && d.z0 < T.z1 - E), turned = { align: 'center', rot: Math.PI / 2 }, level = { align: 'center' };
     /** A word inside a box of the wall, as near to its middle as there is room. */
     const inBox = (s, r, ways, by) => { for (const o of ways) for (const d of by) { const x = (r.x0 + r.x1) / 2 + (o === turned ? H * 0.36 : d), y = (r.y0 + r.y1) / 2 + (o === turned ? d : -H * 0.36), b = textBox(s, x, y, H, o); if (holds({ x0: r.x0 - 0.35, x1: r.x1 + 0.35, y0: r.y0 - 0.35, y1: r.y1 + 0.35 }, b) && free(b)) { say(s, x, y, H, o); return true; } } return false; };
@@ -174,7 +160,7 @@ export function confinedSheets(kit, state, built, w, i = 0) {
         if (c.z1 < T.z0 + E || c.z0 > T.z1 - E) continue; const ps = [...c.pieces].sort((a, b) => a.x0 - b.x0 || a.z0 - b.z0), foot = (z) => (z <= c.z0 + w.joint + E ? c.z0 : z);
         for (const p of ps) {
           const nextTo = ps.filter((q) => q !== p && q.x0 > p.x1 - E && q.x0 < p.x1 + reach && q.z0 < p.z1 && p.z0 < q.z1);
-          if (nextTo.length) { const x = (p.x1 + nextTo[0].x0) / 2; inPart(x, foot(Math.min(p.z0, ...nextTo.map((q) => q.z0))), x, Math.max(p.z1, ...nextTo.map((q) => q.z1)), JOINT); }
+          for (const q of nextTo) { const x = (p.x1 + q.x0) / 2; inPart(x, foot(Math.max(p.z0, q.z0)), x, Math.min(p.z1, q.z1), JOINT); }
           if (p.z1 < c.z1 - E && !sill(p.z1)) inPart(p.x0, p.z1, p.x1, p.z1, JOINT); if (foot(p.z0) !== c.z0 && !sill(p.z0)) inPart(p.x0, p.z0, p.x1, p.z0, JOINT);
         }
       }
@@ -184,7 +170,8 @@ export function confinedSheets(kit, state, built, w, i = 0) {
     const tight = (v) => v.length > 1 && Math.min(...pairs(v).map(([a, b]) => b - a)) / n < TIES, c0 = conf.k.cover;
     for (const k of seen) { const o = k.other ? OTHER : BODY; for (const x of [k.x0, k.x1]) if (x > X0 + E && x < X1 - E) inPart(x, 0, x, high, o); if (!k.other && !tight(k.ties)) for (const z of k.ties) inPart(k.x0 + c0, z, k.x1 - c0, z, TIE); }
     for (const d of dalas) { for (const s of d.spans) { inPart(s.x0, d.z0, s.x1, d.z0, BODY); inPart(s.x0, d.z1, s.x1, d.z1, BODY); } if (!tight(d.ties)) for (const x of d.ties) inPart(x, d.z0 + c0, x, d.z1 - c0, TIE); }
-    S.as('masonry', () => { for (const [a, b, o] of drawn) for (const q of beside(a, b, hard)) S.P(q, o); });
+    const tighter = hard.map((q) => ({ x0: q.x0 + 0.35, x1: q.x1 - 0.35, y0: q.y0 + 0.35, y1: q.y1 - 0.35 }));   // as in mas-sheet.js: the edge of an opening goes on past a word that only comes near it
+    S.as('masonry', () => { for (const [a, b, o] of drawn) for (const q of beside(a, b, o === OPEN ? tighter : hard)) S.P(q, o); });
     S.as('masonry', () => {
       const edge = (a, b) => S.P([a, b], EDGE), match = (a, b) => { const d = [Math.sign(b[0] - a[0]) * 4, Math.sign(b[1] - a[1]) * 4]; S.P([[a[0] - d[0], a[1] - d[1]], [b[0] + d[0], b[1] + d[1]]], MATCH); };
       (T.z0 < E ? edge : match)([ox, oy], [x1, oy]); (T.z1 > high - E ? edge : match)([ox, y1], [x1, y1]); if (T.s0 <= X0 + E) edge([ox, oy], [ox, y1]); if (T.s1 >= X1 - E) edge([x1, oy], [x1, y1]);
@@ -195,14 +182,15 @@ export function confinedSheets(kit, state, built, w, i = 0) {
 
     /** A chain from base, and the whole beyond it. light(a, b): a figure that may be left out where it has no room, for a section gives it. */
     function chain(way, vals, base, light, ends = null, side = way === 'h' ? -1 : 1) {
-      const h1 = way === 'h', P = h1 ? X : Y, near = base + side * Math.max(4.5, F + 2), far = base + side * 12; S.track.begin(V, way, base, 'mas' + way + vals.map(Math.round).join(','));
+      const h1 = way === 'h', P = h1 ? X : Y, near = base + side * Math.max(4.5, F + 2), far = base + side * 13, tips = ends && vals.length > 2 ? ends.map(P) : []; S.track.begin(V, way, base, 'mas' + way + vals.map(Math.round).join(','));
       const put = (a, b, at) => {
         const long = Math.abs(P(b) - P(a)), need = textWidth(lenText(b - a), F) + STROKES; if (light?.(a, b) && need > long && at === near) return;
         S[h1 ? 'dimH' : 'dimV'](P(a), P(b), at, base, b - a, V); const it = S.items.at(-1), r = () => textBox(it.s, it.x, it.y, it.h, it); if (need <= long || at === far) { boxes.push(r()); return; }
-        const along = h1 ? 'x' : 'y', c = it[along]; it[h1 ? 'y' : 'x'] = at + side * (it.h + 1.1) - (side > 0 && h1 ? it.h : 0) + (side > 0 && h1 ? 0.6 : 0); for (const d of steps(14, 1)) { it[along] = c + d; if (free(r())) { boxes.push(r()); if (Math.abs(d) > long / 2 + 1) S.P(h1 ? [[c, at], [c + d, at + side * 0.9]] : [[at, c], [at + 0.9, c + d]], THIN); return; } }
+        const along = h1 ? 'x' : 'y', c = it[along]; it[h1 ? 'y' : 'x'] = at + side * (it.h + 1.9) - (side > 0 && h1 ? it.h : 0) + (side > 0 && h1 ? 0.6 : 0); for (const d of steps(14, 1)) { it[along] = c + d; const q = r(), w1 = { ...q, [along + '0']: q[along + '0'] - 0.4, [along + '1']: q[along + '1'] + 0.4 }; if (free(w1) && !tips.some((v) => v > q[along + '0'] - 0.3 && v < q[along + '1'] + 0.3)) { boxes.push(q); if (Math.abs(d) > long / 2 + 1) S.P(h1 ? [[c, at], [c + d, at + side * 1.5]] : [[at, c], [at + 1.5, c + d]], THIN); return; } }
         lost.push(it.s); S.items.pop();
       };
-      if (!ends || vals.length > 2) for (let k = 1; k < vals.length; k++) put(vals[k - 1], vals[k], near); if (ends) put(ends[0], ends[1], vals.length > 2 ? far : near); S.track.end();
+      if (ends) put(ends[0], ends[1], vals.length > 2 ? far : near); if (ends && vals.length < 3) { S.track.end(); return; }
+      const roomy = (k) => textWidth(lenText(vals[k] - vals[k - 1]), F) + STROKES <= Math.abs(P(vals[k]) - P(vals[k - 1])); for (const first of [true, false]) for (let k = 1; k < vals.length; k++) if (roomy(k) === first) put(vals[k - 1], vals[k], near); S.track.end();   // first those with room between their ticks: the others go round them
     }
 
     function numbers() {
@@ -211,21 +199,23 @@ export function confinedSheets(kit, state, built, w, i = 0) {
     }
 
     function openings() {
+      const named = new Set(fills.map((f) => f.over ?? f.under));   // a note speaks of them by their number
       open.forEach((o, k) => {
-        const B2 = { x0: Math.max(ox, X(o.at)) + 0.8, x1: Math.min(x1, X(o.at + o.w)) - 0.8, y0: Math.max(oy, Y(o.sill)) + 0.8, y1: Math.min(y1, Y(o.sill + o.h)) - 0.8 }, bw = B2.x1 - B2.x0, bh = B2.y1 - B2.y0; if (bw < 0.5 || bh < 0.5) return;
-        const top = t('mas.dwg.head', { z: lenText(o.sill + o.h) }), low = o.sill > E ? t('mas.dwg.sill', { z: lenText(o.sill) }) : '', kind = (open.length > 1 ? (k + 1) + '. ' : '') + t('rc.draw.' + o.kind), size = lenText(o.w) + ' x ' + lenText(o.h), cutUp = (s) => (s ? kit.wrapped(s, bw - 0.9, H).map((q) => q.trim()) : []), groups = [cutUp(top), [...cutUp(kind), ...cutUp(size)], cutUp(low)], rows = groups.flat(), cx = (B2.x0 + B2.x1) / 2, up = 3;
-        if (rows.every((s) => textWidth(s, H) + 0.9 <= bw) && rows.length * up + 3 <= bh) {
+        const Q = { x0: Math.max(ox, X(o.at)), x1: Math.min(x1, X(o.at + o.w)), y0: Math.max(oy, Y(o.sill)), y1: Math.min(y1, Y(o.sill + o.h)) }; if (Q.x1 - Q.x0 < 0.05 || Q.y1 - Q.y0 < 0.05) return;   // not in this part
+        const B2 = { x0: Q.x0 + 0.8, x1: Q.x1 - 0.8, y0: Q.y0 + 0.8, y1: Q.y1 - 0.8 }, bw = B2.x1 - B2.x0, bh = B2.y1 - B2.y0, tiny = bw < 0.5 || bh < 0.5;
+        const top = t('mas.dwg.head', { z: lenText(o.sill + o.h) }), low = o.sill > E ? t('mas.dwg.sill', { z: lenText(o.sill) }) : '', kind = t('rc.draw.' + o.kind) + (open.length > 1 || named.has(k) ? ' ' + (k + 1) : ''), size = lenText(o.w) + ' x ' + lenText(o.h), cutUp = (s) => (s ? wrap(kit, s, bw - 0.9, H) : []), groups = tiny ? [] : [cutUp(top), [...cutUp(kind), ...cutUp(size)], cutUp(low)], rows = groups.flat(), cx = (Q.x0 + Q.x1) / 2, up = 3;
+        if (!tiny && rows.every((s) => textWidth(s, H) + 0.9 <= bw) && rows.length * up + 3 <= bh) {
           groups[0].forEach((s, j) => say(s, cx, B2.y1 - 2.3 - j * up, H, level)); groups[2].forEach((s, j) => say(s, cx, B2.y0 + 0.9 + (groups[2].length - 1 - j) * up, H, level));
           const a = B2.y1 - groups[0].length * up, b = B2.y0 + groups[2].length * up, mid = (a + b) / 2 + groups[1].length * up / 2; groups[1].forEach((s, j) => say(s, cx, mid - 2.2 - j * up, H, level)); return;
         }
         tags.set(k, t('mas.dwg.opening', { n: k + 1, text: [t('rc.draw.' + o.kind) + ' ' + size, low, top].filter(Boolean).join('; ') })); const s = String(k + 1), y = (B2.y0 + B2.y1) / 2 - 0.9, b = textBox(s, cx, y, 2.5, { ...level, bold: true });
-        if (holds({ x0: B2.x0 - 0.6, x1: B2.x1 + 0.6, y0: B2.y0 - 0.6, y1: B2.y1 + 0.6 }, b) && free(b)) say(s, cx, y, 2.5, { ...level, bold: true }); else if (!near2(s, [cx, (B2.y0 + B2.y1) / 2], B2, 2.5)) lost.push(t('mas.dwg.opening', { n: s, text: size }));
+        if (!tiny && holds({ x0: B2.x0 - 0.6, x1: B2.x1 + 0.6, y0: B2.y0 - 0.6, y1: B2.y1 + 0.6 }, b) && free(b)) say(s, cx, y, 2.5, { ...level, bold: true }); else if (!near2(s, [cx, (B2.y0 + B2.y1) / 2], tiny ? Q : B2, 2.5)) lost.push(t('mas.dwg.opening', { n: s, text: size }));
       });
     }
     /** A word beside what it names, with a line to it: the nearest free place in the wall. */
     function near2(s, c, r, size) {
       const tw = textWidth(s, size, true), places = []; for (const off of [1.2, 3.5, 6, 9]) for (const d of steps(6, 2)) places.push([r.x1 + off + tw / 2, c[1] + d], [r.x0 - off - tw / 2, c[1] + d], [c[0] + d, r.y1 + off + size / 2], [c[0] + d, r.y0 - off - size / 2]);
-      for (const p of places) { const b = textBox(s, p[0], p[1] - size * 0.36, size, { ...level, bold: true }); if (!holds(box, b) || !free(b)) continue; const e = [Math.max(b.x0, Math.min(b.x1, c[0])), Math.max(b.y0, Math.min(b.y1, c[1]))]; if (boxes.some((q) => within(c, e, q))) continue; say(s, p[0], p[1] - size * 0.36, size, { ...level, bold: true }); S.P([c, e], THIN); return true; }
+      for (const p of places) { const b = textBox(s, p[0], p[1] - size * 0.36, size, { ...level, bold: true }); if (!holds(box, b) || !free(b)) continue; const e = [Math.max(b.x0, Math.min(b.x1, c[0])), Math.max(b.y0, Math.min(b.y1, c[1]))]; if (boxes.some((q) => within(c, e, q)) || leads.some(([q, v]) => crosses(c, e, q, v))) continue; say(s, p[0], p[1] - size * 0.36, size, { ...level, bold: true }); S.P([c, e], THIN); leads.push([c, e]); return true; }
       return false;
     }
 
@@ -267,9 +257,11 @@ export function confinedSheets(kit, state, built, w, i = 0) {
       const Rs = [], by = new Map();
       for (const { courses } of walls) for (const c of courses) for (const p of c.pieces) if (p.kind === 'cut') { const r = { x0: Math.max(ox, X(p.x0)), x1: Math.min(x1, X(p.x1)), y0: Math.max(oy, Y(p.z0)), y1: Math.min(y1, Y(p.z1)) }; if (r.x1 - r.x0 < 0.05 || r.y1 - r.y0 < 0.05) continue; Rs.push(r); const q = lettered.get(keyOf(p.x1 - p.x0, p.z1 - p.z0)); if (q) (by.get(q) || by.set(q, []).get(q)).push(r); }
       const into = (s, r) => { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2; for (const [o, x, y] of [[level, cx, cy - NUM * 0.36], [turned, cx + NUM * 0.36, cy]]) { const b = textBox(s, x, y, NUM, o); if (holds({ x0: r.x0 - 0.3, x1: r.x1 + 0.3, y0: r.y0 - 0.3, y1: r.y1 + 0.3 }, b) && free(b)) { say(s, x, y, NUM, o); return true; } } return false; };
-      for (const q of cutRows) {
-        const L2 = by.get(q); if (!L2) continue; const size = Math.abs(q.h - h) <= 1 ? lenText(q.l) : lenText(q.l) + ' x ' + lenText(q.h), full = L2.findIndex((r) => into(q.letter + '  ' + size, r)); let any = full >= 0; L2.forEach((r, k) => { if (k !== full && into(q.letter, r)) any = true; });
-        if (!any && !L2.slice(0, 8).some((r) => near2(q.letter, [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], r, NUM))) lost.push(q.letter);
+      const rest = cutRows.filter((q) => {   // first those with room in their own piece, then a place beside for the others
+        const L2 = by.get(q); if (!L2) return false; const size = Math.abs(q.h - h) <= 1 ? lenText(q.l) : lenText(q.l) + ' x ' + lenText(q.h), full = L2.findIndex((r) => into(q.letter + '  ' + size, r)); let any = full >= 0; L2.forEach((r, k) => { if (k !== full && into(q.letter, r)) any = true; }); return !any;
+      });
+      for (const q of rest) {
+        if (!by.get(q).slice(0, 8).some((r) => near2(q.letter, [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], r, NUM))) lost.push(q.letter);
       }
       return Rs;
     }

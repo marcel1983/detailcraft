@@ -25,6 +25,7 @@ import { bodyOf } from './rc/elements.js';
 import { bodyOf as wallOf } from './mas/mas-rec.js';   // walls of block and brick
 import { masName } from './mas/mas-words.js';
 import { confinedClash } from './mas/confined-clash.js';
+import { isArc } from './rc/wall-arc.js';
 import { tessellate } from './rc/bars.js';
 import { BARS, barPolyline } from './rebar.js';
 import { guidFor, guidSeed } from './ifc.js';
@@ -79,10 +80,10 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
     for (const { el, res } of rb.items) {
       if (!keep(el.phase)) continue; const label = rb.labels.get(el.id) || el.kind, ref = { kind: 'rc', id: el.id };
       const body = bodyOf(el, rb.placed.get(el.id)), whole = el.kind === 'beam' && body.profile, edge = whole && [-el.w / 2, el.w / 2].map((k) => whole.map(([x, z]) => add(el.a, add(mul(body.ex, x), add(mul(body.ez, z), mul(body.ey, k))))));   // a beam with a dapped end: its side, over its width
-      put({ key: 'rc' + el.id, group: 'concrete', name: el.kind, mark: label, sort: label, ref, host: 'rc' + el.id }, () => trianglesOf(whole ? extrude([edge[0]], [edge[1]]).faces : boxFaces(body)));
+      put({ key: 'rc' + el.id, group: 'concrete', name: el.kind, mark: label, sort: label, ref, host: 'rc' + el.id }, () => (isArc(el) ? meshOf(el) : trianglesOf(whole ? extrude([edge[0]], [edge[1]]).faces : boxFaces(body))));
       const corbels = new Map(); for (const q of (el.kind === 'column' && body.solids) || []) corbels.set(q.id, [...(corbels.get(q.id) || []), q]);   // each with its pad, a piece of its own as in the IFC file
       for (const [id, l] of corbels) put({ key: 'rccorbel' + el.id + ':' + id, group: 'concrete', name: rb.placed.get(el.id).corbels.find((c) => c.rec.id === id)?.rec.name || '', mark: label, sort: label, ref, host: 'rc' + el.id }, () => joined(l.map((q) => extrude(...[-0.5, 0.5].map((k) => [q.pts.map(([x, y]) => add(q.o, add(mul(q.u, x), add(mul(q.v, y), mul(q.w, q.width * k)))))])))));
-      res.groups.forEach((g, gi) => g.polys.forEach((pts, pi) => put({ key: 'rcbar' + el.id + ':' + gi + ':' + pi, group: 'rebar', name: g.bar + (marked?.get(g) ? ' ' + marked.get(g) : ''), mark: label, sort: label, ref, host: 'rc' + el.id, ...(beside ? { role: roleOf(g) } : {}) }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2))));
+      res.groups.forEach((g, gi) => g.polys.forEach((pts, pi) => put({ key: 'rcbar' + el.id + ':' + gi + ':' + pi, group: 'rebar', name: g.bar + (marked?.get(g) ? ' ' + marked.get(g) : ''), mark: label, sort: label, ref, host: 'rc' + el.id, ...(beside ? { role: roleOf(g) } : {}) }, () => tube(tessellate(pts, g.rc, 6, g.arc ? 1 : undefined), (barOf(g.bar)?.db || 10) / 2))));
       for (const L of res.info?.mesh || []) if (L.cells) for (const p of L.pieces) {   // mesh laid by points (rc/mesh-ring.js): one piece for each piece of a sheet, with all its wires. That of a slab by size is not looked at, as before
         put({ key: 'rcmesh' + el.id + ':' + L.key + ':' + p.sheet + ':' + p.part, seed: 'rc' + el.id /* mesh is not in the IFC: its slab is */, group: 'rebar', name: '', mark: p.mark, sort: label, ref, host: 'rc' + el.id, ...(beside ? { role: 'bar' } : {}) }, () => { const pos = [], idx = []; for (const [a, b, d] of meshWires(res.info.frame, L, p)) { const q = tube([a, b], d / 2, 6), n = pos.length / 3; pos.push(...q.pos); for (const i of q.idx) idx.push(n + i); } return { pos, idx }; });
       }

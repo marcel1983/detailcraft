@@ -141,6 +141,7 @@ export function anchorOf(state, ref, look = null) {
   if (ref.kind === 'stair') { const s = (state.stairs || []).find((q) => q.id === ref.id); return s ? [s.x, s.y, Number(s.z) || 0] : null; }
   if (ref.kind === 'cover') return middleOfCover((state.covers || []).find((q) => q.id === ref.id));
   if (ref.kind === 'gwall') { const w = (state.genericWalls || []).find((q) => q.id === ref.id); return w ? pointAt(w, geoOf(w).L / 2, 0, (w.z0 + w.z1) / 2) : null; }
+  if (ref.kind === 'masonry') { const w = (state.masonry || []).find((q) => q.id === ref.id); return w ? [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2, (w.z0 + w.z1) / 2] : null; }
   if (ref.kind === 'conn') {
     const c = look ? look.connection(ref.id) : (state.connections || []).find((q) => q.id === ref.id);
     if (!c) return null;

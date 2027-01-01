@@ -178,7 +178,7 @@ import { usesShapes, topsMost } from './rc/outline.js';   // walls with a sloped
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, numberedGeneric, LIMITS as GWALL } from './gwall.js';   // generic walls
 import { sayWhy } from './gwall-edit.js';
-import { usesMasonry, checkMasonry, patchMasonry, numberedMasonry, fromGeneric, LIMITS as MASONRY } from './mas/mas-rec.js';   // walls of block or brick
+import { usesMasonry, mostOf, roomFor, checkMasonry, patchMasonry, numberedMasonry, fromGeneric, LIMITS as MASONRY } from './mas/mas-rec.js';   // walls of block or brick
 import { sayWhy as masonryWhy } from './mas/mas-words.js';
 import { usesUnknownCode, cleanCode, cleanCodes, codesOf } from './codes/codes.js';
 import { usesConfined } from './mas/confined-rec.js';   // with castillos and dalas
@@ -189,6 +189,7 @@ import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and dow
 import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
 import { usesStops } from './cover/stop-rec.js';   // … and the pour stops at its edges
 import { usesMeshPoints } from './rc/mesh-ring.js';
+import { usesArc } from './rc/wall-arc.js';
 import { usesCoverRules } from './clash-rules.js';
 import { refitDeck } from './cover/deck-refit.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
@@ -305,8 +306,9 @@ export const VERSION_DECK = 73;   // written only when a surface of sheets is a 
 export const VERSION_EDGE = 74;   // written only when a beam has studs in the ribs of a deck (studs.js usesRibStuds), a deck has pour stops (cover/stop-rec.js usesStops), or a report format lists those (orep-rec.js usesStopFormats): an older build would drop such studs, and make a stop of an edge that says it has none. It says it cannot read the file
 export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file
 export const VERSION_MASONRY = 76;   // written only when the project has walls of block or brick, or a rule of the clash check that is written names them (mas/mas-rec.js usesMasonry), or its concrete code is one that is not known here (codes/codes.js usesUnknownCode): an older build would drop the walls, and put ACI 318-19 in place of that code, without a word. It says it cannot read the file
+export const VERSION_ARC = 77;   // written only when a concrete wall is curved, or says how its level bars are bent (rc/wall-arc.js usesArc): an older build would make it straight without a word. It says it cannot read the file
 export const VERSION_CONFINED = 78;   // written only when a wall of block or brick is confined, the project has a masonry code, or a list of bars that was sent has ties of 1/4 in. (mas/confined-rec.js usesConfined): an older build would refuse the wall, and drop the other two without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_CONFINED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 77];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_LAST = VERSION_CONFINED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -675,6 +677,7 @@ export class Model {
     if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;
     if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;
     if (usesMasonry(out) || usesUnknownCode(this.state)) out.version = VERSION_MASONRY;
+    if (usesArc(this.state)) out.version = VERSION_ARC;
     if (usesConfined(out)) out.version = VERSION_CONFINED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
@@ -1638,6 +1641,7 @@ class Tx {
     const r = checkMasonry(x), list = this._s.masonry || [];
     if (!r.ok) throw new Error(t(...masonryWhy(r)));
     if (list.length >= MASONRY.walls) throw new Error(t('mas.err.many', { n: MASONRY.walls }));
+    if (!roomFor(list, r.w)) throw new Error(t('mas.err.total', { n: MASONRY.total }));
     const id = this.nextId('i'), phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
     this._s.masonry = [...list, { id, phase, ...numberedMasonry(r.w, list) }];
@@ -1649,6 +1653,7 @@ class Tx {
     if (i < 0) throw new Error(t('mas.err.gone'));
     const { id: _, phase: was, ...w } = list[i], r = patchMasonry(w, patch), ph = phase === undefined ? was || 1 : cleanPhase(phase);
     if (!r.ok) throw new Error(t(...masonryWhy(r)));
+    if (!roomFor(list, r.w, id) && mostOf(r.w) > mostOf(list[i])) throw new Error(t('mas.err.total', { n: MASONRY.total }));
     if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(ph);
     this._s.masonry = list.map((x, k) => (k === i ? { id, phase: ph, ...r.w } : x));
@@ -2385,10 +2390,11 @@ export function readModel(text) {
     if (got.length < from.length) warnings.push(t('model.warn.gwall', { n: from.length - got.length }));
   }
   if (j.masonry !== undefined) {   // walls of block or brick (mas/mas-rec.js): the key exists only when there is one
-    const got = [], lost = [];
-    for (const x of first(j.masonry, MASONRY.walls)) { const r = checkMasonry(x); if (r.ok) got.push({ id: uid(x.id, 'i'), phase: cleanPhase(x.phase) || 1, ...r.w }); else if (r.why === 'way') throw new Error(t('mas.err.way')); else lost.push(cleanText(x?.name, 40) || (Number.isInteger(x?.no) ? String(x.no) : '?')); }   // one that is detailed in a way that is not known here would lose a part: the file is not opened
+    const got = [], lost = [], over = []; let pieces = 0;
+    for (const x of first(j.masonry, MASONRY.walls)) { const r = checkMasonry(x); if (r.ok && (pieces += mostOf(r.w)) > MASONRY.total) { pieces -= mostOf(r.w); over.push(r.w.name || String(r.w.no || '?')); } else if (r.ok) got.push({ id: uid(x.id, 'i'), phase: cleanPhase(x.phase) || 1, ...r.w }); else if (r.why === 'way') throw new Error(t('mas.err.way')); else lost.push(cleanText(x?.name, 40) || (Number.isInteger(x?.no) ? String(x.no) : '?')); }   // one that is detailed in a way that is not known here would lose a part: the file is not opened
     for (const w of got) if (!w.no) Object.assign(w, numberedMasonry(w, got));
     if (got.length) s.masonry = got;
+    if (over.length) warnings.push(t('model.warn.masonry-many', { n: MASONRY.total, list: over.slice(0, 12).join(', ') + (over.length > 12 ? ' …' : '') }));
     if (lost.length) warnings.push(t('model.warn.masonry', { list: lost.slice(0, 12).join(', ') + (lost.length > 12 ? ' …' : '') }));
   }
   if (j.covers !== undefined || j.coverShapes !== undefined || j.trimShapes !== undefined) {   // surfaces of sheets (cover/cover-rec.js) and the shapes typed for them. One whose host or shape is not there stays as it is: it says where it was

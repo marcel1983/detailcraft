@@ -31,7 +31,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
   // each: its words, whether there is anything of it in a part, and how it is made
   const some = (P) => P.built.parts.length > 0, bars = (P) => P.schedule?.rows?.length > 0;
   const OUT = [
-    ['lists', [['xlsx', 'xlsx.menu', 'bi-table', hasLists, X.exportXlsx], ['report', 'tout.o.report', 'bi-file-earmark-bar-graph', hasWeights, X.exportReportPdf], ['bom', 'tout.o.bom', 'bi-list-ul', some, X.exportBom], ['cut', 'tout.o.cut', 'bi-scissors', some, X.exportNest], ['bending', 'tout.o.bending', 'bi-bezier2', bars, X.exportBending], ['covers', 'tout.o.covers', 'bi-table', (P) => madeOf(P).length > 0, X.exportCovers]]],
+    ['lists', [['xlsx', 'xlsx.menu', 'bi-table', hasLists, X.exportXlsx], ['report', 'tout.o.report', 'bi-file-earmark-bar-graph', hasWeights, X.exportReportPdf], ['bom', 'tout.o.bom', 'bi-list-ul', some, X.exportBom], ['cut', 'tout.o.cut', 'bi-scissors', some, X.exportNest], ['bending', 'tout.o.bending', 'bi-bezier2', bars, X.exportBending], ['covers', 'tout.o.covers', 'bi-table', (P) => madeOf(P).length > 0, X.exportCovers], ['masonry', 'tout.o.masonry', 'bi-bricks', (P) => wallsOf(P).length > 0, X.exportMasonry]]],
     ['drawings', [['sheets', 'tout.o.sheets', 'bi-file-earmark-pdf', some, (part) => X.exportSheets(part || { ...whole(world()), scope: { k: 'all' } })]]],
     ['shop', [['nc', 'page.tool.nc', 'bi-gear-wide-connected', some, X.exportNc], ['cutdxf', 'page.tool.cutdxf', 'bi-vector-pen', some, X.exportCutDxf], ['kiss', 'tool.kiss', 'bi-file-earmark-code', some, X.exportKiss]]],
     ['model', [['ifc', 'page.tool.ifc', 'bi-box', (P) => hasSolid({ built: P.built, model: { state: P.state }, rcb: P.rcb }), (part) => X.exportIfc({ part })]]],
@@ -98,7 +98,7 @@ export function mountTakeOut({ ST, root, kit, selected, refForPart, setTool, set
   }
   /** Closes the window and selects what goes in. */
   function find(P, pieces) {
-    const seen = new Set(), refs = [...pieces.map((p) => { const q = ST.built.byId.get(p.id); return q?.stair ? { kind: 'stair', id: q.stair } : refForPart(p.id); }), ...P.state.footings.map((f) => ({ kind: 'footing', id: f.id })), ...(P.state.rc?.elements || []).map((e) => ({ kind: 'rc', id: e.id })), ...(P.state.rc?.placed || []).map((b) => ({ kind: 'rchand', id: b.id })), ...(P.state.rc?.loose || []).map((b) => ({ kind: 'rcbar', id: b.id })), ...(P.state.genericWalls || []).map((w) => ({ kind: 'gwall', id: w.id })), ...(P.state.covers || []).map((w) => ({ kind: 'cover', id: w.id }))].filter((r) => { const k = r && r.kind + r.id; return k && !seen.has(k) && seen.add(k); });
+    const seen = new Set(), refs = [...pieces.map((p) => { const q = ST.built.byId.get(p.id); return q?.stair ? { kind: 'stair', id: q.stair } : refForPart(p.id); }), ...P.state.footings.map((f) => ({ kind: 'footing', id: f.id })), ...(P.state.rc?.elements || []).map((e) => ({ kind: 'rc', id: e.id })), ...(P.state.rc?.placed || []).map((b) => ({ kind: 'rchand', id: b.id })), ...(P.state.rc?.loose || []).map((b) => ({ kind: 'rcbar', id: b.id })), ...(P.state.genericWalls || []).map((w) => ({ kind: 'gwall', id: w.id })), ...(P.state.masonry || []).map((w) => ({ kind: 'masonry', id: w.id })), ...(P.state.covers || []).map((w) => ({ kind: 'cover', id: w.id }))].filter((r) => { const k = r && r.kind + r.id; return k && !seen.has(k) && seen.add(k); });
     dlg.close(); if (ST.tool !== 'select') setTool('select'); setSelection(refs);
   }
 

@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: f71874a9
+from: ad378bac
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -49,6 +49,8 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 Una regla puede ser para todo el acero o solo para sus miembros, placas o escaleras; para pernos, anclas, zapatas, concreto y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí. En un proyecto con las [varillas de vigas junto a las de columnas](topic:reinforced-concrete#beams-at-the-columns) hay una más, varillas contra varillas. Deja fuera los estribos y amarres contra las varillas de otro elemento, y las varillas que se traslapan en una columna o sobre una zapata.
 
 Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto hay seis más, para el grupo {{ui:Muros genéricos}}. Tres están activas: acero, pernos y sitio para la llave. Tres están desactivadas: anclas, zapatas y concreto, que bien pueden estar dentro de un muro que ya existe. Un proyecto con reglas propias no las recibe solo: presione {{ui:Agregar las reglas de muros genéricos}}. {{ui:Causas y propuestas}} no revisa los muros genéricos.
+
+Con [muros de block o tabique](topic:block-walls) hay tres más, para el grupo {{ui:Muros de block y tabique}}. Dos están activas: acero y modelos de referencia. La de concreto está desactivada, porque un muro así se apoya en él y queda junto a él. Un proyecto con reglas propias las recibe con {{ui:Agregar las reglas de muros de block}}.
 
 Con [láminas, canalones](topic:sheeting) o [losacero](topic:deck) en el proyecto hay once más. Siete están activas: láminas contra acero, concreto y zapatas, canalones y bajadas contra los mismos tres, y todo ello, con los remates, contra los modelos de referencia. Cuatro están desactivadas: láminas contra pernos y muros genéricos, y remates contra acero y pernos. Donde una losa tiene [fronteras de colado](topic:deck#pour-stops) hay cuatro más: contra acero, concreto y zapatas, activas, y contra pernos, desactivada.
 

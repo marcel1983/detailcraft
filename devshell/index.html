@@ -364,6 +364,8 @@
                                   <hr>
                                   <button type="button" role="menuitem" class="dc-menu-two" data-act="tool:gwall" title="Generic wall: only shows something not detailed here. No bars, no marks, no quantities."><span>Generic wall</span><small>Not detailed: no bars, no marks</small></button>
                                   <hr>
+                                  <button type="button" role="menuitem" class="dc-menu-two" data-act="tool:mwall" title="Block or brick wall: laid by pieces, with its courses, its cuts and its count. No bars."><span>Block or brick wall</span><small>By pieces: courses, cuts and count</small></button>
+                                  <hr>
                                   <button type="button" role="menuitem" data-act="rc:column" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete column</button>
                                   <button type="button" role="menuitem" data-act="rc:beam" title="Opens the Concrete tab ready to add it, by grid lines and levels, with its reinforcement">Concrete beam</button>
                                   <button type="button" role="menuitem" data-act="grids" title="The grid lines and their spacings, in the panel on the left">Grids</button>
@@ -521,6 +523,7 @@
         <input type="text" id="dc-name" class="dc-input" maxlength="80" autocomplete="off" data-model-name>
       </div>
       <p class="dc-note">Millimeters throughout. Saved models open again here; nothing is uploaded.</p>
+      <p><button type="button" class="dc-linkbtn" data-act="codes">Codes of this project</button></p>
     </section>
     <details class="dc-sec dc-fold" data-af-id="grids" open>
       <summary class="dc-h">Grids</summary>
@@ -684,6 +687,7 @@
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="congestion" data-of="check" tabindex="-1">Congestion</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bom" data-of="lists" tabindex="-1">Bill of materials</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="sheets" data-of="lists" tabindex="-1">Sheets</button>
+      <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="masonry" data-of="lists" tabindex="-1">Block walls</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="phases" data-of="lists" tabindex="-1">By phase</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="bending" data-of="lists" tabindex="-1">Bending schedule</button>
       <button type="button" role="tab" class="dc-tab is-off" aria-selected="false" aria-controls="dc-rep" data-tab="nest" data-of="make" tabindex="-1">Cut list</button>
