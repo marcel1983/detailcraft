@@ -3,7 +3,7 @@ title: Cover a roof or a wall with sheets
 summary: Click a roof slope or a wall of a building and the ribbed steel sheets are laid on its purlins or girts, cut at doors and edges, lapped over the supports and counted. They follow the building when it changes.
 section: tasks
 order: 40
-keywords: trims, TRIMS, flashing, ridge cap, rake trim, eave drip, corner trim, jamb trim, flat width, sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
+keywords: skylight, skylight sheet, translucent, rooflight, daylight, window, trims, TRIMS, flashing, ridge cap, rake trim, eave drip, corner trim, jamb trim, flat width, sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
 ---
 
 {{ui:Roof and wall sheets}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `SHEETING`.
@@ -19,9 +19,11 @@ Sheets and screws are only counted. The program does not check that they resist 
 3. Set the shape, the thickness, the side where the first sheet goes and the longest sheet you accept. {{ui:Lap and fixing}} has the end lap, the overhang at the eave and the screws.
 4. Press {{ui:Make the sheets}} or Enter. All the faces are made in one undo step.
 
-The slopes and walls come from [a portal frame or purlins made with a form](topic:forms), with one span or several, canopies, valleys, end walls and doors. Purlins and beams that you placed by hand work too, when two or more lie side by side in one plane.
+The slopes and walls come from [a portal frame or purlins made with a form](topic:forms), with one span or several, canopies, valleys, end walls, doors and windows. Purlins and beams that you placed by hand work too, when two or more lie side by side in one plane.
 
 A value you leave empty is **not given**. Without the thickness, or a gauge whose weight is given, there is no weight, and without the screws of each support they are not counted. The program does not fill them in for you.
+
+A building made by a form can also get its sheets and trims in that form: see [Sheets with the building](topic:forms#sheets-with-the-building).
 
 ## Draw one by points
 
@@ -46,6 +48,25 @@ Click a sheet to select its surface. {{ui:Properties}} shows the length and the 
 - Select several surfaces to change them together.
 
 When you change the form of the building, the sheets are laid again. If you delete the building, the program asks whether its sheets go too.
+
+## Skylight sheets
+
+A skylight sheet lets light through. It has the ribs of the sheets beside it and takes the place of a piece of steel sheet, from one purlin to another. It is not a hole.
+
+Select a roof or a wall and open {{ui:Skylight sheets}} in its panel.
+
+1. Say on how many sheets there is one, on which sheet the first one goes, and in which spans. A span is the gap between two purlins, counted from below.
+2. Press {{ui:Put them in}}. They go only on sheets of full width, and not where there is an opening.
+3. Type their material, thickness, weight per meter and color. The program does not know the weight: until you type it, the lists say that it is not in the total.
+
+The numbers it begins with are only a start. **How much light is needed is for you to decide, and no strength is checked.**
+
+- {{ui:Draw one}} asks for two corners and puts a skylight sheet on the sheets and supports between them. Each one is in the list below, with its place and size. {{ui:Take all out}} puts steel sheets back.
+- They have their own mark, SK1, SK2…, and their own rows in the lists. On the drawing they are hatched, and in 3D you can see through them.
+- Standing seam sheets have no end laps, so they take no skylight sheets.
+- **Do not step on skylight sheets.** The panel, the lists and the drawings say so. Ask the supplier which screws they need.
+
+A project with skylight sheets needs this version.
 
 ## Sheet shapes
 
@@ -139,7 +160,7 @@ A project with trims needs this version of the program.
 
 ## Marks and lists
 
-Equal sheets have one mark: RS1, RS2… on roofs and WS1, WS2… on walls. A click on a sheet shows its mark. A mark that is on an issued drawing stays.
+Equal sheets have one mark: RS1, RS2… on roofs, WS1, WS2… on walls and SK1, SK2… for skylight sheets. A click on a sheet shows its mark. A mark that is on an issued drawing stays.
 
 The tab {{ui:Sheets}}, at the bottom, lists the sheets to order with their mark, length, width, pieces, area, weight and cuts, and below them the screws with their spares. {{ui:By surface}} and {{ui:By phase}} divide the list. It can be saved as CSV. {{ui:Excel, every list}} has the same tables, and [your own reports](topic:own-reports) can list the sheets too.
 

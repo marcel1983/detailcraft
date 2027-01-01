@@ -1,8 +1,8 @@
 ---
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, remate lateral, ancho desarrollado, láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: fac02ffb
+keywords: lámina traslúcida, traslúcida, tragaluz, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, remate lateral, ancho desarrollado, láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
+from: 41f53185
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -18,9 +18,11 @@ Las láminas y los tornillos solo se cuentan. El programa no revisa que resistan
 3. Elija la forma, el espesor, el lado donde va la primera lámina y la lámina más larga que acepta. {{ui:Traslape y fijación}} tiene el traslape de extremo, el vuelo en el alero y los tornillos.
 4. Oprima {{ui:Poner las láminas}} o Enter. Todas las caras se hacen en un solo paso de deshacer.
 
-Las aguas y los muros salen de [un marco rígido o de largueros hechos con un formulario](topic:forms), con uno o varios claros, marquesinas, limahoyas, cabeceras y puertas. También sirven los largueros y las vigas que usted colocó a mano, si dos o más van lado a lado en un mismo plano.
+Las aguas y los muros salen de [un marco rígido o de largueros hechos con un formulario](topic:forms), con uno o varios claros, marquesinas, limahoyas, cabeceras, puertas y ventanas. También sirven los largueros y las vigas que usted colocó a mano, si dos o más van lado a lado en un mismo plano.
 
 Un valor que deja vacío queda **sin dato**. Sin el espesor, o sin un calibre con su peso, no hay peso, y sin los tornillos de cada apoyo no se cuentan. El programa no los inventa.
+
+Una bodega hecha con un formulario también puede recibir sus láminas y remates ahí mismo: vea [Láminas junto con la bodega](topic:forms#sheets-with-the-building).
 
 ## Dibujar una por puntos
 
@@ -45,6 +47,25 @@ Haga clic en una lámina para seleccionar su superficie. {{ui:Propiedades}} mues
 - Seleccione varias superficies para cambiarlas juntas.
 
 Cuando cambia el formulario de la nave, las láminas se acomodan de nuevo. Si elimina la nave, el programa pregunta si sus láminas también se van.
+
+## Láminas traslúcidas
+
+Una lámina traslúcida deja pasar la luz. Tiene las crestas de las láminas de al lado y ocupa el lugar de un tramo de lámina de acero, de un larguero a otro. No es un hueco.
+
+Seleccione un techo o un muro y abra {{ui:Láminas traslúcidas}} en su panel.
+
+1. Diga cada cuántas láminas va una, en qué lámina va la primera y en qué claros. Un claro es el espacio entre dos largueros, contado desde abajo.
+2. Presione {{ui:Ponerlas}}. Solo van en láminas de ancho completo, y no donde hay un hueco.
+3. Escriba su material, espesor, peso por metro y color. El programa no conoce el peso: hasta que lo escriba, las listas dicen que no está en el total.
+
+Los números con que empieza son solo un punto de partida. **Cuánta luz hace falta lo decide usted, y no se revisa la resistencia.**
+
+- {{ui:Dibujar una}} pide dos esquinas y pone una lámina traslúcida en las láminas y los apoyos que quedan entre ellas. Cada una está en la lista de abajo, con su lugar y su medida. {{ui:Quitar todas}} pone de nuevo láminas de acero.
+- Tienen su propia marca, SK1, SK2…, y sus propios renglones en las listas. En el plano van rayadas, y en 3D se ve a través de ellas.
+- Las láminas engargoladas no llevan traslape de extremo, así que no admiten láminas traslúcidas.
+- **No pise las láminas traslúcidas.** El panel, las listas y los planos lo dicen. Pregunte al proveedor qué tornillos necesitan.
+
+Un proyecto con láminas traslúcidas necesita esta versión.
 
 ## Formas de lámina
 
@@ -138,7 +159,7 @@ Un proyecto con remates necesita esta versión del programa.
 
 ## Marcas y listas
 
-Las láminas iguales tienen una sola marca: RS1, RS2… en techos y WS1, WS2… en muros. Un clic en una lámina muestra su marca. La marca que está en un plano emitido se conserva.
+Las láminas iguales tienen una sola marca: RS1, RS2… en techos, WS1, WS2… en muros y SK1, SK2… en láminas traslúcidas. Un clic en una lámina muestra su marca. La marca que está en un plano emitido se conserva.
 
 La pestaña {{ui:Láminas}}, abajo, tiene las láminas por pedir con su marca, largo, ancho, piezas, área, peso y cortes, y debajo los tornillos con los de repuesto. {{ui:Por superficie}} y {{ui:Por fase}} dividen la lista. Se puede guardar como CSV. {{ui:Excel, todas las listas}} trae las mismas tablas, y [sus propios reportes](topic:own-reports) también pueden listar las láminas.
 
