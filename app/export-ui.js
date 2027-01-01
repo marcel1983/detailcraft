@@ -21,7 +21,7 @@ import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
 import { writeXlsx } from './xlsx.js';
 import { hasLists, listSheets } from './lists-xlsx.js';
-import { coverCsv, countCovers, madeOf } from './cover/cover-list.js';
+import { coverCsv, countCovers, countTrims, madeOf } from './cover/cover-list.js';
 import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
 import { withUnits, weightCols } from './dim-style.js';
@@ -191,7 +191,7 @@ export function mountExports(ctx) {
   async function exportCovers(part, by = 'all') {
     const P = of(part); if (!madeOf(P).length) { print(tr('app.export.nothing')); return; }
     if (!(await download(stem(P) + ' ' + tr('clist.csv') + '.csv', '\ufeff' + coverCsv(P, { by, dims: ctx.settings.dims }), 'text/csv'))) return;
-    print(tr('clist.saved', { n: countCovers(P).rows.length }));
+    print(tr('clist.saved', { n: countCovers(P).rows.length + (countTrims(P)?.rows.length || 0) }));
   }
 
   /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */

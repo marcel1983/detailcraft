@@ -1,8 +1,8 @@
 ---
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
-keywords: láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: df0d74ca
+keywords: remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, remate lateral, ancho desarrollado, láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
+from: 3e7c8438
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -112,11 +112,35 @@ Las láminas nunca se voltean, así que en el ancho útil debe caber un número 
 - Antes de cambiar un perfil en uso, una tabla muestra cada superficie que cambia: cuántas láminas, la más larga y el peso, antes y después. También se listan los problemas nuevos, aunque ninguna lámina cambie. Se nombran los planos que ya se emitieron. Puede cancelar, cambiarlo, o guardarlo como perfil nuevo. Es un solo paso de deshacer.
 - Un perfil en uso no se elimina hasta que usted elige con qué forma se harán sus superficies.
 
+## Remates en los bordes
+
+Un remate es una pieza doblada de lámina que cierra un borde: la cumbrera, el alero, los lados del techo, la unión de techo y muro, las esquinas, la base y la parte alta de un muro, y el dintel, las jambas y el antepecho de puertas y ventanas.
+
+1. Ponga primero las láminas y luego haga clic en un techo o en un muro. En {{ui:Propiedades}}, abra **Bordes y remates**.
+2. Oprima {{ui:Proponer remates de todo el edificio}}. Cada borde que no tiene remate recibe uno, en un solo paso de deshacer. Lo que usted ya eligió se queda.
+3. Haga clic en un borde de la lista para ver su sección. Cambie los largos de sus tramos por los de su proveedor, elija otro remate, o {{ui:Ninguno}}.
+
+Una nave común no necesita más. Lo demás está plegado en {{ui:Más: dobladillos, piezas, tornillos}}: dobladillos, otro espesor o color, el largo de la pieza, el traslape, los tornillos y el sello de espuma.
+
+- **Las medidas son una propuesta.** También lo son el traslape de 50 mm y las piezas de 3.05 m. Los proveedores no coinciden: use las del suyo.
+- Los ángulos son los del edificio y cambian con él. Usted solo escribe largos. Un tramo se mide por el centro del espesor, de esquina a esquina. El ancho desarrollado es la suma de los tramos y los dobladillos, sin descontar nada por los dobleces.
+- Un borde que comparten dos superficies, como la cumbrera, lleva un solo remate. Se cuenta una vez, en una de ellas, y la otra dice en cuál.
+- La cumbrera puede ser lisa o llevar las crestas de la lámina. La que lleva crestas se cuenta como una pieza por lámina, y sus medidas y su peso los dice el proveedor.
+- {{ui:Nuevo remate...}} o {{ui:Hacer el mío a partir de este}} hace un remate propio, tramo por tramo. Se guarda en el proyecto.
+- Cada tipo de borde lleva un solo remate en una superficie: todas las puertas de un muro tienen las mismas jambas. Para dos aleros distintos, divida la superficie.
+- {{ui:Problemas}} avisa cuando un remate no alcanza las láminas, cuando su borde ya no existe, o cuando dos superficies tienen el remate de un mismo borde.
+
+Pregunte a su proveedor qué tan cerca de la cumbrera debe ir el último larguero, y a qué separación van los tornillos de cada remate. Solo los lados del techo empiezan con una separación, 305 mm. Mientras no escriba la de los demás, sus tornillos no se cuentan. Las esquinas donde se encuentran dos remates se cortan en obra y no se dibujan. No se revisa la resistencia. Todavía no se hacen canalones, bajantes ni limahoyas.
+
+Un proyecto con remates necesita esta versión del programa.
+
 ## Marcas y listas
 
 Las láminas iguales tienen una sola marca: RS1, RS2… en techos y WS1, WS2… en muros. Un clic en una lámina muestra su marca. La marca que está en un plano emitido se conserva.
 
-La pestaña {{ui:Láminas}}, abajo, tiene las láminas por pedir con su marca, largo, ancho, piezas, área, peso y cortes, y debajo los tornillos con los de repuesto. {{ui:Por superficie}} y {{ui:Por fase}} dividen la lista. Se puede guardar como CSV. {{ui:Excel, todas las listas}} trae las mismas dos tablas, y [sus propios reportes](topic:own-reports) también pueden listar las láminas.
+La pestaña {{ui:Láminas}}, abajo, tiene las láminas por pedir con su marca, largo, ancho, piezas, área, peso y cortes, y debajo los tornillos con los de repuesto. {{ui:Por superficie}} y {{ui:Por fase}} dividen la lista. Se puede guardar como CSV. {{ui:Excel, todas las listas}} trae las mismas tablas, y [sus propios reportes](topic:own-reports) también pueden listar las láminas.
+
+Cuando hay remates, la pestaña tiene dos tablas más. {{ui:Remates por pedir}} tiene la marca, TR1, TR2…, qué remate es y en qué bordes va, su ancho desarrollado, espesor, metros, piezas y peso. {{ui:Metros por ancho desarrollado}} suma la tira de cada ancho, para quien la corta del rollo. Cada borde se cuenta aparte: lo que sobra de una pieza no se usa en otro. Los remates tienen su propio total, aparte de las láminas y del acero. Sus propios reportes todavía no los listan.
 
 Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superficie falta. Las láminas que no se pudieron colocar bien están en {{ui:Problemas}}, y también dos superficies en el mismo lugar, cuyas láminas se pedirían dos veces.
 
@@ -126,10 +150,12 @@ Lo que no se dio no se cuenta, y una nota debajo de la lista dice en qué superf
 
 El mismo plano trae la tabla de sus láminas, la regla de los tornillos y los detalles que tiene esa superficie: traslape lateral, traslape de extremo, alero, cumbrera, orillas, y parte alta y lado de un hueco. Los detalles que no caben pasan a un segundo plano, SH-01.2. Cuando los fabricantes no publican las medidas de la cresta, el detalle dice que su forma es indicativa.
 
+Una línea gruesa con una marca, como TR1, es un borde con remate. Cada marca tiene su sección, con el largo de sus tramos, los ángulos entre ellos, el ancho desarrollado, la cara pintada como línea punteada, y los bordes y las piezas de esa superficie. Los detalles de cumbrera, alero, orillas y huecos muestran el remate que va ahí. Un remate que se cuenta en otra superficie también se dibuja, con el número del otro plano.
+
 Si mueve el inicio de las láminas en una superficie cuyo plano ya se emitió, el programa pregunta antes, porque las láminas se numeran de nuevo.
 
 ## Conviene saber
 
 - Las láminas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas ni para otros programas.
-- Todavía no se hacen los remates, los canalones ni la lámina para losa. El archivo IFC tampoco tiene todavía las láminas.
+- Todavía no se hacen los canalones ni la lámina para losa. El archivo IFC tampoco tiene todavía las láminas.
 - De cerca, las láminas muestran sus crestas. De lejos se dibujan lisas, para que un techo grande siga girando con soltura.

@@ -3,7 +3,7 @@ title: Cover a roof or a wall with sheets
 summary: Click a roof slope or a wall of a building and the ribbed steel sheets are laid on its purlins or girts, cut at doors and edges, lapped over the supports and counted. They follow the building when it changes.
 section: tasks
 order: 40
-keywords: sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
+keywords: trims, TRIMS, flashing, ridge cap, rake trim, eave drip, corner trim, jamb trim, flat width, sheeting, sheet profile, SHEETPROFILE, supplier, gauge, coil width, DXF outline, cladding, roof sheets, wall sheets, metal roofing, siding, ribbed, corrugated, r-101, r-72, pbr, sheet list, layout drawing, side lap, end lap, steel deck, steeldeck, standing seam, clips, purlin spacing, overhang, eave, screws, stitch, ripped, cut length, purlin, girt, SHEETING, LAMINAS
 ---
 
 {{ui:Roof and wall sheets}} is in {{ui:Assistants}} › {{ui:More}}. In the classic order it is at the end of {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `SHEETING`.
@@ -113,11 +113,35 @@ Sheets are never turned over, so the cover width has to hold a whole number of w
 - Before a profile in use is changed, a table shows each surface that changes: how many sheets, the longest one and the weight, before and after. New problems are listed too, also when no sheet changes. Drawings that were already issued are named. You can cancel, change it, or save it as a new profile. It is one undo step.
 - A profile in use is not deleted until you choose the shape its surfaces are to be made of.
 
+## Trims at the edges
+
+A trim is a bent piece of sheet that closes an edge: the ridge, the eave, the sides of the roof, a joint of roof and wall, the corners, the foot and the top of a wall, and the head, sides and sill of doors and windows.
+
+1. Put the sheets first, then click a roof or a wall. In {{ui:Properties}}, open **Edges and trims**.
+2. Press {{ui:Propose trims for the whole building}}. Every edge that has none gets one, in one undo step. What you already chose stays.
+3. Click an edge in the list to see its section. Change the lengths of its legs to those of your supplier, choose another trim, or {{ui:None}}.
+
+That is all a usual building needs. The rest is folded in {{ui:More: hems, pieces, screws}}: hems, another thickness or color, the length of a piece, the lap, the screws and the foam closure.
+
+- **The sizes are a proposal.** So are the lap of 50 mm and the pieces of 3.05 m. Suppliers do not agree on them: use theirs.
+- The angles are those of the building, and change with it. You only type lengths. A leg is measured along the middle of the thickness, from corner to corner. The flat width is the sum of the legs and the hems, with nothing taken off for the bends.
+- An edge that two surfaces share, such as the ridge, has one trim. It is counted once, on one of them, and the other one says which.
+- The ridge cap can be plain or have the ribs of the sheet. One with ribs is counted as one piece for each sheet, and its sizes and weight are for the supplier to say.
+- {{ui:New trim...}} or {{ui:Make my own from this}} makes a trim of your own, leg by leg. It is kept in the project.
+- One kind of edge has one trim on a surface: all the doors of a wall have the same jambs. For two different eaves, divide the surface.
+- {{ui:Problems}} says when a trim does not reach the sheets, when its edge is no longer there, or when two surfaces have the trim of one edge.
+
+Ask your supplier how close to the ridge the last purlin has to be, and how far apart the screws of each trim go. Only the sides of the roof start with a spacing, 305 mm. Until you type one for the others, their screws are not counted. Corners where two trims meet are cut on site and are not drawn. No strength is checked. Gutters, downspouts and valleys are not made yet.
+
+A project with trims needs this version of the program.
+
 ## Marks and lists
 
 Equal sheets have one mark: RS1, RS2… on roofs and WS1, WS2… on walls. A click on a sheet shows its mark. A mark that is on an issued drawing stays.
 
-The tab {{ui:Sheets}}, at the bottom, lists the sheets to order with their mark, length, width, pieces, area, weight and cuts, and below them the screws with their spares. {{ui:By surface}} and {{ui:By phase}} divide the list. It can be saved as CSV. {{ui:Excel, every list}} has the same two tables, and [your own reports](topic:own-reports) can list the sheets too.
+The tab {{ui:Sheets}}, at the bottom, lists the sheets to order with their mark, length, width, pieces, area, weight and cuts, and below them the screws with their spares. {{ui:By surface}} and {{ui:By phase}} divide the list. It can be saved as CSV. {{ui:Excel, every list}} has the same tables, and [your own reports](topic:own-reports) can list the sheets too.
+
+When there are trims, the tab has two more tables. {{ui:Trims to order}} has the mark, TR1, TR2…, what the trim is and on which edges, its flat width, thickness, meters, pieces and weight. {{ui:Meters by flat width}} adds up the strip of each width, for who cuts it from a coil. Each edge is counted by itself: what is left of a piece is not used on another. Trims have their own total, apart from the sheets and the steel. Your own reports do not list them yet.
 
 What was not given is not counted, and a note under the list says which surface it is. Sheets that could not be laid well are in {{ui:Problems}}, and so are two surfaces in the same place, whose sheets would be ordered twice.
 
@@ -127,10 +151,12 @@ What was not given is not counted, and a note under the list says which surface 
 
 The same drawing has the table of its sheets, the rule of the screws and the details that this surface has: side lap, end lap, eave, ridge, edges, and head and side of an opening. Details with no room go on to a second one, SH-01.2. When the makers do not print the sizes of the rib, the detail says that its shape is indicative.
 
+A heavy line with a mark, such as TR1, is an edge with a trim. Each mark has its section, with the length of its legs, the angles between them, the flat width, the painted side as a broken line, and the edges and pieces on that surface. The details of the ridge, eave, edges and openings show the trim that is there. A trim that another surface counts is drawn too, with the number of the other drawing.
+
 If you move the start of the sheets on a surface whose drawing was issued, the program asks first, because the sheets are numbered again.
 
 ## Good to know
 
 - The sheets have their own weight. It is not added to the weight of the steel, and they are not in the files for machines or for other programs.
-- Trims, gutters and steel deck under a slab are not made yet. The IFC file does not have the sheets yet either.
+- Gutters and steel deck under a slab are not made yet. The IFC file does not have the sheets yet either.
 - Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof still turns smoothly.
