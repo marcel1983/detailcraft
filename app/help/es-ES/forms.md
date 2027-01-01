@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, ventana, antepecho, chapas, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: e8e5114e
+from: 945b24e4
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -50,7 +50,7 @@ Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un sol
 
 ### Chapas junto con la nave
 
-El paso {{ui:Chapas de cubierta y fachadas}} tiene una casilla para la cubierta, otra para las fachadas laterales y otra para los testeros. Elija el perfil, el espesor, el lado donde empiezan y la chapa más larga. {{ui:Remates en cumbrera, bordes y esquinas}} añade los remates propuestos. Acero, zapatas, chapas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se crea el acero. No se hacen canalones.
+El paso {{ui:Chapas de cubierta y fachadas}} tiene una casilla para la cubierta, otra para las fachadas laterales y otra para los testeros. Elija el perfil, el espesor, el lado donde empiezan y la chapa más larga. {{ui:Remates en cumbrera, bordes y esquinas}} añade los remates propuestos. Una línea bajo las casillas dice cuántas chapas se crean así y cuánto pesan. Acero, zapatas, chapas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se crea el acero. No se hacen canalones.
 
 - Al volver a abrir el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
 - **Los campos son para superficies nuevas.** Una que ya está sigue a la nave, con sus huecos, solapes y remates. Solo donde la tocan chapas nuevas, y con los remates marcados, cambia también su remate de ese borde, y sus chapas se alargan hasta él. Si usted cambió esa superficie a mano, sus chapas se quedan y el programa dice a qué remate no llegan.
@@ -141,7 +141,7 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 - **Ventanas**: se escriben en el mismo campo, con su antepecho tras un signo más. `L2 1500x1200 +1000` mide 1500 de ancho y 1200 de alto, y empieza a 1000 del suelo. La ventana lleva una correa encima, otra debajo y dos jambas entre ellas. Las filas de correas que estorban se omiten en ese vano. Un vano con ventana no admite otro hueco. **No se comprueba la resistencia del acero alrededor de puertas y ventanas.**
 - **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa. Las **varillas diagonales** pueden llevar el tiro de una o dos líneas a los pórticos, en lo alto de cada faldón y fachada. Suben por las menos correas que las dejen a 45° o menos, y llevan arandelas para varilla inclinada.
 - **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
-- **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta y cada ventana.
+- **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo la figura dice entre qué ejes queda cada puerta y cada ventana de las fachadas laterales, y a qué distancia de la fachada izquierda queda una ventana de un testero.
 - {{ui:Añadir un nivel en la cubierta, para su planta}} da a los planos una planta de la cubierta cuando ningún nivel la muestra.
 - Las chapas de las cartelas son de un espesor que se vende, no menor que el del dintel. Dé el suyo en los dos campos de chapas de la cartela.
 

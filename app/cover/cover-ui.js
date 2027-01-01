@@ -17,7 +17,7 @@
 import { el } from '../ui-util.js';
 import { t as tr, locale } from '../i18n.js';
 import { shapeOf, proposed, lapFor, measuresOf, countOf, spanFor, pitchGap, isBare } from './shapes.js';
-import { coverName, shapeName, coverWhy, problemSays, problemKind, sumSays as sumText } from './cover-words.js';
+import { coverName, shapeName, coverWhy, problemSays, problemKind, skySays, sumSays as sumText } from './cover-words.js';
 import { shapesFor as shapesIn, gaugesOf as gaugesIn, perMetre as kgText } from './shape-pick.js';
 import { mountSky } from './sky-ui.js';
 import { mountShapeUi } from './shape-ui.js';
@@ -224,7 +224,7 @@ export function mountCover(ctx) {
   function said(list, link = false) {
     const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
     const out = [...by.values()].slice(0, 12).map((p) => el('p', { className: 'dc-note is-hard', dataset: { cvProb: p.why } }, words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), ...(link && p.key ? [' ', el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => show(p) }, tr('cover.prob.show'))] : [])));
-    const site = list.reduce((t, m) => t + m.laid.pieces.filter((p) => !isPlain(p)).length, 0), note = (k, v) => out.push(el('p', { className: 'dc-note' }, tr(k, v))); if (site) note('cover.site', { n: site }); if (list.some((m) => m.shape?.rough)) note('cover.rough'); if (list.some((m) => m.sky)) { note('sky.step'); const q = sumUp(list); if (q.noSky && q.weight !== null) note('sky.noweight'); } return out;
+    const site = list.reduce((t, m) => t + m.laid.pieces.filter((p) => !isPlain(p)).length, 0), note = (k, v) => out.push(el('p', { className: 'dc-note' }, tr(k, v))); if (site) note('cover.site', { n: site }); if (list.some((m) => m.shape?.rough)) note('cover.rough'); if (list.some((m) => m.sky)) { note('sky.step'); const q = sumUp(list); if (q.noSky && q.weight !== null) out.push(el('p', { className: 'dc-note' }, skySays(q.noSkyIn?.map((x) => coverName(rec(x), covers()))))); } return out;
   }
 
   // ---------------------------------------------------------------- one surface
@@ -268,7 +268,7 @@ export function mountCover(ctx) {
   }
   function opening(w, o, i, put, m) {
     const [left, foot] = corner(m), to = (patch) => { let q = { ...o, ...patch }; if (q.kind === 'skylight') { const at = sky.snap(m, q); if (!at) { ctx.renderProps(); return; } q = { ...q, ...at }; } put({ open: w.open.map((x, j) => (j === i ? q : x)) }); }, N = (k, label, size) => { const from = k === 'u' ? left : k === 's' ? foot : 0; return ctx.field(tr(label), ctx.numIn(r1(o[k] - from), (v) => { if (Number.isNaN(v)) ctx.renderProps(); else to({ [k]: v + from }); }, { ...id('op' + i + '-' + k), ...(size ? { min: RANGE.size[0], max: RANGE.size[1] } : {}) })); };
-    return el('details', { className: 'dc-bg-more', dataset: { cvOpening: String(i) } }, el('summary', {}, tr('gwall.open.row', { n: i + 1, kind: tr('cover.v.open.' + o.kind), w: r1(o.w), h: r1(o.h) })), el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn([...new Set([...sky.kinds(m, OPENS), o.kind])].map((k) => [k, tr('cover.v.open.' + k)]), o.kind, (v) => to({ kind: v }), id('op' + i + '-kind'))), ...N('u', 'cover.open.u'), ...N('s', 'cover.open.s'), ...N('w', 'rc.open.wall.w', true), ...N('h', 'rc.open.wall.h', true)),
+    return el('details', { className: 'dc-bg-more', dataset: { cvOpening: String(i) } }, el('summary', {}, tr(o.kind === 'skylight' ? 'sky.line' : 'gwall.open.row', { n: i + 1, kind: tr('cover.v.open.' + o.kind), w: r1(o.w), h: r1(o.h) })), el('div', { className: 'dc-props' }, ...ctx.field(tr('rc.draw.kind'), ctx.selectIn([...new Set([...sky.kinds(m, OPENS), o.kind])].map((k) => [k, tr('cover.v.open.' + k)]), o.kind, (v) => to({ kind: v }), id('op' + i + '-kind'))), ...N('u', 'cover.open.u'), ...N('s', 'cover.open.s'), ...N('w', 'rc.open.wall.w', true), ...N('h', 'rc.open.wall.h', true)),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'dc-linkbtn', dataset: { cvOpenOff: String(i) }, onclick: () => { const l = w.open.filter((_, j) => j !== i); set(w, { open: l.length ? l : null }, 'cover.undo.open'); } }, tr('rc.open.remove'))));
   }
   function letLoose(w, m) {

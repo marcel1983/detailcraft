@@ -4,7 +4,7 @@
  * cover/cover-view.js — the sheets of roofs and walls in the 3D view: a layer beside the steel, so that an edit of one makes nothing of the other again.
  * Sheets that are alike are one body put in many places (an instanced mesh), and neighbours are kept together, so what is out of sight is not drawn. Near, a sheet has its ribs; far, it is a flat plate,
  * and from still farther only the edge of the whole surface has a line. Only sheets cut askew or notched have a body of their own: those of one block are one mesh.
- * A skylight sheet has the same body in its own colour, and one sees through it.
+ * A skylight sheet has the same body in its own colour, and one sees through it, also when its surface is selected.
  * The trims of a surface (trim-body.js) are one body beside its sheets, made again only when they are others; they are hidden, shown and selected with it.
  *
  *   view.coverLayer = new CoverLayer(view, MM)
@@ -89,7 +89,7 @@ export class CoverLayer {
   lit() {
     if (this.marked && !(this.view.selection || []).some((r) => r.kind === 'cover' && r.id === this.marked.id)) this.unmark();   // its surface was let go
     const v = this.view, on = new Set((v.selection || []).filter((r) => r.kind === 'cover').map((r) => r.id)), paint = (it, sheet, line, trim = sheet, sky = sheet) => { for (const g of [it.group, it.bent?.group]) g?.traverse((o) => { const { k } = o.userData; if (k) o.material = k === 'sheet' ? sheet : k === 'sky' ? sky : k === 'trim' ? trim : line; }); };
-    for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover, on.has(id) ? v.mats.pick : v.mats.sky || v.mats.cover);
+    for (const [id, it] of this.items) paint(it, on.has(id) ? v.mats.pick : v.mats.cover, on.has(id) && !it.blocks.length ? v.mats.pickLine : v.mats.edge, on.has(id) ? v.mats.pick : v.mats.trim || v.mats.cover, on.has(id) ? v.mats.pickSky || v.mats.pick : v.mats.sky || v.mats.cover);
     for (const it of this.shown) paint(it, v.mats.pickGlass, v.mats.pickLine);
     if (this.spot) { this.spot.children[0].material = v.mats.markFill; this.spot.children[1].material = v.mats.markLine; }
   }

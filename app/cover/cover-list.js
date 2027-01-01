@@ -24,7 +24,7 @@ import { sectionsCsv } from '../csv.js';
 import { phaseTitle } from '../report.js';
 import { sparePercent } from '../site-bolts.js';
 import { coverMarks, pieceId } from './marks.js';
-import { coverName, edgeName, trimName } from './cover-words.js';
+import { coverName, edgeName, trimName, skySays } from './cover-words.js';
 import { CLIPS } from './shapes.js';
 import { EDGE_KEYS } from './trims.js';
 
@@ -91,7 +91,7 @@ function tablesOf(X, g) {
     ...C.rows.map((r) => [...line([r.k.mark, shapeText(r.k), thin(r.k.t), r.k.label, [r.k.finish, r.k.colour].filter(Boolean).join(', '), lenText(r.k.len), lenText(r.k.wide)], r), cutsText(r.k)]),
     ...(C.rows.length ? [[...line([t('rep.total'), '', '', '', '', '', ''], sum), '']] : [])];
   const screws = [['size', 'use', 'n', 'spare', 'total'].map((k) => t('clist.s.' + (k === 'size' && held ? 'piece' : k))), ...C.clips.map((q) => [t('clist.clip.' + q.kind), t('clist.use.support'), String(q.n), String(q.more), String(q.n + q.more)]), ...(C.theirs.length ? [[t('clist.theirs'), t('clist.use.support'), off, off, off]] : []), ...C.screws.map((q) => [q.size || t('cover.none'), t('clist.use.' + q.use), String(q.n), String(q.more), String(q.n + q.more)])];
-  const sky = C.rows.some((r) => r.k.sky), notes = [...(sky ? [t('sky.step')] : []), ...(sum.noSky ? [t('sky.noweight')] : []), ...(sky ? [t('sky.screws')] : []), ...(C.bare.length ? [t('clist.note.bare', { list: names(C.bare) })] : []), ...(C.blank.length ? [t('clist.note.blank', { list: names(C.blank) })] : []), ...(C.uncounted.length ? [t('clist.note.uncounted', { list: names(C.uncounted) })] : []), ...(C.theirs.length ? [t('clist.note.theirs', { list: names(C.theirs) })] : []), ...(C.screws.length ? [t('clist.note.spare', { p: C.spare })] : []), ...(C.clips.length ? [t('clist.note.clips')] : []), t('clist.note.steel'), ...(B ? trimNotes(B) : []), t('cover.note')];
+  const sky = C.rows.some((r) => r.k.sky), notes = [...(sky ? [t('sky.step')] : []), ...(sum.noSky ? [skySays(madeOf(X).some((m) => m.sky && m.sky.weight !== null) ? C.rows.filter((r) => r.k.sky && r.kg === null).map((r) => r.k.mark) : null)] : []), ...(sky ? [t('sky.screws')] : []), ...(C.bare.length ? [t('clist.note.bare', { list: names(C.bare) })] : []), ...(C.blank.length ? [t('clist.note.blank', { list: names(C.blank) })] : []), ...(C.uncounted.length ? [t('clist.note.uncounted', { list: names(C.uncounted) })] : []), ...(C.theirs.length ? [t('clist.note.theirs', { list: names(C.theirs) })] : []), ...(C.screws.length ? [t('clist.note.spare', { p: C.spare })] : []), ...(C.clips.length ? [t('clist.note.clips')] : []), t('clist.note.steel'), ...(B ? trimNotes(B) : []), t('cover.note')];
   return { key: g.key, title: g.title, sheets, ...(B ? trimTables(B, whole(X).state.trimShapes) : {}), screws, clips: held, notes, sum: headText(t('clist.sum', { covered: areaText(sum.covered, 1), bought: areaText(sum.bought, 1), waste: (sum.waste * 100).toFixed(1) })) + ' ' + (sum.kg === null ? t('clist.sum.noweight') : headText(t('clist.sum.weight', { kg: kgText(sum.kg) }))) };
 }
 export const coverTables = (X, { by = 'all', dims = null } = {}) => withUnits(dims || dimStyle(), () => coverGroups(X, by).map((g) => tablesOf(X, g)));

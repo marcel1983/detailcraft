@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, ventana, antepecho, láminas, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: e8e5114e
+from: 945b24e4
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Asistentes}} ({{ui:Colocar}} en el orden clásico), hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -50,7 +50,7 @@ Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un sol
 
 ### Láminas junto con la bodega
 
-El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Acero, zapatas, láminas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero. No se hacen canalones.
+El paso {{ui:Láminas de techo y muros}} tiene una casilla para el techo, otra para los muros laterales y otra para los de cabecera. Elija la forma, el espesor, el lado donde empiezan y la lámina más larga. {{ui:Remates en cumbrera, bordes y esquinas}} agrega los remates propuestos. Una línea bajo las casillas dice cuántas láminas se hacen así y cuánto pesan. Acero, zapatas, láminas y remates se deshacen en un solo paso. Sin ninguna casilla marcada solo se hace el acero. No se hacen canalones.
 
 - Al abrir de nuevo el formulario, las casillas muestran lo que hay, y {{ui:Abrir}} junto a una superficie lleva a su panel.
 - **Los campos son para superficies nuevas.** Una que ya está sigue a la bodega, con sus huecos, traslapes y remates. Solo donde la tocan láminas nuevas, y con los remates marcados, cambia también su remate de ese borde, y sus láminas se alargan hasta él. Si usted cambió esa superficie a mano, sus láminas se quedan y el programa dice a qué remate no llegan.
@@ -141,7 +141,7 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 - **Ventanas**: se escriben en el mismo campo, con su antepecho tras un signo más. `L2 1500x1200 +1000` mide 1500 de ancho y 1200 de alto, y empieza a 1000 del piso. La ventana lleva un larguero arriba, otro abajo y dos jambas entre ellos. Las hileras de largueros que estorban se omiten en ese entreje. Un entreje con ventana no admite otro hueco. **No se revisa la resistencia del acero alrededor de puertas y ventanas.**
 - **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero. Las **varillas diagonales** pueden llevar el jalón de una o dos líneas a los marcos, arriba de cada agua y de cada muro. Suben por los menos largueros que las dejen a 45° o menos, y llevan rondanas para varilla inclinada.
 - **Patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
-- **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta y cada ventana.
+- **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo la figura dice entre qué ejes queda cada puerta y cada ventana de los muros laterales, y a qué distancia del muro izquierdo queda una ventana de cabecera.
 - {{ui:Agregar un nivel en el techo, para su planta}} da a los planos una planta del techo cuando ningún nivel la muestra.
 - Las placas de las cartelas son de un espesor que se vende, no menor que el de la viga. Dé el suyo en los dos campos de placas de la cartela.
 

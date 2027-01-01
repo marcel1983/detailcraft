@@ -8,7 +8,7 @@
  *   recordOf(face, choices) → a record for addCover               choices: { shape, wide, t, label, start, max, lap, over, fix, … } as in cover-rec.js; what is null or NaN is not given
  *   planeThrough([a, b, c, …], eye) → { plane, outline, kind } | { why: 'line' | 'off', vars }       three points fix it, the rest have to lie in it. eye: a wall looks to where one stands
  *   recordByPoints(points, eye, choices) → a record | { why, vars }
- *   sumUp([made]) → { n, longest, metres, weight, problems, noSky? }      weight: null as soon as one of them has none. noSky: how many skylight sheets are not in it, because nobody said what they weigh; metres are of them too
+ *   sumUp([made]) → { n, longest, metres, weight, problems, noSky?, noSkyIn? }      weight: null as soon as one of them has none. noSky: how many skylight sheets are not in it, because nobody said what they weigh; metres are of them too. noSkyIn: [ids] of their surfaces, when those of another are in it
  *   openingFrom(made, p, q) → { u, s, w, h } | { why, vars }       two corners, on whole centimetres
  *   startAt(made, u) → the patch of a start line put there         jointsOf(made, key) → [{ s, u, cols }]       the end laps that can be moved: all alike, or only those of one column
  *   moveJoint(made, joint, s) → { s, patch } | null                it goes to the nearest support, and takes the other laps of its columns along as they are. Those of a skylight sheet stay where it is, and are not written down
@@ -62,7 +62,7 @@ export function recordByPoints(pts, eye, choices) { const r = planeThrough(pts, 
 export function sumUp(list) {
   const out = { n: 0, longest: 0, metres: 0, weight: 0, problems: [] };
   for (const m of list) { out.n += m.laid.pieces.length; out.longest = Math.max(out.longest, m.longest); out.metres += m.metres + (m.sky?.metres || 0); if (m.sky && m.sky.weight === null) out.noSky = (out.noSky || 0) + m.sky.n; out.weight = out.weight === null || m.weight === null ? null : out.weight + m.weight; for (const p of m.problems) out.problems.push({ ...p, id: m.id }); }
-  return out;
+  const lit = list.filter((m) => m.sky), bare = lit.filter((m) => m.sky.weight === null); if (bare.length && bare.length < lit.length) out.noSkyIn = bare.map((m) => m.id); return out;
 }
 
 export function openingFrom(made, p, q) {

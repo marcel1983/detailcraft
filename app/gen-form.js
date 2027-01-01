@@ -21,7 +21,7 @@ import { MAKERS, SEATS, RUNS as JOIST_RUNS } from './gen-portal-joist.js';
 import { COUNTS, TYPES, JOINTS } from './gen-joist-bridge.js';
 import { KINDS } from './gen-sec-ui.js';
 
-const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}], openings = ['doors', 'x', { max: 1200 }];   // doors and windows: as many letters as cleanPortal keeps
+const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}], openings = ['doors', 'x', { max: 1200, long: true }];   // doors and windows: as many letters as cleanPortal keeps, in a box that grows with them
 /** Inside columns: the width of the building in equal spans, under one ridge unless there is one slope. */
 function divide(r, count) {
   const l = spacings(r.spans, 10); if (!l || count === l.length - 1) return; const w = l.reduce((a, d) => a + d, 0), one = r3(w / (count + 1));

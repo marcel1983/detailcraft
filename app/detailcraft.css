@@ -492,7 +492,7 @@ body.app-shell:has(.dc[data-order="classic"]) .sp-tab { bottom: 15rem; }
 .dc-points td { padding: 0 .2rem .2rem 0; }
 .dc-points td .dc-input { width: 100%; min-width: 0; }
 .dc-points-acts { white-space: nowrap; text-align: right; width: 1%; }
-textarea.dc-input { width: 100%; resize: vertical; }
+textarea.dc-input { width: 100%; resize: vertical; } textarea.dc-grow { field-sizing: content; overflow-wrap: anywhere; }
 
 /* The connection check (EN 1993-1-8): a block of its own, not the label / value grid of .dc-props, so the verdict line sits below the table and never beside it (FX.871). */
 .dc-joint { display: block; min-width: 0; }
@@ -781,6 +781,8 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-ptfrom .dc-note { margin: 0; overflow-wrap: anywhere; }
 .dc-ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .15rem .5rem; margin-top: .5rem; font-size: .875rem; }
 .dc-tick { display: inline-flex; gap: .3rem; align-items: center; } [data-fs-box] .dc-tick { display: flex; margin: .4rem 0; }   /* one under the other: what stands there is listed below each */
+[data-fs-box] .dc-note.is-warn { margin: .6rem 0; padding: .3rem .5rem; border-left: var(--pen-3) solid var(--layer-ochre); background: var(--sheet); color: var(--ink); }
+[data-fs-sum] { min-height: 1.5em; font-variant-numeric: tabular-nums; }   /* the fields under it stay where they are while it is worked out */
 .dc-planes .dc-linkbtn { justify-self: start; text-align: left; overflow-wrap: anywhere; }
 .dc-planes [aria-pressed="true"] { font-weight: 700; color: color-mix(in srgb, #b0168f 55%, var(--ink)); }
 .dc-stage.is-placing .ccp-marks, .dc-stage.is-placing .ccp-marks * { pointer-events: none; }   /* a problem's sign over a grid crossing does not take the click that places */
@@ -838,7 +840,7 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-bg-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 1rem; max-height: 16rem; overflow: auto; }
 .dc-bg-layers li { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .dc-bg-layers .dc-note { margin: 0; }
-.dc-bg-more { margin: .4rem 0; }
+.dc-bg-more { margin: .4rem 0; } [data-cv-sky] .dc-bg-more { margin: 0; font-size: .875rem; } [data-cv-sky] .dc-bg-more > summary { padding: .1rem 0; }
 .dc-bg-notes { margin: .2rem 0 .4rem; padding-left: 1.2rem; font-size: .875rem; }
 .dc-bg-warn { color: var(--layer-red); margin: .4rem 0; }
 .dc-bg-warn .dc-note { color: var(--ink); }

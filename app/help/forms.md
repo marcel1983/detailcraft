@@ -51,7 +51,7 @@ Go from one step to another as you like. All of it is made at once, and one {{ui
 
 ### Sheets with the building
 
-The step {{ui:Roof and wall sheets}} has a tick for the roof, one for the side walls and one for the end walls. Choose the shape, the thickness, the side to start from and the longest sheet. {{ui:Trims at the ridge, edges and corners}} adds the proposed trims. Steel, footings, sheets and trims are one undo step. Without a tick only the steel is made. Gutters are not made.
+The step {{ui:Roof and wall sheets}} has a tick for the roof, one for the side walls and one for the end walls. Choose the shape, the thickness, the side to start from and the longest sheet. {{ui:Trims at the ridge, edges and corners}} adds the proposed trims. A line under the ticks says how many sheets that makes and what they weigh. Steel, footings, sheets and trims are one undo step. Without a tick only the steel is made. Gutters are not made.
 
 - When you open the form again, the ticks show what is there, and {{ui:Open}} beside a surface goes to its panel.
 - **The fields are for new surfaces.** One that is there follows the building, with its openings, laps and trims. Only where new sheets meet it, and with trims ticked, its trim on that edge changes too, and its sheets go on to reach it. If you changed that surface by hand, its sheets stay and the program says which trim they do not reach.
@@ -142,7 +142,7 @@ Connections, sag rods, bracing, base plates and foundations are **not** checked 
 - **Windows** are written in the same field, with their sill after a plus sign: `L2 1500x1200 +1000` is 1500 wide, 1200 high, and starts 1000 above the floor. A window gets a girt over it, a girt under it and two jambs between them. Rows of girts that are in its way are left out in that bay. A bay with a window takes no other opening. **The steel around doors and windows is not checked for strength.**
 - **Sag rods**: one to three lines in each bay, in the roof, in the walls or in both. In the roof they can be tied over the ridge, where the rods need beveled washers. In the walls they hang from the top girt: the engineer must say what holds that girt. **Diagonal rods** can bring the pull of one or two lines to the frames, at the top of each slope and wall. They go up over as few rows as keep them within 45°, and need hillside washers.
 - **Fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
-- **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the fields it says between which lines each door and window is.
+- **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the picture it says between which lines each door and window of the side walls is, and how far a window of an end wall is from the left wall.
 - {{ui:Add a level at the roof, for its plan}} gives the drawings a plan of the roof when no level shows it.
 - Haunch plates are of a thickness that is sold, not less than the rafter's own. Give yours in the two haunch plate fields.
 

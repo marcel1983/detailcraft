@@ -5,7 +5,7 @@
  *   sheetsPart(ctx, { id, again, print, leave, bad, refuse }) → { box, want(), changed(), show(trial?), says(trial) → { rows, notes: [{ text, hard }], stop }, ask() → Promise, hand(), done(put) → [text] }
  *        id       the form that is changed, or null        again()    something was chosen: the form makes its picture again        leave(go)    close the form and go(); the form asks first when something in it was changed
  *        bad, refuse    the form's list of what was typed and cannot be taken, 'fs.max' → [text, why], and how it is told: nothing is made while there is one
- *        show     draws the ticks again when they change: a field that somebody is typing in is not touched. It is for the faces of a building as it is made on a copy (gen-view.js trial)        says    what would be made, for the sums under the picture        hand    those to be removed that somebody changed
+ *        show     draws the ticks again when they change, and says in one line what they make: a field that somebody is typing in is not touched. It is for the faces of a building as it is made on a copy (gen-view.js trial); without one that line is empty until the next        says    what would be made, for the sums under the picture        hand    those to be removed that somebody changed
  *        ask      what to do with those → 'cancel' | 'keep' | 'delete'        done    what was made, in words, after it is
  */
 import { el } from '../ui-util.js';
@@ -25,7 +25,7 @@ const EMPTY = () => ({ faces: [], free: [], ids: [], on: 'none' });
 export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(), refuse = () => {} }) {
   const { ST, field, selectIn } = ctx, S = ST.model.state, built = !id ? null : ST.built?.covers ? ST.built : (() => { const b = build(S); b.covers = coversMade(S, b); return b; })();
   const was = id ? groupsOf(S, built, id) : { roof: EMPTY(), side: EMPTY(), end: EMPTY(), trims: false, first: {} }, tick = Object.fromEntries(GROUPS.map((k) => [k, was[k].on === 'some' ? null : was[k].on === 'all'])), typed = {}, edges = id ? edgesIn(built.covers) : new Set(), surfaces = S.covers || [], rec = (k) => surfaces.find((w) => w.id === k);
-  let trims = was.trims, now = null, keep = false, drawn = ''; const top = el('div'), fields = el('div'), low = el('div'), box = el('div', { dataset: { fsBox: '' } }, top, fields, low);
+  let trims = was.trims, now = null, keep = false, drawn = ''; const top = el('div'), sum = el('p', { className: 'dc-note', dataset: { fsSum: '' } }), fields = el('div'), low = el('div'), box = el('div', { dataset: { fsBox: '' } }, top, sum, fields, low);
   const going = () => GROUPS.filter((k) => tick[k] === false).flatMap((k) => was[k].ids), want = () => ({ on: { ...tick }, remove: keep ? [] : going(), fields: { ...typed }, first: was.first, trims, hadTrims: was.trims, edges });
   const changed = () => Object.keys(typed).length > 0 || trims !== was.trims || GROUPS.some((k) => tick[k] !== (was[k].on === 'some' ? null : was[k].on === 'all')), idle = () => !GROUPS.some((k) => tick[k] || was[k].ids.length);
   const mm = (k) => tr('cover.f.mm', { what: tr('cover.f.' + k) }), same = (a, b) => a === b || ((a === null || a === undefined || Number.isNaN(a)) && (b === null || b === undefined || Number.isNaN(b)));
@@ -63,13 +63,16 @@ export function sheetsPart(ctx, { id = null, again, print, leave, bad = new Map(
     if (GROUPS.some((k) => tick[k])) end.push(note(tr('cover.note'), 'fsNote'));
     fields.replaceChildren(...out); low.replaceChildren(...end); for (const k of [...bad.keys()]) if (k.startsWith('fs.') && !box.querySelector(`[data-fs="${k.slice(3)}"]`)) bad.delete(k);   // a field that is gone holds nothing up
   }
-  function show(T = null) { if (T?.ok) { const s = T.model.state; now = groupsOf(s, { ...T.built, covers: coversMade(s, T.built) }, T.made.id); } if (faces() !== drawn) held(ticks); }
+  function show(T = null) { if (T?.ok) { const s = T.model.state; now = groupsOf(s, { ...T.built, covers: coversMade(s, T.built) }, T.made.id); } if (faces() !== drawn) held(ticks); const r = T?.ok && !idle() && tried(T); sum.textContent = r && r.ok && r.made.length ? tr('shed.out.sheets') + ': ' + sheets(r, false) : ''; }
+  /** What the ticks make on that copy, worked out once; and in words. Whole kilograms, as for the steel. */
+  let last = null; const tried = (T) => (last?.T === T ? last.r : (last = { T, r: trySheets(T.model.state, T.made.id, want()) }).r);
+  const sheets = (r, all = true) => { const q = sumUp(r.made); return tr('shed.out.sheets.v', { n: r.made.length }) + ' ' + sumSays({ ...q, weight: q.weight === null ? null : Math.round(q.weight), ...(all ? {} : { noSky: 0 }) }, r.state.covers); };
 
   function says(T) {
-    const rows = [], notes = [], w = want(); if (idle()) return { rows: [['shed.out.sheets', '0']], notes, stop: false }; const r = trySheets(T.model.state, T.made.id, w); if (!r.ok) return { rows, notes: [{ text: r.error, hard: true }], stop: true };
+    const rows = [], notes = []; if (idle()) return { rows: [['shed.out.sheets', '0']], notes, stop: false }; const r = tried(T); if (!r.ok) return { rows, notes: [{ text: r.error, hard: true }], stop: true };
     const q = sumUp(r.made), by = new Map(), fresh = new Set(r.put.ids); for (const p of q.problems) { const k = problemKind(p), b = by.get(k); if (b) b.n++; else by.set(k, { ...p, n: 1 }); }
     const stop = q.problems.some((p) => p.why === 'wide' && fresh.has(p.id)), L = [...by.values()], words = (p) => unitsOf(ST.inForce?.dims).run(() => problemSays(p, r.state.covers)) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : '');
-    rows.push(['shed.out.sheets', r.made.length ? tr('shed.out.sheets.v', { n: r.made.length }) + ' ' + sumSays(q) : '0']); if (r.put.trims) rows.push(['shed.out.trims', Number(r.put.trims).toLocaleString(locale())]);
+    rows.push(['shed.out.sheets', r.made.length ? sheets(r) : '0']); if (r.put.trims) rows.push(['shed.out.trims', Number(r.put.trims).toLocaleString(locale())]);
     for (const k of r.put.none) notes.push({ text: tr('shed.sheets.no.' + k), hard: false });
     for (const p of L.slice(0, 6)) notes.push({ text: words(p), hard: p.why === 'wide' && stop }); if (L.length > 6) notes.push({ text: tr('shed.sheets.more', { n: L.length - 6 }), hard: false }); return { rows, notes, stop };
   }
