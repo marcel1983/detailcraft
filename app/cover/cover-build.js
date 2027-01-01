@@ -11,7 +11,7 @@
  *       t        how thick: typed, or from the table of its shape; null: not given        given    its screws as they are counted, typed or from its shape (cover-rec.js fixOf)
  *       slope    in per cent; null for a wall        metre   kg of one metre of a sheet, or null: not given, and then weight is null too        metres, weight, longest   as ordered, whole sheets
  *       sky      { n, metres, metre, weight, t, made, colour } of its skylight sheets, metre and weight null: not given; absent when none is laid. metre and metres above are those of the other sheets, weight is of these too when it is known, longest is of all
- *       slab, dir, low, above, levels, skew, treats, depth, bars, loose, out     of a deck: deck-supports.js deckFacts
+ *       slab, dir, low, above, levels, skew, along, tilted, treats, depth, bars, loose, out     of a deck: deck-supports.js deckFacts
  *       lost     'face' when what it stands on has no such surface now: it is shown where it was, as an outline, and no sheets are laid        key   of the sheet it is about
  *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'longest' (a sheet longer than its maker makes), 'half' (its cover ends at half a wave, so its sheets do not meet: shapes.js halfWave), 'spacing' (supports farther apart than its supplier says: once, at the worst sheet), 'twice' (another surface, vars.other, has sheets in the same place), and those of a deck: deck-supports.js
  *   placeNow(state, built, w) → { plane, outline, doors? } | null      for `was`: the place it has now, and the doors of its host      wasOf(face, w)
@@ -26,6 +26,7 @@ import { placeOf, rulesOf, fixOf, pointAt, holesOf, lightsOf } from './cover-rec
 import { within, edgeOf } from './body.js';
 import { facesOf, faceOnSteel } from './faces.js';
 import { supportsOf } from './supports.js';
+import { deckOnSteel } from './deck-steps.js';
 import { trimsMade } from './trim-build.js';
 import { guttersMade } from './gutter-build.js';
 import { slabFace, startOf, jointsFrom, layoutOf } from './deck.js';
@@ -40,7 +41,7 @@ const holeOf = (o) => [[o.u, o.s], [o.u + o.w, o.s], [o.u + o.w, o.s + o.h], [o.
 /** The surface it stands on, as it is now. null: there is none. undefined: it stands on nothing that moves it. */
 function faceOf(state, built, w, known) {
   if (w.on?.gen) { const g = (state.gens || []).find((q) => q.id === w.on.gen); return (g && known(g).find((f) => f.face === w.on.face)) || null; }
-  if (w.on?.steel) return faceOnSteel(built, w.on.steel, (w.was || w).plane);
+  if (w.on?.steel) return (w.kind === 'deck' ? deckOnSteel : faceOnSteel)(built, w.on.steel, (w.was || w).plane);
   if (w.on?.slab && w.kind === 'deck') return slabFace(slabOf(state, w), w);
   return undefined;
 }
@@ -58,7 +59,8 @@ export function makeCover(state, built, w, face, { cache = null, full = false } 
   const rules = rulesOf(w, shape, slope), given = fixOf(w, own), clear = holes, open = holes.map((h) => pastEdge(h, at.outline, rules.over)), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : full ? 'what' : facts?.out === 'all' ? 'deck-off' : null; if (stop) problems.push({ why: stop, vars: {} });
   if (deck && !stop) { const more = jointsFrom(w, edgeOf({ ring: at.outline, rules }), shape); if (more) rules.joints = { ...rules.joints, ...more }; }
   const laid = stop ? { pieces: [], joints: [], problems: [], columns: 0, area: { covered: 0, bought: 0, waste: 0 } } : layCover({ ring: at.outline, holes: open, lights: lightsOf(w), supports, shape, rules });
-  for (const { why, col, row, ...vars } of laid.problems) problems.push({ why, vars, ...(col ? { key: row ? col + '.' + row : (laid.pieces.find((p) => p.col === col)?.key ?? '') } : {}) });
+  for (const { why, col, row, ...vars } of laid.problems) if (!deck || why !== 'bare') problems.push({ why, vars, ...(col ? { key: row ? col + '.' + row : (laid.pieces.find((p) => p.col === col)?.key ?? '') } : {}) });
+  const bare = deck ? laid.problems.filter((p) => p.why === 'bare') : []; if (bare.length && (supports.length || !facts.tilted.length)) problems.push({ why: 'deck-bare', vars: { n: bare.length }, key: bare[0].col + '.' + bare[0].row });   // once, with how many. When what is there is not turned to the slope, that is what is said
   const steel = laid.pieces.filter((p) => !p.sky), lights = laid.pieces.filter((p) => p.sky), run = (l) => l.reduce((q, p) => q + p.order, 0) / 1000;   // what the paper of a steel sheet says is not said of another material
   if (!stop && w.kind !== 'deck') {
     const flat = own.minSlope || own.laps?.[0].from;   // where its table of laps begins, nothing flatter was thought of

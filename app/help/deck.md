@@ -53,17 +53,21 @@ The panel lists what it found, and some lines have a button that mends it:
 
 ## A roof deck without concrete
 
-Start the command and click the steel of a roof: two or more beams or joists side by side, in one plane. The ribs go across that steel. {{ui:By points}} is for a floor or roof with no steel to click; a deck like that stays where you drew it.
+Start the command and click the steel of a roof: two or more beams or joists side by side, in one plane. Three or more level beams that step up with the slope, as in an ordinary flat roof, are found too. The ribs go across that steel. {{ui:By points}} is for a floor or roof with no steel to click; a deck like that stays where you drew it.
+
+A beam that stands upright under a slight slope is taken as a support while the edges of its flange are no more than 5 mm off the deck and the slope is no more than 10 %. The program proposes these limits; they are not from a code. Past them it says that the beam is not turned to the slope.
 
 ## Concrete, lists and the deck plan
 
 Concrete volumes leave out the ribs of the deck, so you order what goes in. The panel shows both numbers, with and without the ribs. The sheets are in the tab {{ui:Sheets}} of the lists, with the sheets of roofs and walls.
 
-Each floor with a deck has a **deck plan** in the drawings: sheets with their marks and lengths, the direction of the ribs, the openings, the fasteners and a section.
+Each floor with a deck has a **deck plan** in the drawings: sheets with their marks and lengths, the direction of the ribs, the openings with their place, the fasteners and a section. A deck on a slope of 1 % or more has a drawing of its own, seen square to it, with the same notes.
 
 ## What it does not do yet
 
 - Studs are not set out in the ribs by this command, and pour stops are not made.
+- Only steel beams and joists are found. On beams or walls of concrete the sheets are laid, but without supports, and the program says so.
+- Fasteners on beams that run along the ribs are not counted. The lists and the drawings say so.
 - The IFC file and the clash check do not have the deck.
 
 See also [Cover a roof or a wall with sheets](topic:sheeting).

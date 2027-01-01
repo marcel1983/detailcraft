@@ -2,7 +2,7 @@
 title: Losacero bajo una losa o lámina en un techo
 summary: Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, cortada en los bordes y aberturas de la losa, y contada. Se toma en cuenta el concreto de los valles, y cada piso tiene su plano de losacero.
 keywords: losacero, LOSACERO, lámina para losa, lámina para techo, entrepiso metálico, losa compuesta, crestas, valles, valle, concreto sobre la losacero, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, traslape lateral, plano de losacero
-from: 92af8b66
+from: 6f4b98fc
 ---
 
 {{ui:Losacero}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Losacero bajo esta losa}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LOSACERO`.
@@ -52,17 +52,21 @@ El panel dice lo que encontró, y algunos renglones tienen un botón que lo arre
 
 ## Lámina para techo, sin concreto
 
-Inicie el comando y haga clic en el acero de un techo: dos o más vigas o viguetas lado a lado, en un mismo plano. Las crestas cruzan ese acero. {{ui:Por puntos}} es para un piso o techo sin acero en el cual hacer clic; esa lámina se queda donde la dibujó.
+Inicie el comando y haga clic en el acero de un techo: dos o más vigas o viguetas lado a lado, en un mismo plano. También se encuentran tres o más vigas a nivel que suben con la pendiente, como en un techo plano común. Las crestas cruzan ese acero. {{ui:Por puntos}} es para un piso o techo sin acero en el cual hacer clic; esa lámina se queda donde la dibujó.
+
+Una viga derecha bajo una pendiente ligera se toma como apoyo mientras los bordes de su patín queden a no más de 5 mm de la lámina y la pendiente no pase de 10 %. Estos límites los propone el programa; no son de una norma. Si se pasan, el programa dice que la viga no está girada con la pendiente.
 
 ## Concreto, listas y plano de losacero
 
 Los volúmenes de concreto descuentan las crestas, así que pide lo que en verdad entra. El panel muestra los dos números, con crestas descontadas y macizo. Las láminas están en la pestaña {{ui:Láminas}} de las listas, junto con las de techos y muros.
 
-Cada piso con losacero tiene su **plano de losacero** en los dibujos: láminas con marcas y largos, el sentido de las crestas, las aberturas, las fijaciones y un corte.
+Cada piso con losacero tiene su **plano de losacero** en los dibujos: láminas con marcas y largos, el sentido de las crestas, las aberturas con su lugar, las fijaciones y un corte. Una lámina con pendiente de 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
 
 ## Lo que todavía no hace
 
 - Este comando no distribuye pernos de cortante en los valles ni hace las tapas de borde para el colado.
+- Solo se encuentran vigas y viguetas de acero. Sobre vigas o muros de concreto las láminas se colocan, pero sin apoyos, y el programa lo dice.
+- No se cuentan las fijaciones en las vigas que van a lo largo de las crestas. Las listas y los dibujos lo dicen.
 - El archivo IFC y la revisión de choques no tienen la losacero.
 
 Vea también [Cubrir un techo o un muro con láminas](topic:sheeting).

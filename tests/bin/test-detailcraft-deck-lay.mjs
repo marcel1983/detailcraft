@@ -15,7 +15,7 @@ let pass = 0, fail = 0;
 const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 700), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b)), near = (a, b, m, tol = 1e-6) => ok([a].flat().length === [b].flat().length && [a].flat().every((v, i) => Math.abs(v - [b].flat()[i]) <= tol), m, `${a} vs ${b}`);
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 4).join(' | ')); } };
-const Md = await load('model.js'), Bu = await load('build.js'), Cb = await load('cover/cover-build.js'), De = await load('cover/deck.js'), Ds = await load('cover/deck-supports.js'), Cl = await load('cover/cover-list.js'), Mk = await load('marks.js'), Ge = await load('gen-make.js'), La = await load('cover/lay.js'), Sh = await load('cover/shapes.js'), madeShape = (s) => Sh.shapeOf(s);
+const Md = await load('model.js'), Bu = await load('build.js'), Cb = await load('cover/cover-build.js'), De = await load('cover/deck.js'), Ds = await load('cover/deck-supports.js'), Cl = await load('cover/cover-list.js'), Mk = await load('marks.js'), Ge = await load('gen-make.js'), La = await load('cover/lay.js'), Sh = await load('cover/shapes.js'), St = await load('cover/deck-steps.js'), Fa = await load('cover/faces.js'), madeShape = (s) => Sh.shapeOf(s);
 
 const BAY = 9144, T = 165.1, Z = 4000, W = 914.4, at = (n, d) => Array.from({ length: n + 1 }, (_, i) => i * d);
 /** A floor: a slab from 0, 0, beams across its x whose tops touch it, and one along each of its sides in y. */
@@ -40,8 +40,8 @@ await part('a bay', () => {
 await part('longer, higher', () => {
   const { m, id, d } = deckOn(); const long = (L) => m.change('l', (tx) => tx.updateRc(id.s, { L, x: L / 2 })), up = (z) => m.change('z', (tx) => tx.updateRc(id.s, { z }));
   long(12000); near(madeOf(m, d).laid.area.covered / 1e6, 109.728, '12 by 9.144', 1e-3); m.undo();
-  up(Z + 100); let M = madeOf(m, d); eq([M.supports.length, prob(M, 'deck-gap').map((v) => [v.d, v.n, v.ids.length])], [0, [[100, 6, 3]]], '100 higher: all its beams are under it'); eq(Ds.seatFor(M), -100, 'by how much it comes down'); ok(why(M).includes('bare'), 'nothing holds it'); m.undo();
-  up(Z + 300); M = madeOf(m, d); eq([why(M).includes('bare'), prob(M, 'deck-gap'), Ds.seatFor(M)], [true, [], null], '300 higher they are another thing'); m.undo(); eq(madeOf(m, d).supports.length, 4, 'back');
+  up(Z + 100); let M = madeOf(m, d); eq([M.supports.length, prob(M, 'deck-gap').map((v) => [v.d, v.n, v.ids.length])], [0, [[100, 6, 3]]], '100 higher: all its beams are under it'); eq(Ds.seatFor(M), -100, 'by how much it comes down'); eq([prob(M, 'deck-bare'), prob(M, 'bare')], [[{ n: 10 }], []], 'nothing holds its ten sheets, which is said once'); m.undo();
+  up(Z + 300); M = madeOf(m, d); eq([why(M).includes('deck-bare'), prob(M, 'deck-gap'), Ds.seatFor(M)], [true, [], null], '300 higher they are another thing'); m.undo(); eq(madeOf(m, d).supports.length, 4, 'back');
 });
 
 await part('the last strip', () => {
@@ -94,6 +94,29 @@ await part('a slanted side, openings', () => {
 await part('on a roof', () => {
   const m = new Md.Model({ ...Md.starterState('Hall'), uid: '0123456789abcdef' }); let d; m.change('r', (tx) => { const g = Ge.putGen(tx, { rec: { kind: 'portal', bays: '2x6000', purlin: '8CS2.5x070', girt: '8CS2.5x070' }, tr: t }).id; d = tx.addCover({ kind: 'deck', on: { gen: g, face: 'S1' }, was: { plane: { o: [0, 12000, 6222], u: [0, -1, 0], s: [1, 0, 0] }, outline: [[0, 0], [12000, 0], [12000, 9000], [0, 9000]] }, shape: 'B', label: '22' }); });
   const M = madeOf(m, d); eq([new Set(M.laid.pieces.map((p) => p.col)).size, M.supports.length, M.rules.lap, M.rules.ends, M.slab, M.above, M.fix.support], [14, 7, 50, 'lap', null, null, null], 'deck of a roof: 14 sheets over 7 purlins, lapped 50, no concrete'); eq(why(M).filter((q) => /^deck-(in|gap|skew|low|thin|deep|bars|loose)/.test(q)), [], 'and nothing of a slab');
+});
+
+/** A flat roof: level upright beams every 1500, each higher than the last by the slope; rise: what else one of them is up. */
+function stepped(slope, { profile = 'W16x31', n = 6, rise = {}, at: up = (i) => i, bays = [0] } = {}) { const m = new Md.Model(Md.emptyState('Flat roof')), ids = []; m.change('b', (tx) => { for (const x of bays) for (let i = 0; i < n; i++) ids.push(tx.addMember({ type: 'beam', profile, position: 'top', start: [x, i * 1500, 4000 + up(i) * 1500 * slope + (rise[i] || 0)], end: [x + 9000, i * 1500, 4000 + up(i) * 1500 * slope + (rise[i] || 0)] })); }); return { m, ids }; }
+const roofDeck = (m, o) => { let id; m.change('d', (tx) => { id = tx.addCover({ kind: 'deck', shape: 'B', label: '22', t: 0.749, deck: { pattern: '36/7', support: 'weld' }, ...o }); }); return madeOf(m, id); }, sloping = (slope) => { const q = Math.hypot(1, slope); return { plane: { o: [0, 0, 4000], u: [1, 0, 0], s: [0, 1 / q, slope / q] }, outline: [[0, 0], [9000, 0], [9000, 7500 * q], [0, 7500 * q]] }; };
+await part('a roof whose level beams step up', () => {
+  for (const slope of [0, 0.005, 0.0085, 0.01, 0.02, 0.0208, 0.05]) { const { m, ids } = stepped(slope), M = roofDeck(m, sloping(slope)); eq([M.supports.length, M.fix.support.n, why(M)], [6, 366, []], slope * 100 + ' % by points: six beams with 61 each, and nothing said');
+    const b = built(m), f = St.deckOnSteel(b, ids), F = [...St.deckFaces(b), ...Fa.steelFaces(b)]; eq(F.filter((q) => q.steel.length === 6).length, 1, 'there is one roof on them to click'); const N = roofDeck(m, { on: { steel: ids }, was: { plane: f.plane, outline: f.ring } }); eq([N.supports.length, N.lost, N.supports.every((q) => q.width > 139), Math.abs(N.slope - slope * 100) < 0.02], [6, null, true, true], 'and a deck on it lies on all of them'); }
+  const w = roofDeck(stepped(0.05, { profile: 'W10x49' }).m, sloping(0.05)); eq([w.supports.length, prob(w, 'deck-tilt'), prob(w, 'deck-bare')], [0, [{ n: 6, ids: w.tilted.slice(0, 3) }], []], 'a flange of 254 at 5 % is 6 off at its edges: it is said so, and not that nothing is there'); eq(roofDeck(stepped(0.12).m, sloping(0.12)).tilted.length, 6, 'nor at 12 %'); eq(roofDeck(stepped(0.02, { profile: 'W10x49' }).m, sloping(0.02)).supports.length, 6, 'at 2 % it holds');
+  const one = roofDeck(stepped(0.02, { rise: { 2: -40 } }).m, sloping(0.02)); eq([one.supports.length, prob(one, 'deck-gap').map((v) => [Math.round(v.d), v.n])], [5, [[40, 1]]], 'one that lies 40 lower is named');
+  // sheets of a roof lie on purlins that are turned to it: for them nothing is otherwise
+  const r = stepped(0.02); let k; r.m.change('r', (tx) => { k = tx.addCover({ kind: 'roof', shape: 'R101', ...sloping(0.02) }); }); eq([madeOf(r.m, k).supports.length, Fa.faceOnSteel(built(r.m), r.ids)], [0, null], 'a roof of sheets is as it was');
+});
+await part('the faces of stepped beams', () => {
+  const faces = (o, slope = 0.02) => St.deckFaces(built(stepped(slope, o).m)).map((f) => [f.steel.length, f.edges[0], f.edges[2]]); eq(faces({}), [[6, 'eave', 'high']], 'one slope'); eq(faces({ n: 9, at: (i) => 4 - Math.abs(4 - i) }), [[5, 'eave', 'ridge'], [5, 'eave', 'ridge']], 'two that share the beam of the ridge'); eq(faces({ n: 9, at: (i) => Math.abs(4 - i) }), [[5, 'valley', 'high'], [5, 'valley', 'high']], 'a valley'); eq(faces({ bays: [0, 9010] }), [[12, 'eave', 'high']], 'beams end to end go on');
+  eq([faces({ n: 2 }), faces({}, 0), faces({}, 0.15), faces({ profile: 'W10x49' }, 0.05)], [[], [], [], []], 'not with two, not level, not steep, not where the flange does not lie');
+  const { m, ids } = stepped(0.02, { n: 9, at: (i) => 4 - Math.abs(4 - i) }), b = built(m), [p, q] = St.deckFaces(b), A = roofDeck(m, { on: { steel: p.steel }, was: { plane: p.plane, outline: p.ring } }), B = roofDeck(m, { on: { steel: q.steel }, was: { plane: q.plane, outline: q.ring } }); eq([A.supports.length, B.supports.length, why(A), why(B)], [5, 5, [], []], 'a deck on each side of the ridge'); near(A.plane.s[2], B.plane.s[2], 'both go up to it', 1e-9);
+  m.change('up', (tx) => p.steel.forEach((id) => { const g = tx.s.members.find((x) => x.id === id); tx.updateMember(id, { start: [g.start[0], g.start[1], g.start[2] + 100], end: [g.end[0], g.end[1], g.end[2] + 100] }); })); const C = built(m).covers.get(A.id); eq([C.lost, C.supports.length], [null, 5], 'it goes with its beams'); near(C.plane.o[2] - A.plane.o[2], 100, 'up by as much', 0.05); eq(ids.length, 9, 'nine beams');
+});
+await part('what holds it and is not counted', () => {
+  const a = deckOn({}, { deck: { pattern: '36/4' } }).M; eq([a.along.length, a.fix.support.n, why(a)], [2, 124, []], 'two beams go along the ribs: they are known, and it is no problem'); eq([deckOn({ sides: [] }).M.along, deckOn({ up: { sides: -63.5 } }).M.along], [[], []], 'only those that touch it');
+  const notes = (o, c) => { const { m } = deckOn(o, c); return Cl.coverTables({ state: m.state, built: built(m) })[0].notes.filter((n) => n.startsWith(t('clist.note.deck-along', { list: '§' }).split('§')[0])).length; }; eq([notes({}, { deck: { pattern: '36/4' } }), notes({}, {}), notes({ sides: [] }, { deck: { pattern: '36/4' } })], [1, 0, 0], 'the list says so, where something is counted');
+  const m = new Md.Model(Md.emptyState('Concrete')); let s; m.change('c', (tx) => { s = tx.addRc({ kind: 'slab', x: 4500, y: 4500, z: Z, L: 9000, B: 9000, t: T, bot: { on: false } }); for (let i = 0; i < 4; i++) tx.addRc({ kind: 'beam', a: [i * 3000, 0, Z], b: [i * 3000, 9000, Z], w: 300, h: 600 }); }); const M = madeOf(m, make(m, s)); eq([M.problems.map((p) => [p.why, p.vars]), M.problems[0].key], [[['deck-bare', { n: 10 }]], M.laid.pieces[0].key], 'on beams of concrete: once, with how many, at the first sheet');
 });
 
 await part('under a slab, not tied to it', () => {

@@ -119,6 +119,13 @@ await part('by points and on a roof', () => {
   ok(!R.made().slab && R.made().supports.length === 7 && !why(R.made()).includes('deck-low'), 'no concrete is spoken of', [R.made().supports.length, why(R.made())]); ok(!R.text('[data-dk-sums]').includes('m³'), 'nor counted'); ok(Cw.coverName(R.covers()[0], R.covers()).length > 3, 'it has a name');
 });
 
+await part('a flat roof of stepped beams', () => {
+  const H = place([]); H.ctx.edit('beams', (tx) => { for (let k = 0; k < 6; k++) tx.addMember({ type: 'beam', profile: 'W16x31', position: 'top', start: [0, 1500 * k, 6000 + 30 * k], end: [9000, 1500 * k, 6000 + 30 * k] }); }); H.ui.deck(); H.click(4000, 4000); eq([H.shown.list.length, H.shown.list[0]?.supports.length, H.by('shape')?.value], [1, 6, 'B'], 'of 2 %: a click finds it', H.last()); H.key('Enter'); eq([H.covers().length, H.made().lost, H.made().supports.length, H.covers()[0].on.steel.length], [1, null, 6, 6], 'and the deck stands on its steel'); H.ui.deck(); eq(H.ui.deck && H.covers().length, 1, 'once');
+});
+await part('beams along the ribs, in the panel', () => {
+  const H = place(); H.ctx.edit('sides', (tx) => { for (const y of [0, BAY]) tx.addMember({ type: 'beam', profile: 'W16x31', position: 'top', start: [0, y, Z - T], end: [BAY, y, Z - T] }); }); H.ui.deckUnder(H.slabs[0]); ok(!H.panel.querySelector('[data-dk-along]'), 'nothing is counted: nothing is said'); H.set('pattern', '36/4'); eq(H.text('[data-dk-along]'), t('deck.plan.along', { n: 2 }), 'beside the fastening'); H.key('Enter'); eq(H.text('[data-dk-along]'), t('deck.plan.along', { n: 2 }), 'and in the panel of the deck');
+});
+
 await part('feet and inches', () => {
   const H = laid([[0, 0]], { rise: 60, units: 'ftin' }); ok(H.text('[data-dk-sums]').includes('yd³'), 'concrete in cubic yards', H.text('[data-dk-sums]')); const P = [...H.panel.walk()].filter((q) => q.tagName === 'P').map((q) => q.textContent); ok(P.some((x) => x.includes('2.362"')), 'problems in inches', P); ok(!P.some((x) => /\d mm\b/.test(x)), 'and no millimetres in the notes', P.find((x) => /\d mm\b/.test(x)) || '');
 });

@@ -36,6 +36,8 @@ const SCENES = {
   joists: () => floor([[0, 0, 12192, BAY, { slab: { t: 127 }, own: { shape: 'C15' } }]], { step: 610 }),
   turned: () => floor([[2000, 1000, BAY, BAY]], { rot: 30 }),
   askew: () => floor([[0, 0, BAY, BAY], [BAY, 0, BAY, 6000]], { rot: 17 }),
+  cut: () => floor([[0, 0, BAY, BAY, { slab: { open: [{ x: -777, y: 1234, w: 1210, h: 1010 }] } }], [BAY, 0, BAY, BAY, { slab: { open: [{ x: 1000, y: -2000, w: 900, h: 600 }] } }]]),
+  turnedcut: () => floor([[2000, 1000, BAY, BAY, { slab: { open: [{ x: -777, y: 1234, w: 1210, h: 1010 }] } }]], { rot: 30 }),
 };
 const PAPERS = ['A1', 'A3', 'A4'];
 
@@ -72,6 +74,29 @@ await part('no word over another', () => {
     const P = plans(setOf(m, { paper, dims: { units } }, b)), id = [name, paper, units, l].join(' '); ok(P.length > 0 && P.every((s) => s.paper === paper), id + ': drawn'); const bad = P.flatMap((s) => over(s).map((x) => s.number + ' ' + x)); eq(bad, [], id + ': none over another'); eq(P.flatMap(offSheet), [], id + ': none beside the paper');
     ok(P.every((s) => texts(s).join(' ').replace(/ +/g, ' ').includes(t('deck.unchecked').split(' ').slice(0, 3).join(' '))), id + ': what is not checked is on each', P.map((s) => s.number)); eq(all(P).join(' ').includes(t('deck.nofix').split(' ').slice(0, 3).join(' ')), name !== 'two', id + ': fastening not given, only where it is so');
   } } } speak('en');
+});
+
+await part('where an opening is', () => {
+  for (const [name, n] of [['cut', 2], ['turnedcut', 1]]) for (const paper of ['A1', 'A3']) { const P = plans(setOf(SCENES[name](), { paper })), V = all(P); for (const v of ['3190', '1210', '4744', '5301', '1010', '2833']) ok(V.filter((x) => x === v).length === 1, [name, paper, v].join(' ') + ': from the edge of the deck to its edges', V.filter((x) => /^\d{3,}$/.test(x))); if (n === 2) for (const v of ['5122', '900', '3122', '2272', '600', '6272']) ok(V.includes(v), paper + ' ' + v + ': of the other deck too', V.filter((x) => /^\d{3,}$/.test(x))); }
+  const bay = plans(setOf(SCENES.bay(), { paper: 'A1' }))[0]; eq(bay.dims.filter((d) => d.view === 'deck').map((d) => d.value), [9144, 9144], 'without openings no chain is added');
+});
+/** The triangles of the start line: 2.4 wide. */
+const marks = (s) => s.items.filter((i) => i.k === 'path' && i.fill && i.pts.length === 3 && Math.abs(Math.hypot(i.pts[1][0] - i.pts[2][0], i.pts[1][1] - i.pts[2][1]) - 2.4) < 0.01).length, saysIt = (s, k) => texts(s).join(' ').replace(/ +/g, ' ').includes(t(k));
+await part('the start line is told of where it is', () => {
+  const beside = () => { const m = floor([[0, 0, BAY, BAY]]); let id; m.change('b', (tx) => { for (let k = 0; k <= 3; k++) tx.addMember({ type: 'beam', profile: 'W16x31', position: 'top', start: [BAY + k * 3048, -500, Z - T], end: [BAY + k * 3048, 8500, Z - T] }); id = tx.addRc({ kind: 'slab', x: BAY * 1.5, y: 4000, z: Z, L: BAY, B: 9000, t: T, bot: { on: false } }); }); const w = Ds.deckFor(m.state, built(m), id, { shape: 'C3', label: '22' }); m.change('d', (tx) => tx.addCover(w)); return m; };
+  for (const [name, make] of Object.entries({ ...SCENES, beside })) for (const paper of PAPERS) for (const s of plans(setOf(make(), { paper }))) { const id = [name, paper, s.number].join(' '); eq(saysIt(s, 'deck.plan.start'), marks(s) > 0, id + ': the sentence is where a triangle is'); if (/: /.test(s.title) && s.title.endsWith(t('deck.plan.lists', { level: '§' }).split('§: ')[1])) eq(saysIt(s, 'deck.plan.way'), false, id + ': the lists have no arrow'); }
+  const m = beside(), M = [...built(m).covers.values()]; eq([M[1].w.start, Math.min(...M[1].ring.map((p) => p[0]))], [-9144, -8500], 'the line of the first lies beside the second'); eq(marks(plans(setOf(m, { paper: 'A1' }))[0]), 2, 'each has its triangle'); eq(plans(setOf(m, { paper: 'A4' })).map(marks), [0, 1, 1, 0], 'on its own sheet, and none on the key plan or the lists');
+});
+await part('beams along the ribs, and a deck on no steel', () => {
+  const m = SCENES.two(); m.change('s', (tx) => { for (const y of [0, BAY]) tx.addMember({ type: 'beam', profile: 'W16x31', position: 'top', start: [0, y, Z - T], end: [BAY, y, Z - T] }); }); ok(all(plans(setOf(m, { paper: 'A1' }))).join(' ').includes(t('deck.plan.along', { n: 2 })), 'beside the number of fasteners'); ok(!all(plans(setOf(SCENES.two(), { paper: 'A1' }))).some((x) => x.includes(t('deck.plan.along', { n: 2 }).slice(2, 20))), 'only where there are some');
+});
+/** A roof deck on level beams that step up by this slope, with an opening. */
+const sloped = (slope, deck = {}, open = { w: 1800, h: 1900, treat: 'framed', note: 'L3x3x1/4' }) => { const m = new Md.Model(Md.starterState('Roof')), q = Math.hypot(1, slope); m.change('b', (tx) => { for (let i = 0; i < 6; i++) tx.addMember({ type: 'beam', profile: 'W16x31', position: 'top', start: [0, i * 1500, 4000 + i * 1500 * slope], end: [9000, i * 1500, 4000 + i * 1500 * slope] }); for (const x of [0, 9000]) tx.addMember({ type: 'beam', profile: 'W16x31', position: 'top', start: [x, 0, 4000], end: [x, 7500, 4000 + 7500 * slope] }); tx.addCover({ kind: 'deck', shape: 'B', label: '22', t: 0.749, deck, plane: { o: [0, 0, 4000], u: [1, 0, 0], s: [0, 1 / q, slope / q] }, outline: [[0, 0], [9000, 0], [9000, 7500 * q], [0, 7500 * q]], open: [{ kind: 'hole', u: 3000, s: 3000, ...open }] }); }); return m; };
+await part('one on a slope says as much', () => {
+  const on = (m, o = {}) => setOf(m, { paper: 'A3', ...o }).sheets.filter((s) => s.id.startsWith('cover:')), flat = (L) => all(L).join(' ').replace(/ +/g, ' '), deck = { places: [0, 300, 600, 914.4], support: 'weld', side: 'screw', sideEvery: 600 };
+  for (const l of LANGS) { speak(l); const m = sloped(0.02, deck), L = on(m), T1 = flat(L), M = [...built(m).covers.values()][0]; for (const [k, v] of [['deck.unchecked'], ['cdwg.fix.pattern', { p: '0, 300, 600, 914' }], ['deck.plan.every', { d: '600' }], ['deck.treat.framed'], ['deck.plan.count', { what: t('clist.use.support'), n: M.fix.support.n }], ['deck.plan.along', { n: 2 }]]) ok(T1.includes(t(k, v)), l + ': ' + k, all(L)); ok(T1.includes('L3x3x1/4'), l + ': the note of the opening'); ok(!T1.includes(t('cdwg.fix.side', { d: '600' })) && !T1.includes(t('cover.note')) && !T1.includes(t('cdwg.fix.none')), l + ': nothing of a roof of sheets'); eq([L.flatMap(over), L.flatMap(offSheet)], [[], []], l + ': no word over another'); } speak('en');
+  ok(flat(on(sloped(0.02))).includes(t('deck.nofix')) && flat(on(sloped(0.02, {}, { w: 300, h: 300 }))).includes(t('deck.plan.untreated')), 'what nobody gave is said to be so'); const tag = (o) => on(sloped(0.02, deck, o)).map((s) => s.hash)[0]; ok(tag({ w: 1800, h: 1900, treat: 'framed' }) !== tag({ w: 1800, h: 1900, treat: 'bars' }), 'another treatment is another drawing');
+  for (const slope of [0.005, 0.0095]) { const s = plans(setOf(sloped(slope, deck), { paper: 'A1' }))[0], dash = s.items.filter((i) => i.vw === 'deck' && i.k === 'path' && i.w === 0.18 && i.dash); ok(new Set(dash.flatMap((i) => i.pts).filter((p, j, q) => j % 2 === 0 && Math.abs(q[j][1] - q[j + 1][1]) < 0.01).map((p) => p[1].toFixed(1))).size >= 6, slope * 100 + ' %: all its beams are on the plan, the last ones too'); }
 });
 
 await part('an opening in the middle of the only strip', () => {

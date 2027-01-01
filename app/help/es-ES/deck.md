@@ -2,7 +2,7 @@
 title: Chapa colaborante bajo una losa o chapa en una cubierta
 summary: Pulse una losa de hormigón y su chapa colaborante se coloca sobre las vigas que tiene debajo, cortada en los bordes y huecos de la losa, y contada. Se tiene en cuenta el hormigón de los valles, y cada planta tiene su plano de chapa.
 keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
-from: 92af8b66
+from: 6f4b98fc
 ---
 
 {{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`.
@@ -52,17 +52,21 @@ El panel dice lo que ha encontrado, y algunas líneas tienen un botón que lo ar
 
 ## Chapa de cubierta, sin hormigón
 
-Inicie la orden y pulse el acero de una cubierta: dos o más vigas o viguetas lado a lado, en un mismo plano. Los nervios cruzan ese acero. {{ui:Por puntos}} es para una planta o cubierta sin acero que pulsar; esa chapa se queda donde la dibujó.
+Inicie la orden y pulse el acero de una cubierta: dos o más vigas o viguetas lado a lado, en un mismo plano. También se encuentran tres o más vigas a nivel que suben con la pendiente, como en una cubierta plana corriente. Los nervios cruzan ese acero. {{ui:Por puntos}} es para una planta o cubierta sin acero que pulsar; esa chapa se queda donde la dibujó.
+
+Una viga derecha bajo una pendiente ligera se toma como apoyo mientras los bordes de su ala queden a no más de 5 mm de la chapa y la pendiente no pase del 10 %. Estos límites los propone el programa; no son de una norma. Si se superan, el programa dice que la viga no está girada con la pendiente.
 
 ## Hormigón, listas y plano de chapa
 
 Los volúmenes de hormigón descuentan los nervios, así que pide lo que de verdad entra. El panel muestra los dos números, con nervios descontados y macizo. Las chapas están en la pestaña {{ui:Chapas}} de las listas, junto con las de cubiertas y fachadas.
 
-Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con marcas y longitudes, el sentido de los nervios, los huecos, las fijaciones y una sección.
+Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con marcas y longitudes, el sentido de los nervios, los huecos con su posición, las fijaciones y una sección. Una chapa con pendiente del 1 % o más tiene su propio dibujo, visto de frente a ella, con las mismas notas.
 
 ## Lo que todavía no hace
 
 - Esta orden no distribuye conectores en los valles ni hace los remates de borde para hormigonar.
+- Solo se encuentran vigas y viguetas de acero. Sobre vigas o muros de hormigón las chapas se colocan, pero sin apoyos, y el programa lo dice.
+- No se cuentan las fijaciones en las vigas que van a lo largo de los nervios. Las listas y los dibujos lo dicen.
 - El archivo IFC y la detección de interferencias no tienen la chapa.
 
 Consulte también [Cubrir una cubierta o una fachada con chapas](topic:sheeting).

@@ -10,6 +10,8 @@
  *
  * No word is written over another: every word has a box, turned as the word is, and the next one looks for a place beside it, then farther off with a line to what it names. One without a place is not drawn, and a note names it and asks for a
  * larger paper. The lines are drawn last and stop beside the words. What is not checked here stands on every one of these sheets.
+ *
+ * Where an opening is, a chain of its own says: from edge to edge of its deck through the edges of its openings, along the building; of an opening that is turned with its deck, along the deck. What the triangle and the arrow mean is said where they are drawn.
  */
 import { t } from '../i18n.js';
 import { textWidth } from '../pdf.js';
@@ -22,9 +24,10 @@ import { concreteVolumes } from '../concrete-volume.js';
 import { edgeOf, pieceLines, foldsOf, within } from './body.js';
 import { shapeOf, shapeProfile } from './shapes.js';
 import { barsOf, flatOn } from './supports.js';
-import { coverName, fastenerText } from './cover-words.js';
+import { coverName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
 import { layoutOf } from './cover-sheet.js';
+import { unfixed, fixingSays, everySays, treatSays } from './deck-says.js';
 
 const THIN = { w: 0.13 }, LAPS = { w: 0.09 }, LINE = { w: 0.25 }, EDGE = { w: 0.5 }, SUP = { w: 0.18, dash: [3, 1.5] }, GRID = { w: 0.13, dash: [8, 1.5, 1, 1.5] }, SAME = 25, GAP = 46;   // GAP: how high a section is on paper
 const YD3 = 0.764554857984, byWord = new Intl.Collator('en', { numeric: true }).compare, span = (P, k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }, uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > 0.5), cutText = (v) => (dimStyle().units === 'ftin' ? (v / YD3).toFixed(2) + ' yd³' : v.toFixed(2) + ' m³');
@@ -69,7 +72,7 @@ export function deckSheets(kit, state, built, floor, i = 0) {
   // all of it on one sheet: the plan, beside it notes and tables, and the sections under it
   const wide = W > 500, big = H > 130 && W > 300, room = [A.x0, A.x1 - SAID.side - 5, A.y0 + GAP + 8, A.y1]; let one = null; if (big) { const n = Math.max(wide ? 50 : 0, scaleFor(areas, room, true)); if (n <= (wide ? 200 : 100)) one = n; }
   if (one) {
-    const S = start(title), v = view(S, areas, room, one, 'all'), B = blocks(), x = A.x1 - SAID.side, cells = Math.max(1, Math.floor((room[1] - room[0]) / 78)), cell = Math.min(90, (room[1] - room[0]) / cells), from = S.items.length, left = flow(S, [notes(areas, v.lost), ...B.filter((b) => !b.draw)], [[x, A.y1 - 1, SAID.side, A.y1 - 1 - A.y0]]), D = B.filter((b) => b.draw);
+    const S = start(title), v = view(S, areas, room, one, 'all'), B = blocks(), x = A.x1 - SAID.side, cells = Math.max(1, Math.floor((room[1] - room[0]) / 78)), cell = Math.min(90, (room[1] - room[0]) / cells), from = S.items.length, left = flow(S, [notes(areas, v), ...B.filter((b) => !b.draw)], [[x, A.y1 - 1, SAID.side, A.y1 - 1 - A.y0]]), D = B.filter((b) => b.draw);
     S.P([[room[0], A.y0 + GAP + 5], [room[1], A.y0 + GAP + 5]], THIN); D.slice(0, cells).forEach((b, k) => b.draw(S, room[0] + k * cell + 2, A.y0 + GAP + 3, cell - 6, GAP)); S.says('cover.list', saidOf(areas), from); push(S, title, kit.ratio(v.n), marksOf(areas)); rest([...left, ...D.slice(cells)], false);
   } else {
     if (areas.length > 1) plan(areas, 'key', title, []);
@@ -81,22 +84,23 @@ export function deckSheets(kit, state, built, floor, i = 0) {
   function start(name) { const S = kit.sheetBuilder(); kit.frameOfSheet(S); S.T(name, A.x0 + 2, A.y1 + 8, 3.5, { bold: true }); return S; }
   /** A plan on a sheet of its own: under it what has to be said on each of them. How much that is depends on what finds no room, so it is asked again. */
   function plan(list, mode, name, marks) {
-    let high = 0, S, v, N; for (let k = 0; k < 3; k++) { S = start(name); const r = [A.x0, A.x1, A.y0 + high, A.y1]; v = view(S, list, r, scaleFor(list, r, mode !== 'key'), mode); N = notes(list, v.lost); const need = heightOf(N, W) + 2; if (need <= high + 0.01) break; high = need; }
+    let high = 0, S, v, N; for (let k = 0; k < 3; k++) { S = start(name); const r = [A.x0, A.x1, A.y0 + high, A.y1]; v = view(S, list, r, scaleFor(list, r, mode !== 'key'), mode); N = notes(list, v); const need = heightOf(N, W) + 2; if (need <= high + 0.01) break; high = need; }
     flow(S, [N], [[A.x0 + 2, A.y0 + high - 1, W - 4, high + 20]]); push(S, name, kit.ratio(v.n), marks);
   }
   /** Tables and sections that have no place yet, in columns on further sheets. */
   function rest(list, notes1) {
     for (let guard = 0; list.length && guard < 40; guard++) {
-      const name = titled('lists', { level: where }), S = start(name), cols = Math.max(1, Math.floor((W + 6) / 90)), cw = (W + 6) / cols - 6, N = notes(areas, []), low = heightOf(N, W - 4) + 2; flow(S, [N], [[A.x0 + 2, A.y0 + low - 1, W - 4, low + 20]]);
+      const name = titled('lists', { level: where }), S = start(name), cols = Math.max(1, Math.floor((W + 6) / 90)), cw = (W + 6) / cols - 6, N = notes(areas, { lost: [] }), low = heightOf(N, W - 4) + 2; flow(S, [N], [[A.x0 + 2, A.y0 + low - 1, W - 4, low + 20]]);
       const before = list.length, had = JSON.stringify(list.map((b) => b.rows?.length)); list = flow(S, list, Array.from({ length: cols }, (_, k) => [A.x0 + k * (cw + 6), A.y1 - 1, cw, H - low - 3])); push(S, name, t('sheet.field.scales'), notes1 || guard === 0 ? marksOf(areas) : []); if (list.length === before && had === JSON.stringify(list.map((b) => b.rows?.length))) break;
     }
   }
 
   /** One deck as the plan needs it: p(u, s) is the place in the building. */
   function areaOf1(made) {
-    const { o, u, s } = made.plane, p = (a, b) => [0, 1].map((k) => o[k] + u[k] * a + s[k] * b), E = edgeOf(made), slab = slabs.get(slabId(made)) || null, own = shapeOf(made.w.shape, state.coverShapes), d = made.w.deck || {}, { start: st } = made.rules, [u0, u1] = span(E, 0), [s0, s1] = span(E, 1);
-    const bare = !['support', 'pattern', 'places', 'side', 'sideEvery'].some((k) => d[k]), holes = made.clear.map((h, k) => ({ h, treat: (made.treats || []).find((q) => q.hole === k) || null })).filter(({ h }) => { const [a, b] = span(h, 0), [c, e] = span(h, 1); return b > u0 && a < u1 && e > s0 && c < s1; });
-    return { made, id: made.id, name: coverName(made.w, all), E, ring: E.map(([a, b]) => p(a, b)), p, u: u.slice(0, 2), s: s.slice(0, 2), u0, u1, s0, s1, slab, own, G: layoutOf(made, of), bare, holes, start: typeof st === 'number' ? st : st === 'middle' ? (u0 + u1) / 2 : st === 'right' ? u1 : u0, above: slab ? made.above ?? slab.t - made.shape.depth : null };
+    const { o, u, s } = made.plane, p = (a, b) => [0, 1].map((k) => o[k] + u[k] * a + s[k] * b), E = edgeOf(made), slab = slabs.get(slabId(made)) || null, own = shapeOf(made.w.shape, state.coverShapes), { start: st } = made.rules, W1 = made.shape.cover, [u0, u1] = span(E, 0), [s0, s1] = span(E, 1);
+    const line = typeof st !== 'number' || !(W1 > 0) ? st : st < u0 - 1 ? st + Math.ceil((u0 - 1 - st) / W1) * W1 : st > u1 + 1 ? st - Math.ceil((st - u1 - 1) / W1) * W1 : st;   // the line of a deck that goes on from its neighbour may lie beside it: whole sheets from there is the first line on it
+    const bare = unfixed(made), holes = made.clear.map((h, k) => ({ h, treat: (made.treats || []).find((q) => q.hole === k) || null })).filter(({ h }) => { const [a, b] = span(h, 0), [c, e] = span(h, 1); return b > u0 && a < u1 && e > s0 && c < s1; });
+    return { made, id: made.id, name: coverName(made.w, all), E, ring: E.map(([a, b]) => p(a, b)), p, u: u.slice(0, 2), s: s.slice(0, 2), u0, u1, s0, s1, slab, own, G: layoutOf(made, of), bare, holes, start: typeof line === 'number' ? line : st === 'middle' ? (u0 + u1) / 2 : st === 'right' ? u1 : u0, above: slab ? made.above ?? slab.t - made.shape.depth : null };
   }
   function marksOf(list) { return [...new Set(list.flatMap((a) => a.made.laid.pieces.map((p) => of.get(pieceId(a.made, p)))))].sort(byWord); }
   function saidOf(list) { return list.map((a) => [a.name, a.own?.name || '', a.made.t ?? null, a.made.w.label || '', a.made.w.deck || {}, a.slab?.t ?? null, a.made.fix || null, a.made.metre ?? null, marksOf([a])]); }
@@ -107,21 +111,27 @@ export function deckSheets(kit, state, built, floor, i = 0) {
       const e = a[k], vals = k === 'u' ? uniq(a.G.columns.flatMap((c) => Array.from({ length: c.n + 1 }, (_, j) => c.u0 + (c.u1 - c.u0) * j / c.n))) : uniq([a.s0, a.s1, ...a.made.supports.map((q) => q.s).filter((v) => v > a.s0 + 1 && v < a.s1 - 1), ...a.made.laid.joints.map((j) => j.s)]), way = Math.abs(e[0]) > 0.99999 ? 'h' : Math.abs(e[1]) > 0.99999 ? 'v' : null; if (!way) { own.push({ a, k, vals }); continue; }
       const at = uniq(vals.map((v) => (k === 'u' ? a.p(v, a.s0) : a.p(a.u0, v))[way === 'h' ? 0 : 1])), same = rows[way].find((r) => r.vals.length === at.length && r.vals.every((v, j) => Math.abs(v - at[j]) < 1)); if (!same) rows[way].push({ a, vals: at });
     }
+    const lost = []; for (const a of list) {   // where its openings are
+      const on = { h: [], v: [], u: [], s: [] }, past = (P, k, [lo, hi]) => span(P, k).filter((v) => v > lo + 1 && v < hi - 1), sq = (P) => P.every((p, i) => { const q = P[(i + 1) % P.length]; return Math.abs(p[0] - q[0]) < 0.5 || Math.abs(p[1] - q[1]) < 0.5; });
+      for (const { h } of a.holes) { const P = h.map(([x, y]) => a.p(x, y)); if (sq(P)) for (const [way, k] of [['h', 0], ['v', 1]]) on[way].push(...past(P, k, span(a.ring, k))); else if (sq(h)) for (const [k, i] of [['u', 0], ['s', 1]]) on[k].push(...past(h, i, span(a.E, i))); else lost.push(t('deck.plan.dims', { name: lenText(span(h, 0)[1] - span(h, 0)[0]) + ' x ' + lenText(span(h, 1)[1] - span(h, 1)[0]) })); }
+      for (const [way, k] of [['h', 0], ['v', 1]]) if (on[way].length) { const [lo, hi] = span(a.ring, k), vals = uniq([lo, ...on[way], hi]); if (!rows[way].some((r) => r.vals.length === vals.length && r.vals.every((v, j) => Math.abs(v - vals[j]) < 1))) rows[way].push({ a, vals, open: true }); }
+      for (const [k, i] of [['u', 0], ['s', 1]]) if (on[k].length) own.push({ a, k, vals: uniq([...span(a.E, i), ...on[k]]), open: true });
+    }
     for (const way of ['h', 'v']) {   // those that are not one over the other share a line; then the whole of each, and of the floor
-      const k = way === 'h' ? 0 : 1, [lo, hi] = span(list.flatMap((a) => a.ring), k), lines = [], put = (c) => { const l = lines.find((q) => q.every((z) => z.vals.at(-1) <= c.vals[0] + 1 || z.vals[0] >= c.vals.at(-1) - 1)); if (l) l.push(c); else lines.push([c]); }; for (const c of rows[way].sort((p, q) => p.vals[0] - q.vals[0])) put(c);
+      const k = way === 'h' ? 0 : 1, [lo, hi] = span(list.flatMap((a) => a.ring), k), lines = [], put = (c) => { const l = lines.find((q) => q.every((z) => z.vals.at(-1) <= c.vals[0] + 1 || z.vals[0] >= c.vals.at(-1) - 1)); if (l) l.push(c); else lines.push([c]); }; for (const c of rows[way].sort((p, q) => !!p.open - !!q.open || p.vals[0] - q.vals[0])) put(c);
       if (rows[way].length && !rows[way].some((c) => runsOf(c.vals).length < 2 && Math.abs(c.vals[0] - lo) < 1 && Math.abs(c.vals.at(-1) - hi) < 1)) lines.push([{ vals: [lo, hi] }]); rows[way] = lines;
     }
-    return { rows, own };
+    return { rows, own, lost };
   }
   function runsOf(vals) { const L = []; for (let k = 1; k < vals.length; k++) { const d = vals[k] - vals[k - 1], q = L.at(-1); if (q && Math.abs(q.d - d) < 1) { q.b = vals[k]; q.n++; } else L.push({ a: vals[k - 1], b: vals[k], d, n: 1 }); } return L; }
   /** The room around a plan: for the chains under it and to its right, and the grid over it and to its left. */
-  function marginsOf(list, dims) { const g = gridsOf(state).some((q) => linesOf(q).length), C = dims ? chainsOf(list) : null, round = C?.own.length ? 20 : 0, deep = (n) => (n ? 5 + n * far(8.5) : 5); return { l: Math.max(g ? 19 : 5, round), t: Math.max(g ? 19 : 5, round), b: Math.max(deep(C?.rows.h.length || 0), round), r: Math.max(deep(C?.rows.v.length || 0), round), C }; }
+  function marginsOf(list, dims) { const g = gridsOf(state).some((q) => linesOf(q).length), C = dims ? chainsOf(list) : null, round = !C?.own.length ? 0 : C.own.some((c) => c.open) ? 23 + far(8.5) : 20, deep = (n) => (n ? 5 + n * far(8.5) : 5); return { l: Math.max(g ? 19 : 5, round), t: Math.max(g ? 19 : 5, round), b: Math.max(deep(C?.rows.h.length || 0), round), r: Math.max(deep(C?.rows.v.length || 0), round), C }; }
   function scaleFor(list, [x0, x1, y0, y1], dims) { const P = list.flatMap((a) => a.ring), m = marginsOf(list, dims), [a, b] = span(P, 0), [c, d] = span(P, 1); return Math.max(kit.pickScale(b - a, x1 - x0 - m.l - m.r), kit.pickScale(d - c, y1 - y0 - m.t - m.b)); }
 
-  /** The floor, or some of its decks, in the room [x0, x1, y0, y1] at 1:n. mode: 'all' or 'area' with everything, 'key' only outlines, grid and arrows. → { n, lost: what was not written } */
+  /** The floor, or some of its decks, in the room [x0, x1, y0, y1] at 1:n. mode: 'all' or 'area' with everything, 'key' only outlines, grid and arrows. → { n, lost: what was not written, first, ways: a start line and an arrow are on it } */
   function view(S, list, room, n0, mode) {
-    const n = sheetScale('views', n0), [x0, x1, y0, y1] = room, P = list.flatMap((a) => a.ring), m = marginsOf(list, mode !== 'key'), [a0, a1] = span(P, 0), [b0, b1] = span(P, 1), ox = x0 + m.l + (x1 - x0 - m.l - m.r - (a1 - a0) / n) / 2, oy = y0 + m.b + (y1 - y0 - m.t - m.b - (b1 - b0) / n) / 2, M = ([x, y]) => [ox + (x - a0) / n, oy + (y - b0) / n], lost = [], boxes = [], leads = [], lines = [], V = 'deck', from = S.items.length, full = mode !== 'key';
-    const draw = (pts, o) => { for (let k = 1; k < pts.length; k++) lines.push([pts[k - 1], pts[k], o]); }, loop = (pts, o) => draw([...pts, pts[0]], o), inside = (q) => q.every(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1), free = (q) => inside(q) && !boxes.some((z) => meets(z, q)) && !leads.some(([a, b]) => passes(a, b, q)), solid = (pts) => S.P(pts, { w: 0.1, closed: true, fill: true });
+    const n = sheetScale('views', n0), [x0, x1, y0, y1] = room, P = list.flatMap((a) => a.ring), m = marginsOf(list, mode !== 'key'), [a0, a1] = span(P, 0), [b0, b1] = span(P, 1), ox = x0 + m.l + (x1 - x0 - m.l - m.r - (a1 - a0) / n) / 2, oy = y0 + m.b + (y1 - y0 - m.t - m.b - (b1 - b0) / n) / 2, M = ([x, y]) => [ox + (x - a0) / n, oy + (y - b0) / n], lost = [...(m.C?.lost || [])], boxes = [], leads = [], lines = [], V = 'deck', from = S.items.length, full = mode !== 'key';
+    let first = false, ways = false; const draw = (pts, o) => { for (let k = 1; k < pts.length; k++) lines.push([pts[k - 1], pts[k], o]); }, loop = (pts, o) => draw([...pts, pts[0]], o), inside = (q) => q.every(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1), free = (q) => inside(q) && !boxes.some((z) => meets(z, q)) && !leads.some(([a, b]) => passes(a, b, q)), solid = (pts) => S.P(pts, { w: 0.1, closed: true, fill: true });
     S.toView(V, n); const X0 = M([a0, b0]), X1 = M([a1, b1]), shut = list.flatMap((a) => a.holes.map(({ h }) => h.map(([u, s]) => M(a.p(u, s)))));
     for (const a of list) { a.M = (u, s) => M(a.p(u, s)); a.on = (q) => q.every((p) => { const r = [(p[0] - ox) * n + a0, (p[1] - oy) * n + b0], o = a.p(0, 0), d = [r[0] - o[0], r[1] - o[1]]; return within(a.E, d[0] * a.u[0] + d[1] * a.u[1], d[0] * a.s[0] + d[1] * a.s[1]); }) && !shut.some((h) => meets(h, q)); a.has = (p) => { const o = a.p(0, 0), d = [(p[0] - ox) * n + a0 - o[0], (p[1] - oy) * n + b0 - o[1]]; return within(a.E, d[0] * a.u[0] + d[1] * a.u[1], d[0] * a.s[0] + d[1] * a.s[1]) && !shut.some((h) => within(h, ...p)); }; }   // on: a box of words, has: a point
 
@@ -137,12 +147,12 @@ export function deckSheets(kit, state, built, floor, i = 0) {
       loop(a.ring.map(M), EDGE); for (const { h } of a.holes) { const q = h.map(([u, s]) => a.M(u, s)); loop(q, LINE); draw([q[0], q[2]], THIN); draw([q[1], q[3]], THIN); }
       if (full) { const seen = new Set(); for (const p of a.made.laid.pieces) for (const [c, d] of pieceLines(a.made, p)) { const key = [c, d].map((q) => q.map(Math.round).join()).sort().join('|'); if (seen.has(key)) continue; seen.add(key); draw([a.M(...c), a.M(...d)], LAPS); }
         for (const g of a.G.groups) for (const u of [g.u0, g.u1]) draw([a.M(u, g.s0), a.M(u, g.s1)], LINE); for (const j of a.made.laid.joints) { const p = a.made.laid.pieces.find((q) => q.col === j.col); if (p) draw([a.M(p.u0, j.s), a.M(p.u1, j.s)], { w: 0.35 }); } }
-      if (full && a.start >= a.u0 - 1 && a.start <= a.u1 + 1) { const c = a.M(a.start, a.s0), e = a.M(a.start, a.s1), d = [(e[0] - c[0]) / Math.hypot(e[0] - c[0], e[1] - c[1]), (e[1] - c[1]) / Math.hypot(e[0] - c[0], e[1] - c[1])], q = [c, [-1.2, -2.2], [1.2, -2.2]].map((v, k) => (k ? [c[0] + d[0] * v[1] - d[1] * v[0], c[1] + d[1] * v[1] + d[0] * v[0]] : v)); solid(q); boxes.push(boxAt([c[0] - d[0] * 1.2, c[1] - d[1] * 1.2], 2.4, 2.4, Math.atan2(d[1], d[0]))); if (a.start > a.u0 + 1 && a.start < a.u1 - 1) draw([c, e], GRID); }
+      if (full && a.start >= a.u0 - 1 && a.start <= a.u1 + 1) { const c = a.M(a.start, a.s0), e = a.M(a.start, a.s1), d = [(e[0] - c[0]) / Math.hypot(e[0] - c[0], e[1] - c[1]), (e[1] - c[1]) / Math.hypot(e[0] - c[0], e[1] - c[1])], q = [c, [-1.2, -2.2], [1.2, -2.2]].map((v, k) => (k ? [c[0] + d[0] * v[1] - d[1] * v[0], c[1] + d[1] * v[1] + d[0] * v[0]] : v)); first = true; solid(q); boxes.push(boxAt([c[0] - d[0] * 1.2, c[1] - d[1] * 1.2], 2.4, 2.4, Math.atan2(d[1], d[0]))); if (a.start > a.u0 + 1 && a.start < a.u1 - 1) draw([c, e], GRID); }
     }
     if (full) for (const a of list) for (const q of a.holes) if (!list.some((z) => z !== a && z.id === q.treat?.also)) opening(a, q);
     for (const a of list) arrowOf(a); if (full) for (const a of list) for (const g of a.G.groups) band(a, g);
     for (const [a, b, o] of lines) for (const q of cutBy(a, b, boxes)) S.P(q, o); S.toView(null);
-    S.says(mode === 'key' ? 'cover.key' : 'cover.view', [list.map((a) => [a.ring.map((p) => p.map(Math.round)), a.holes.map(({ h, treat }) => [h.map((p) => p.map(Math.round)), treat?.treat || '', treat?.note || '']), Math.round(a.start), ...(full ? [a.G.groups.map((g) => [g.mark, g.n, ...[g.u0, g.u1, g.s0, g.s1].map(Math.round)])] : [])])], from); return { n, lost };
+    S.says(mode === 'key' ? 'cover.key' : 'cover.view', [list.map((a) => [a.ring.map((p) => p.map(Math.round)), a.holes.map(({ h, treat }) => [h.map((p) => p.map(Math.round)), treat?.treat || '', treat?.note || '']), Math.round(a.start), ...(full ? [a.G.groups.map((g) => [g.mark, g.n, ...[g.u0, g.u1, g.s0, g.s1].map(Math.round)])] : [])])], from); return { n, lost, first, ways };
 
     /** Lines of words in one box, its middle at c, turned by a. */
     function sizeOf(L) { return [Math.max(...L.map((l) => textWidth(l.s, l.h, l.bold))) + 1.2, L.reduce((v, l) => v + l.h * 1.45, 0) + 0.3]; }
@@ -160,7 +170,7 @@ export function deckSheets(kit, state, built, floor, i = 0) {
     function turns(a) { return [...new Set([0, Math.PI / 2, readable(Math.atan2(a.s[1], a.s[0])), readable(Math.atan2(a.u[1], a.u[0]))].map((v) => +v.toFixed(6)))].map((v) => (Math.abs(v - Math.PI / 2) < 1e-5 ? Math.PI / 2 : v)); }
 
     function opening(a, { h, treat }) {
-      const [u0, u1] = span(h, 0), [s0, s1] = span(h, 1), c = a.M((u0 + u1) / 2, (s0 + s1) / 2), x = Math.abs(a.u[0]) > 0.7, L = [{ s: (x ? [u1 - u0, s1 - s0] : [s1 - s0, u1 - u0]).map(lenText).join(' x '), h: 2.2 }, { s: treat?.treat ? t('deck.treat.' + treat.treat) : t('deck.plan.untreated'), h: 2.2 }, ...(treat?.note ? [{ s: treat.note, h: 2 }] : [])], Q = h.map(([u, s]) => a.M(u, s)), on = (q) => q.every((p) => within(Q, ...p));
+      const [u0, u1] = span(h, 0), [s0, s1] = span(h, 1), c = a.M((u0 + u1) / 2, (s0 + s1) / 2), x = Math.abs(a.u[0]) > 0.7, L = [{ s: (x ? [u1 - u0, s1 - s0] : [s1 - s0, u1 - u0]).map(lenText).join(' x '), h: 2.2 }, ...treatSays(treat).map((s, k) => ({ s, h: k ? 2 : 2.2 }))], Q = h.map(([u, s]) => a.M(u, s)), on = (q) => q.every((p) => within(Q, ...p));
       if (!put(L, turns(a).map((v) => [c, v]), on) && !lead(L, [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.8], [0.5, 0.2]].map(([f, g]) => a.M(u0 + (u1 - u0) * f, s0 + (s1 - s0) * g)))) lost.push(L.map((l) => l.s).join(' '));
     }
     /** Which way the ribs go, with what the deck is. */
@@ -168,7 +178,7 @@ export function deckSheets(kit, state, built, floor, i = 0) {
       const w = a.made.w, t1 = a.made.t, L = [{ s: a.name, h: 2.8, bold: true }, { s: [a.own?.name, w.label, t1 ? (dimStyle().units === 'ftin' ? t('deck.plan.thick', { t: (t1 / 25.4).toFixed(4) + '"' }) : t('cdwg.thick', { t: t1 })) : t('cdwg.no-t')].filter(Boolean).join(', '), h: 2.2 }, ...(a.slab ? [{ s: t('deck.plan.slab', { t: lenText(a.slab.t) }), h: 2.2 }] : [])], F = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.12, 0.88], spots = F.flatMap((g) => F.map((f) => [f, g])).sort((p, q) => Math.hypot(p[0] - 0.5, p[1] - 0.5) - Math.hypot(q[0] - 0.5, q[1] - 0.5)), on = (l) => turns(a).flatMap((v) => spots.map(([f, g]) => [a.M(a.u0 + (a.u1 - a.u0) * f, a.s0 + (a.s1 - a.s0) * g), v])), before = boxes.length;
       const ok = put(L, on(), a.on) || put(L.slice(0, 2), on(), a.on) || put(L.slice(0, 1), on(), a.on), c = ok ? boxes[before].reduce((q, p) => [q[0] + p[0] / 4, q[1] + p[1] / 4], [0, 0]) : tipIn(a, a.u0, a.u1, a.s0, a.s1); if (!ok && !lead(L, [c]) && !lead(L.slice(0, 1), [c])) lost.push(a.name);
       const reach = ok ? passes([c[0] - a.s[0] * 500, c[1] - a.s[1] * 500], [c[0] + a.s[0] * 500, c[1] + a.s[1] * 500], boxes[before]) : [0.5, 0.5], half = (reach[1] - reach[0]) * 500 + (full ? 9 : 7), ends = [-1, 1].map((k) => { let l = half; while (l > 2 && !a.on(boxAt([c[0] + a.s[0] * k * (l + 0.5), c[1] + a.s[1] * k * (l + 0.5)], 0.4, 0.4, 0))) l -= 1; return l > 2 ? [c[0] + a.s[0] * k * l, c[1] + a.s[1] * k * l] : c; });
-      draw(ends, { w: 0.5 }); ends.forEach((e, k) => { const d = k ? 1 : -1, q = [e, ...[1, -1].map((m) => [e[0] - a.s[0] * d * 3 + a.u[0] * m * 1.1, e[1] - a.s[1] * d * 3 + a.u[1] * m * 1.1])]; if (!boxes.some((z) => q.some((p) => passes(p, e === p ? q[1] : e, z)))) { solid(q); boxes.push(boxAt([e[0] - a.s[0] * d * 1.5, e[1] - a.s[1] * d * 1.5], 3, 2.2, Math.atan2(a.s[1], a.s[0]))); } });
+      draw(ends, { w: 0.5 }); ends.forEach((e, k) => { const d = k ? 1 : -1, q = [e, ...[1, -1].map((m) => [e[0] - a.s[0] * d * 3 + a.u[0] * m * 1.1, e[1] - a.s[1] * d * 3 + a.u[1] * m * 1.1])]; if (!boxes.some((z) => q.some((p) => passes(p, e === p ? q[1] : e, z)))) { ways = true; solid(q); boxes.push(boxAt([e[0] - a.s[0] * d * 1.5, e[1] - a.s[1] * d * 1.5], 3, 2.2, Math.atan2(a.s[1], a.s[0]))); } });
     }
     /** A place on a strip of sheets that is in no opening: what a line to it points at. */
     function tipIn(a, u0, u1, s0, s1) { for (const g of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) for (const f of [0.5, 0.3, 0.7]) { const p = a.M(u0 + (u1 - u0) * f, s0 + (s1 - s0) * g); if (a.has(p) && !boxes.some((z) => within(z, ...p))) return p; } return a.M((u0 + u1) / 2, (s0 + s1) / 2); }
@@ -184,9 +194,9 @@ export function deckSheets(kit, state, built, floor, i = 0) {
     function chains() {
       for (const [way, e, nrm, base] of [['h', [1, 0], [0, -1], X0[1]], ['v', [0, 1], [1, 0], X1[0]]]) { let off = 7; for (const row of m.C.rows[way]) { let deep = 0; for (const c of row) deep = Math.max(deep, chain(c.vals.map((v) => (way === 'h' ? M([v, 0])[0] : M([0, v])[1])), c.vals, (v, o) => (way === 'h' ? [v, base - o] : [base + o, v]), off, e, nrm, way, base)); off += far(6) + deep; } }
       const turned = new Map(); for (const c of m.C.own) (turned.get(c.a) || turned.set(c.a, []).get(c.a)).push(c);
-      for (const [a, L] of turned) for (const { k, vals } of L) {
-        const along = k === 'u' ? a.u : a.s, side = k === 'u' ? a.s : a.u, [lo, hi] = k === 'u' ? [a.s0, a.s1] : [a.u0, a.u1], at = (v, w) => (k === 'u' ? a.M(v, w) : a.M(w, v)), d = [-1, 1].find((w) => { const edge = w < 0 ? lo : hi, c = at((vals[0] + vals.at(-1)) / 2, edge), q = boxAt([c[0] + side[0] * w * 7, c[1] + side[1] * w * 7], (vals.at(-1) - vals[0]) / n, 12, Math.atan2(along[1], along[0])); return !list.some((z) => z !== a && (z.ring.some((p) => within(q, ...M(p))) || q.some((p) => within(z.ring.map(M), ...p)))); }); if (!d) { lost.push(t('deck.plan.dims', { name: a.name })); continue; }
-        const o = at(0, d < 0 ? lo : hi), P = vals.map((v) => v / n); chain(P, vals, (v, w) => [o[0] + along[0] * v + side[0] * d * w, o[1] + along[1] * v + side[1] * d * w], 7, along, [side[0] * d, side[1] * d], null, 0);
+      for (const [a, L] of turned) for (const k of ['u', 's']) {
+        const C = L.filter((c) => c.k === k); if (!C.length) continue; const { vals } = C[0], more = C.length > 1 ? far(8.5) + 3 : 0, along = k === 'u' ? a.u : a.s, side = k === 'u' ? a.s : a.u, [lo, hi] = k === 'u' ? [a.s0, a.s1] : [a.u0, a.u1], at = (v, w) => (k === 'u' ? a.M(v, w) : a.M(w, v)), d = [-1, 1].find((w) => { const edge = w < 0 ? lo : hi, c = at((vals[0] + vals.at(-1)) / 2, edge), q = boxAt([c[0] + side[0] * w * (7 + more / 2), c[1] + side[1] * w * (7 + more / 2)], (vals.at(-1) - vals[0]) / n, 12 + more, Math.atan2(along[1], along[0])); return !list.some((z) => z !== a && (z.ring.some((p) => within(q, ...M(p))) || q.some((p) => within(z.ring.map(M), ...p)))); }); if (!d) { lost.push(t('deck.plan.dims', { name: a.name })); continue; }
+        const o = at(0, d < 0 ? lo : hi); let off = 7; for (const c of C) off += far(6) + chain(c.vals.map((v) => v / n), c.vals, (v, w) => [o[0] + along[0] * v + side[0] * d * w, o[1] + along[1] * v + side[1] * d * w], off, along, [side[0] * d, side[1] * d], null, 0);
       }
     }
     /** One chain at `off` from its edge; at(v, off) is a place on paper. A figure without room between its ticks stands outside with a line to its span. → how much deeper it got by that */
@@ -204,13 +214,13 @@ export function deckSheets(kit, state, built, floor, i = 0) {
   function overOf(made, mark) { return Math.abs(made.laid.pieces.find((p) => p.back && of.get(pieceId(made, p)) === mark)?.back || 0); }
   function crossing(a, b, c, d) { const turn = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0; }
   /** The beams and joists that lie under the deck, whether they hold it or not: their lines, in [x0, x1, y0, y1]. */
-  function beamsIn(box) { const seen = new Set(), L = []; for (const b of barsOf(built)) { if (Math.abs(b.x[2]) * b.L > 5) continue; const f = flatOn(b, [0, 0, 1]), h = f ? b.a[2] + f.h - floor.z : null; if (h === null || h < -160 || h > 30) continue; const q = inBox(b.a.slice(0, 2), b.b.slice(0, 2), box); if (!q) continue; const key = q.flat().map(Math.round).join(); if (!seen.has(key)) { seen.add(key); L.push(q); } } return L; }
+  function beamsIn(box) { const seen = new Set(), L = [], on = (b) => areas.some(({ made: { plane: { o, u, s } } }) => { const k = cross(u, s), f = Math.abs(dot(b.x, k)) * b.L > 5 ? null : flatOn(b, k, true), h = f ? dot(b.a.map((v, i) => v + f.c[i] - o[i]), k) : null; return h !== null && h >= -160 && h <= 30; }); for (const b of barsOf(built)) { if (!on(b)) continue; const q = inBox(b.a.slice(0, 2), b.b.slice(0, 2), box); if (!q) continue; const key = q.flat().map(Math.round).join(); if (!seen.has(key)) { seen.add(key); L.push(q); } } return L; }
 
   /* ---- tables: blocks of rows, [{ rows: [{ h, draw(S, x, y, w) }], head }], and sections, [{ h, draw(S, x, y, w, h) }] ---- */
   function words(s, bold = false, h = bold ? 2.6 : 2.2) { return { bold, h1: h, s, high: (w) => kit.wrapped(s, w, h * (bold ? 1.06 : 1)).length * h * 1.5 + (bold ? 0.6 : 0.4), draw(S, x, y, w) { for (const l of kit.wrapped(s, w, h * (bold ? 1.06 : 1))) { y -= h * 1.2; S.T(l, x, y, h, { bold }); y -= h * 0.3; } } }; }
-  function notes(list, lost) {
+  function notes(list, { lost, first, ways }) {
     const bare = list.filter((a) => a.bare), N = new Map(); for (const s of lost) N.set(s, (N.get(s) || 0) + 1);
-    return { rows: [words(t('deck.unchecked'), true), ...(bare.length ? [words((bare.length < areas.length || list.length < areas.length ? bare.map((a) => a.name).join(', ') + ': ' : '') + t('deck.nofix'), true)] : []), ...(lost.length ? [words(t('cdwg.no-room', { list: [...N].sort((a, b) => byWord(a[0], b[0])).map(([s, n]) => (n > 1 ? s + ' (' + n + ')' : s)).join('; ') }), true)] : []), words(t('deck.plan.start'))] };
+    return { rows: [words(t('deck.unchecked'), true), ...(bare.length ? [words((bare.length < areas.length || list.length < areas.length ? bare.map((a) => a.name).join(', ') + ': ' : '') + t('deck.nofix'), true)] : []), ...(lost.length ? [words(t('cdwg.no-room', { list: [...N].sort((a, b) => byWord(a[0], b[0])).map(([s, n]) => (n > 1 ? s + ' (' + n + ')' : s)).join('; ') }), true)] : []), ...(first ? [words(t('deck.plan.start'))] : []), ...(ways ? [words(t('deck.plan.way'))] : [])] };
   }
   function heightOf(b, w) { return b.rows.reduce((v, r) => v + r.high(w), 0) + 3; }
   /** Blocks one under the other in these columns [x, top, wide, high]; a long one goes on in the next with its heading once more. → what has no room */
@@ -235,12 +245,7 @@ export function deckSheets(kit, state, built, floor, i = 0) {
   }
   function fastening(list) {
     const rows = []; for (const a of list) {
-      const d = a.made.w.deck || {}, f = a.made.fix || {}, put = (k, v) => t('cdwg.fix.' + k, v), none = (k) => t('clist.use.' + k) + ': ' + t('cover.none'), L = [];
-      if (a.bare) L.push(t('deck.nofix')); else {
-        if (d.pattern || d.places) L.push(put('pattern', { p: d.places ? d.places.map(lenText).join(', ') : Array.isArray(d.pattern) ? d.pattern.map(lenText).join(', ') : d.pattern })); if (d.support) L.push(put('on', { s: fastenerText(d.support) })); L.push(f.support ? t('deck.plan.count', { what: t('clist.use.support'), n: f.support.n }) : none('support'));
-        if (a.made.laid.columns > 1) { if (d.sideEvery) L.push(t('deck.plan.every', { d: lenText(d.sideEvery) })); if (d.side) L.push(put('by', { s: fastenerText(d.side) })); L.push(f.side ? t('deck.plan.count', { what: t('clist.use.side'), n: f.side.n }) : none('side')); }
-      }
-      const same = rows.find((r) => a.bare && r.bare); if (same) same.names.push(a.name); else rows.push({ bare: a.bare, names: [a.name], L });
+      const L = fixingSays(a.made), same = rows.find((r) => a.bare && r.bare); if (same) same.names.push(a.name); else rows.push({ bare: a.bare, names: [a.name], L });
     }
     return { head: [words(t('deck.plan.fastening'), true)], rows: rows.flatMap((r) => [words(r.names.join(', '), false, 2.3), ...r.L.map((s) => words(s))]) };
   }
@@ -271,7 +276,7 @@ export function deckSheets(kit, state, built, floor, i = 0) {
     for (const a of list) {
       const s = a.made.shape, d = a.made.w.deck?.sideEvery || 0; if (a.made.laid.columns < 2 || !once('side|' + [a.made.w.shape, d])) continue;
       L.push({ draw(Q, x, y, w, h) {
-        const lines = [d ? t('deck.plan.every', { d: lenText(d) }) : t('clist.use.side') + ': ' + t('cover.none'), ...rough(a)].flatMap((q) => kit.wrapped(q, w, 2.1)), high = h - 7 - lines.length * 3, reach = Math.min(s.cover, Math.max(100, Math.min(300, s.pitch * 0.9))), k = sheetScale('details', Math.max(kit.pickScale(2 * reach, w - 4), kit.pickScale(s.depth, high - 4))), cx = x + w / 2, yb = y - 6 - high / 2 - s.depth / k / 2, X = (v) => cx + v / k, Y = (v) => yb + v / k; Q.toView('deck:side', k);
+        const lines = [everySays(a.made), ...rough(a)].flatMap((q) => kit.wrapped(q, w, 2.1)), high = h - 7 - lines.length * 3, reach = Math.min(s.cover, Math.max(100, Math.min(300, s.pitch * 0.9))), k = sheetScale('details', Math.max(kit.pickScale(2 * reach, w - 4), kit.pickScale(s.depth, high - 4))), cx = x + w / 2, yb = y - 6 - high / 2 - s.depth / k / 2, X = (v) => cx + v / k, Y = (v) => yb + v / k; Q.toView('deck:side', k);
         fold(Q, s, s.cover - reach, reach, (v) => X(v - reach), Y, 0.7); fold(Q, s, 0, reach, X, Y); const e = foldsOf(s, 0, 1)[0]?.[1] || 0; Q.P([[X(0), Y(e) + 0.7], [X(0) + Math.max(1.5, 20 / k), Y(e) + 0.7]], { w: 0.45 }); say(Q, x, y, w, h, t('cdwg.d.side'), k, lines);
       } });
     }

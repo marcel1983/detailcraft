@@ -130,7 +130,8 @@ function reachOut(f, all) {
   }
   return g;
 }
-const finish = (g, like = null) => {
+/** A plane with its ends → the face. like: the plane it had. deck-steps.js finishes its own with it. */
+export const finish = (g, like = null) => {
   let P = g.plane, o = add(P.o, add(mul(P.u, g.u0), mul(P.s, g.lo))), du = g.u0, ds = g.lo;
   if (like && dot(like.u, P.u) > 0.9998 && dot(like.s, P.s) > 0.9998) { o = sub(like.o, mul(g.n, dot(sub(like.o, P.o), g.n))); const d = sub(o, P.o); du = dot(d, P.u); ds = dot(d, P.s); }
   const [u0, u1, s0, s1] = [g.u0 - du, g.u1 - du, g.lo - ds, g.hi - ds].map(r3); return { kind: g.kind, plane: { o, u: P.u, s: P.s }, ring: [[u0, s0], [u1, s0], [u1, s1], [u0, s1]], holes: [], edges: g.edges, steel: g.steel };
