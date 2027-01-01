@@ -63,7 +63,7 @@ function leaning(live, state) {
   }
   for (const m of state.members || []) { const me = 'members/#' + m.id; if (m.attach) put('members/#' + m.attach, me); if (own.has(m.profile)) put('profiles/#' + m.profile, me); if (m.gen) { const g = String(m.gen).split(':')[0]; put((g[0] === 'w' ? 'plant' : 'gens') + '/#' + g, me); } }
   for (const w of state.covers || []) { const me = 'covers/#' + w.id, { on } = w; if (state.coverShapes?.some((q) => q.id === w.shape)) put('coverShapes/#' + w.shape, me); for (const { trim } of w.trims || []) if (state.trimShapes?.some((q) => q.id === trim)) put('trimShapes/#' + trim, me); if (on?.gen) put('gens/#' + on.gen, me); if (on?.slab) put('rc/elements/#' + on.slab, me); for (const id of on?.steel || []) put('members/#' + id, me); }
-  for (const list of ['members', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc/elements', 'rc/loose', 'rc/placed', 'genericWalls', 'covers']) for (const x of listAt(state, list) || []) put('phases/#' + (x.phase || 1), list + '/#' + x.id);
+  for (const list of ['members', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc/elements', 'rc/loose', 'rc/placed', 'genericWalls', 'masonry', 'covers']) for (const x of listAt(state, list) || []) put('phases/#' + (x.phase || 1), list + '/#' + x.id);
   return on;
 }
 /** Everything that stands on it, and on that. */

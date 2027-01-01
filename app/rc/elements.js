@@ -65,6 +65,7 @@ import { placedBody, placedBars, dapLimits } from './placed.js';   // MW.1506: d
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 import { layRing } from './mesh-ring.js';
 import { cleanTops, cleanOutline, roofAt, rectInside, slabBox, ringOf, ringRuns, innerCorner, MISS } from './outline.js';   // a sloped top, a slab by points
+import { cleanCode } from '../codes/codes.js';
 import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, pastOthers, slopeBars, APART } from './panel-shape.js';   // and their bars
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
@@ -86,7 +87,7 @@ const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f‪-‮⁦
 export function cleanSettings(s = {}) {
   const o = { ...SETTINGS_DEFAULTS };
   if (!s || typeof s !== 'object') return o;
-  if (s.code === 'aci' || s.code === 'ec2') o.code = s.code;
+  { const c = cleanCode(s.code); if (c) o.code = c; }
   for (const [k, lo, hi] of [['fc', 10, 120], ['fy', 200, 700], ['lambda', 0.75, 1], ['stock', 3000, 24000], ['lapClear', 0, 20], ['lapArc', 3, 1000], ['gammaC', 1, 2], ['gammaS', 1, 1.5], ['alphaCt', 0.8, 1]]) { const v = num(s[k], lo, hi); if (v !== null) o[k] = v; }
   if (['none', 'epoxy', 'galvanized'].includes(s.coating)) o.coating = s.coating;
   if (['interior', 'exposed', 'earth'].includes(s.exposure)) o.exposure = s.exposure;

@@ -45,10 +45,10 @@ export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', iss
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook', 'groups']);   // a named group is a way of selecting: it changes no piece
 const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions', 'reportFormats']);
-const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'sendings', 'genericWalls', 'covers', 'rc/elements', 'rc/placed']);
+const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'sendings', 'genericWalls', 'masonry', 'covers', 'rc/elements', 'rc/placed']);
 
 export const KINDS = Object.freeze(['members', 'joints', 'concrete', 'stairs', 'sheets', 'base']);
-const KIND_OF = { members: 'members', gens: 'members', genericWalls: 'members', covers: 'members', coverShapes: 'members', trimShapes: 'members', connections: 'joints', welds: 'joints', spotWelds: 'joints', edgeWelds: 'joints', bolts: 'joints', weldQc: 'joints', footings: 'concrete', rc: 'concrete', dappedEnds: 'concrete', corbels: 'concrete', stairs: 'stairs', plant: 'stairs', annots: 'sheets', sheetEdits: 'sheets', sheetOpts: 'sheets', userViews: 'sheets', partSheets: 'sheets', dimEdits: 'sheets', sheetSetup: 'sheets', reportFormats: 'sheets' };
+const KIND_OF = { members: 'members', gens: 'members', genericWalls: 'members', masonry: 'members', covers: 'members', coverShapes: 'members', trimShapes: 'members', connections: 'joints', welds: 'joints', spotWelds: 'joints', edgeWelds: 'joints', bolts: 'joints', weldQc: 'joints', footings: 'concrete', rc: 'concrete', dappedEnds: 'concrete', corbels: 'concrete', stairs: 'stairs', plant: 'stairs', annots: 'sheets', sheetEdits: 'sheets', sheetOpts: 'sheets', userViews: 'sheets', partSheets: 'sheets', dimEdits: 'sheets', sheetSetup: 'sheets', reportFormats: 'sheets' };
 export const kindOf = (list) => { const k = String(list).split('/')[0]; return Object.hasOwn(KIND_OF, k) ? KIND_OF[k] : 'base'; };
 const TALK = new Set(['topics', 'clashBook', 'groups']);   // free for whoever has `detail`, whatever his kinds
 

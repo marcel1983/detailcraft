@@ -66,9 +66,10 @@ export function scopeOf(w, scope) {
   // a generic wall is counted nowhere: one goes along, for the views and the IFC file, only when it is picked or in the phase asked for
   if (S.genericWalls) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'gwall').map((r) => r.id)), l = S.genericWalls.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.genericWalls = l; else delete P.state.genericWalls; }
   if (S.covers) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'cover').map((r) => r.id)), l = S.covers.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.covers = l; else delete P.state.covers; }   // the same for a surface of sheets
+  if (S.masonry) { const picked = new Set((scope.refs || []).filter((r) => r.kind === 'masonry').map((r) => r.id)), l = S.masonry.filter((x) => (scope.k === 'picked' ? picked.has(x.id) : scope.k === 'phase' && (x.phase || 1) === scope.n)); if (l.length) P.state.masonry = l; else delete P.state.masonry; }   // and for a wall of block or brick
   P.built.rc = rcb; P.built.whole = { state: S, built: B, marks: w.marks };
   const stairs = new Set(P.built.parts.map((p) => p.stair).filter(Boolean)); if (S.stairs) P.state.stairs = S.stairs.filter((s) => stairs.has(s.id));
-  const used = new Set([...P.built.parts, ...P.state.footings, ...(P.state.rc ? [...P.state.rc.elements, ...(P.state.rc.placed || [])] : []), ...(P.state.genericWalls || []), ...(P.state.covers || [])].map((x) => x.phase || 1).concat((P.state.rc?.loose || []).map((b) => b.phase).filter(Boolean)));
+  const used = new Set([...P.built.parts, ...P.state.footings, ...(P.state.rc ? [...P.state.rc.elements, ...(P.state.rc.placed || [])] : []), ...(P.state.genericWalls || []), ...(P.state.masonry || []), ...(P.state.covers || [])].map((x) => x.phase || 1).concat((P.state.rc?.loose || []).map((b) => b.phase).filter(Boolean)));
   if (S.phases) { const known = new Set(S.phases.map((p) => p.n)), lost = [...used].some((n) => !known.has(n)); P.state.phases = S.phases.filter((p, i) => used.has(p.n) || (i === 0 && (lost || !used.size))); }
   return { ...P, rcb, schedule: scheduleOf(w, P.state, picks, cut), scope, picks, name: scopeName(S, scope) };
 }
@@ -99,5 +100,5 @@ export function notesOf(w, part) {
 export function sheetsOfScope(part, drawings, shopDrawings) {
   const own = sheetsOfPart(part, drawings, shopDrawings); if (!part.scope) return own;   // a lot
   const of = (s, id) => s.id === id || s.id.startsWith(id + ':'), plan = part.scope.k === 'level' ? drawings.filter((s) => of(s, 'plan:' + part.scope.name)) : [];
-  return [...plan, ...own, ...drawings.filter((s) => s.kind === 'stair' && part.state.stairs?.some((st) => of(s, 'stair:' + st.id))), ...drawings.filter((s) => s.kind === 'cover' && part.state.covers?.some((w) => of(s, 'cover:' + w.id) || s.decks?.includes(w.id)))];
+  return [...plan, ...own, ...drawings.filter((s) => s.kind === 'stair' && part.state.stairs?.some((st) => of(s, 'stair:' + st.id))), ...drawings.filter((s) => s.kind === 'cover' && part.state.covers?.some((w) => of(s, 'cover:' + w.id) || s.decks?.includes(w.id))), ...drawings.filter((s) => s.kind === 'masonry' && part.state.masonry?.some((w) => of(s, 'mas:' + w.id)))];
 }

@@ -53,6 +53,8 @@ import { withoutBars2 } from './bars2.js';
 import { placedOf } from './placed-rc.js';
 import { shaped } from './rc/outline.js';
 import { usesGeneric } from './gwall.js';
+import { usesMasonry } from './mas/mas-rec.js';
+import { usesUnknownCode } from './codes/codes.js';
 import { usesConnRules } from './conn-rules.js';
 import { usesReact } from './end-force.js';
 import { usesCovers } from './cover/cover-rec.js';
@@ -108,6 +110,8 @@ export function olderModel(model, { built, marks }) {
     const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
     out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}), ...(Object.keys(setup).some((k) => k !== 'v') ? { sheetSetup: setup } : {}) });
   }
+  if (usesMasonry(out.state)) { const { masonry, clashRules, ...rest } = out.state, rules = (clashRules || []).filter((r) => r.a !== 'masonry' && r.b !== 'masonry'); out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}) }); }   // the walls of block or brick and the clash rules that name them: no steel or concrete is another without them. Said by detailcraft.js saveOlder, with how many
+  if (usesUnknownCode(out.state)) out = new Model({ ...out.state, rc: { ...out.state.rc, settings: { ...out.state.rc.settings, code: 'aci' } } });   // a concrete code that is not known here: that build would put this one in its place by itself, and the bars were made with it. Said by detailcraft.js saveOlder
   if (out.state.sendings?.length) { const q = withoutSendings(out.state, built, marks); if (q.moved) return { why: t('send.older.no', { list: q.moved.slice(0, 12).join(', ') + (q.moved.length > 12 ? ' …' : '') }) }; out = new Model(q.state); }   // what was sent to production (send-rec.js)
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   if (out.state.dappedEnds?.length || out.state.bolts?.some((b) => b.on)) { const { dappedEnds, ...rest } = out.state; out = new Model({ ...rest, ...(rest.bolts ? { bolts: rest.bolts.map(({ on, ...b }) => b) } : {}) }); }   // calculations on no beam, and what a bolt is tied to: nothing made of steel or concrete is another without them

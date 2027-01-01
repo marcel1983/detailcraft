@@ -132,7 +132,7 @@ export function crankLine(pts, rc, def, cranks) {
 
 /** The straight tail the size table has for a main bar's hook, or null (then the person types it). */
 export function tableTail(bar, angle, code = 'aci') {
-  if (code !== 'aci' || (angle !== 90 && angle !== 180)) return null;
+  if (code === 'ec2' || (angle !== 90 && angle !== 180)) return null;
   return hookTail(bar, angle, 'aci', 'main').value;
 }
 

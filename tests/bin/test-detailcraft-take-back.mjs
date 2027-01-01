@@ -129,4 +129,10 @@ const edit = (R, w, fn) => { const m = openAt(R.fileAt(R.q)), a = JSON.parse(JSO
   }
   ok(stayed > 20 && went > 20 && used > 5, 'the random histories have all cases', [stayed, went, used]);
 }
+{ // a wall of block: its shape goes as one thing, its name alone
+  const W = (R, id) => S(R).masonry?.find((w) => w.id === id), wall = { a: [0, 0], b: [2775, 0], z0: 0, z1: 2400, piece: { l: 390, h: 190, t: 120 }, name: 'North' }; let id; const R = start(1, (tx) => { id = tx.addMasonry(wall); });
+  edit(R, Ana, (tx) => tx.updateMasonry(id, { piece: { l: 290, h: 190, t: 120 } })); const a = R.q; edit(R, Ben, (tx) => tx.updateMasonry(id, { name: 'South' })); let { l } = await take(R, [a]); ok(W(R, id).piece.l === 390 && W(R, id).name === 'South' && !l.clashes.length && sound(R), 'her block goes back, his name stays', [W(R, id), l.clashes]);
+  edit(R, Ana, (tx) => tx.updateMasonry(id, { piece: { l: 290, h: 190, t: 120 } })); const b = R.q; edit(R, Ben, (tx) => tx.updateMasonry(id, { z1: 3000 })); ({ l } = await take(R, [b])); ok(W(R, id).z1 === 3000 && W(R, id).piece.l === 290 && sound(R), 'the height he gave it after her stays with the shape it was given to', [W(R, id), l.clashes, l.undo.stays]); ok(JSON.stringify([l.clashes, l.undo.stays, l.refused]).includes('South'), 'and the wall is named', [l.clashes, l.undo.stays, l.refused]);
+  const made = edit(R, Ana, (tx) => tx.addMasonry({ ...wall, a: [0, 9000], b: [3000, 9000] })); await take(R, [R.q]); ok(!W(R, made) && W(R, id) && sound(R), 'one that she drew goes');
+}
 done('test-detailcraft-take-back');

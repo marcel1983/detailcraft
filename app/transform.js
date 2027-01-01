@@ -19,7 +19,7 @@
  * profile placed the other way round — holes and copes follow (flange hole offsets change side, a channel's top and
  * bottom swap). Connections are not stored geometry: they follow their members. Concrete elements (rc-move.js) take their openings, corbels, dapped ends
  * and the bars placed on them by hand with them; bars read from a file go when they are in refs. Returns
- *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), generic? (generic walls), covers? (surfaces of sheets), connections (moved only with some of their members), notes[] }.
+ *   { members, footings, stairs, rc, hand (bars placed by hand), loose (bars of a file), generic? (generic walls), masonry? (walls of block or brick), covers? (surfaces of sheets), connections (moved only with some of their members), notes[] }.
  * A pipe rack or platform whose every member moves goes along whole: its record is moved too, and with it its deck, guard rails and ladders.
  * Members that move without the rest of theirs (or lean) are detached from it, and a note says how many; plantMoves tells which, to ask first.
  *
@@ -39,6 +39,7 @@ import { build } from './build.js';
 import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
 import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
+import { moveMasonry, bodyOf } from './mas/mas-rec.js';
 import { moveGeneric, edgesOf, footprint } from './gwall.js';
 import { moveCover, movedDeck, linesOf as coverLines, cornersOf as coverCorners, letGo } from './cover/cover-rec.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
@@ -403,6 +404,8 @@ export function transformRefs(tx, state, refs, xf) {
   if (concrete.elements.size || concrete.loose.size) tx.putConcrete(concrete);
   const gIds = ofKind('gwall'), walls = new Map((state.genericWalls || []).filter((w) => gIds.has(w.id)).map((w) => [w.id, moveGeneric(w, (p) => applyPt(xf, p), xf.det < 0)]));   // generic walls: a mirror changes the side that their body and their arc are on
   if (walls.size) tx.putGeneric(walls);
+  const kIds = ofKind('masonry'), laid = new Map((state.masonry || []).filter((w) => kIds.has(w.id)).map((w) => [w.id, moveMasonry(w, (p) => applyPt(xf, p), xf.det < 0)]));
+  if (laid.size) tx.putMasonry(laid);
   if (sheets.size) tx.putCovers(sheets);
   let split = 0;
   for (const c of state.connections) {
@@ -411,13 +414,13 @@ export function transformRefs(tx, state, refs, xf) {
     if (moved && moved < parts.length) split++;
   }
   if (split) notes.push({ key: 'xf.note.split', n: split });
-  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, ...(walls.size ? { generic: walls.size } : {}), ...(sheets.size ? { covers: sheets.size } : {}), connections: split, notes };
+  return { members: n, footings: nf, stairs: ns, rc: concrete.elements.size, hand: hands.size, loose: concrete.loose.size, ...(walls.size ? { generic: walls.size } : {}), ...(laid.size ? { masonry: laid.size } : {}), ...(sheets.size ? { covers: sheets.size } : {}), connections: split, notes };
 }
 /** Which of refs go through xf, and which stay because they would lean: { go, stay }. A bar placed by hand stays with its element. */
 export function whoGoes(state, refs, xf) {
   if (!tilts(xf)) return { go: refs, stay: [] };
   const rc = new Set(refs.filter((r) => r.kind === 'rc').map((r) => r.id)), held = new Set((state.rc?.placed || []).filter((b) => rc.has(b.host)).map((b) => b.id));
-  const stays = (r) => ['footing', 'stair', 'rc', 'gwall'].includes(r.kind) || (r.kind === 'rchand' && held.has(r.id));
+  const stays = (r) => ['footing', 'stair', 'rc', 'gwall', 'masonry'].includes(r.kind) || (r.kind === 'rchand' && held.has(r.id));
   return { go: refs.filter((r) => !stays(r)), stay: refs.filter(stays) };
 }
 
@@ -441,6 +444,7 @@ export function ghostLines(state, refs, base) {
   for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) out.push(...rcLines(e).map(([a, b]) => [rel(a), rel(b)]));
   for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) for (let i = 1; i < g.pts.length; i++) out.push([rel(g.pts[i - 1]), rel(g.pts[i])]);
   for (const w of state.genericWalls || []) if (ids.has('gwall:' + w.id)) out.push(...edgesOf(w).map(([a, b]) => [rel(a), rel(b)]));
+  for (const w of state.masonry || []) if (ids.has('masonry:' + w.id)) out.push(...edgesOf(bodyOf(w)).map(([a, b]) => [rel(a), rel(b)]));
   for (const w of state.covers || []) if (ids.has('cover:' + w.id)) out.push(...coverLines(w).map(([a, b]) => [rel(a), rel(b)]));
   return out;
 }
@@ -470,6 +474,7 @@ export function selectionCenter(state, refs) {
   for (const e of state.rc?.elements || []) if (ids.has('rc:' + e.id)) rcPoints(e).forEach(take);
   for (const g of state.rc?.loose || []) if (ids.has('rcbar:' + g.id)) g.pts.forEach(take);
   for (const w of state.genericWalls || []) if (ids.has('gwall:' + w.id)) footprint(w).forEach((p) => take([p[0], p[1], w.z0]));
+  for (const w of state.masonry || []) if (ids.has('masonry:' + w.id)) footprint(bodyOf(w)).forEach((p) => take([p[0], p[1], w.z0]));
   for (const w of state.covers || []) if (ids.has('cover:' + w.id)) coverCorners(w).forEach(take);
   if (!Number.isFinite(x0)) return null;
   return [clean((x0 + x1) / 2), clean((y0 + y1) / 2), clean(z0)];

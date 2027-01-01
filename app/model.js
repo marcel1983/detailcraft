@@ -57,6 +57,7 @@
  *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, qty?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   genericWalls: [{ id 'c<n>', phase, no, type, a, b, z0, z1, t, … }]   walls that only stand for something that is not detailed (gwall.js): no marks, no quantities; optional, file version 63
+ *   masonry: [{ id 'i<n>', phase, no, a, b, z0, z1, piece, joint, head, bond, start, … }]   walls laid by pieces, of block or brick (mas/mas-rec.js): their courses and cuts are worked out, not stored; optional, file version 76
  *   covers: [{ id 'l<n>', phase, no, kind, on?, … }], coverShapes: [{ id 'l<n>', … }]   surfaces of ribbed sheets, one record each, and the shapes somebody typed for them (cover/cover-rec.js, cover/shapes.js); optional, file version 66, and 67 when a shape has legs, laps by slope, a table of gauges or what else came with the assistant, and 68 when one is a standing seam, says how far apart its supports may be, has its side lap by the total width, or has a printed pitch beside its cover, or a gauge with a weight and no thickness
  *   trimShapes: [{ id 'l<n>', name, legs, … }]   trims of this project (cover/trims.js); those of the edges of a surface are in its `trims`; optional, file version 69 when there is one of the two. Its gutters are in its `drains` (cover/drains.js): file version 72, as is a trim in a valley. A steel deck, and a slab without bottom bars, which is made for one: file version 73 (cover/deck.js). Its pour stops (cover/stop-rec.js), and the studs of a beam in its ribs: file version 74
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
@@ -176,6 +177,9 @@ import { usesShapes, topsMost } from './rc/outline.js';   // walls with a sloped
 import { splitWall, crossesCut, placeOn, CUT_WORD } from './rc-place.js';
 import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, numberedGeneric, LIMITS as GWALL } from './gwall.js';   // generic walls
 import { sayWhy } from './gwall-edit.js';
+import { usesMasonry, checkMasonry, patchMasonry, numberedMasonry, fromGeneric, LIMITS as MASONRY } from './mas/mas-rec.js';   // walls of block or brick
+import { sayWhy as masonryWhy } from './mas/mas-words.js';
+import { usesUnknownCode, cleanCode, codesOf } from './codes/codes.js';
 import { usesCovers, usesSkylights, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
@@ -298,7 +302,8 @@ export const VERSION_DRAIN = 72;   // written only when a roof of sheets has gut
 export const VERSION_DECK = 73;   // written only when a surface of sheets is a steel deck, or a slab has no bottom bars (cover/deck.js usesDecks): an older build would leave the deck where it was while its slab grows, count the slab solid and bring the bars back. It says it cannot read the file
 export const VERSION_EDGE = 74;   // written only when a beam has studs in the ribs of a deck (studs.js usesRibStuds), a deck has pour stops (cover/stop-rec.js usesStops), or a report format lists those (orep-rec.js usesStopFormats): an older build would drop such studs, and make a stop of an edge that says it has none. It says it cannot read the file
 export const VERSION_LAY = 75;   // written only when the mesh of a slab by points is laid (rc/mesh-ring.js usesMeshPoints), or a rule of the clash check that is written names the sheets (clash-rules.js usesCoverRules): an older build would draw bars in place of the mesh, and drop the rule without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_LAY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_MASONRY = 76;   // written only when the project has walls of block or brick, or a rule of the clash check that is written names them (mas/mas-rec.js usesMasonry), or its concrete code is one that is not known here (codes/codes.js usesUnknownCode): an older build would drop the walls, and put ACI 318-19 in place of that code, without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_MASONRY, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -327,7 +332,7 @@ export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', genericWalls: 'id', covers: 'id', coverShapes: 'id', trimShapes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', groups: 'id', genericWalls: 'id', masonry: 'id', covers: 'id', coverShapes: 'id', trimShapes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -347,7 +352,7 @@ export function cleanPhase(v) {
 /** The phase list with every phase a member or footing names (sorted). */
 function withUsedPhases(phases, state) {
   const out = phases.map((p) => ({ ...p }));
-  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.rc?.placed || []), ...(state.bolts || []), ...(state.genericWalls || []), ...(state.covers || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
+  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.rc?.placed || []), ...(state.bolts || []), ...(state.genericWalls || []), ...(state.masonry || []), ...(state.covers || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
   return out.sort((a, b) => a.n - b.n);
 }
 /** Which phase a connection is in: its main member's. */
@@ -363,13 +368,13 @@ export function connPhases(state) {
 /** The phase a selected thing is shown with ({ kind, id }). A loose bar and a picture are in no phase (0): they are always shown. */
 export function refPhase(state, r) {
   if (r.kind === 'conn') return connPhase(state, state.connections.find((c) => c.id === r.id));
-  const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements, gwall: state.genericWalls, cover: state.covers }[r.kind];
+  const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements, gwall: state.genericWalls, masonry: state.masonry, cover: state.covers }[r.kind];
   return list ? list.find((x) => x.id === r.id)?.phase || 1 : 0;
 }
 /** The same for many of them: (ref) => its phase, with each list gone through once. */
 export function refPhases(state) {
   const ofConn = connPhases(state), conns = new Map(state.connections.map((c) => [c.id, c])), of = (l) => new Map((l || []).map((x) => [x.id, x.phase || 1]));
-  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements), rchand: of(state.rc?.placed), gwall: of(state.genericWalls), cover: of(state.covers) };
+  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements), rchand: of(state.rc?.placed), gwall: of(state.genericWalls), masonry: of(state.masonry), cover: of(state.covers) };
   return (r) => (r.kind === 'conn' ? ofConn(conns.get(r.id)) : by[r.kind] ? by[r.kind].get(r.id) || 1 : 0);
 }
 
@@ -665,7 +670,8 @@ export class Model {
     if (usesDrains(this.state) || usesDrainFormats(out)) out.version = VERSION_DRAIN;
     if (usesDecks(this.state)) out.version = VERSION_DECK;
     if (usesRibStuds(this.state) || usesStops(this.state) || usesStopFormats(out)) out.version = VERSION_EDGE;
-    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;   // the highest last
+    if (usesMeshPoints(this.state) || usesCoverRules(out)) out.version = VERSION_LAY;
+    if (usesMasonry(out) || usesUnknownCode(this.state)) out.version = VERSION_MASONRY;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1035,6 +1041,7 @@ class Tx {
     for (const x of this._s.stairs || []) if (ids.has('stair:' + x.id)) x.phase = ph;
     for (const x of this._s.rc?.placed || []) if (ids.has('rchand:' + x.id)) x.phase = ph;   // MW.1513
     for (const x of this._s.genericWalls || []) if (ids.has('gwall:' + x.id)) x.phase = ph;
+    for (const x of this._s.masonry || []) if (ids.has('masonry:' + x.id)) x.phase = ph;
     for (const x of this._s.covers || []) if (ids.has('cover:' + x.id)) x.phase = ph;
     // a rack or platform goes with the last of its members, so its deck and what it makes later do too; the guard rails and ladders that were in its phase follow
     for (const p of this._s.plant || []) {
@@ -1619,6 +1626,48 @@ class Tx {
       if (r && !r.ok) throw new Error(t(...sayWhy(r)));
       return r ? { id: w.id, phase: w.phase || 1, ...r.w } : w;
     });
+  }
+  // ---- walls laid by pieces, of block or brick (mas/mas-rec.js): what is counted of them is worked out (mas/mas-lay.js) ----
+  addMasonry(x) {
+    const r = checkMasonry(x), list = this._s.masonry || [];
+    if (!r.ok) throw new Error(t(...masonryWhy(r)));
+    if (list.length >= MASONRY.walls) throw new Error(t('mas.err.many', { n: MASONRY.walls }));
+    const id = this.nextId('i'), phase = cleanPhase(x.phase) || 1;
+    this.ensurePhase(phase);
+    this._s.masonry = [...list, { id, phase, ...numberedMasonry(r.w, list) }];
+    return id;
+  }
+  /** Other values for one; null takes a field away. Checked as a whole. */
+  updateMasonry(id, { phase, ...patch }) {
+    const list = this._s.masonry || [], i = list.findIndex((w) => w.id === id);
+    if (i < 0) throw new Error(t('mas.err.gone'));
+    const { id: _, phase: was, ...w } = list[i], r = patchMasonry(w, patch), ph = phase === undefined ? was || 1 : cleanPhase(phase);
+    if (!r.ok) throw new Error(t(...masonryWhy(r)));
+    if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
+    this.ensurePhase(ph);
+    this._s.masonry = list.map((x, k) => (k === i ? { id, phase: ph, ...r.w } : x));
+  }
+  /** One, or many: their ids. */
+  removeMasonry(ids) {
+    const gone = new Set([ids].flat()), left = (this._s.masonry || []).filter((w) => !gone.has(w.id));
+    if (left.length) this._s.masonry = left; else delete this._s.masonry;
+  }
+  /** Moved ones (mas-rec.js moveMasonry): one wall with its id, or a Map id → the wall. */
+  putMasonry(to) {
+    const map = to instanceof Map ? to : new Map([[to.id, to]]);
+    if (map.size) this._s.masonry = (this._s.masonry || []).map((w) => {
+      const n = map.get(w.id), r = n && checkMasonry(n);
+      if (r && !r.ok) throw new Error(t(...masonryWhy(r)));
+      return r ? { id: w.id, phase: w.phase || 1, ...r.w } : w;
+    });
+  }
+  /** A generic wall laid by pieces: the same line, openings, name, phase and group, as thick as the piece; the generic one goes. o: other fields of the record → the new id */
+  detailGeneric(id, piece, o = {}) {
+    const g = (this._s.genericWalls || []).find((w) => w.id === id); if (!g) throw new Error(t('gwall.err.gone'));
+    const r = fromGeneric(g, piece, o); if (!r.ok) throw new Error(t(...masonryWhy(r)));
+    const now = this.addMasonry({ ...r.w, phase: g.phase });
+    if (this._s.groups) this._s.groups = this._s.groups.map((q) => (q.of.some((x) => x.p === id) ? { ...q, of: q.of.map((x) => (x.p === id ? { p: now } : x)) } : q));
+    this.removeGeneric([id]); return now;
   }
   // ---- surfaces of sheets (cover/cover-rec.js): roofs, walls and decks. No steel: no list or weight of it counts them ----
   /** Checked as one that is typed: its shape has to be there, and what stands on something says where that is. → id */
@@ -2329,6 +2378,13 @@ export function readModel(text) {
     if (got.length) s.genericWalls = got;
     if (got.length < from.length) warnings.push(t('model.warn.gwall', { n: from.length - got.length }));
   }
+  if (j.masonry !== undefined) {   // walls of block or brick (mas/mas-rec.js): the key exists only when there is one
+    const got = [], lost = [];
+    for (const x of first(j.masonry, MASONRY.walls)) { const r = checkMasonry(x); if (r.ok) got.push({ id: uid(x.id, 'i'), phase: cleanPhase(x.phase) || 1, ...r.w }); else if (r.why === 'way') throw new Error(t('mas.err.way')); else lost.push(cleanText(x?.name, 40) || (Number.isInteger(x?.no) ? String(x.no) : '?')); }   // one that is detailed in a way that is not known here would lose a part: the file is not opened
+    for (const w of got) if (!w.no) Object.assign(w, numberedMasonry(w, got));
+    if (got.length) s.masonry = got;
+    if (lost.length) warnings.push(t('model.warn.masonry', { list: lost.slice(0, 12).join(', ') + (lost.length > 12 ? ' …' : '') }));
+  }
   if (j.covers !== undefined || j.coverShapes !== undefined || j.trimShapes !== undefined) {   // surfaces of sheets (cover/cover-rec.js) and the shapes typed for them. One whose host or shape is not there stays as it is: it says where it was
     const typed = first(j.coverShapes, OWN_SHAPES.most), shapes = [], now = new Map();
     for (const x of typed) { const q = cleanShape(x); if (!q) continue; const id = uid(x.id, 'l'); if (typeof x.id === 'string' && !now.has(x.id)) now.set(x.id, id); shapes.push({ id, ...q }); }
@@ -2377,6 +2433,7 @@ export function readModel(text) {
   if (idsRec) s.ids = { name: idsRec.name, hash: idsHash(idsRec.text) };
   const an = cleanAnalysis(j.analysis);   // 0.6 LC.4: frame analysis settings and loads (optional; analysis.js)
   if (an) s.analysis = an;
+  { const lost = cleanCode(j.analysis?.design?.code); if (lost && !codesOf('steel').some((c) => c.id === lost)) warnings.push(t('codes.steel-lost', { code: lost })); }
   const er = cleanErection(j.erection);   // 0.8 EG.72: cranes and their load charts, as the person entered them (erection.js)
   if (er.cranes.length) s.erection = er;
   const fd = cleanFoundation(j.foundation);   // 0.8 EG.5: soil and column loads for the footing checks (foundation.js)

@@ -78,7 +78,7 @@ export function joinPlan(base, mine, theirs) {
     if (cut >= 0) { const p = at.slice(0, cut + 1), x = look(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
     const t = look(theirs, at), b = look(base, at), m = look(mine, at);
     if (same(t, m)) { alike++; continue; }
-    if (at[0] === 'genericWalls' && at.length === 3 && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls)
+    if ((at[0] === 'genericWalls' || at[0] === 'masonry') && at.length === 3 && same(m, b)) continue;   // the copy did not change it: it only came along with the rest of the wall (live.js wholeWalls)
     if (op.o === 'add' && t !== undefined) {
       if (at[0] === 'keptMarks' && t.s === m.s) { const ids = [...new Set([...t.ids, ...m.ids])], o = [...new Set([...(t.o || []), ...(m.o || [])])]; into(at, undefined, { o: 'put', path: [...at, 'ids'], v: ids }); if (o.length > (t.o || []).length) into(at, undefined, { o: 'put', path: [...at, 'o'], v: o }); continue; }   // the same form under the same mark, kept in both: of the pieces of both
       clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: [{ o: 'del', path: op.path, id: op.id }, op] }); continue;
@@ -185,7 +185,7 @@ function handsOf(base, mine, theirs, groups, clashes, { of: { at: AT, of: list, 
   }
 }
 
-const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'coverShapes', 'trimShapes', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'genericWalls', 'covers', 'dappedEnds', 'corbels'];
+const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'coverShapes', 'trimShapes', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'genericWalls', 'masonry', 'covers', 'dappedEnds', 'corbels'];
 /** What others stand on goes in first, and out last. */
 const rank = (g) => { const i = FIRST.indexOf(g.key.replace(/\/(#.*)?$/, '')), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
 

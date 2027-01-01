@@ -105,8 +105,8 @@ export function matchModels(A, B, { way = 'auto' } = {}) {
   for (const k of ['plant', 'gens']) lists[k] = pairUp(A[k] || [], B[k] || [], ids, [both(bare, 'place'), both((x) => x.kind + '|' + (x.rec?.name || ''), 'name')]);
   lists.welds = pairUp(A.welds || [], B.welds || [], ids, [[(w) => w.on.map(on).sort().join() + w.type, (w) => [...w.on].sort().join() + w.type, 'place']]);
   lists.rc = pairUp(A.rc?.elements || [], B.rc?.elements || [], ids, [both(bare, 'place'), both((x) => (x.kind || '') + '|' + (x.name || x.mark || ''), 'name')]);
-  { const line = (d) => (w) => [...w.a, ...w.b, w.z0].map((v, i) => Math.round((v + (d ? shift?.[i === 4 ? 2 : i % 2] || 0 : 0)) / 20)).join();   // generic walls: by the line they stand on
-    lists.genericWalls = pairUp(A.genericWalls || [], B.genericWalls || [], ids, [both(({ no, ...w }) => bare(w), 'place'), [line(true), line(false), 'place'], both(line(false), 'place')]); }
+  { const line = (d) => (w) => [...w.a, ...w.b, w.z0].map((v, i) => Math.round((v + (d ? shift?.[i === 4 ? 2 : i % 2] || 0 : 0)) / 20)).join();   // generic walls, and those of block or brick: by the line they stand on
+    for (const k of ['genericWalls', 'masonry']) lists[k] = pairUp(A[k] || [], B[k] || [], ids, [both(({ no, ...w }) => bare(w), 'place'), [line(true), line(false), 'place'], both(line(false), 'place')]); }
   { const bareW = ({ id, no, was, ...w }) => JSON.stringify(w), at = (d) => (w) => { const p = middleOfCover(w); return p && w.kind + '|' + p.map((v, i) => Math.round((v + (d ? shift?.[i] || 0 : 0)) / 20)).join(); };   // surfaces of sheets: by the place of their middle
     lists.covers = pairUp(A.covers || [], B.covers || [], ids, [both(bareW, 'place'), [at(true), at(false), 'place'], both(at(false), 'place'), both((w) => w.name || null, 'name')]); }
   const axis = (s) => ['x', 'y'].flatMap((w) => (s.grids?.[w] || []).map((g) => ({ ...g, axis: w }))), at = (d) => (g) => g.axis + '|' + Math.round(g.at + (d ? (shift?.[g.axis === 'x' ? 0 : 1] || 0) : 0)), high = (d) => (l) => String(Math.round(l.z + (d ? shift?.[2] || 0 : 0)));

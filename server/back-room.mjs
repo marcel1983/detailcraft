@@ -18,7 +18,7 @@ import { twins } from '../app/cmp-twins.js';
 import { kindAsk, membersOf } from '../app/conn-kinds.js';
 import { NAMED, pathOf } from './last-word.mjs';
 
-const PIECES = ['members', 'footings', 'stairs', 'rc/elements', 'rc/loose', 'rc/placed', 'genericWalls', 'covers'], flat = (x) => JSON.stringify(x ?? null), clone = (x) => JSON.parse(JSON.stringify(x));
+const PIECES = ['members', 'footings', 'stairs', 'rc/elements', 'rc/loose', 'rc/placed', 'genericWalls', 'masonry', 'covers'], flat = (x) => JSON.stringify(x ?? null), clone = (x) => JSON.parse(JSON.stringify(x));
 const thingOf = (op) => { const at = split(pathOf(op)); return at.id ? at.list + '/#' + at.id : ''; }, own = (list, id) => [...list.split('/'), '#' + id];
 
 export function names(groups, clashes, W, { base, mine, theirs }) {

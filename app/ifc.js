@@ -35,6 +35,7 @@
 import { shaped } from './rc/outline.js';
 import { writeGrids } from './ifc-grid.js';
 import { writeGeneric } from './gwall-ifc.js';   // generic walls
+import { writeMasonry } from './mas/mas-ifc.js';   // walls of block and brick
 import { placeRows } from './site-places.js';
 import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
@@ -647,6 +648,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   if (state.genericWalls) writeGeneric(state, { w, S, R, seed, storeyFor, place, shape, extrude, loopCurve, DZ, DX });   // last of all, so that nothing of the rest is another for them (gwall-ifc.js)
 
   if (state.covers) writeCovers(state, built, { w, S, R, seed, storeyFor, place, body, DZ });   // after those, for the same reason (cover/cover-ifc.js)
+
+  if (state.masonry) writeMasonry(state, { w, S, R, seed, storeyFor, place, shape, loopCurve, DZ, DX });   // and after those (mas/mas-ifc.js)
 
   const stamp = localStamp(now);
   const header = [

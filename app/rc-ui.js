@@ -12,6 +12,7 @@
  */
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
+import { codeFor, codeText } from './codes/codes.js';
 import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
 import { hookWords } from './rc-hooks.js';
 import { GAP_MOST, CRANK_MOST } from './rc/bar-settings.js';
@@ -74,7 +75,7 @@ export function mountRc(app) {
     const s = (S().rc?.settings) || app.rb().settings, aci = s.code !== 'ec2';
     const set = (patch) => app.edit(t('rc.undo.settings'), (tx) => tx.setRcSettings(patch));
     const rows = [
-      ...app.field(t('rc.set.code'), app.selectIn([['aci', t('rc.code.aci')], ['ec2', t('rc.code.ec2')]], s.code, (v) => set({ code: v }), { id: 'dc-rc-code' })),
+      ...app.field(t('rc.set.code'), app.selectIn([...(codeFor(S(), 'concrete').known ? [] : [[s.code, codeText(s.code)]]), ['aci', t('rc.code.aci')], ['ec2', t('rc.code.ec2')]], s.code, (v) => set({ code: v }), { id: 'dc-rc-code' })),
       ...app.field(t(aci ? 'rc.set.fc' : 'rc.set.fck'), app.numIn(s.fc, (v) => set({ fc: v }), { id: 'dc-rc-fc' })),
       ...app.field(t(aci ? 'rc.set.fy' : 'rc.set.fyk'), app.numIn(s.fy, (v) => set({ fy: v }), { id: 'dc-rc-fy' })),
       ...app.field(t('rc.set.stock'), app.numIn(s.stock, (v) => set({ stock: v }), { id: 'dc-rc-stock' })),
@@ -561,7 +562,7 @@ export function mountRc(app) {
     const ref = modelRef(S());
     const date = localDay();
     const s = rb.settings;
-    const base = { paper, textWidth, w: (k, v) => t(k, v), lapArc: s.lapArc ?? 20, model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet >= 2, clear: s.sheet === 3, loadsFrom: (rows) => fromText(S(), rows, t, app.getModel().version) };
+    const base = { paper, textWidth, w: (k, v) => t(k, v), lapArc: s.lapArc ?? 20, model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: codeText(s.code), apart: s.sheet >= 2, clear: s.sheet === 3, loadsFrom: (rows) => fromText(S(), rows, t, app.getModel().version) };
     base.frame = listFrame(S());
     const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
     if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
@@ -574,7 +575,7 @@ export function mountRc(app) {
     const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], before = items.length + tables + kinds.length, more = newer(sch, only), total = before + lapped.length + bendingPages([...rows, ...fittings.map((f) => ({ fit: f }))], paper, listNotes, true, null, !!more.names).length;
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
-      const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
+      const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: codeText(s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
         t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.some((q) => q.ring) ? [t(it.res.info.held?.over ? 'rc.sheet.note.hoops-over' : 'rc.sheet.note.hoops')] : []), ...(it.res.info?.cross?.some((q) => !q.ring) ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : []), ...sheetNotes(it), ...sheetFrame(it, s)];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, details: placedDetails(rb.placed?.get(it.el.id)), n: i + 1, total }, base));
     });
@@ -582,7 +583,7 @@ export function mountRc(app) {
     lapped.forEach((groups, i) => {
       const info = groups[0].lapInfo, a = info.bars[0];
       out.push(placedSheet({ name: (sch.byElement.get('placed') || []).find((m) => m.group === groups[0])?.mark.replace(/[a-z]+$/, '') || groups[0].mark, info, groups, marks: sch.byElement.get('placed') || [], n: before + i + 1, total,
-        notes: [t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), t('rc.hand.lap.sheet', { len: a.L, d: s.lapClear ?? 5, n: groups[0].info.n }), ...(info.bars[0].line.bends.some((b) => b.wide) ? [t('rc.sheet.arc', { d: s.lapArc ?? 20 })] : [])] }, base));
+        notes: [t('rc.sheet.note.mat', { code: codeText(s.code), fc: s.fc, fy: s.fy }), t('rc.hand.lap.sheet', { len: a.L, d: s.lapClear ?? 5, n: groups[0].info.n }), ...(info.bars[0].line.bends.some((b) => b.wide) ? [t('rc.sheet.arc', { d: s.lapArc ?? 20 })] : [])] }, base));
     });
     out.push(...bendingSheets(rows, { ...base, first: before + lapped.length, total, codesName: '', fittings, listNotes, ...more, ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
     return out;

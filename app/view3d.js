@@ -39,7 +39,7 @@
  *   An elevation of a numbered line, of a line of a further grid or of a named plane comes as modeOpts.plane (work-plane.js) in place of modeOpts.grid.
  *   v.workPlane = { …PLANE, name } | null is drawn, and a drag in 3D stays in it; v.snapper(x, y, touch) → { p, kind } | null says what the pointer
  *     catches while a point is asked for (snap-ui.js); without it, a grid crossing. v.dragSpots() → [point]: the ends a drag within a plane catches too.
- * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture'|'gwall'|'cover', id }. v.genericOn = false: the generic walls (gwall.js) are not drawn.
+ * ref = { kind: 'member'|'conn'|'footing'|'stair'|'picture'|'gwall'|'masonry'|'cover', id }. v.genericOn = false: the generic walls (gwall.js) are not drawn.
  */
 import { pieceKey, boltOff } from './view-hidden.js';
 import { applyLook } from './view-look.js';
@@ -60,6 +60,7 @@ import { tessellate } from './rc/bars.js';
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { TYPES as GWALL_TYPES, meshOf as gwallMesh } from './gwall.js';   // generic walls
+import { piecesOf as masonryPieces } from './mas/mas-body.js';   // walls of block and brick
 import { snapOffset } from './transform.js';
 import { PieceBatch, sightOf } from './view-batch.js';   // the parts of one color, only those in sight
 import { BoltZones, PlugZones, cellSize, plainBar } from './view-zones.js';   // bolts and hole plugs by cells
@@ -254,7 +255,8 @@ export class View3D {
     const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: new THREE.Color(c), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...o });
     for (const k of ['column', 'beam', 'brace', 'plate', 'bolt', 'bar']) this.mats[k] = lam(this.colors[k]);
     this.mats.concrete = lam(this.colors.concrete, { transparent: true, opacity: 0.22, depthWrite: false });
-    { const dark = new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? 1 : 0; for (const k of GWALL_TYPES) this.mats['gwall-' + k] = lam(GWALL_COLORS[k][dark], { transparent: true, opacity: 0.35, depthWrite: false }); this.mats.gwallEdge = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.55 }); }
+    { const dark = new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? 1 : 0; for (const k of GWALL_TYPES) this.mats['gwall-' + k] = lam(GWALL_COLORS[k][dark], { transparent: true, opacity: 0.35, depthWrite: false }); this.mats.gwallEdge = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.55 });
+      this.mats.masonry = lam(dark ? '#c9beb0' : '#a89c8d', { transparent: true, opacity: 0.45, depthWrite: false }); this.mats.masonryEdge = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.8 }); this.mats.masonryLine = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.3 }); }
     this.mats.cover = lam(new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? '#7f97aa' : '#a3b5c3', { polygonOffset: false });
     this.mats.sky = lam(new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? '#d3e6c4' : '#cfe3b4', { polygonOffset: false, transparent: true, opacity: 0.45, depthWrite: false });   // skylight sheets: one sees through them
     this.mats.trim = lam(new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? '#a9bccb' : '#7f93a3', { polygonOffset: false });   // the trims at the edges of the sheets: told from them
@@ -588,6 +590,7 @@ export class View3D {
     }
     const edgeLines = recs.length ? this.addBatches(recs, edgeChunks, batch) : null;
     if (state.genericWalls && this.genericOn !== false) this.addGeneric(state.genericWalls, shown, addPick);
+    if (state.masonry) this.addMasonry(state.masonry, shown, addPick);
     this.addPictures(state.pictures || [], addPick);
     const restBox = this.box.clone();
     this.box.union(partBox);
@@ -678,12 +681,25 @@ export class View3D {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(segs, 3)); this.root.add(new THREE.LineSegments(geo, this.mats.gwallEdge));
   }
 
+  /** The walls of block and brick (mas/mas-body.js): see-through bodies, their edges, and the line of each course; those of a very large project would only be a grey cloud, and are left out. */
+  addMasonry(walls, shown, addPick) {
+    const edges = [], lines = [], most = 20000, lineSet = (l, mat) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(l.flat(2), 3)); this.root.add(new THREE.LineSegments(geo, mat)); };
+    for (const w of walls) {
+      if (!shown(w.phase) || this.off?.('masonry:' + w.id)) continue;
+      const { mesh: m, edges: e, lines: l } = masonryPieces(w), geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(m.idx.flatMap((i) => m.pos.slice(3 * i, 3 * i + 3)), 3)); geo.computeVertexNormals(); geo.computeBoundingBox(); this.box.union(geo.boundingBox);
+      addPick(new THREE.Mesh(geo, this.mats.masonry), { kind: 'masonry', id: w.id }, 'masonry');
+      for (const q of e) edges.push(q); for (const q of l) lines.push(q);
+    }
+    if (edges.length) lineSet(edges, this.mats.masonryEdge); if (lines.length && lines.length <= most) lineSet(lines, this.mats.masonryLine);
+  }
+
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
     // hidden steel is left to updateParts; hidden concrete is made anew
-    const gone = this.off ? [['footing', state.footings], ['rc', state.rc?.elements], ['rchand', state.rc?.placed], ['rcbar', state.rc?.loose], ['gwall', state.genericWalls]].flatMap(([kind, l]) => (l || []).map((x) => kind + ':' + x.id)).filter(this.off) : [];
+    const gone = this.off ? [['footing', state.footings], ['rc', state.rc?.elements], ['rchand', state.rc?.placed], ['rcbar', state.rc?.loose], ['gwall', state.genericWalls], ['masonry', state.masonry]].flatMap(([kind, l]) => (l || []).map((x) => kind + ':' + x.id)).filter(this.off) : [];
     return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, state.rc ? [state.dappedEnds || null, state.corbels || null] : null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
-      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : []), ...(state.genericWalls ? [this.genericOn !== false ? state.genericWalls : 'off'] : []), ...(gone.length ? [gone] : [])]);
+      [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : []), ...(state.genericWalls ? [this.genericOn !== false ? state.genericWalls : 'off'] : []), ...(state.masonry ? [{ masonry: state.masonry }] : []), ...(gone.length ? [gone] : [])]);
   }
 
   /**
@@ -956,7 +972,7 @@ export class View3D {
       if (!m.userData.ref) continue;
       const on = sel.has(key(m.userData.ref));
       if (m.userData.mat === 'picture') { m.userData.outline.material = on ? this.mats.pickLine : this.mats.gridFaint; continue; }   // the picture stays itself; its outline shows it is picked
-      m.material = on ? (m.userData.mat === 'concrete' || m.userData.ref.kind === 'gwall' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
+      m.material = on ? (m.userData.mat === 'concrete' || m.userData.ref.kind === 'gwall' || m.userData.ref.kind === 'masonry' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
     }
     this.coverLayer?.lit();
     this.trueCuts.resume();
@@ -1363,7 +1379,7 @@ export class View3D {
     const hits = ray.intersectObjects(mat ? this.pickables.filter((o) => (typeof mat === 'function' ? mat(o.userData.mat) : o.userData.mat === mat)) : this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
     if (this.debugPick) this.lastHits = hits.map((h) => ({ mat: h.object.userData.mat, ref: h.object.userData.refs ? h.object.userData.refs[h.batchId] : h.object.userData.ref, batchId: h.batchId, d: h.distance, p: [h.point.x / MM, h.point.y / MM, h.point.z / MM] }));   // for tests
     // solid steel before see-through concrete, then the generic walls, and a reference picture (under everything) last
-    const rank = (o) => (o.userData.mat === 'picture' ? 3 : String(o.userData.mat).startsWith('gwall-') ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
+    const rank = (o) => (o.userData.mat === 'picture' ? 3 : o.userData.mat === 'masonry' || String(o.userData.mat).startsWith('gwall-') ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
     hits.sort((a, b) => rank(a.object) - rank(b.object) || a.distance - b.distance);
     const refOf = (q) => (q.object.userData.bolts ? null : q.object.userData.refs ? q.object.userData.refs[q.batchId] || null : q.object.userData.ref);
     const h = only ? hits.find((q) => only(refOf(q), q.object.userData.mat)) : hits[0];

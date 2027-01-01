@@ -26,8 +26,8 @@ const SHORT = new Set(['m', 'n', 's', 'd']), MARKED = new Set(['prodLog', 'lots'
 const SHEET = new Set(['sheet', 'on']), BY_SHEET = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits', 'issues', 'sendings']);
 /** What has no numbers of the model's in it. Own connections and templates have numbers of their own inside; what a list of bars says is on paper. */
 const PLAIN = new Set(['grids', 'levels', 'gridLevels', 'phases', 'profiles', 'numbering', 'sheetSetup', 'prodStages', 'topics', 'clashBook']), OUTER = new Set(['ownConns', 'reportFormats', 'barLists', 'connTemplates', 'versions', 'pictures', 'backgrounds', 'refModels', 'pointClouds']), RULES = 'connRules';   // of the rules only the numbers they have and those of the templates and own connections they name: the rest is words
-/** Of grids, generic walls, surfaces of sheets, planes, views, notes, hand welds and welds along an edge: nothing in a piece or a joint names them, and there the same word may be a part of a connection. */
-const LOOSE = /^[acelpvnyq]\d/, STEEL = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc']);
+/** Of grids, generic walls, walls of block or brick, surfaces of sheets, planes, views, notes, hand welds and welds along an edge: nothing in a piece or a joint names them, and there the same word may be a part of a connection. */
+const LOOSE = /^[aceilpvnyq]\d/, STEEL = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc']);
 
 /** Every thing with a number: id → { list, x }; a list inside a thing is said with it ('members/#m1/holes'). */
 function things(state) {
@@ -91,7 +91,7 @@ export function renumber(state, map, { build = null } = {}) {
   const out = {};
   for (const k of Object.keys(state)) { const v = state[k]; steel = STEEL.has(k); out[k] = !v || typeof v !== 'object' || PLAIN.has(k) ? v : k === RULES ? movedRules(v, map) : OUTER.has(k) ? v.map((x) => (map.has(x.id) ? { ...x, id: map.get(x.id) } : x)) : walk(v, '', k); }
   steel = false; if (out.connections) out.connections = out.connections.map((c) => (c.by && map.has(c.by.r) ? { ...c, by: { ...c.by, r: map.get(c.by.r) } } : c));   // the rule that made it
-  if (state.clashBook) { const piece = (s) => String(s).replace(/^(part|footing|rccorbel|rcbar|rc|hand|bar|bolt|loose|stair|gwall|host:)?([a-z]{1,4}-?\d+)(?![A-Za-z0-9_])/, (_, k = '', id) => k + one(id)); out.clashBook = state.clashBook.map((x) => { const a = piece(x.a), b = piece(x.b); return a === x.a && b === x.b ? x : { ...x, a, b, id: clashId(x.rule, a, b) }; }); }
+  if (state.clashBook) { const piece = (s) => String(s).replace(/^(part|footing|rccorbel|rcbar|rc|hand|bar|bolt|loose|stair|gwall|masonry|host:)?([a-z]{1,4}-?\d+)(?![A-Za-z0-9_])/, (_, k = '', id) => k + one(id)); out.clashBook = state.clashBook.map((x) => { const a = piece(x.a), b = piece(x.b); return a === x.a && b === x.b ? x : { ...x, a, b, id: clashId(x.rule, a, b) }; }); }
   if (build && state.topics?.some((q) => /[0-3][0-9A-Za-z_$]{21}/.test(JSON.stringify(q.views || '')))) {   // their pieces are said by the numbers they have in an IFC file
     const seed = guidSeed(state), to = new Map(), put = (kind, id) => { const now = all(id); if (now !== id) to.set(guidFor(seed + kind + id), guidFor(seed + kind + now)); }; try { for (const p of build(state).parts) { put('part', p.id); put('asm', p.id); } } catch { /* nothing to go by */ }
     for (const f of state.footings || []) put('footing', f.id); for (const e of state.rc?.elements || []) put('rc', e.id);
