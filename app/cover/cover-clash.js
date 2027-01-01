@@ -1,13 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * cover/cover-clash.js — the sheets, trims, gutters and downspouts of roofs, walls and decks in the clash check: their bodies for clash-mesh.js, what of them is meant to touch, and when something goes through a sheet. No DOM. Millimetres.
+ * cover/cover-clash.js — the sheets, trims, gutters, downspouts and pour stops of roofs, walls and decks in the clash check: their bodies for clash-mesh.js, what of them is meant to touch, and when something goes through a sheet. No DOM. Millimetres.
  *
- *   coverPieces(state, built, { keep, put, marks })    gives `put` (clash-mesh.js) one piece for each element of the IFC (cover-ifc.js): a sheet, a run of trim, a part of a gutter with all its boxes, a leg of a downspout.
- *        key    the seed of its GlobalId: 'cover' + 'l1.12.2', 'cover' + 'l1.t.ridge.1', 'cover' + 'l1.g.eave.1' + '/2', 'cover' + 'l1.d.eave.1.2' + '/1'
- *        on     the members that hold its surface        slab   of a deck: its slab        wall, deck        sheet   only of a sheet: { thin, near(box, pad), rough(pad), skins(gap) }
- *        What gets a body later, studs and pour stops, is no sheet: it goes in the groups of the bolts and the plates, where their own rules are
+ *   coverPieces(state, built, { keep, put, marks })    gives `put` (clash-mesh.js) one piece for each element of the IFC (cover-ifc.js): a sheet, a run of trim, a part of a gutter with all its boxes, a leg of a downspout, a run of pour stop.
+ *        key    the seed of its GlobalId: 'cover' + 'l1.12.2', 'cover' + 'l1.t.ridge.1', 'cover' + 'l1.g.eave.1' + '/2', 'cover' + 'l1.d.eave.1.2' + '/1', 'cover' + 'l1.t.c1.0'
+ *        on     the members that hold its surface        slab   of a deck: its slab        wall, deck        sheet   only of a sheet and a pour stop: { thin, near(box, pad), rough(pad), skins(gap) }
+ *        An edge of bent plate is steel and no piece of this. Shear studs are in no group: they go through the deck on purpose
  *   meantToMeet(a, b, built) → may these two touch, whatever the rule
- *   sheetMeets(a, b, rule, row) → what between() of clash-dist.js gives, or null        row.ribs: how many pairs came as far as the ribs
+ *   edgePlates(built) → Map(member of an edge of bent plate → the keys of its slab and its deck)        ownEdge(edges, a, b) → is one of these two such a plate, and the other what it closes
+ *   sheetMeets(a, b, rule, row) → what between() of clash-dist.js gives, or null        row.ribs: how many pairs came as far as the ribs, or the legs of a stop
  *
  * A sheet is tested in three steps, so that two thousand are quick: the box of the other piece, turned to the sheet; a flat box as deep as the ribs; and only then the folds.
  * It is a clash when something goes THROUGH it: the sheet is taken twice, `gap` further out and `gap` further in, and `gap` shorter at its four sides, and both have to be cut. What lies against it or presses it from one side is never told,
@@ -18,13 +19,14 @@ import { pointAt } from './cover-rec.js';
 import { pieceId, coverMarks } from './marks.js';
 import { trimBody } from './trim-body.js';
 import { boxesOf, pipeBoxes } from './gutter-body.js';
-import { shapeName, trimName, drainName, pipeName } from './cover-words.js';
+import { stopBody, stopSkin } from './stop-body.js';
+import { shapeName, trimName, drainName, pipeName, stopName } from './cover-words.js';
 import { cross } from '../geom.js';
 import { solid, between, cuts } from '../clash-dist.js';
 import { inBox, alongRay, rayTri } from '../rmod-tree.js';
 
 export const FOOT = 25;   // mm a plate of a member may stand over the foot of a wall sheet: the base plates of door jambs, where the sheet is cut on site. Our proposal, no value of a table
-const STEEL = new Set(['members', 'plates', 'stairs']), OURS = new Set(['sheets', 'trims', 'gutters']), E = 1e-6;
+const STEEL = new Set(['members', 'plates', 'stairs']), OURS = new Set(['sheets', 'trims', 'gutters', 'stops']), E = 1e-6;
 
 /** Faces of any number of corners → triangles. */
 function soup(faces) { const pos = [], idx = []; for (const Q of faces) { const b = pos.length / 3; for (const p of Q) pos.push(p[0], p[1], p[2]); for (let i = 1; i + 1 < Q.length; i++) idx.push(b, b + i, b + i + 1); } return { pos, idx }; }
@@ -62,6 +64,14 @@ export function coverPieces(state, built, { keep = () => true, put, marks = fals
       g.parts.forEach((p, i) => put(of('gutters', g.key + '/' + (i + 1), g.key + '.1', drainName(g.rec)), () => soup(boxesOf({ ...g, parts: [p] }).flatMap(boxFaces))));
       for (const d of g.downs) if (d.legs.length) pipeBoxes(g, d).forEach((b, i) => put(of('gutters', d.key + '/' + (i + 1), d.key + '.1', pipeName(d.pipe)), () => soup(boxFaces(b))));
     }
+    for (const q of m.stops || []) {
+      if (q.kind === 'plate' || !(q.len > 0.001)) continue; const { faces } = stopBody(q), all = faces.flat(), d = q.b.map((v, i) => (v - q.a[i]) / q.len), ax = [d, q.in, [0, 0, 1]], on2 = ax.map((x) => { const v = all.map((p) => x[0] * p[0] + x[1] * p[1] + x[2] * p[2]); return [Math.min(...v), Math.max(...v)]; }), half = on2.map(([a, b]) => (b - a) / 2), mid = on2.map(([a, b]) => (a + b) / 2), c = [0, 1, 2].map((i) => ax.reduce((v, x, k) => v + x[i] * mid[k], 0)); let rough = null, skins = null;
+      put({ ...of('stops', q.key, q.key + '.1', stopName(q)), on: new Set([...on, ...q.beams]), faces: true, volume: (mesh) => areaOf(mesh) * (q.t || 0), sheet: { thin: true,
+        near: ({ lo, hi }, pad) => ax.every((x, k) => { let v = 0, r = 0; for (let i = 0; i < 3; i++) { v += x[i] * ((lo[i] + hi[i]) / 2 - c[i]); r += Math.abs(x[i]) * (hi[i] - lo[i]) / 2; } return Math.abs(v) <= r + half[k] + pad; }),
+        rough: (pad) => { if (rough?.pad !== pad) { const b = soup(boxFaces({ c, ax, h: half.map((h) => h + pad) })); rough = { pad, S: solid(b.pos, b.idx) }; } return rough.S; },
+        skins: (g) => { if (skins?.g !== g) skins = { g, S: [-g, g].map((k) => { const b = soup(stopSkin(q, k, g)); return solid(b.pos, b.idx, { closed: false }); }) }; return skins.S; },
+      } }, () => soup(faces), spanOf(all));
+    }
   }
 }
 
@@ -74,6 +84,10 @@ export function meantToMeet(a, b, built) {
   if (c.deck && isColumn(built.byId.get(x.part), built)) return true;   // the deck is cut round the columns that go on up, on site: every floor has them
   return !!c.sheet && c.wall && x.group === 'plates' && !!built.byId.get(x.part)?.attachTo && x.box.hi[2] - c.box.lo[2] <= FOOT;
 }
+
+/** The plates that a person had made along an edge of a slab are steel like any other, but what they close is not in their way: the slab, its deck and the stops beside them. */
+export function edgePlates(built) { const out = new Map(); for (const m of built.covers?.values() || []) for (const q of m.stops || []) if (q.kind === 'plate') for (const id of q.ids) out.set(id, new Set(['rc' + m.slab, 'cover' + m.id])); return out; }
+export const ownEdge = (edges, a, b) => !!edges.size && [[a, b], [b, a]].some(([p, x]) => !!p.member && !!x.host && !!edges.get(p.member)?.has(x.host));
 
 /** The middle of where the two cross: the edges of each through the faces of the other. null: none was found. */
 function meeting(A, B) {

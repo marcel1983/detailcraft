@@ -12,5 +12,5 @@ keywords: usd, usda, usdc, usdz, openusd, export, steel, assembly, marks, profil
 Each assembly is one object holding its parts; each part is its section run along its length, with copes cut. Every part carries its part mark, profile, grade, length and weight. Everything is in meters with Z up. A curved (rolled) member is written as it is rolled, within 0.5 mm of its true curve, and its length is the length along the bar; a bent plate is written bent.
 
 :::note
-Bolt holes, bolts, shear studs, welds, footings, and the sheets of roofs, walls and decks with their trims and gutters are not in the USD meshes. They are in the IFC, NC and BOM outputs.
+Bolt holes, bolts, shear studs, welds, footings, and the sheets of roofs, walls and decks with their trims, gutters and pour stops are not in the USD meshes. They are in the IFC, NC and BOM outputs.
 :::

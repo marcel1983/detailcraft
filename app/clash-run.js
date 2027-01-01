@@ -23,7 +23,7 @@ import { boxTree, inBox } from './rmod-tree.js';
 import { clashId, signOf } from './clash-book.js';
 import { isCloud, besideBars } from './clash-rules.js';
 import { membersOf } from './conn-kinds.js';
-import { meantToMeet, sheetMeets } from './cover/cover-clash.js';
+import { meantToMeet, sheetMeets, edgePlates, ownEdge } from './cover/cover-clash.js';
 import { laidCloud } from './pc-geo.js';
 import { runCloud, boxLimit } from './pc-check.js';
 
@@ -40,14 +40,14 @@ export function runNow(o) { const g = clashRun(o); for (;;) { const r = g.next()
 export function* clashRun({ state, built, marks = null, phases = null, rules, models = [], clouds = [] }) {
   const t0 = Date.now(), ours = ourPieces(state, built, { phases, marks }), sets = [ours, ...models.map(({ r, flat }) => refPieces(r, flat))], items = [], checked = [], notes = [], had = new Map(), opened = new Set(), torn = new Set(), byKey = new Map(ours.list.map((p) => [p.key, p])), byPart = new Map(ours.list.filter((p) => p.part).map((p) => [p.part, p]));
   const note = (key, fills = {}) => { if (!notes.some((n) => n.key === key && JSON.stringify(n.fills) === JSON.stringify(fills))) notes.push({ key, fills }); };
-  const on = rules.filter((r) => !r.off), order = ['twice', 'touch', 'clear', 'wrench'], list = [...on].sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)), pick = new Map(), old = new Map(), beside = besideBars(state); let cut = false, meant = null;
+  const on = rules.filter((r) => !r.off), order = ['twice', 'touch', 'clear', 'wrench'], list = [...on].sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)), pick = new Map(), old = new Map(), beside = besideBars(state); let cut = false, meant = null, edges = null;
   /** The pieces of a group: { at: [[set, i]], tree }. */
   const group = (g) => { let q = pick.get(g); if (!q) { const at = []; for (const s of sets) for (let i = 0; i < s.n; i++) if (s.is(i, g)) at.push([s, i]); const B = new Float64Array(6 * at.length); at.forEach(([s, i], j) => B.set(s.boxes.subarray(6 * i, 6 * i + 6), 6 * j)); pick.set(g, q = { at, B, tree: boxTree(B, at.length) }); } return q; };
   const pairKey = (a, b) => (a.key < b.key ? a.key + '\u0001' + b.key : b.key + '\u0001' + a.key);
   function put(rule, a, b, x) { if (items.length >= MAX_ITEMS) { cut = true; return; } const id = clashId(rule.id, a.key, b.key); if (had.has(rule.id + '|' + id)) return; had.set(rule.id + '|' + id, 1); had.set(pairKey(a, b), rule.kind); items.push({ id, rule: rule.id, kind: rule.kind, a, b, d: x.d, at: x.at, pa: x.pa || x.at, pb: x.pb || x.at, sig: signOf(a, b, x), ...(x.open ? { open: true } : {}), ...(x.own ? { own: x.own } : {}), ...(x.through ? { through: true } : {}), ...(x.n ? { n: x.n } : {}), ...(x.free !== undefined ? { free: x.free } : {}) }); }
   /** Two of ours that are meant to be together. */
   function together(a, b, kind) {
-    if (a.group === 'ref' || b.group === 'ref') return false; const G = [a.group, b.group]; if (meantToMeet(a, b, built)) return true;
+    if (a.group === 'ref' || b.group === 'ref') return false; const G = [a.group, b.group]; if (meantToMeet(a, b, built) || ownEdge(edges ||= edgePlates(built), a, b)) return true;
     if (G.includes('anchors') && G.some((g) => CAST.has(g))) { note('anchors'); return true; } if (G.includes('rebar') && G.some((g) => CAST.has(g))) { note('bars'); return true; } if (a.group === 'rebar' && b.group === 'rebar' && a.host === b.host) { note('bars'); return true; }
     if (a.group === 'concrete' && b.group === 'concrete' && a.host === b.host) return true;   // a corbel on its column
     if (beside && a.role && b.role) { if ([a, b].some((p) => p.role === 'tie')) { note('bar-ties'); return true; } if ([a, b].every((p) => p.role === 'post' || p.role === 'foot')) { note('bar-laps'); return true; } }
@@ -73,7 +73,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
     if (legacy) {
       { const inP = (p) => !phases || phases.has(p.phase || 1), arcs = new Set(built.parts.filter((p) => p.curve && !p.curve.kind && inP(p)).map((p) => p.id)), n = arcs.size && state.connections.filter((c) => membersOf(c).some((id) => arcs.has(id))).length; if (n) note('chord', { n }); }
       const L = before(rule.gap)[legacy]; row.near = L.length;
-      for (const c of L) { const a = legacy === 'bolts' ? boltPieces.get(built.bolts[c.bolt]) : byPart.get(c.aPart), b = byPart.get(c.bPart); if (!a || !b || !inGroups(rule, a, b) || had.get(pairKey(a, b)) === 'twice') continue; put(rule, a, b, { d: -c.depth, at: c.at, own: c.own }); }
+      for (const c of L) { const a = legacy === 'bolts' ? boltPieces.get(built.bolts[c.bolt]) : byPart.get(c.aPart), b = byPart.get(c.bPart); if (!a || !b || !inGroups(rule, a, b) || had.get(pairKey(a, b)) === 'twice' || ownEdge(edges ||= edgePlates(built), a, b)) continue; put(rule, a, b, { d: -c.depth, at: c.at, own: c.own }); }
       row.found = items.length - start; continue;
     }
     if (rule.kind === 'wrench') { yield* wrench(rule, A, B, row); row.found = items.length - start; continue; }
@@ -118,7 +118,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
 
   for (const r of rules) if (r.off) checked.push({ rule: r.id, a: 0, b: 0, near: 0, found: 0, why: 'off' });
   sets.slice(1).forEach((s, i) => { if (s.off) note('ref-off', { n: s.off, name: models[i].r.name }); });
-  { const has = ['steel', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'ref', 'generic', 'sheets', 'trims', 'gutters'].filter((g) => group(g).at.length), cast = has.some((g) => CAST.has(g)), ours = ['sheets', 'trims', 'gutters'], covers = (g, x) => g === x || (g === 'sheeting' && ours.includes(x)), left = [];   // what is there and no rule in use compares
+  { const has = ['steel', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'ref', 'generic', 'sheets', 'trims', 'gutters', 'stops'].filter((g) => group(g).at.length), cast = has.some((g) => CAST.has(g)), ours = ['sheets', 'trims', 'gutters', 'stops'], covers = (g, x) => g === x || (g === 'sheeting' && ours.includes(x)), left = [];   // what is there and no rule in use compares
     if (cast && has.includes('anchors')) note('anchors'); if (cast && has.includes('rebar')) note('bars');
     has.forEach((x, i) => { for (const y of has.slice(i)) { if (y === 'generic' && x !== 'steel' && x !== 'bolts') continue; if (ours.includes(y) && !['steel', 'bolts', 'footings', 'concrete', 'ref'].includes(x)) continue; if ([x, y].some((g) => CAST.has(g)) && [x, y].some((g) => g === 'anchors' || g === 'rebar')) continue; if (!on.some((r) => (r.kind === 'touch' || r.kind === 'clear') && ((covers(r.a, x) && covers(r.b, y)) || (covers(r.a, y) && covers(r.b, x))))) left.push([x, y]); } });
     if (scans.length && has.includes('steel') && !on.some((r) => isCloud(r.a) || isCloud(r.b))) left.push(['steel', 'cloud']);

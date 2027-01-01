@@ -18,7 +18,7 @@
  *     made.problems gets { why, vars, key }: 'stop-engineer' { n } · 'stop-beam' { edge } · 'stop-light' · 'stop-thin' { is, min } · 'stop-leg' { is, min } · 'stop-deck' { d, edge } (in the place of 'deck-hang' there) · 'stop-plate' { n, edges }
  *   endDeck(made, edge) → a patch { over: { eave: −229.8 } } with which the deck ends at the edge of the flange, or null: that whole side of the deck has not one overhang
  *
- * IFC and clash read made.stops and stop-body.js; they are not done here.
+ * The IFC file (cover-ifc.js) and the clash check (cover-clash.js) read made.stops and stop-body.js.
  */
 import { levelsUnder, bearings } from './deck-supports.js';
 import { slabFace, DECK } from './deck.js';

@@ -1,21 +1,22 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* i18n-ignore-file — geometry, and names and values in the IFC file (a data format); the app words what coverNotes and readCover answer */
 /**
- * cover/cover-ifc.js — the surfaces of sheets in an IFC4 file, and back: roofs, walls and decks with their trims, gutters and downspouts. No DOM. Millimetres.
+ * cover/cover-ifc.js — the surfaces of sheets in an IFC4 file, and back: roofs, walls and decks with their trims, gutters, downspouts and pour stops. No DOM. Millimetres.
  * Written after everything else (ifc.js), so that no other line, number or GlobalId of the file changes for it: its place in the storeys is a relation of its own.
  *
  *   writeCovers(state, built, kit)      kit: what writeIfc writes with
  *   definitionOf(text) → what a "Definition" holds, or null        readCover(def) → null: not ours | { why, vars? } | { on, slab, cover, shapes, trims, lost: how many of its trims and gutters cannot be made again }      of a group of a file. Untrusted      why: 'version' | 'record' | what checkCover says
- *   bringCover(tx, got, { slab, phase }) → { id, points } | { why }      inside a change. slab: the id of its slab in this model, or none        points: it does not stand any more on what it stood on
+ *   bringCover(tx, got, { slab, phase }) → { id, points, bare? } | { why }      inside a change. bare: a deck without the slab that its pour stops need. slab: the id of its slab in this model, or none        points: it does not stand any more on what it stood on
  *   coverNotes(P, scope) → ['deck-solid' | 'level-covers']      what the person is told of a file: P, a part of the job (scope.js) or all of it        coverParts(P) → how many elements there are of it in the file
  *   coverKeys(state, built, groups?) → [[seed of a GlobalId, id of the surface]]
  *   deckedSlabs(state, built) → Set of the ids of the slabs over a deck
- *   ribbons(folds, t), chains(folds), cutBody(made, piece, chain, t), closed(tris), volumeOf(pts, tris)        for the tests
+ *   ribbons(folds, t), chains(folds), cutBody(made, piece, chain, t), stopBodies(stop), closed(tris), volumeOf(pts, tris)        for the tests
  *
- * One element for each sheet, run of trim, part of a gutter and leg of a downspout. IFC4 ADD2 TC1, standards.buildingsmart.org: a roof sheet is an IfcCovering .ROOFING., a wall sheet .CLADDING., a trim .MOLDING. (ifccoveringtypeenum),
- * a gutter an IfcPipeSegment .GUTTER., a downspout .RIGIDSEGMENT. (ifcpipesegmenttypeenum). No page names steel deck: IfcPlate .SHEET. (ifcplatetypeenum) is the nearest, and a choice of this program.
+ * One element for each sheet, run of trim, part of a gutter, leg of a downspout and run of pour stop. IFC4 ADD2 TC1, standards.buildingsmart.org: a roof sheet is an IfcCovering .ROOFING., a wall sheet .CLADDING., a trim .MOLDING. (ifccoveringtypeenum),
+ * a gutter an IfcPipeSegment .GUTTER., a downspout .RIGIDSEGMENT. (ifcpipesegmenttypeenum). No page names steel deck: IfcPlate .SHEET. (ifcplatetypeenum) is the nearest, and a choice of this program; a pour stop, which goes with it, is the same with its own ObjectType. An edge of bent plate is a member, and written with the steel.
  * Shape: a sheet with square ends is one profile for all that are alike, placed with an IfcMappedItem; one that is cut askew or notched, and a gutter, is a faceted body of its own. They lie on the steel, without the 5 mm that the 3D view
  * leaves. Where nobody gave a thickness the body is 0.5 thick and there is no property Thickness. A trim under the sheets lies with its top on their underside, so within the purlin by its own thickness.
+ * A pour stop has its outer face at the edge of the concrete and lies on the flange: its thickness is within the slab. Of one whose overhang nobody knows the leg is as long as it has to be on the flange, and there is no property Overhang.
  * The GlobalId of a piece comes from 'cover' + its piece id (marks.js); clash items have the same key. Weight and Pieces are as they are ordered, so that they add up to the lists.
  * The record of each surface is in an IfcGroup of its pieces. Coming back the surface is made from it again: what another program did to a sheet is not read. A form does not come back and steel gets new numbers, so what stands on those is
  * written by points; a deck on a slab says the GlobalId of its slab.
@@ -27,6 +28,7 @@ import { coverMarks, pieceId } from './marks.js';
 import { cleanShape } from './shapes.js';
 import { cleanTrimShape, trimShapesUsed } from './trims.js';
 import { sectionAt, OFF } from './trim-body.js';
+import { stopSection, stopAt } from './stop-body.js';
 import { DRAIN } from './drains.js';
 import { ringOf, sectionOf, pointOf, dropAt, stations } from './gutter-body.js';
 import { add, sub, mul, dot, cross, norm } from '../geom.js';
@@ -40,10 +42,12 @@ export const deckedSlabs = (state, built) => new Set(((built?.whole?.state || st
 export function coverNotes({ state, built }, scope = null) {
   const over = deckedSlabs(state, built); return [...(over.size && state.rc?.elements?.some((e) => over.has(e.id)) ? ['deck-solid'] : []), ...(scope?.k === 'level' && (built.whole?.state || state).covers?.length ? ['level-covers'] : [])];
 }
+/** The pour stops that are pieces of their own. */
+const sheetStops = (m) => (m.stops || []).filter((q) => q.kind !== 'plate' && q.len > 0.001);
 /** [[what the GlobalId of an element is made from, the id of its surface]], the group of each surface too with `groups`. */
 export function coverKeys(state, built, groups = false) {
   if (!state.covers?.length) return []; const J = jobOf(state, built);
-  return madeIn(state, J).flatMap((m) => [...m.laid.pieces.map((p) => p.key), ...(m.trims || []).filter((q) => q.n).map((q) => q.key), ...(m.gutters || []).flatMap((g) => [...g.parts.map((_, i) => g.key + '/' + (i + 1)), ...g.downs.flatMap((d) => (d.pieces ? d.legs.map((_, i) => d.key + '/' + (i + 1)) : []))])].map((k) => ['cover' + m.id + '.' + k, m.id]).concat(groups ? [['covergroup' + m.id, m.id]] : []));
+  return madeIn(state, J).flatMap((m) => [...m.laid.pieces.map((p) => p.key), ...(m.trims || []).filter((q) => q.n).map((q) => q.key), ...(m.gutters || []).flatMap((g) => [...g.parts.map((_, i) => g.key + '/' + (i + 1)), ...g.downs.flatMap((d) => (d.pieces ? d.legs.map((_, i) => d.key + '/' + (i + 1)) : []))]), ...sheetStops(m).map((q) => q.key)].map((k) => ['cover' + m.id + '.' + k, m.id]).concat(groups ? [['covergroup' + m.id, m.id]] : []));
 }
 export const coverParts = ({ state, built }) => coverKeys(state, built).length;
 
@@ -106,6 +110,14 @@ export function gutterBodies(g, p, o) {
   const S = sectionOf(g).filter(([x]) => g.edge !== 'valley' || (x > g.x0 - 1e-6 && x < g.x0 + g.w + 1e-6)), n = S.length;   // a cap as gutter-body.js draws it: from the corner at the bottom of its back
   const cap = (j, du) => { const T = []; for (let i = 0; i + 2 < n; i++) { const [b, c] = [i + 2, (i + 3) % n]; T.push([1, b, c], [n + c, n + b, n + 1]); } for (let i = 0; i < n; i++) { const k = (i + 1) % n; T.push([k, i, n + i], [k, n + i, n + k]); } return { pts: [...put(S, j), ...put(S, j, du)], tris: T }; };
   const way = Math.sign(p.u1 - p.u0) || 1; return [{ pts: at.flatMap((_, j) => put(ring, j)), tris }, ...(p.shut[0] && n > 2 ? [cap(0, way * t)] : []), ...(p.shut[1] && n > 2 ? [cap(at.length - 1, -way * t)] : [])].map(facesOut);
+}
+/** A run of pour stop with its thickness, mitred as stop-body.js draws it. Points from its lower corner. */
+export function stopBodies(q) {
+  const { put, from, to } = stopAt(q); return thick(stopSection(q), -(q.t || THIN)).map((P) => {
+    const n = P.length, tris = [], quad = (a, b, c, d) => tris.push([a, b, c], [a, c, d]), at = (end) => P.map((p) => sub(put(end(p[0]), p), q.a).map(r3));
+    for (let k = 0; k < n; k++) { const j = (k + 1) % n; quad(k, j, n + j, n + k); } for (let k = 0; k + 1 < n / 2; k++) { quad(n - 1 - k, n - 2 - k, k + 1, k); quad(n + k, n + k + 1, 2 * n - 2 - k, 2 * n - 1 - k); }
+    return facesOut({ pts: [...at(from), ...at(to)], tris });
+  });
 }
 /** The section of a trim, on sheets that lie on the steel: sectionAt is made for the 3D view, where they lie OFF over it. */
 export function trimSection(q, d, d2) { const S = sectionAt(q, d - OFF, d2 === null ? null : d2 - OFF); if (q.seat !== 'under' || S.length < 2) return S; const c = S[Math.min((q.bend || 2) - 1, S.length - 1)], x = q.edge === 'valley' ? c[0] : 0; return S.map((p) => [p[0] - x, p[1] - c[1]]); }   // only down: how far out it stands is over the sheets beside it
@@ -178,6 +190,7 @@ export function writeCovers(state, built, { w, S, R, seed, storeyFor, place, bod
         put('IFCPIPESEGMENT', '.RIGIDSEGMENT.', 'DOWNSPOUT', d.key + '/' + (i + 1), marks.get(pieceId(m, { key: d.key + '.1' })), Math.min(l.a[2], l.b[2]), (st) => place(st, l.a, norm(sub(l.b, l.a)), along), () => mapped(['d', q.form, q.a, q.b, t, r3(L)].join('|'), () => [push(w.once(q.form === 'round' ? 'IFCCIRCLEHOLLOWPROFILEDEF(.AREA.,$,$,' + R(q.a / 2) + ',' + R(t) + ')' : 'IFCRECTANGLEHOLLOWPROFILEDEF(.AREA.,$,$,' + [q.a, q.b, t].map(R).join(',') + ',$,$)'), L)]), [text('Shape', q.form === 'round' ? 'Round' : 'Rectangular'), ...sheet(q), size('Length', L), size('Width', q.a), ...(q.form === 'round' ? [] : [size('Depth', q.b)]), ['Pieces', 'IFCINTEGER', l.n || null], ['Weight', 'IFCMASSMEASURE', order((l.n || 0) * q.stock / 1000, d.metre)]]);
       });
     }
+    for (const q of sheetStops(m)) put('IFCPLATE', '.SHEET.', 'POUR STOP', q.key, marks.get(pieceId(m, { key: q.key + '.1' })), Math.min(q.a[2], q.b[2]), (st) => place(st, q.a, [0, 0, 1], [1, 0, 0]), () => facets(stopBodies(q)), [...sheet({ t: q.t, label: q.gauge, finish: q.finish }), size('Length', q.len), size('Height', q.high), size('Overhang', q.over?.[1]), ['Pieces', 'IFCINTEGER', q.n], ['Weight', 'IFCMASSMEASURE', q.weight > 0 ? q.weight : null]]);
     groups.push({ m, ids, name, what: what === 'STEEL DECK' ? what : what + 'S', phase });
   }
   for (const { pid, cls, mark, all, ids } of sets.values()) {
@@ -208,9 +221,10 @@ function shapeIn(list = [], s, put) {
   let name = base, k = 2; while (list.some((q) => q.name === name)) name = base.slice(0, 34).trim() + ' (' + k++ + ')'; return put({ ...s, name });
 }
 export function bringCover(tx, { on, cover, shapes, trims }, { slab = null, phase = 1 } = {}) {
-  let w = { ...cover }, points = on === 'form' || on === 'steel';
+  let w = { ...cover }, points = on === 'form' || on === 'steel'; const bare = !!w.deck?.stops && !!w.on?.slab && !slab;
+  if (w.deck?.stops) w.deck = { ...w.deck, stops: w.deck.stops.map(({ ids: _, ...q }) => q) };   // the plates of an edge have other numbers here, and one of those may be another plate's
   if (w.on) { if (w.on.slab && slab) w.on = { slab }; else { points = true; w = letGo(w, []); if (!w) return { why: 'place' }; } }
   if (isOwn(w.shape)) w.shape = shapeIn(tx.s.coverShapes, shapes.get(w.shape), (q) => tx.addCoverShape(q));
   if (w.trims) { w.trims = w.trims.filter((q) => !isOwn(q.trim) || trims.has(q.trim)).map((q) => (isOwn(q.trim) ? { ...q, trim: shapeIn(tx.s.trimShapes, trims.get(q.trim), (x) => tx.addTrimShape(x)) } : q)); if (!w.trims.length) delete w.trims; }
-  return { id: tx.addCover({ ...w, phase }), points };
+  return { id: tx.addCover({ ...w, phase }), points, ...(bare ? { bare } : {}) };
 }

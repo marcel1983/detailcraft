@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: afa6a13c
+from: d0fcc27c
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -117,7 +117,7 @@ DetailCraft construye estas conexiones:
 | Plantas, elevaciones, detalles de obra, IFC, KISS, DXF de placas y acomodo de placas congelados con lo que se envía a producción; pasar las notas de una hoja a la marca nueva de las piezas que se quedan; el concreto en el mismo envío | Se congelan los planos de partes y ensambles, las marcas, las cantidades, las listas y los archivos NC ([Enviar a producción](topic:send-to-production)); para el concreto, el registro de las listas de varillas enviadas |
 | Horas de trabajo, costos, compras, y existencias más allá de las láminas de una computadora; conexión en vivo con un sistema de producción; leer etiquetas con la cámara; códigos de barras; peso por eje, amarres y permisos de carretera de un camión | {{ui:Producción}} guarda las etapas, los lotes y las cargas, lee la tabla del taller e imprime etiquetas con código QR ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Lugares de piezas soldadas marcados en tubos redondos y secciones formadas en frío en los archivos NC | Se escriben la marca de pieza (SI) y las placas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
-| Perforaciones para pernos, pernos, pernos de cortante, soldaduras, cimentaciones, láminas y losacero en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
+| Perforaciones para pernos, pernos, pernos de cortante, soldaduras, cimentaciones, láminas, losacero y fronteras de colado en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
 | Las crestas de la losacero descontadas de la losa, la malla electrosoldada y los tornillos de las láminas en el archivo IFC; las láminas en una exportación por nivel | La losa va maciza y el archivo lo dice; el volumen sin las crestas está en las listas de concreto, y la malla tiene su propia lista ([Láminas y losacero](topic:ifc-export#sheets-and-steel-deck)) |
 | Traer conexiones, cimentaciones, perforaciones rectangulares, placas dobladas y perforaciones en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, columnas, miembros, placas, ejes, niveles, perforaciones redondas y alargadas, recortes, pernos y varillas de refuerzo, y su informe enumera lo que dejó fuera |
 | Largos de pernos según la tabla de la norma para 8.8, 10.9 y otros pernos métricos de ISO y EN | Llevan el agarre y la holgura que usted dé; escriba un largo donde lo conozca ([Largo de los pernos](topic:bolt-lengths)) |

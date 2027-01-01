@@ -7,7 +7,7 @@
  *   refPieces(r, flat) → Pieces                     r: a reference model as it lies (rmod-rec.js); its pieces switched off are left out
  *   Pieces = { n, boxes: Float64Array (6 each), get(i) → piece, is(i, group) → bool }
  *   piece = { key (the same from one day to the next: the seed of its IFC GlobalId, or 'ref:<id>:<its own id>'), group: 'members' | 'plates' | 'stairs' | 'bolts' | 'anchors' | 'footings' | 'concrete' |
- *     'rebar' | 'generic' | 'sheets' | 'trims' | 'gutters' (these three: cover/cover-clash.js) | 'ref', name, mark, sort (what else tells it apart in a list), ref ({ kind, id } of the model, or { kind: 'refmodel', id, i }), part (its id in built), conn, host, box: { lo, hi }, guid,
+ *     'rebar' | 'generic' | 'sheets' | 'trims' | 'gutters' | 'stops' (these four: cover/cover-clash.js) | 'ref', name, mark, sort (what else tells it apart in a list), ref ({ kind, id } of the model, or { kind: 'refmodel', id, i }), part (its id in built), conn, host, box: { lo, hi }, guid,
  *     formed (the thickness of a plate that is bent, rolled or twisted: the outline around it is not what it is made of), around() (a rolled member: the outline of its section along its bend, curve-part.js),
  *     role (bars, only where bar is laid against bar: clash-rules.js besideBars): 'tie' | 'post' the bars of a column | 'foot' those of a footing | 'bar',
  *     faces (true: a thin sheet, its solid is only its faces), on, slab, sheet (of those of cover/cover-clash.js),
@@ -91,7 +91,7 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   for (const w of state.genericWalls || []) if (keep(w.phase)) put({ key: 'gwall' + w.id, group: 'generic', name: nameOf(w, t, state.genericWalls), ref: { kind: 'gwall', id: w.id }, host: 'gwall' + w.id }, () => meshOf(w));   // generic walls (gwall.js)
   coverPieces(state, built, { keep, put, marks: !!marks });
   const boxes = new Float64Array(6 * list.length); list.forEach((p, i) => { boxes.set(p.box.lo, 6 * i); boxes.set(p.box.hi, 6 * i + 3); });
-  return { n: list.length, boxes, get: (i) => list[i], is: (i, g) => list[i].group === g || (g === 'steel' && ['members', 'plates', 'stairs'].includes(list[i].group)) || (g === 'sheeting' && ['sheets', 'trims', 'gutters'].includes(list[i].group)), list };
+  return { n: list.length, boxes, get: (i) => list[i], is: (i, g) => list[i].group === g || (g === 'steel' && ['members', 'plates', 'stairs'].includes(list[i].group)) || (g === 'sheeting' && ['sheets', 'trims', 'gutters', 'stops'].includes(list[i].group)), list };
 }
 
 const GID = /^[0-3][0-9A-Za-z_$]{21}$/;

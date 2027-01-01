@@ -10,7 +10,7 @@
  *   problemSays(p, covers, of) → a problem of a surface (cover-build.js); one of a trim, a gutter or a downspout with its edge before it        problemText(p, covers, of) → without        of(member id) → what a member is called
  *   shapeSays(k, v) → a table of a shape in words, for a comparison: its laps, its gauges, its legs
  *   fastenerText(v) → a fastener of a deck in words: FASTENERS are kept as codes        spanText(v) → a length with its unit
- *   edgeText({ edge, hole }) → an edge of a slab in words        overText(over) → how far the slab goes past the steel there, two when the beam is not parallel        gaugeText(gauge) → "12 ga"; of none: by an engineer
+ *   edgeText({ edge, hole }) → an edge of a slab in words        overText(over) → how far the slab goes past the steel there, two when the beam is not parallel        gaugeText(gauge) → "12 ga"; of none: by an engineer        stopName(q) → "Pour stop 12 ga"
  *   figureWhy(q) → what compareFigures of shapes.js found                              readWhy(r) → why no shape came out of a drawing (from-dxf.js)
  */
 import { t, locale } from '../i18n.js';
@@ -61,6 +61,7 @@ const stopSays = (q) => [q.x === undefined ? (/^c/.test(q.edge) ? edgeText(q) : 
 export const deckSays = (k, v) => (k === 'deck.stops' ? (v || []).map(stopSays).join('; ') : k === 'deck.places' ? (v || []).map(lenText).join('; ') : k === 'deck.cuts' ? Object.values(v || {}).flat().map(lenText).join('; ') : (v || []).map((q) => [q.treat ? t('deck.treat.' + q.treat) : '', q.note].filter(Boolean).join(', ')).join('; ')).slice(0, 300) || t('cover.none');
 export const edgeText = ({ edge, hole }) => { const q = /^h(\d+)\.(\d)$/.exec(edge), h = hole || (q && { n: Number(q[1]), side: Number(q[2]) }); return h ? t('stop.edge.open', { n: h.n + 1, side: h.side + 1 }) : t('stop.edge', { n: Number(edge.slice(1)) + 1 }); };
 export const overText = (over) => (!over ? t('cover.none') : over[1] - over[0] > 1 ? over.map((v) => tenthText(v)).join(' – ') : tenthText(over[1]));
+export const stopName = (q) => t('stop.kind.sheet') + (q.gauge ? ' ' + gaugeText(q.gauge) : '');
 export const gaugeText = (gauge) => (gauge ? (/^\d+$/.test(gauge) ? t('stop.gauge', { g: gauge }) : gauge) : t('stop.engineer'));
 const DECKS = { d: 1, is: 1, min: 1, len: 1, w: 1 };
 /** of: what a member or a slab is called. */

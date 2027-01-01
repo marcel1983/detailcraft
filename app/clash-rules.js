@@ -8,7 +8,7 @@
  *          'wrench' no room for the socket on the heads and nuts of the bolts of a (gap: how much room, mm)      'twice' the same piece twice in one place (gap: mm)
  *   a, b   a group: GROUPS, 'ref' (all the reference models), 'ref:<id>', 'ref:<id>:type|layer|level|system:<name>', 'cloud' (all the point clouds), 'cloud:<id>'
  *
- *   COVER_GROUPS  the same for sheets, trims, gutters and deck: 'sheeting' is all of them. Apart from GROUPS, for only a model that has some is asked about them        usesCoverRules(state) → does a rule that is written name one of them
+ *   COVER_GROUPS  the same for sheets, trims, gutters, deck and pour stops: 'sheeting' is all of them. Apart from GROUPS, for only a model that has some is asked about them        usesCoverRules(state) → does a rule that is written name one of them
  *
  *   rulesOf(state) → [rule]      cleanRules(list) → [rule]  untrusted      setRules(tx, list)      sayRule(rule, state) → its name      sayGroup(g, state)
  */
@@ -16,7 +16,7 @@ import { t, has } from './i18n.js';
 
 export const RULE_KINDS = Object.freeze(['touch', 'clear', 'wrench', 'twice']);
 export const GROUPS = Object.freeze(['steel', 'members', 'plates', 'stairs', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'generic']);   // generic: the generic walls (gwall.js)
-export const COVER_GROUPS = Object.freeze(['sheeting', 'sheets', 'trims', 'gutters']);
+export const COVER_GROUPS = Object.freeze(['sheeting', 'sheets', 'trims', 'gutters', 'stops']);
 export const MAX_RULES = 100, WRENCH_ROOM = 60;
 const R = (id, kind, a, b, gap, off = false) => Object.freeze({ id, kind, a, b, gap, ...(off ? { off: true } : {}) });
 export const DEFAULT_RULES = Object.freeze([
@@ -45,9 +45,12 @@ export const BAR_RULES = Object.freeze([R('rebar-rebar', 'touch', 'rebar', 'reba
 export const GENERIC_RULES = Object.freeze([R('steel-generic', 'touch', 'steel', 'generic', 1), R('bolts-generic', 'touch', 'bolts', 'generic', 1), R('wrench-generic', 'wrench', 'bolts', 'generic', WRENCH_ROOM), R('anchors-generic', 'touch', 'anchors', 'generic', 1, true), R('footings-generic', 'touch', 'footings', 'generic', 1, true), R('concrete-generic', 'touch', 'concrete', 'generic', 1, true)]);
 /** What is checked against the sheets, trims, gutters and downspouts in a project that has some (cover/cover-clash.js). Screws hold sheets, and trims are fitted round steel: off. */
 export const COVER_RULES = Object.freeze([R('sheeting-ref', 'touch', 'sheeting', 'ref', 5), R('sheets-steel', 'touch', 'sheets', 'steel', 5), R('sheets-concrete', 'touch', 'sheets', 'concrete', 5), R('sheets-footings', 'touch', 'sheets', 'footings', 5), R('gutters-steel', 'touch', 'gutters', 'steel', 5), R('gutters-concrete', 'touch', 'gutters', 'concrete', 5), R('gutters-footings', 'touch', 'gutters', 'footings', 5), R('sheets-bolts', 'touch', 'sheets', 'bolts', 5, true), R('trims-steel', 'touch', 'trims', 'steel', 5, true), R('trims-bolts', 'touch', 'trims', 'bolts', 5, true), R('sheets-generic', 'touch', 'sheets', 'generic', 5, true)]);
+/** And against the pour stops, where there are some. Apart from the others, or the rules that a project without them starts with would change. */
+export const STOP_RULES = Object.freeze([R('stops-steel', 'touch', 'stops', 'steel', 5), R('stops-concrete', 'touch', 'stops', 'concrete', 5), R('stops-footings', 'touch', 'stops', 'footings', 5), R('stops-bolts', 'touch', 'stops', 'bolts', 5, true)]);
+export const hasStops = (s) => !!s.covers?.some((w) => w.kind === 'deck' && w.on?.slab && w.deck?.stops?.some((q) => (q.kind || 'sheet') === 'sheet')), namesStops = (s) => !!s.clashRules?.some((r) => r.a === 'stops' || r.b === 'stops');
 export const usesCoverRules = (s) => !!s.clashRules?.some((r) => COVER_GROUPS.includes(r.a) || COVER_GROUPS.includes(r.b));
 /** The set to start with for this model. */
-export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) || s.genericWalls?.length || s.covers?.length ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : []), ...(s.genericWalls?.length ? GENERIC_RULES : []), ...(s.covers?.length ? COVER_RULES : [])] : DEFAULT_RULES);
+export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) || s.genericWalls?.length || s.covers?.length ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : []), ...(s.genericWalls?.length ? GENERIC_RULES : []), ...(s.covers?.length ? COVER_RULES : []), ...(hasStops(s) ? STOP_RULES : [])] : DEFAULT_RULES);
 export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : firstRules(s));
 /** Puts the rules in the model; the set to start with is not written. */
 export function setRules(tx, list) { const c = cleanRules(list); if (!c.list.length || c.dropped) throw new Error(t('clash.rule.err')); if (JSON.stringify(c.list) === JSON.stringify(firstRules(tx.s))) delete tx.s.clashRules; else tx.s.clashRules = c.list; }

@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: afa6a13c
+from: d0fcc27c
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -117,7 +117,7 @@ DetailCraft construye estas uniones:
 | Plantas, alzados, detalles de obra, IFC, KISS, DXF de chapas y reparto de chapas congelados con lo que se envía a producción; pasar las notas de una hoja a la marca nueva de las piezas que se quedan; el hormigón en el mismo envío | Se congelan los planos de partes y conjuntos, las marcas, las cantidades, las listas y los archivos NC ([Enviar a producción](topic:send-to-production)); para el hormigón, el registro de las listas de barras enviadas |
 | Horas de trabajo, costes, compras, y existencias más allá de las chapas de un ordenador; conexión en vivo con un sistema de producción; leer etiquetas con la cámara; códigos de barras; peso por eje, ataduras y permisos de carretera de un camión | {{ui:Producción}} guarda las etapas, los lotes y las cargas, lee la tabla del taller e imprime etiquetas con código QR ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Sitios de piezas soldadas marcados en tubos redondos y perfiles conformados en frío en los archivos NC | Se escriben la marca de pieza (SI) y las chapas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
-| Agujeros de tornillos, tornillos, conectores de perno, soldaduras, cimentaciones, chapas y chapa colaborante en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |
+| Agujeros de tornillos, tornillos, conectores de perno, soldaduras, cimentaciones, chapas, chapa colaborante y remates de borde en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |
 | Los nervios de la chapa colaborante descontados de la losa, la malla electrosoldada y los tornillos de las chapas en el archivo IFC; las chapas en una exportación por nivel | La losa va maciza y el archivo lo dice; el volumen sin los nervios está en las listas de hormigón, y la malla tiene su propia lista ([Chapas y chapa colaborante](topic:ifc-export#sheets-and-steel-deck)) |
 | Traer conexiones, cimentaciones, agujeros rectangulares, chapas plegadas y agujeros en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |
 | Longitudes de tornillos según la tabla de la norma para 8.8, 10.9 y otros tornillos métricos de ISO y EN | Llevan el agarre y la holgura que usted dé; escriba una longitud donde la conozca ([Longitud de los tornillos](topic:bolt-lengths)) |

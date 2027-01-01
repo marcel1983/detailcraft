@@ -4,13 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 1ce66104
+from: 4f77a38d
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
-- **Láminas en el archivo IFC y en la revisión de interferencias.** Las láminas de techo y muro, los remates, canalones, bajadas y la losacero van en el archivo IFC, y regresan de un archivo de DetailCraft. Una losa sobre losacero va maciza en el archivo, y la exportación lo dice. La revisión dice qué atraviesa una lámina: un ducto, un tubo, una columna. Vea [Láminas y losacero](topic:ifc-export#sheets-and-steel-deck) y [Revisar con reglas](topic:clash-check#check-by-rules-with-other-trades).
+- **Láminas en el archivo IFC y en la revisión de interferencias.** Las láminas de techo y muro, los remates, canalones, bajadas y la losacero con sus fronteras de colado van en el archivo IFC, y regresan de un archivo de DetailCraft. Una losa sobre losacero va maciza en el archivo, y la exportación lo dice. La revisión dice qué atraviesa una lámina: un ducto, un tubo, una columna. Vea [Láminas y losacero](topic:ifc-export#sheets-and-steel-deck) y [Revisar con reglas](topic:clash-check#check-by-rules-with-other-trades).
 - **Malla electrosoldada en una losa por puntos.** Las hojas se cortan a lo largo de sus lados y alrededor de sus aberturas, con traslapes, marcas, lista y plano, también sobre losacero. No se agregan alambres en los cortes. Vea [Malla en una losa por puntos](topic:reinforced-concrete#mesh-in-a-slab-by-points).
 - **Pernos en los valles y fronteras de colado.** Ponga pernos de cortante en los valles de la losacero sobre una viga y reparta la cantidad que dio el ingeniero. Cuando cambia la losacero se quedan en su lugar, y un botón los ajusta. Cierre los bordes de la losa con fronteras de lámina o placa doblada: el calibre sale de una tabla y no es un cálculo. Todo está en el plano de losacero y en las listas. Un proyecto que los tiene necesita esta versión. Vea [Pernos en los valles](topic:deck#studs-in-the-ribs).
 - **Losacero.** Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, o haga clic en el acero de un techo. Gire las crestas, cambie el espesor de la losa e indique cómo se fija y qué se hace en cada abertura. El concreto descuenta las crestas, las láminas están en las listas y cada piso tiene su plano de losacero. No se revisa su resistencia. Vea [Losacero bajo una losa o lámina en un techo](topic:deck).

@@ -759,7 +759,7 @@ function convert(W, api, mid, fallbackName) {
       const mine = new Map(), seen = new Set(); for (const [o, g] of coverOf) (mine.get(g) || mine.set(g, []).get(g)).push(o);
       for (const [g, c] of coverSets) {
         const el = line(g), guid = String(val(el?.GlobalId)), list = mine.get(g) || []; let why = seen.has(guid) ? t('ifcimp.why.cover-twice') : c.why === 'version' || c.why === 'record' ? t('ifcimp.why.cover-' + c.why) : c.why ? coverWhy(c) : ''; seen.add(guid);
-        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; if (c.lost) coverBack.lost = (coverBack.lost || 0) + c.lost; } } catch (e) { why = e.message; }
+        if (!why) try { const r = bringCover(tx, c, { slab: slabAt.get(c.slab) ?? null, phase: Number(ownProps.get(g)?.Phase) || 1 }); if (r.why) why = coverWhy(r); else { coverBack.n++; coverBack.pieces += list.length; if (r.points) coverBack.points++; const gone = (c.lost || 0) + (r.bare ? list.filter((o) => String(val(line(o)?.ObjectType)) === 'POUR STOP').length : 0); if (gone) coverBack.lost = (coverBack.lost || 0) + gone; } } catch (e) { why = e.message; }
         for (const o of list) { const cls = clsName(line(o)); if (why) skip(cls, why); else converted[cls] = (converted[cls] || 0) + 1; }
         if (why && !list.length) skip('IfcGroup', why);
       }

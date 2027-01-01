@@ -4,13 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 1ce66104
+from: 4f77a38d
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.17)
-- **Chapas en el archivo IFC y en la detección de interferencias.** Las chapas de cubierta y fachada, los remates, canalones, bajantes y la chapa colaborante van en el archivo IFC, y vuelven de un archivo de DetailCraft. Una losa sobre chapa colaborante va maciza en el archivo, y la exportación lo dice. La detección dice qué atraviesa una chapa: un conducto, un tubo, un pilar. Consulte [Chapas y chapa colaborante](topic:ifc-export#sheets-and-steel-deck) y [Comprobar con reglas](topic:clash-check#check-by-rules-with-other-trades).
+- **Chapas en el archivo IFC y en la detección de interferencias.** Las chapas de cubierta y fachada, los remates, canalones, bajantes y la chapa colaborante con sus remates de borde van en el archivo IFC, y vuelven de un archivo de DetailCraft. Una losa sobre chapa colaborante va maciza en el archivo, y la exportación lo dice. La detección dice qué atraviesa una chapa: un conducto, un tubo, un pilar. Consulte [Chapas y chapa colaborante](topic:ifc-export#sheets-and-steel-deck) y [Comprobar con reglas](topic:clash-check#check-by-rules-with-other-trades).
 - **Malla electrosoldada en una losa por puntos.** Los paneles se cortan a lo largo de sus lados y alrededor de sus huecos, con solapes, marcas, lista y plano, también sobre chapa colaborante. No se añaden alambres en los cortes. Consulte [Malla en una losa por puntos](topic:reinforced-concrete#mesh-in-a-slab-by-points).
 - **Conectores en los valles y remates de borde.** Ponga conectores en los valles de la chapa sobre una viga y reparta la cantidad que dio el ingeniero. Cuando cambia la chapa se quedan en su lugar, y un botón los ajusta. Cierre los bordes de la losa con remates de chapa fina o chapa gruesa plegada: el espesor sale de una tabla y no es un cálculo. Todo está en el plano de chapa y en las listas. Un proyecto que los tiene necesita esta versión. Consulte [Conectores en los valles](topic:deck#studs-in-the-ribs).
 - **Chapa colaborante.** Pulse una losa de hormigón y su chapa se coloca sobre las vigas que tiene debajo, o pulse el acero de una cubierta. Gire los nervios, cambie el canto de la losa e indique cómo se fija y qué se hace en cada hueco. El hormigón descuenta los nervios, las chapas están en las listas y cada planta tiene su plano de chapa. No se comprueba su resistencia. Consulte [Chapa colaborante bajo una losa o chapa en una cubierta](topic:deck).
