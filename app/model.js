@@ -175,7 +175,7 @@ import { usesGeneric, checkGeneric, patchGeneric, cleanGeneric, splitGeneric, nu
 import { sayWhy } from './gwall-edit.js';
 import { usesCovers, checkCover, cleanCover, patchCover, numberedCover, settleCovers, placeOf as placeOfCover, LIMITS as COVER } from './cover/cover-rec.js';   // surfaces of sheets
 import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams, OWN as OWN_SHAPES } from './cover/shapes.js';
-import { usesTrims, checkTrimShape, cleanTrimShape, TRIM } from './cover/trims.js';
+import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
@@ -2285,6 +2285,7 @@ export function readModel(text) {
     for (const w of got) if (!w.no) Object.assign(w, numberedCover(w, got));
     if (shapes.length) s.coverShapes = shapes; if (trims.length) s.trimShapes = trims; if (got.length) s.covers = got;
     const bad = from.length - got.length + typed.length - shapes.length + bent.length - trims.length; if (bad) warnings.push(t('model.warn.cover', { n: bad }));
+    const lost = from.reduce((n, x) => n + (cleanCover(x) ? (x.kind === 'deck' ? [x.trims ?? []].flat().length : lostTrims(x.trims)) : 0), 0); if (lost) warnings.push(t('model.warn.trims', { n: lost }));   // what is left out of the trims of a surface that stays
   }
   // phases: the file's list (numbers 1–999, names ≤ 40, no repeats), plus any a member or footing names
   const ph = [];

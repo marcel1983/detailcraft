@@ -10,13 +10,15 @@
  *       t, label, finish, colour     its own sheet; absent: as the surface        stock, lap    how long a piece is, and how much two lie over each other
  *       every, rows, screw           its screws: how far apart, in how many rows, their name        close    'in' | 'out' | 'none': the foam closures
  *   Of the project, absent when it is empty; file version 69 when one of the two is there:
- *     trimShapes [{ id 'l<n>', name, legs, follow?, seat?, source? }]        legs: legs.js        follow: the turn before this leg (2 or more) is the one of the edge, and the legs after it swing along        seat 'under': it goes under the sheets
+ *     trimShapes [{ id 'l<n>', name, legs, follow?, seat?, back?, source? }]        legs: legs.js        follow: the turn before this leg (2 or more) is the one of the edge, and the legs after it swing along        seat 'under': it goes under the sheets        back true: its painted side is the lower one
  *
  *   TRIMS          key → { uses, legs(a, d), follow?, seat, rib?, back? }        a: the turn of the edge        d: how high the ribs are        rib: pressed with the ribs of the sheet, so it has no legs here        back: its painted side is the lower one, and not, as of the others, the upper
  *   trimsFor(use, own) → [key]      those for such an edge (edges.js `use`), the one that is proposed first, and the own ones last        proposalFor(use) → key | null
  *   legsOf(rec, turn, d, own) → { legs, flat, hem: [a, b], why? } | null        null: without legs, or its own trim is not there        why: what checkLegs says of them at this angle
+ *   seatOf(key, own) → 'over' | 'under'        backOf(key, own) → is its painted side the lower one: of one of the table and of an own one alike
  *   piecesOf(len, { stock, lap }) → n
  *   checkTrim(raw) → { r: record | null, bad: [{ why, field?, min?, max? }] }        untrusted. What is not right is left out and named in `bad`        checkTrims(raw) → [record], in the order given
+ *   lostTrims(raw) → how many of them checkTrims leaves out or keeps only in part, for who opens a file
  *   checkTrimShape(raw) → { ok, s } | { why, vars }        cleanTrimShape(raw) → s | null        usesTrims(state)        trimShapesUsed(covers, own)
  *
  * THE SECTION. The first leg lies on the surface and goes towards its edge; up is out of the sheet. Lengths are along the middle of the thickness, from corner to corner, and nothing is taken off for the bends (legs.js says what that is worth).
@@ -57,6 +59,7 @@ export const proposalFor = (use) => Object.keys(TRIMS).find((k) => TRIMS[k].uses
 export const trimsFor = (use, own = []) => { const l = Object.keys(TRIMS).filter((k) => TRIMS[k].uses.includes(use)); return l.length ? [...l, ...(own || []).map((q) => q.id)] : []; };
 export const ownTrim = (key, own = []) => (isOwn(key) && (own || []).find((q) => q.id === key)) || null;
 export const seatOf = (key, own = []) => (Object.hasOwn(TRIMS, key) ? TRIMS[key].seat : ownTrim(key, own)?.seat || 'over');
+export const backOf = (key, own = []) => !!(Object.hasOwn(TRIMS, key) ? TRIMS[key].back : ownTrim(key, own)?.back);
 
 export function legsOf(rec, turn, d = 0, own = []) {
   let legs; const mine = ownTrim(rec.trim, own), hem = rec.hem ? [...rec.hem] : [0, 0];
@@ -85,10 +88,14 @@ export function checkTrim(x) {
 export function checkTrims(x) {
   const seen = new Set(), out = []; for (const q of Array.isArray(x) ? x.slice(0, 500) : []) { const { r } = checkTrim(q); if (r && !seen.has(r.edge)) { seen.add(r.edge); out.push(r); } } return out;
 }
+export function lostTrims(x) {
+  if (x === undefined || x === null) return 0; if (!Array.isArray(x)) return 1; const seen = new Set(); let n = Math.max(0, x.length - 500);
+  for (const q of x.slice(0, 500)) { const { r, bad } = checkTrim(q); if (!r || bad.length || seen.has(r.edge)) n++; if (r) seen.add(r.edge); } return n;
+}
 export function checkTrimShape(x) {
   if (!isObj(x)) return no('what'); const name = lineText(x.name, TRIM.name), source = lineText(x.source, TRIM.source); if (!name) return no('name'); if (Array.isArray(x.legs) && x.legs.length > TRIM.legs) return no('legs', { most: TRIM.legs });
   const r = checkLegs(x.legs); if (!r.ok) return no(r.why, r.why === 'legs' ? { most: TRIM.legs } : r.vars);
-  return { ok: true, s: { name, legs: r.legs, ...(Number.isInteger(x.follow) && x.follow >= 2 && x.follow <= r.legs.length ? { follow: x.follow } : {}), ...(x.seat === 'under' ? { seat: 'under' } : {}), ...(source ? { source } : {}) } };
+  return { ok: true, s: { name, legs: r.legs, ...(Number.isInteger(x.follow) && x.follow >= 2 && x.follow <= r.legs.length ? { follow: x.follow } : {}), ...(x.seat === 'under' ? { seat: 'under' } : {}), ...(x.back === true ? { back: true } : {}), ...(source ? { source } : {}) } };
 }
 export const cleanTrimShape = (x) => { const r = checkTrimShape(x); return r.ok ? r.s : null; };
 export const usesTrims = (s) => !!(s?.trimShapes?.length || s?.covers?.some((w) => w.trims?.length));

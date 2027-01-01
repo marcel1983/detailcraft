@@ -2,7 +2,7 @@
 title: Cubrir un techo o un muro con láminas
 summary: Haga clic en un agua del techo o en un muro de la nave y las láminas acanaladas se colocan sobre sus largueros, cortadas en puertas y bordes, traslapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, remate lateral, ancho desarrollado, láminas, perfil de lámina, PERFILLAMINA, proveedor, calibre, ancho del rollo, contorno DXF, lámina acanalada, techo, muro, cubierta, fachada, forro, r-101, r-72, pbr, ondulada, lista de láminas, plano de colocación, traslape lateral, traslape de extremo, steel deck, steeldeck, engargolada, clips, separación de largueros, vuelo, alero, tornillos, cortada a lo largo, largo de corte, larguero, polín, SHEETING, LAMINAS
-from: 3e7c8438
+from: fac02ffb
 ---
 
 {{ui:Láminas de techo y muro}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LAMINAS`.
@@ -120,17 +120,19 @@ Un remate es una pieza doblada de lámina que cierra un borde: la cumbrera, el a
 2. Oprima {{ui:Proponer remates de todo el edificio}}. Cada borde que no tiene remate recibe uno, en un solo paso de deshacer. Lo que usted ya eligió se queda.
 3. Haga clic en un borde de la lista para ver su sección. Cambie los largos de sus tramos por los de su proveedor, elija otro remate, o {{ui:Ninguno}}.
 
+En un edificio hecho con un asistente, las láminas terminan antes de las esquinas, así que algunos remates no las alcanzan. El programa dice cuántos. Oprima {{ui:Alargar las láminas hasta los remates}} y las láminas reciben el vuelo que les falta, en un solo paso de deshacer. Sus largos cambian.
+
 Una nave común no necesita más. Lo demás está plegado en {{ui:Más: dobladillos, piezas, tornillos}}: dobladillos, otro espesor o color, el largo de la pieza, el traslape, los tornillos y el sello de espuma.
 
 - **Las medidas son una propuesta.** También lo son el traslape de 50 mm y las piezas de 3.05 m. Los proveedores no coinciden: use las del suyo.
 - Los ángulos son los del edificio y cambian con él. Usted solo escribe largos. Un tramo se mide por el centro del espesor, de esquina a esquina. El ancho desarrollado es la suma de los tramos y los dobladillos, sin descontar nada por los dobleces.
 - Un borde que comparten dos superficies, como la cumbrera, lleva un solo remate. Se cuenta una vez, en una de ellas, y la otra dice en cuál.
 - La cumbrera puede ser lisa o llevar las crestas de la lámina. La que lleva crestas se cuenta como una pieza por lámina, y sus medidas y su peso los dice el proveedor.
-- {{ui:Nuevo remate...}} o {{ui:Hacer el mío a partir de este}} hace un remate propio, tramo por tramo. Se guarda en el proyecto.
+- {{ui:Nuevo remate...}} o {{ui:Hacer el mío a partir de este}} hace un remate propio, tramo por tramo. Se guarda en el proyecto. Un tramo doblado sobre sí mismo no es un tramo: escríbalo como dobladillo, en {{ui:Más: dobladillos, piezas, tornillos}}, cuando el remate esté en su borde. Marque {{ui:La cara pintada es la otra}} si la pintura va del lado de abajo, como en un arranque en J.
 - Cada tipo de borde lleva un solo remate en una superficie: todas las puertas de un muro tienen las mismas jambas. Para dos aleros distintos, divida la superficie.
 - {{ui:Problemas}} avisa cuando un remate no alcanza las láminas, cuando su borde ya no existe, o cuando dos superficies tienen el remate de un mismo borde.
 
-Pregunte a su proveedor qué tan cerca de la cumbrera debe ir el último larguero, y a qué separación van los tornillos de cada remate. Solo los lados del techo empiezan con una separación, 305 mm. Mientras no escriba la de los demás, sus tornillos no se cuentan. Las esquinas donde se encuentran dos remates se cortan en obra y no se dibujan. No se revisa la resistencia. Todavía no se hacen canalones, bajantes ni limahoyas.
+Pregunte a su proveedor qué tan cerca de la cumbrera debe ir el último larguero, y a qué separación van los tornillos de cada remate. Solo los lados del techo empiezan con una separación, 305 mm. Mientras no escriba la de los demás, sus tornillos no se cuentan. Las esquinas donde se encuentran dos remates se cortan en obra y no se dibujan. No se revisa la resistencia. Todavía no se hacen canalones, bajantes ni remates de limahoya. La lista de bordes dice cuánto mide la limahoya.
 
 Un proyecto con remates necesita esta versión del programa.
 

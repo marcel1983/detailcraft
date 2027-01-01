@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, albardilla, remate lateral, ancho desarrollado, chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 3e7c8438
+from: fac02ffb
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -120,17 +120,19 @@ Un remate es una pieza plegada de chapa que cierra un borde: la cumbrera, el ale
 2. Pulse {{ui:Proponer remates de todo el edificio}}. Cada borde que no tiene remate recibe uno, en un solo paso de deshacer. Lo que usted ya eligió se queda.
 3. Pulse un borde de la lista para ver su sección. Cambie las longitudes de sus tramos por las de su proveedor, elija otro remate, o {{ui:Ninguno}}.
 
+En un edificio hecho con un asistente, las chapas terminan antes de las esquinas, así que algunos remates no las alcanzan. El programa dice cuántos. Pulse {{ui:Alargar las chapas hasta los remates}} y las chapas reciben el vuelo que les falta, en un solo paso de deshacer. Sus longitudes cambian.
+
 Una nave corriente no necesita más. Lo demás está plegado en {{ui:Más: dobladillos, piezas, tornillos}}: dobladillos, otro espesor o color, la longitud de la pieza, el solape, los tornillos y la junta de espuma.
 
 - **Las medidas son una propuesta.** También lo son el solape de 50 mm y las piezas de 3.05 m. Los proveedores no coinciden: use las del suyo.
 - Los ángulos son los del edificio y cambian con él. Usted solo escribe longitudes. Un tramo se mide por el centro del espesor, de esquina a esquina. El ancho desarrollado es la suma de los tramos y los dobladillos, sin descontar nada por los pliegues.
 - Un borde que comparten dos superficies, como la cumbrera, lleva un solo remate. Se cuenta una vez, en una de ellas, y la otra dice en cuál.
 - La cumbrera puede ser lisa o llevar las grecas de la chapa. La que lleva grecas se cuenta como una pieza por chapa, y sus medidas y su peso los indica el proveedor.
-- {{ui:Nuevo remate...}} o {{ui:Hacer el mío a partir de este}} hace un remate propio, tramo por tramo. Se guarda en el proyecto.
+- {{ui:Nuevo remate...}} o {{ui:Hacer el mío a partir de este}} hace un remate propio, tramo por tramo. Se guarda en el proyecto. Un tramo plegado sobre sí mismo no es un tramo: escríbalo como dobladillo, en {{ui:Más: dobladillos, piezas, tornillos}}, cuando el remate esté en su borde. Marque {{ui:La cara pintada es la otra}} si la pintura va en el lado de abajo, como en un arranque en J.
 - Cada tipo de borde lleva un solo remate en una superficie: todas las puertas de una fachada tienen las mismas jambas. Para dos aleros distintos, divida la superficie.
 - {{ui:Problemas}} avisa cuando un remate no alcanza las chapas, cuando su borde ya no existe, o cuando dos superficies tienen el remate de un mismo borde.
 
-Pregunte a su proveedor a qué distancia de la cumbrera debe ir la última correa, y a qué separación van los tornillos de cada remate. Solo los lados de la cubierta empiezan con una separación, 305 mm. Mientras no escriba la de los demás, sus tornillos no se cuentan. Las esquinas donde se encuentran dos remates se cortan en obra y no se dibujan. No se comprueba la resistencia. Todavía no se hacen canalones, bajantes ni limahoyas.
+Pregunte a su proveedor a qué distancia de la cumbrera debe ir la última correa, y a qué separación van los tornillos de cada remate. Solo los lados de la cubierta empiezan con una separación, 305 mm. Mientras no escriba la de los demás, sus tornillos no se cuentan. Las esquinas donde se encuentran dos remates se cortan en obra y no se dibujan. No se comprueba la resistencia. Todavía no se hacen canalones, bajantes ni remates de limahoya. La lista de bordes dice cuánto mide la limahoya.
 
 Un proyecto con remates necesita esta versión del programa.
 

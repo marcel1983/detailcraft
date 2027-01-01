@@ -6,11 +6,15 @@
  *   trimBody(q, d, d2) → { faces: [[[x, y, z] × 4]], lines: [[[x, y, z], [x, y, z]]] }
  *     q     one of made.trims (trim-build.js)        d    how high the ribs of the sheets it lies on are        d2   the same of the surface beside it; null: there are no sheets there
  *   sectionAt(q, d, d2) → [[x, y]]     the corners of its section: x away from the surface, from the line of the edge on; y out of it
+ *   OFF      how far off the steel the sheets are drawn        WING   how wide each side of a cap with ribs is drawn
  *   rayAt(faces, o, v) → { t, n } | null      where a ray from o along v meets them first, in lengths of v, and the face there
  *
  * It goes straight from one end of its edge to the other and ends square: two that meet at a corner cross, as they do before somebody cuts them on site. Laps and hems are not drawn. One with the ribs of the sheet is drawn flat: how it is pressed nobody said.
  */
-const OFF = 5, CLEAR = 3, UNDER = 2, RAD = Math.PI / 180, WING = 225;   // mm: the sheets are drawn 5 off the steel (cover-view.js); a trim lies 3 over their ribs, or between the two
+import { dot, sub, cross } from '../geom.js';
+
+export const OFF = 5, WING = 225;
+const CLEAR = 3, UNDER = 2, RAD = Math.PI / 180;   // mm: the sheets are drawn 5 off the steel (cover-view.js); a trim lies 3 over their ribs, or between the two
 
 export function sectionAt(q, d = 0, d2 = null) {
   const legs = q.rib ? [[WING, 0], [WING, -q.turn]] : q.legs; if (!legs?.length) return [];
@@ -24,7 +28,6 @@ export function trimBody(q, d = 0, d2 = null) {
   return { faces: legs.map((i) => [A[i], B[i], B[i + 1], A[i + 1]]), lines: [...S.map((_, i) => [A[i], B[i]]), ...legs.flatMap((i) => [[A[i], A[i + 1]], [B[i], B[i + 1]]])] };
 }
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export function rayAt(faces, o, v) {
   let best = null; for (const [a, b, , d] of faces) {   // each is a rectangle
     const e = sub(b, a), f = sub(d, a), n = cross(e, f), k = dot(n, v); if (Math.abs(k) < 1e-9) continue; const t = dot(n, sub(a, o)) / k; if (!(t > 0) || (best && t >= best.t)) continue;

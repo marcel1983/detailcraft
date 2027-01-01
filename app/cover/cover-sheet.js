@@ -22,7 +22,7 @@ import { edgeOf, pieceLines, foldsOf, fromOf, within } from './body.js';
 import { shapeOf, shapeProfile, topAt, isBare } from './shapes.js';
 import { seamEdges } from './shape-draw.js';
 import { numberOf } from './cover-rec.js';
-import { coverName } from './cover-words.js';
+import { coverName, edgeName } from './cover-words.js';
 import { coverMarks, pieceId } from './marks.js';
 import { trimsOn, edgeMarks, heavyEdges, trimBox, byMark, trimLine } from './trim-sheet.js';
 
@@ -68,7 +68,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
   const made = built.covers?.get(w.id); if (!made?.laid.pieces.length) return null;
   const { of } = coverMarks(state, built), all = state.covers || [], name = coverName(w, all), own = shapeOf(w.shape, state.coverShapes), wall = made.kind === 'wall', G = layoutOf(made, of), marks = new Map(), A = kit.area(), S = kit.sheetBuilder(), E = edgeOf(made), n3 = cross(made.plane.u, made.plane.s);
   for (const p of made.laid.pieces) { const k = of.get(pieceId(made, p)), q = marks.get(k); if (q) q.n++; else marks.set(k, { mark: k, n: 1, len: p.order, wide: p.wide, ripped: p.wide < made.shape.cover - 0.5, notch: p.notches.some((h) => !h.site), site: p.site }); }
-  const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), bent = byMark(ON), D = [...detailsOf(made), ...bent], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
+  const rows = [...marks.values()].sort((a, b) => byWord(a.mark, b.mark)), no = 'SH-' + String(numberOf(w, all)).padStart(2, '0'), id = 'cover:' + w.id, sub2 = t('xlsx.sheeting'), ON = trimsOn(made, built, of), BARE = [], bent = byMark(ON), D = [...detailsOf(made), ...bent], out = [], noOf = (x) => 'SH-' + String(numberOf(x, all)).padStart(2, '0');
   const tall = A.y1 - A.y0, side = Math.min(92, (A.x1 - A.x0) * 0.32), vx1 = A.x1 - side - 5, cell = 60, line = 52, row = Math.max(1, Math.floor((vx1 - A.x0) / cell)), big = 78, [eu0, eu1] = span(E, 0), [es0, es1] = span(E, 1), holes = made.clear.filter((h) => { const a = span(h, 0), b = span(h, 1); return a[1] > eu0 && a[0] < eu1 && b[1] > es0 && b[0] < es1; });
   const left = 26, right = holes.length ? 22 : 14, top = holes.length ? 24 : 16, foot = 25, one = tall > 130 && D.length ? line : 0, n = sheetScale('views', Math.max(kit.pickScale(eu1 - eu0, vx1 - A.x0 - left - right), kit.pickScale(es1 - es0, tall - one - 4 - top - foot)));
   const bands = one ? Math.max(1, Math.min(Math.ceil(D.length / row), Math.floor((tall - 4 - top - foot - (es1 - es0) / n) / line))) : 0, band = bands * line, fits = bands * row;   // the details stand under the view: in two rows when it leaves room for them
@@ -85,7 +85,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
   for (let k = 0; k * per < more.length; k++) {
     const Q = kit.sheetBuilder(); kit.frameOfSheet(Q); Q.T(t('cdwg.title.details', { name }), A.x0 + 2, A.y1 + 8, 3.5, { bold: true });
     more.slice(k * per, (k + 1) * per).forEach((d, m) => detail(Q, d, A.x0 + (m % cols) * cw + 2, A.y1 - 2 - Math.floor(m / cols) * ch, cw - 6, ch - 6)); Q.toView(null);
-    out.push({ id: id + ':' + (k + 2), kind: 'cover', number: no + '.' + (k + 2), title: t('cdwg.title.details', { name }), subtitle: sub2, scale: t('sheet.field.scales'), S: Q, sortKey: i, coverMarks: [] });
+    out.push({ id: id + ':' + (k + 2), kind: 'cover', number: no + '.' + (k + 2), title: t('cdwg.title.details', { name }), subtitle: sub2, scale: t('sheet.field.scales'), S: Q, sortKey: i, coverMarks: more.slice(k * per, (k + 1) * per).filter((d) => d.key === 'trim').map((d) => d.mark) });   // issued alone, it keeps the marks it shows
   }
   return out;
 
@@ -107,6 +107,9 @@ export function coverSheets(kit, state, built, w, i = 0) {
     for (const q of boxes) { const [lo, hi] = v ? [q[2], q[3]] : [q[0], q[1]], [p, r] = v ? [q[0], q[1]] : [q[2], q[3]]; if (c > p && c < r) L = L.flatMap(([s, e]) => [[s, Math.min(e, lo)], [Math.max(s, hi), e]].filter(([y, z]) => z - y > 0.2)); }
     return L.map((q) => q.map((z) => (v ? [c, z] : [z, c])));
   }
+
+  /** What is written in an opening, at [x0, x1, y0, y1] on paper: its name and its size, when they fit in it. */
+  function inOpening(h, [x0, x1, y0, y1]) { const [a, b] = span(h, 0), [c, d] = span(h, 1), size = lenText(b - a) + ' x ' + lenText(d - c), say = t(calledOf(made, h)), tw = Math.max(textWidth(size, 2.2), textWidth(say, 2.2)); return { size, say, tw, fits: tw + 2 < x1 - x0 && y1 - y0 > 8, x: (x0 + x1) / 2, y: y0 + (y1 - y0) * 0.22 }; }
 
   /** The surface in the room x0 … x1, y0 … y1, at 1:n. */
   function view(x0, y0, x1, y1) {
@@ -134,7 +137,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
         const up = Math.abs(g.s1 - s1) < 1, e = [mid - 1.2, up ? Y(s1) + 1.3 : Y(s0) - 2.6], p = [mid, Y(up ? s1 : s0) + (up ? -1 : 1) * Math.min(4, long / 2)]; S.C(p, 0.4, { w: 0.18, fill: true }); S.P([p, e], { w: 0.18 }); S.label(say, e[0] - 0.4, up ? e[1] : e[1] - 1.4, 2, { align: 'right', bold: true });
       } else S.labelFree(say, [[b + 1, Y(g.s1) + 1.2, {}]], 2.2, [[mid, Y(g.s0 + (g.s1 - g.s0) * 0.8)]], true);
     }
-    if (ON.length) edgeMarks(kit, S, ON, { X, Y, E, shut, boxes });
+    if (ON.length) BARE.push(...edgeMarks(kit, S, ON, { X, Y, E, shut, boxes, inner: shut.map((r, i) => { const q = inOpening(holes[i], r); return { lines: [[[r[0], r[2]], [r[1], r[3]]], [[r[0], r[3]], [r[1], r[2]]]], texts: q.fits ? [[q.x - q.tw / 2 - 0.5, q.x + q.tw / 2 + 0.5, q.y - 3.4, q.y + 2.6]] : [] }; }) }));
     const put = (a, b, o) => { for (const l of beside(a, b, boxes)) S.P(l, o); };
     for (const q of made.supports) put([X(Math.max(q.u0, u0 - 300)), Y(q.s)], [X(Math.min(q.u1, u1 + 300)), Y(q.s)], SUP);
     // every sheet's edges, each drawn once; the end that lies under another sheet is hidden
@@ -145,8 +148,8 @@ export function coverSheets(kit, state, built, w, i = 0) {
     }
     S.P(E.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true });
     for (const h of holes) {
-      const [a, b] = span(h, 0), [c, d] = span(h, 1), size = lenText(b - a) + ' x ' + lenText(d - c), wide = (b - a) / k, high = (d - c) / k; S.P(h.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true }); S.P([[X(a), Y(c)], [X(b), Y(d)]], THIN); S.P([[X(a), Y(d)], [X(b), Y(c)]], THIN);
-      const say = t(calledOf(made, h)), tw = Math.max(textWidth(size, 2.2), textWidth(say, 2.2)); if (tw + 2 < wide && high > 8) { S.T(say, X((a + b) / 2), Y(c) + high * 0.22 + 0.4, 2.2, { align: 'center' }); S.T(size, X((a + b) / 2), Y(c) + high * 0.22 - 2.6, 2.2, { align: 'center' }); } else S.labelFree(size, [[X(b) + 1, Y(d) + 1, {}]], 2.2, [[X((a + b) / 2), Y((c + d) / 2)]], true);
+      const [a, b] = span(h, 0), [c, d] = span(h, 1), { size, say, fits, x, y } = inOpening(h, [X(a), X(b), Y(c), Y(d)]); S.P(h.map(([u, s]) => [X(u), Y(s)]), { ...EDGE, closed: true }); S.P([[X(a), Y(c)], [X(b), Y(d)]], THIN); S.P([[X(a), Y(d)], [X(b), Y(c)]], THIN);
+      if (fits) { S.T(say, x, y + 0.4, 2.2, { align: 'center' }); S.T(size, x, y - 2.6, 2.2, { align: 'center' }); } else S.labelFree(size, [[X(b) + 1, Y(d) + 1, {}]], 2.2, [[X((a + b) / 2), Y((c + d) / 2)]], true);
     }
     if (ON.length) heavyEdges(S, ON, X, Y);
     // the first sheet and the way of laying
@@ -178,7 +181,7 @@ export function coverSheets(kit, state, built, w, i = 0) {
     if (isBare(made.shape)) { put('one.bare', {}); put('theirs', {}); } else if (seam) { out1.push([t('cdwg.fix.one'), false]); const c = made.shape.clips; if (c) out1.push([clipSays(c), false]); if (fix.screw) put('clipscrew', { s: fix.screw }); } else if (deck) { if (w.deck?.pattern) put('pattern', { p: Array.isArray(w.deck.pattern) ? w.deck.pattern.map(lenText).join(', ') : w.deck.pattern }); } else { if (fix.ends > 0) put('ends', { n: fix.ends }); if (fix.field > 0) put('field', { n: fix.field }); if (fix.strip > 0 && fix.edge > 0) put('edge', { n: fix.edge, d: lenText(fix.strip) }); }
     const every = seam ? 0 : deck ? w.deck?.sideEvery : fix.stitch; if (every > 0) put('side', { d: lenText(every) }); const on = seam ? null : deck ? w.deck?.support : fix.screw, by = seam ? null : deck ? w.deck?.side : fix.stitchScrew; if (on) put('on', { s: on }); if (by) put('by', { s: by });
     if (!made.fix?.theirs && (!made.fix?.support || (!made.fix.side && made.laid.columns > 1))) put(seam ? 'clip.none' : 'none', {});
-    if (ON.length) { out1.push([t('cdwg.t.title'), true]); out1.push([t('cdwg.t.note', { marks: bent.map((d) => d.mark).join(', ') }), false]); }
+    if (ON.length) { out1.push([t('cdwg.t.title'), true]); out1.push([t('cdwg.t.note', { marks: bent.map((d) => d.mark).join(', ') }), false]); if (BARE.length) out1.push([t('cdwg.t.no-room', { list: [...new Set(BARE.map((z) => z.mark + ' (' + edgeName(z.edge) + ')'))].join(', ') }), false]); }
     if (made.problems.length) out1.push([t('cdwg.problems'), true]);
     out1.push([t('cover.note'), false]); return out1;
   }

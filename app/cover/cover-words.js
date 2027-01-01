@@ -5,14 +5,14 @@
  *   coverName(w, list) → its own name, or what it is and its number: "Roof sheets 2"      shapeName(key, own) → "R-101"
  *   coverWhy(r) → the sentence for what checkCover or patchCover refused                  shapeWhy(r) → … for what checkShape refused
  *   trimName(key, own) → "Flat ridge cap", or the name of an own one        edgeName(edge) → "Ridge"        trimWhy(r) → the sentence for what checkTrimShape refused        trimsSay(list, own) → the trims of a surface in words, for a comparison
- *   problemSays(p, covers) → a problem of a surface (cover-build.js)
+ *   problemSays(p, covers) → a problem of a surface (cover-build.js); one of a trim with its edge before it        problemText(p, covers) → without
  *   shapeSays(k, v) → a table of a shape in words, for a comparison: its laps, its gauges, its legs
  *   figureWhy(q) → what compareFigures of shapes.js found                              readWhy(r) → why no shape came out of a drawing (from-dxf.js)
  */
 import { t, locale } from '../i18n.js';
 import { lenText, lenValue, dimStyle, unitText, LB } from '../dim-style.js';
 import { numberOf } from './cover-rec.js';
-import { ownTrim } from './trims.js';
+import { ownTrim, edgeOk } from './trims.js';
 import { shapeOf } from './shapes.js';
 
 export const coverName = (w, list = []) => w.name || t('cover.name.' + w.kind, { n: numberOf(w, list) });
@@ -20,6 +20,7 @@ export const shapeName = (key, own) => shapeOf(key, own)?.name || t('cover.shape
 export const coverWhy = (r) => t('cover.err.' + r.why, r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars);
 export const edgeName = (edge) => t('trim.edge.' + edge);
 export const trimName = (key, own) => ownTrim(key, own)?.name || (/^l\d/.test(key) ? t('trim.k.gone') : t('trim.k.' + key));
+const trimEdge = (key) => { const m = /^t\.([a-z.]+)\.\d+/i.exec(key || ''); return m && edgeOk(m[1]) ? m[1] : null; };   // of 't.ridge.1'
 export const trimWhy = (r) => t('trim.err.' + r.why, r.vars);
 export const trimsSay = (list, own) => (!Array.isArray(list) || !list.length ? t('cover.none') : list.map((q) => t('trim.row', { edge: edgeName(q.edge), trim: [trimName(q.trim, own), ...(q.size ? [q.size.map(lenText).join(' + ')] : []), ...(q.t ? [lenText(q.t)] : [])].join(', ') })).join('; ').slice(0, 300));
 /** The lengths of a refusal of checkShape; in feet and inches they are said so. */
@@ -29,7 +30,10 @@ export const shapeWhy = (r) => (dimStyle().units !== 'ftin' || !LONG[r.why] ? t(
 const nf = (v) => Number(v).toLocaleString(locale(), { maximumFractionDigits: v % 1 ? 1 : 0 });
 /** The lengths of a problem, said as the project shows them. */
 const SPANS = { reach: ['len', 'max'], short: ['len', 'min'], narrow: ['width', 'need'], lap: ['is', 'min'], longest: ['len', 'max'], seam: ['len', 'max'], spacing: ['is', 'max'], 'trim-reach': ['gap', 'is'] };
-export const problemSays = (p, covers = []) => unitText(t('cover.prob.' + p.why, p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
+export const problemText = (p, covers = []) => unitText(t('cover.prob.' + p.why, p.why === 'twice' || p.why === 'trim-twice' ? { name: coverName(covers.find((w) => w.id === p.vars.other) || {}, covers) } : Object.fromEntries(Object.entries(p.vars || {}).map(([k, v]) => [k, typeof v !== 'number' ? v : dimStyle().units === 'ftin' && SPANS[p.why]?.includes(k) ? lenText(v) : nf(v)]))));
+export const problemSays = (p, covers = []) => { const edge = trimEdge(p.key); return p.why.startsWith('trim-') && edge ? t('trim.row', { edge: edgeName(edge), trim: problemText(p, covers) }) : problemText(p, covers); };
+/** Problems that are said once, with how many: those of one kind, and of trims those of one edge. */
+export const problemKind = (p) => p.why + (p.why.startsWith('trim-') ? '|' + (trimEdge(p.key) || '') : '');
 const FOOT = LB * 0.3048;
 export const figureWhy = ({ k, is, said, label }) => k === 'kg' && dimStyle().units === 'ftin' ? t('cover.fig.lb', { label, is: String(Math.round(is * FOOT * 100) / 100), said: String(Math.round(said * FOOT * 100) / 100) }) : t('cover.fig.' + k, k === 'kg' ? { label, is: String(Math.round(is * 100) / 100), said: String(said) } : { is: lenText(is), said: lenText(said) });
 export const readWhy = (r) => (r.why === 'read' ? t('bg.err.' + r.vars.key, r.vars.fills) : ['units', 'none', 'many', 'branch', 'closed'].includes(r.why) ? t('cover.dxf.' + r.why, r.vars) : shapeWhy(r));

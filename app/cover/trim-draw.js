@@ -31,8 +31,8 @@ export function trimScene(legs, { len = String, say = (k) => k, hem = [0, 0], ti
   const last = P.length - 1, fold = (p, d, n, mm) => { const t = Math.max(7, mm * k); items.push(line('sheet', p, [p[0] - n[0] * 3, p[1] - n[1] * 3], [p[0] - n[0] * 3 + d[0] * t, p[1] - n[1] * 3 + d[1] * t])); };
   if (hem[0] > 0) fold(P[0], way[0], up[0], hem[0]); if (hem[1] > 0) fold(P[last], way[last - 1].map((v) => -v), up[last - 1], hem[1]);
   // each length on the side away from the middle, each angle on the other
-  const mid = [0, 1].map((i) => P.reduce((t, p) => t + p[i], 0) / P.length), put = []; const clear = (x, y, w) => !put.some((q) => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < 12), label = (at, n, s, c) => {
-    const w = s.length * 6.6; for (const t of [0, 12, 24, 36, 48]) { const x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, at[0] + n[0] * (13 + w * 0.35 * Math.abs(n[0]) + t))), y = Math.max(12, Math.min(H - 30, at[1] + n[1] * (13 + t) + 4)); if (clear(x, y, w) || t === 48) { put.push([x, y, w]); items.push(text(x, y, s, 'middle', c)); return; } }
+  const mid = [0, 1].map((i) => P.reduce((t, p) => t + p[i], 0) / P.length), put = []; const clear = (x, y, w) => !put.some((q) => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < 13.5), label = (at, n, s, c) => {
+    const w = s.length * 7.4; for (const t of [0, 12, 24, 36, 48]) { const x = Math.max(w / 2 + 2, Math.min(W - w / 2 - 2, at[0] + n[0] * (13 + w * 0.35 * Math.abs(n[0]) + t))), y = Math.max(12, Math.min(H - 30, at[1] + n[1] * (13 + t) + 4)); if (clear(x, y, w) || t === 48) { put.push([x, y, w]); items.push(text(x, y, s, 'middle', c)); return; } }
   };
   const turned = (i) => { const a = way[i - 1], b = way[i], v = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...v); return l < 1e-6 ? up[i].map((x) => -x) : v.map((x) => x / l); };   // into the bend
   legs.forEach(([l], i) => { const a = P[i], b = P[i + 1], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = up[i], s = (m[0] - mid[0]) * n[0] + (m[1] - mid[1]) * n[1] >= -0.5 ? 1 : -1; if (legs.length <= 24) label(m, [n[0] * s, n[1] * s], len(l), i + 1 === mark ? 'mark' : 'dim'); });

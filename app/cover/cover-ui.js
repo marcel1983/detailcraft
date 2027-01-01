@@ -17,7 +17,7 @@
 import { el } from '../ui-util.js';
 import { t as tr, locale } from '../i18n.js';
 import { SHAPES, shapeOf, proposed, lapFor, measuresOf, countOf, spanFor, pitchGap, isBare } from './shapes.js';
-import { coverName, shapeName, coverWhy, problemSays } from './cover-words.js';
+import { coverName, shapeName, coverWhy, problemSays, problemKind } from './cover-words.js';
 import { mountShapeUi } from './shape-ui.js';
 import { mountTrims } from './trim-ui.js';
 import { unitsOf } from './unit-box.js';
@@ -218,7 +218,7 @@ export function mountCover(ctx) {
   const words = (p) => unitsOf(ctx.dims()).run(() => problemSays(p, covers()));
   /** The problems of these surfaces, each kind once, with how many sheets; then what is only good to know. */
   function said(list, link = false) {
-    const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + p.why, q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
+    const by = new Map(); for (const p of sumUp(list).problems) { const k = p.id + '|' + problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
     const out = [...by.values()].slice(0, 12).map((p) => el('p', { className: 'dc-note is-hard', dataset: { cvProb: p.why } }, words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), ...(link && p.key ? [' ', el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => show(p) }, tr('cover.prob.show'))] : [])));
     const site = list.reduce((t, m) => t + m.laid.pieces.filter((p) => !isPlain(p)).length, 0), note = (k, v) => out.push(el('p', { className: 'dc-note' }, tr(k, v))); if (site) note('cover.site', { n: site }); if (list.some((m) => m.shape?.rough)) note('cover.rough'); return out;
   }
@@ -289,7 +289,7 @@ export function mountCover(ctx) {
   /** One for each kind of problem of a surface: its first sheet, and how many. */
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
-      const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const q = by.get(p.why); if (q) q.n++; else by.set(p.why, { ...p, n: 1 }); }
+      const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const k = problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
       for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many'].includes(p.why) ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
     } return out;
   }

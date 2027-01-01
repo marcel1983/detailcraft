@@ -7,15 +7,18 @@
  *     made.trims   [{ …run (edges.js), key, rec, trim, name, legs, flat, hem, rib, cover, t, label, finish, colour, stock, lap, more, cut, n, metres, metre, weight, screws, close }]      those that this surface holds; absent when no surface of the job has any
  *       key        't.ridge.1': edge and number of the run        name    of an own one        rib, cover    a cap with the ribs of the sheet: one piece for each sheet, so it has no legs, strip, lap or weight
  *       seat, bend 'over' | 'under' the sheets, and before which leg it bends at the edge        more       how many times it goes on into another surface with the same trim: there they lap too        cut    what has to be covered, with those laps        metres    bought        metre    kg of one, null: not given, and then weight is too
+ *       back       its painted side is the lower one (trims.js)
  *       screws     { every, rows, n, screw } | null: not counted, because nobody said how far apart        close    { kind: 'in' | 'out', metres } | null
  *     made.problems gets { why, vars, key }: 'trim-gone' its edge is not there · 'trim-twice' vars.other has it · 'trim-shape' its own trim is not there · 'trim-legs' at this angle its legs cross · 'trim-reach' the sheets end vars.gap from the edge, and its leg is vars.is · 'trim-many' too many to be worked out
  *   edgesNow(covers) → what edgesOf says, with { by: Map('l1/ridge' → record) }; kept while the surfaces are the same
  *   proposeTrims(covers, ids) → Map id → trims, with what these surfaces have already      a trim for each edge of these that no record speaks of, on neither side        proposedAlone(run) → that of one edge | null
+ *   overhangs(covers, ids) → Map id → { over }      the overhang with which the sheets of these surfaces come to the line where the trims that do not reach them bend, in whole mm and never past it; a side on which another edge is nearer goes only so far
  *
  * EACH RUN IS COUNTED ALONE: what is left of a piece is not used for another, because in which order they are cut nobody said. So the count is never too low.
  */
 import { edgesOf } from './edges.js';
-import { TRIM, TRIMS, legsOf, ownTrim, piecesOf, proposalFor, seatOf, trimMetre } from './trims.js';
+import { TRIM, TRIMS, legsOf, ownTrim, piecesOf, proposalFor, seatOf, backOf, trimMetre } from './trims.js';
+import { RANGE } from './cover-rec.js';
 
 const MOST_PIECES = 100000;   // of all the trims of a project, as MOST_SHEETS in cover-build.js
 const hasIn = (covers) => { const by = new Map(); for (const m of covers.values()) for (const q of m.w.trims || []) by.set(m.id + '/' + q.edge, q); return { by, has: (id, edge) => { const q = by.get(id + '/' + edge); return !q ? null : q.trim === 'none' ? 'none' : 'trim'; } }; };
@@ -27,13 +30,15 @@ function makeTrim(run, rec, made, covers, own) {
   // a gauge is a name and not a thickness: one that is not the one of the sheets says nothing of how thick it is
   const w = made.w, t = rec.t ?? (rec.label && rec.label !== w.label ? null : made.t ?? null), label = rec.label || (rec.t === undefined || rec.t === made.t ? w.label || '' : ''), stock = rib ? null : rec.stock ?? TRIM.stock, lap = rib ? null : rec.lap ?? TRIM.lap;
   const every = rec.every ?? (run.use === 'rake' ? TRIM.rake : null), rows = rec.rows ?? (run.mate ? 2 : 1), kind = rec.close || (rib ? 'none' : run.use === 'eave' ? 'in' : run.use === 'ridge' || run.use === 'high' ? 'out' : 'none'), on = [...new Set(run.seats.map((k) => k.split('/')[0]))].filter((id) => ribbed(covers.get(id))).length;
-  return { ...run, key: `t.${run.edge}.${run.n}`, run: run.n, rec, trim: rec.trim, name: mine?.name || '', legs: L?.legs || null, flat: L?.flat ?? null, hem: L?.hem || [0, 0], seat: seatOf(rec.trim, own), bend: (mine ? mine.follow : TRIMS[rec.trim]?.follow) || 2, ...(L?.why ? { why: L.why } : {}), rib, cover: rib ? made.shape?.cover || null : null, t, label, finish: rec.finish || w.finish || '', colour: rec.colour || w.colour || '', stock, lap, more: 0, metre: trimMetre(L?.flat, t),
+  return { ...run, key: `t.${run.edge}.${run.n}`, run: run.n, rec, trim: rec.trim, name: mine?.name || '', legs: L?.legs || null, flat: L?.flat ?? null, hem: L?.hem || [0, 0], seat: seatOf(rec.trim, own), back: backOf(rec.trim, own), bend: (mine ? mine.follow : TRIMS[rec.trim]?.follow) || 2, ...(L?.why ? { why: L.why } : {}), rib, cover: rib ? made.shape?.cover || null : null, t, label, finish: rec.finish || w.finish || '', colour: rec.colour || w.colour || '', stock, lap, more: 0, metre: trimMetre(L?.flat, t),
     screws: every === null ? null : { every, rows, n: rows * (Math.ceil(run.len / every - 1e-6) + 1), screw: rec.screw || '' }, close: kind === 'none' || !on ? null : { kind, metres: run.len * on / 1000 } };
 }
 /** How many pieces, once it is known where it goes on. */
 function count(q) {
   q.cut = q.len + (q.rib ? 0 : q.more * q.lap); q.n = q.rib ? (q.cover ? Math.max(1, Math.ceil(q.len / q.cover - 1e-6)) : 0) : piecesOf(q.cut, q); q.metres = q.rib ? null : q.n * q.stock / 1000; q.weight = q.metre === null || q.metres === null ? null : q.metres * q.metre; return q;
 }
+/** On which side, 0 or 1, its leg ends before the sheets do; undefined: on none. */
+const shortOf = (q) => (q.legs ? [0, 1].find((k) => q.legs[k] && q.gap[k] !== null && q.gap[k] > q.legs[k][0] + 0.5) : undefined);
 const alike = (q) => JSON.stringify([q.trim, q.legs, q.hem, q.t, q.label, q.finish, q.colour, q.stock, q.lap]);
 /** Two runs of one line that touch and have the same trim lap where they meet: one of the two is longer by it. */
 function goesOn(list) {
@@ -52,7 +57,7 @@ export function trimsMade(out, state) {
   for (const q of list) {
     count(q); if ((sum += q.n) > MOST_PIECES) { const k = q.id + '/' + q.edge; if (!told.has(k)) say(q.id, 'trim-many', q.edge, q.run); told.add(k); continue; } (mine.get(q.id) || mine.set(q.id, []).get(q.id)).push(q);
     if (q.why) say(q.id, 'trim-legs', q.edge, q.run);
-    const i = q.legs ? [0, 1].find((k) => q.legs[k] && q.gap[k] !== null && q.gap[k] > q.legs[k][0] + 0.5) : undefined; if (i !== undefined) say(q.id, 'trim-reach', q.edge, q.run, { gap: Math.round(q.gap[i]), is: r1(q.legs[i][0]) });
+    const i = shortOf(q); if (i !== undefined) say(q.id, 'trim-reach', q.edge, q.run, { gap: Math.round(q.gap[i]), is: r1(q.legs[i][0]) });
   }
   for (const m of out.values()) for (const rec of m.w.trims || []) {
     if (rec.trim === 'none' || m.lost) continue; const k = m.id + '/' + rec.edge, here = seats.get(k); if (full.has(m.id)) { say(m.id, 'trim-many', rec.edge, 1); continue; }
@@ -65,6 +70,12 @@ export function trimsMade(out, state) {
 const NOW = new WeakMap();
 export function edgesNow(covers) { let q = NOW.get(covers); if (!q) { const { by, has } = hasIn(covers); NOW.set(covers, q = { ...edgesOf(covers, has), by }); } return q; }
 export const proposedAlone = (run) => { const trim = proposalFor(run.use); return trim && { edge: run.edge, trim }; };
+export function overhangs(covers, ids = [...covers.keys()]) {
+  const want = new Set(ids), most = new Map(), ask = new Set(), out = new Map(), k = (e) => e.id + '/' + e.side; if (![...covers.values()].some((m) => m.trims?.length)) return out;
+  for (const r of edgesNow(covers).runs) for (const e of r.ends || []) most.set(k(e), Math.min(most.get(k(e)) ?? Infinity, e.gap));
+  for (const m of covers.values()) for (const q of m.trims || []) if (shortOf(q) !== undefined) q.ends.forEach((e) => { const leg = q.legs[e.id === q.id ? 0 : 1]; if (leg && e.gap > leg[0] + 0.5 && want.has(e.id)) ask.add(k(e)); });
+  for (const s of ask) { const [id, side] = s.split('/'), by = Math.floor(most.get(s) + 1e-6), v = (covers.get(id)?.w.over?.[side] || 0) + by; if (by >= 1 && v <= RANGE.over[1]) out.set(id, { over: { ...out.get(id)?.over, [side]: v } }); } return out;
+}
 export function proposeTrims(covers, ids = [...covers.keys()]) {
   const { by, runs } = edgesNow(covers), want = new Set(ids), next = new Map(), most = new Map();
   for (const r of runs) {

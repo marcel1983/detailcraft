@@ -35,7 +35,7 @@ function kindOf(made, p, own) {
 const formOf = (k) => JSON.stringify([k.prefix, k.own, k.cover, k.t, k.label, k.finish, k.colour, k.len, k.wide, k.cuts, k.site ? 1 : 0, k.metre === null ? null : Math.round(k.metre * 1000), ...(k.folds ? [k.folds] : [])]);
 
 /** What a trim is as it is made. Angles to half a degree: nobody bends finer, and a wall that is a hair out of square is no other piece. */
-function trimOf(q, made) { const { trim, name, hem, rib, cover, t, label, finish, colour, stock } = q, turn = rib ? Math.round(q.turn * 2) / 2 : null, legs = q.legs && q.legs.map(([l, a]) => [r1(l), Math.round(a * 2) / 2 + 0]), metre = q.metre; return { prefix: TRIM_PREFIX, form: JSON.stringify([TRIM_PREFIX, trim, legs, hem, t, label, finish, colour, stock, ...(rib ? [made.w.shape, cover, turn] : [])]), trim, name, legs, flat: q.flat, hem, rib, cover, turn, t, label, finish, colour, stock, metre, ids: [] }; }
+function trimOf(q, made) { const { trim, name, hem, rib, cover, t, label, finish, colour, stock } = q, turn = rib ? Math.round(q.turn * 2) / 2 : null, legs = q.legs && q.legs.map(([l, a]) => [r1(l), Math.round(a * 2) / 2 + 0]), metre = q.metre; return { prefix: TRIM_PREFIX, form: JSON.stringify([TRIM_PREFIX, trim, legs, hem, t, label, finish, colour, stock, ...(rib ? [made.w.shape, cover, turn] : []), ...(q.back && name ? ['back'] : [])]), trim, name, legs, flat: q.flat, hem, rib, cover, turn, t, label, finish, colour, stock, metre, ids: [] }; }
 
 const KEPT = new WeakMap();
 export function coverMarks(state, built) {

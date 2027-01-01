@@ -121,17 +121,19 @@ A trim is a bent piece of sheet that closes an edge: the ridge, the eave, the si
 2. Press {{ui:Propose trims for the whole building}}. Every edge that has none gets one, in one undo step. What you already chose stays.
 3. Click an edge in the list to see its section. Change the lengths of its legs to those of your supplier, choose another trim, or {{ui:None}}.
 
+On a building made by a form, the sheets end short of its corners, so some trims do not reach them. The program says how many. Press {{ui:Extend the sheets to the trims}} and the sheets get the overhang they need, in one undo step. Their lengths change.
+
 That is all a usual building needs. The rest is folded in {{ui:More: hems, pieces, screws}}: hems, another thickness or color, the length of a piece, the lap, the screws and the foam closure.
 
 - **The sizes are a proposal.** So are the lap of 50 mm and the pieces of 3.05 m. Suppliers do not agree on them: use theirs.
 - The angles are those of the building, and change with it. You only type lengths. A leg is measured along the middle of the thickness, from corner to corner. The flat width is the sum of the legs and the hems, with nothing taken off for the bends.
 - An edge that two surfaces share, such as the ridge, has one trim. It is counted once, on one of them, and the other one says which.
 - The ridge cap can be plain or have the ribs of the sheet. One with ribs is counted as one piece for each sheet, and its sizes and weight are for the supplier to say.
-- {{ui:New trim...}} or {{ui:Make my own from this}} makes a trim of your own, leg by leg. It is kept in the project.
+- {{ui:New trim...}} or {{ui:Make my own from this}} makes a trim of your own, leg by leg. It is kept in the project. A leg folded flat is not a leg: give it as a hem, under {{ui:More: hems, pieces, screws}}, when the trim is on its edge. Check {{ui:The painted side is the other one}} when the paint is on the lower side, as in a J strip.
 - One kind of edge has one trim on a surface: all the doors of a wall have the same jambs. For two different eaves, divide the surface.
 - {{ui:Problems}} says when a trim does not reach the sheets, when its edge is no longer there, or when two surfaces have the trim of one edge.
 
-Ask your supplier how close to the ridge the last purlin has to be, and how far apart the screws of each trim go. Only the sides of the roof start with a spacing, 305 mm. Until you type one for the others, their screws are not counted. Corners where two trims meet are cut on site and are not drawn. No strength is checked. Gutters, downspouts and valleys are not made yet.
+Ask your supplier how close to the ridge the last purlin has to be, and how far apart the screws of each trim go. Only the sides of the roof start with a spacing, 305 mm. Until you type one for the others, their screws are not counted. Corners where two trims meet are cut on site and are not drawn. No strength is checked. Gutters, downspouts and valley trims are not made yet. The list of edges says how long the valley is.
 
 A project with trims needs this version of the program.
 

@@ -96,4 +96,21 @@ await part('a section whose sizes have no room', () => {
   const H = hall(); H.m.change('o', (tx) => { const k = tx.addTrimShape({ name: 'Cap with a very long name of our press', legs: many.legs }); tx.editCover(H.id.S1, { trims: [{ edge: 'ridge', trim: k }] }); }); const S = covers(H.m).filter((s) => s.number.startsWith('SH-01')); ok(S.flatMap(texts).join(' ').includes('Cap with a very long name'), 'an own one has its name', S.flatMap(texts).filter((s) => /Cap/.test(s))); eq(S.flatMap(overs).filter((s) => /TR|°|Cap/.test(s)), [], 'without a text over another');
 });
 
+await part('a second sheet keeps its marks', () => {
+  const H = hall({ doors: 'L1 3000x3000' }); propose(H); const b = built(H.m), S = covers(H.m, { paper: 'A4' }, b), more = S.filter((s) => /^cover:[^:]+:\d+$/.test(s.id)); ok(more.length > 0, 'there are some'); for (const s of more) { const M = [...new Set(texts(s).map((x) => /^(TR\d+)   1:/.exec(x)?.[1]).filter(Boolean))].sort(); eq([...s.coverMarks].sort(), M, s.number + ': the marks that it has the section of'); eq(Mk.keptCovers(H.m.state, b, [s]).map((q) => q.m).sort(), M, 'are kept when it is issued alone'); } const P = hall({ doors: 'L1 3000x3000' }); ok(covers(P.m, { paper: 'A4' }).filter((s) => /:\d+$/.test(s.id)).every((s) => s.coverMarks.length === 0), 'without trims it has none');
+});
+
+await part('one mark with two laps', () => {
+  const H = hall(), lines = () => covers(H.m, { paper: 'A1' }).filter((s) => s.number.startsWith('SH-01')).flatMap(texts).join(' '), lap = (v) => t('cdwg.t.lap', { lap: v }), set = (x) => edit(H.m, H.id.S1, [{ edge: 'left', trim: 'rake' }, { edge: 'right', trim: 'rake', ...x }]); set({}); ok(lines().split(lap('50')).length === 2, 'alike: said once'); set({ lap: 120 }); const s = lines(), K = Mk.coverMarks(H.m.state, built(H.m)).trims; eq(K.length, 1, 'still one mark'); ok(s.includes(lap('50')) && s.includes(lap('120')), 'each lap is said', s.slice(0, 600)); ok(new RegExp(t('trim.edge.right') + ':[^:]*' + lap('120')).test(s) && new RegExp(t('trim.edge.left') + ':[^:]*' + lap('50')).test(s), 'with its own edge', s.slice(s.indexOf('TR1   1:')));
+});
+
+await part('the edges of an opening have their mark', () => {
+  for (const [rec, over] of [[{ bays: '6x6000', spans: '24000', doors: 'F1 4000x4000' }, { roof: 300, wall: 305 }], [{ doors: 'L1 3000x3000' }, {}]]) { const H = hall(rec, (f) => ({ ...(over[f.kind] ? { over: { left: over[f.kind], right: over[f.kind] } } : {}), ...(f.kind === 'wall' && f.on.face === 'B' ? { open: [{ kind: 'window', u: 8000, s: 2000, w: 1500, h: 1000 }] } : {}) })); propose(H); const b = built(H.m), K = Mk.coverMarks(H.m.state, b).of;
+    for (const [l, o] of [['es-MX', { paper: 'A3' }], ['es-ES', { paper: 'A4' }], ['en', { paper: 'A3', dims: { units: 'ftin' } }], ['en', { paper: 'A1' }]]) { speak(l); for (const w of H.m.state.covers) { const M = b.covers.get(w.id), [s] = covers(H.m, o, b).filter((x) => x.id === 'cover:' + w.id), T = texts(s), note = T.join(' ').replace(/\s+/g, ' '), on = Ts.trimsOn(M, b, K); for (const q of on) ok(T.includes(q.mark) || (note.includes(t('cdwg.t.no-room', { list: 'X' }).split('X')[0].slice(0, 18)) && note.includes(q.mark + ' (')), [l, o.paper, w.on.face, q.edge, q.mark].join(' ') + ': marked, or said to have no room'); eq(overs(s).filter((x) => isMark(x.split(' / ')[0]) || isMark(x.split(' / ')[1])), [], l + ' ' + o.paper + ': no mark over a text'); } } speak('en'); }
+});
+
+await part('the painted side of an own one', () => {
+  const legs = [[50, 0], [28, 90], [20, 180]], q = { trim: 'l1', name: 'J', legs, hem: [0, 0], turn: 90, out: [1, 0, 0], back: false }, dash = (o) => Ts.sectionAt2({ ...q, ...o }, [50, 40], () => 2).lines.find((i) => i.dash).pts, plain = Ts.sectionAt2({ ...q, trim: 'jstart', name: '', back: true }, [50, 40], () => 2).lines.find((i) => i.dash).pts; eq(JSON.stringify(dash({ back: true })), JSON.stringify(plain), 'as that of the J strip it came from'); ok(JSON.stringify(dash({})) !== JSON.stringify(plain), 'and the other one without');
+});
+
 console.log(`test-detailcraft-cover-trim-sheet: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
