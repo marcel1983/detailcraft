@@ -13,6 +13,7 @@ import { SHAPES, shapeOf } from './shapes.js';
 import { changeOf, usesOf } from './shape-use.js';
 import { coverName, shapeName, problemSays } from './cover-words.js';
 import { reshape } from './place.js';
+import { movesIssued } from './marks.js';
 import { unitsOf } from './unit-box.js';
 import { weightText, weightUnit, lenText, unitText } from '../dim-style.js';
 
@@ -55,7 +56,7 @@ export function mountShapeAsks(ctx) {
     const model = ST.model, s = (S().coverShapes || []).find((q) => q.id === id); if (!s) return false; const uses = usesOf(S(), id), done = () => { ctx.print(tr('cover.sp.deleted', { name: s.name })); return true; };
     if (!uses.length) return ctx.edit(tr('cover.sp.undo.delete', { name: s.name }), (tx) => { tx.removeCoverShape(id); return true; }) !== null && done();
     const covers = S().covers || [], list = shapesToLay((S().coverShapes || []).filter((q) => q.id !== id)).filter(([k]) => shapeOf(k, S().coverShapes)?.cover), pick = el('select', { className: 'dc-select', id: 'dc-sp-instead' }, el('option', { value: '' }, tr('cover.sp.delete.choose')), ...list.map(([k, n]) => el('option', { value: k }, n)));
-    const issued = uses.some((x) => (S().issues || []).some((q) => q.sheet === 'cover:' + x || q.sheet?.startsWith('cover:' + x + ':')));
+    const issued = uses.some((x) => movesIssued(S(), x));
     const say = await askWith({ title: tr('cover.sp.delete.title', { name: s.name }), data: { spDelete: '' }, body: [el('p', {}, tr('cover.sp.delete.text', { n: uses.length })), el('ul', { className: 'dc-msgs' }, ...uses.slice(0, 20).map((x) => el('li', {}, coverName(covers.find((w) => w.id === x), covers)))), el('label', { for: 'dc-sp-instead' }, tr('cover.sp.delete.instead')), ' ', pick, ...(issued ? [el('p', { className: 'dc-note is-hard' }, tr('cover.sp.change.issued.some'))] : [])],
       buttons: [['cancel', tr('app.ask.cancel'), 'btn-line'], ['go', tr('cover.sp.delete.go'), 'btn-line btn-danger']] });
     if (say !== 'go') return false; if (!pick.value) { ctx.print(tr('cover.sp.delete.none')); await ctx.ask({ title: tr('cover.sp.delete.title', { name: s.name }), text: tr('cover.sp.delete.none'), buttons: [['cancel', tr('own.ok'), 'btn-plot']] }); return false; }

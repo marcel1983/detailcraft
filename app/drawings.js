@@ -159,6 +159,7 @@ import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_
 import { pedSeat, topOf } from './foot-rec.js';   // the pedestals of a footing
 import { officeWords, officeBox, OFFICE_BOX, jobWords, jobLines } from './office.js';   // the office's name, address lines and drawn by; the model's own fields
 import { blockFields } from './title-fields.js';
+import { floorsOf, deckSheets } from './cover/deck-sheet.js';
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -3208,8 +3209,9 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   for (const g of state.gens || []) if (roofSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(roofSheetId(g), { kind: 'gen' }, () => roofSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its roof
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   // the sheets of roofs and walls, after everything and with numbers of their own: no other drawing changes. Their ref is that of the steel and of them
-  const coverRef = state.covers?.length ? crc32(new TextEncoder().encode(ref + JSON.stringify([state.covers, state.coverShapes || [], ...(state.trimShapes ? [state.trimShapes] : [])]))).toString(16).toUpperCase().padStart(8, '0') : '';
-  for (const w of state.covers || []) raw.push(...make('cover:' + w.id, { kind: 'cover' }, () => coverSheets(KIT, state, built, w, raw.length)).map((s) => ({ ...s, ref: coverRef })));
+  const coverRef = state.covers?.length ? crc32(new TextEncoder().encode(ref + JSON.stringify([state.covers, state.coverShapes || [], ...(state.trimShapes ? [state.trimShapes] : [])]))).toString(16).toUpperCase().padStart(8, '0') : '', floors = floorsOf(state, built), level = new Set(floors.flatMap((f) => f.ids));
+  for (const w of state.covers || []) if (!level.has(w.id)) raw.push(...make('cover:' + w.id, { kind: 'cover' }, () => coverSheets(KIT, state, built, w, raw.length)).map((s) => ({ ...s, ref: coverRef })));
+  floors.forEach((f, i) => raw.push(...make(f.id, { kind: 'cover' }, () => deckSheets(KIT, state, built, f, i)).map((s) => ({ ...s, ref: coverRef }))));   // the decks of a floor are on a plan of their own; the slabs over them are in `ref`
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
   const blockK = new Map();
   if (OFFICE) for (const r of raw) withSheet(r.opts, () => {
@@ -3241,7 +3243,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));
     if (r.gw && (r.kind === 'plan' || r.kind === 'elevation')) genericLines(state, r, KIT);   // the generic walls, when all the rest is where it goes (gwall-plan.js)
     return { id: r.id, kind: r.kind, ...(r.earlier ? { earlier: true } : {}), ...(r.drawnHash ? { drawnHash: r.drawnHash } : {}), number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, ...(S.saying.length ? { says } : {}), clouds,
-      ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, cad: S.cad, ...(r.covers ? { covers: r.covers } : {}), ...(r.coverMarks ? { coverMarks: r.coverMarks } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
+      ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, cad: S.cad, ...(r.covers ? { covers: r.covers } : {}), ...(r.coverMarks ? { coverMarks: r.coverMarks } : {}), ...(r.decks ? { decks: r.decks } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));
   // a view that its sheet has no room for has no mark on the sheet it was cut on either: known only now

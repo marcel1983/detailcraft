@@ -99,5 +99,5 @@ export function notesOf(w, part) {
 export function sheetsOfScope(part, drawings, shopDrawings) {
   const own = sheetsOfPart(part, drawings, shopDrawings); if (!part.scope) return own;   // a lot
   const of = (s, id) => s.id === id || s.id.startsWith(id + ':'), plan = part.scope.k === 'level' ? drawings.filter((s) => of(s, 'plan:' + part.scope.name)) : [];
-  return [...plan, ...own, ...drawings.filter((s) => s.kind === 'stair' && part.state.stairs?.some((st) => of(s, 'stair:' + st.id))), ...drawings.filter((s) => s.kind === 'cover' && part.state.covers?.some((w) => of(s, 'cover:' + w.id)))];
+  return [...plan, ...own, ...drawings.filter((s) => s.kind === 'stair' && part.state.stairs?.some((st) => of(s, 'stair:' + st.id))), ...drawings.filter((s) => s.kind === 'cover' && part.state.covers?.some((w) => of(s, 'cover:' + w.id) || s.decks?.includes(w.id)))];
 }

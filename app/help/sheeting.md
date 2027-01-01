@@ -229,5 +229,5 @@ If you move the start of the sheets on a surface whose drawing was issued, the p
 ## Good to know
 
 - The sheets have their own weight. It is not added to the weight of the steel, and they are not in the files for machines or for other programs.
-- Steel deck under a slab is not made yet. The IFC file does not have the sheets yet either.
+- The IFC file does not have the sheets yet. Steel deck has its own page: [Steel deck under a slab or on a roof](topic:deck).
 - Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof still turns smoothly.

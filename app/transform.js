@@ -39,7 +39,7 @@ import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
 import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
 import { moveGeneric, edgesOf, footprint } from './gwall.js';
-import { moveCover, linesOf as coverLines, cornersOf as coverCorners, letGo } from './cover/cover-rec.js';
+import { moveCover, movedDeck, linesOf as coverLines, cornersOf as coverCorners, letGo } from './cover/cover-rec.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
 import { mirrorEdgeWeld } from './edge-weld.js';   // FX.1358
 import { boltsWith } from './bolt-holes.js';
@@ -308,7 +308,7 @@ export function transformRefs(tx, state, refs, xf) {
   for (const x of state.covers || []) {
     const { id, phase, ...w } = x, { on } = w, own = on?.gen ? state.members.filter((m) => m.gen?.split(':')[0] === on.gen) : [];
     const goes = !on ? picked.has(id) : on.gen ? own.length > 0 && own.every((m) => memberIds.has(m.id)) : on.slab ? rcIds.has(on.slab) : on.steel.every((q) => memberIds.has(q));
-    if (goes) { const q = on?.gen && !formsKept.has(on.gen) ? letGo(w, own) : w; if (q) sheets.set(id, moveCover(q, (p) => applyPt(xf, p), xf.det < 0)); } else if (picked.has(id)) held++;
+    if (goes) { const q = on?.gen && !formsKept.has(on.gen) ? letGo(w, own) : w; const slab = on?.slab && w.kind === 'deck' && state.rc.elements.find((e) => e.id === on.slab), to = (p) => applyPt(xf, p); if (q) sheets.set(id, slab ? movedDeck(q, slab, concrete.elements.get(on.slab) || slab, to, xf.det < 0) : moveCover(q, to, xf.det < 0)); } else if (picked.has(id)) held++;
   }
   if (held) notes.push({ key: 'cover.note.held', n: held });
   const bolts = boltsWith(state, memberIds).filter((b) => !memberIds.has(b.on)).map((b) => b.id);   // the bolts put in one by one that go through this steel only; one tied to a plate of it goes with that (moveTied)

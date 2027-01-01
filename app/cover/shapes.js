@@ -85,7 +85,7 @@ export const SHAPES = freeze({
   C2: { key: 'C2', name: '2 x 12', use: ['deck'], form: 'deck', cover: 914.4, pitch: 304.8, depth: 50.8, low: 152.4, labels: ['22', '20', '19', '18', '16'], sheets: deck({ 22: 1.6, 20: 1.9, 18: 2.5, 16: 3.2 }), rough: true },   // SDI-W, V2
   C3: { key: 'C3', name: '3 x 12', use: ['deck'], form: 'deck', cover: 914.4, pitch: 304.8, depth: 76.2, low: 152.4, labels: ['22', '20', '19', '18', '16'], sheets: deck({ 22: 1.7, 20: 2.1, 18: 2.7, 16: 3.5 }), rough: true },   // SDI-W, V3
   // ETP25: 63.5, 914.4 and 304.84; LAM: 63, 914.4 and 305. Its thickness is typed: the same gauges are sold thinner in Central America. Its rib widths are printed nowhere
-  L25: { key: 'L25', name: '25', use: ['deck'], form: 'deck', cover: 914.4, pitch: 304.8, depth: 63.5, labels: ['24', '22', '20', '18'], sheets: [], rough: true },
+  L25: { key: 'L25', name: 'Losacero 25', use: ['deck'], form: 'deck', cover: 914.4, pitch: 304.8, depth: 63.5, labels: ['24', '22', '20', '18'], sheets: [], rough: true },
 });
 
 export const SEAMS = Object.freeze([90, 180, 'snap']), CLIPS = Object.freeze(['fixed', 'sliding']);

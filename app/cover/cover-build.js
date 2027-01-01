@@ -11,8 +11,9 @@
  *       t        how thick: typed, or from the table of its shape; null: not given        given    its screws as they are counted, typed or from its shape (cover-rec.js fixOf)
  *       slope    in per cent; null for a wall        metre   kg of one metre of a sheet, or null: not given, and then weight is null too        metres, weight, longest   as ordered, whole sheets
  *       sky      { n, metres, metre, weight, t, made, colour } of its skylight sheets, metre and weight null: not given; absent when none is laid. metre and metres above are those of the other sheets, weight is of these too when it is known, longest is of all
+ *       slab, dir, low, above, levels, skew, along, tilted, treats, depth, bars, loose, out     of a deck: deck-supports.js deckFacts
  *       lost     'face' when what it stands on has no such surface now: it is shown where it was, as an outline, and no sheets are laid        key   of the sheet it is about
- *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'longest' (a sheet longer than its maker makes), 'half' (its cover ends at half a wave, so its sheets do not meet: shapes.js halfWave), 'spacing' (supports farther apart than its supplier says: once, at the worst sheet), 'twice' (another surface, vars.other, has sheets in the same place)
+ *     why: those of lay.js, and 'lost', 'shape' (its shape is gone), 'wide' (its cover has to be typed), 'what' (no room for a sheet, or too many: lay.js, MOST_SHEETS), 'slope' (flatter than its makers say), 'lap' (a lap shorter than they say), 'longest' (a sheet longer than its maker makes), 'half' (its cover ends at half a wave, so its sheets do not meet: shapes.js halfWave), 'spacing' (supports farther apart than its supplier says: once, at the worst sheet), 'twice' (another surface, vars.other, has sheets in the same place), and those of a deck: deck-supports.js
  *   placeNow(state, built, w) → { plane, outline, doors? } | null      for `was`: the place it has now, and the doors of its host      wasOf(face, w)
  *   refreshPlaces(tx, genId)       after a form is made again: where its surfaces were is where they are now, so that they stay there when the building goes (cover-rec.js letGo)
  */
@@ -25,8 +26,11 @@ import { placeOf, rulesOf, fixOf, pointAt, holesOf, lightsOf } from './cover-rec
 import { within, edgeOf } from './body.js';
 import { facesOf, faceOnSteel } from './faces.js';
 import { supportsOf } from './supports.js';
+import { deckOnSteel } from './deck-steps.js';
 import { trimsMade } from './trim-build.js';
 import { guttersMade } from './gutter-build.js';
+import { slabFace, startOf, jointsFrom, layoutOf } from './deck.js';
+import { deckFacts, deckProblems, decksTogether } from './deck-supports.js';
 
 export { LAP };
 export const MOST_SHEETS = 200000;   // of a whole project: far more than any building has, and a file that asks for millions does not hold the page
@@ -37,20 +41,26 @@ const holeOf = (o) => [[o.u, o.s], [o.u + o.w, o.s], [o.u + o.w, o.s + o.h], [o.
 /** The surface it stands on, as it is now. null: there is none. undefined: it stands on nothing that moves it. */
 function faceOf(state, built, w, known) {
   if (w.on?.gen) { const g = (state.gens || []).find((q) => q.id === w.on.gen); return (g && known(g).find((f) => f.face === w.on.face)) || null; }
-  if (w.on?.steel) return faceOnSteel(built, w.on.steel, (w.was || w).plane);
+  if (w.on?.steel) return (w.kind === 'deck' ? deckOnSteel : faceOnSteel)(built, w.on.steel, (w.was || w).plane);
+  if (w.on?.slab && w.kind === 'deck') return slabFace(slabOf(state, w), w);
   return undefined;
 }
+const slabOf = (state, w) => (w.on?.slab ? (state.rc?.elements || []).find((e) => e.id === w.on.slab) : null) || null;
 const SAID = ['name', 'no', 'id', 'phase', 'finish', 'colour', 'was', 'edges', 'trims', 'drains'];   // no sheet lies otherwise for these. Its own ones: the colour of its skylight sheets is in what is made
 const textOf = (w) => JSON.stringify(w, function (k, v) { return this === w && SAID.includes(k) ? undefined : v; });
 
 export function makeCover(state, built, w, face, { cache = null, full = false } = {}) {
+  if (face === undefined && w.on?.slab) face = faceOf(state, built, w);
   const old = placeOf(w), base = { id: w.id, w, kind: w.kind }, at = face ? { plane: face.plane, outline: w.outline || face.ring } : old; if (!at) return null;
   const lost = face === null ? 'face' : null, own = shapeOf(w.shape, state.coverShapes), shape = shapeWith(own, w.wide), n = cross(at.plane.u, at.plane.s), slope = Math.abs(n[2]) < 0.02 ? null : Math.hypot(n[0], n[1]) / Math.abs(n[2]) * 100;
-  const holes = [...(face && !w.outline ? face.holes : (face?.holes || []).filter((h) => inBox(h, at.outline))), ...holesOf(w).map(holeOf)], supports = lost ? [] : supportsOf(built, at.plane, at.outline);
-  const key = JSON.stringify([textOf(w), at, holes, supports, shape, lost, full]), had = cache?.get(w.id); if (had?.key === key) return { ...had.made, ...base };
-  const rules = rulesOf(w, shape, slope), given = fixOf(w, own), clear = holes, open = holes.map((h) => pastEdge(h, at.outline, rules.over)), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : full ? 'what' : null; if (stop) problems.push({ why: stop, vars: {} });
+  const holes = [...(face && !w.outline ? face.holes : (face?.holes || []).filter((h) => inBox(h, at.outline))), ...holesOf(w).map(holeOf)], supports = lost ? [] : supportsOf(built, at.plane, at.outline, { apart: w.kind === 'deck' });
+  const deck = w.kind === 'deck', facts = deck ? deckFacts(state, built, w, { plane: at.plane, ring: at.outline, holes: face?.holes || [], clear: holes, supports, shape, el: lost ? null : slabOf(state, w), whole: face?.ring || null }) : null;
+  const key = JSON.stringify([textOf(w), at, holes, supports, shape, lost, full, ...(deck ? [facts] : [])]), had = cache?.get(w.id); if (had?.key === key) return { ...had.made, ...base };
+  const rules = rulesOf(w, shape, slope), given = fixOf(w, own), clear = holes, open = holes.map((h) => pastEdge(h, at.outline, rules.over)), problems = [], stop = lost ? 'lost' : !own ? 'shape' : !shape.cover ? 'wide' : full ? 'what' : facts?.out === 'all' ? 'deck-off' : null; if (stop) problems.push({ why: stop, vars: {} });
+  if (deck && !stop) { const more = jointsFrom(w, edgeOf({ ring: at.outline, rules }), shape); if (more) rules.joints = { ...rules.joints, ...more }; }
   const laid = stop ? { pieces: [], joints: [], problems: [], columns: 0, area: { covered: 0, bought: 0, waste: 0 } } : layCover({ ring: at.outline, holes: open, lights: lightsOf(w), supports, shape, rules });
-  for (const { why, col, row, ...vars } of laid.problems) problems.push({ why, vars, ...(col ? { key: row ? col + '.' + row : (laid.pieces.find((p) => p.col === col)?.key ?? '') } : {}) });
+  for (const { why, col, row, ...vars } of laid.problems) if (!deck || why !== 'bare') problems.push({ why, vars, ...(col ? { key: row ? col + '.' + row : (laid.pieces.find((p) => p.col === col)?.key ?? '') } : {}) });
+  const bare = deck ? laid.problems.filter((p) => p.why === 'bare') : []; if (bare.length && (supports.length || !facts.tilted.length)) problems.push({ why: 'deck-bare', vars: { n: bare.length }, key: bare[0].col + '.' + bare[0].row });   // once, with how many. When what is there is not turned to the slope, that is what is said
   const steel = laid.pieces.filter((p) => !p.sky), lights = laid.pieces.filter((p) => p.sky), run = (l) => l.reduce((q, p) => q + p.order, 0) / 1000;   // what the paper of a steel sheet says is not said of another material
   if (!stop && w.kind !== 'deck') {
     const flat = own.minSlope || own.laps?.[0].from;   // where its table of laps begins, nothing flatter was thought of
@@ -60,8 +70,9 @@ export function makeCover(state, built, w, face, { cache = null, full = false } 
   if (own?.maxLen) for (const p of steel) if (p.order > own.maxLen + 0.5 && !(p.long && rules.max <= own.maxLen)) problems.push({ why: 'longest', vars: { len: p.order, max: own.maxLen }, key: p.key });   // the surface allows more than its maker makes, or it is ordered in steps that go past it. One that no support cuts short is told as such already
   const half = own && !Object.hasOwn(SHAPES, own.key) ? halfWave(own) : null; if (half) problems.push({ why: 'half', vars: { n: half.n, a: Math.floor(half.n), b: Math.ceil(half.n) } });
   const most = own ? spanFor(own, w) : null, worst = most === null ? null : steel.reduce((a, p) => (p.gap > (a?.gap ?? 0) ? p : a), null); if (worst && worst.gap > most + 1) problems.push({ why: 'spacing', vars: { is: Math.round(worst.gap), max: most }, key: worst.key });   // only what its supplier says is compared: no strength
-  const metre = own ? kgPerMetre(shape, w) : null, metres = run(steel), sky = lights.length ? { n: lights.length, metres: run(lights), metre: w.sky?.kg ?? null, weight: w.sky?.kg === undefined ? null : run(lights) * w.sky.kg, t: w.sky?.t ?? null, made: w.sky?.made || '', colour: w.sky?.colour || '' } : null, fix = laid.pieces.length ? countFix({ laid, supports, shape, fix: given, ends: rules.ends, lap: rules.lap, deck: w.kind === 'deck' ? w.deck || {} : null }) : null;
-  const made = { ...base, plane: at.plane, ring: at.outline, holes: open, clear, supports, shape, rules, t: w.t ?? thickOf(own, w), given: given || null, laid, fix, edges: face && !w.outline ? face.edges : null, slope: slope === null ? null : Math.round(slope * 100) / 100, metre, metres, weight: metre === null ? null : metres * metre + (sky?.weight ?? 0), longest: laid.pieces.reduce((m, p) => Math.max(m, p.order), 0), lost, problems, ...(sky ? { sky } : {}) };
+  const metre = own ? kgPerMetre(shape, w) : null, metres = run(steel), sky = lights.length ? { n: lights.length, metres: run(lights), metre: w.sky?.kg ?? null, weight: w.sky?.kg === undefined ? null : run(lights) * w.sky.kg, t: w.sky?.t ?? null, made: w.sky?.made || '', colour: w.sky?.colour || '' } : null, fix = laid.pieces.length ? countFix({ laid, supports, shape, fix: given, ends: rules.ends, lap: rules.lap, deck: deck ? { ...w.deck, pattern: layoutOf(w, shape), from: startOf(w, edgeOf({ ring: at.outline, rules })) } : null }) : null;
+  const made = { ...base, plane: at.plane, ring: at.outline, holes: open, clear, supports, shape, rules, t: w.t ?? thickOf(own, w), given: given || null, laid, fix, edges: face && !w.outline ? face.edges : null, slope: slope === null ? null : Math.round(slope * 100) / 100, metre, metres, weight: metre === null ? null : metres * metre + (sky?.weight ?? 0), longest: laid.pieces.reduce((m, p) => Math.max(m, p.order), 0), lost, problems, ...(sky ? { sky } : {}), ...facts };
+  if (deck && !stop) problems.push(...deckProblems(made));
   cache?.set(w.id, { key, made }); return made;
 }
 /** An opening that reaches the edge of the surface goes on through the overhang: no strip of sheet is left under a door. */
@@ -75,6 +86,7 @@ export function coversMade(state, built, { cache = null, trims = true } = {}) {
   const out = new Map(), faces = new Map(), known = (g) => { if (!faces.has(g.id)) faces.set(g.id, facesOf(state, g, built)); return faces.get(g.id); }; let n = 0;
   for (const w of state.covers || []) { const m = makeCover(state, built, w, faceOf(state, built, w, known), { cache, full: n >= MOST_SHEETS }); if (m) { out.set(w.id, m); n += m.laid.pieces.length; } }
   if (cache) for (const id of cache.keys()) if (!out.has(id)) cache.delete(id);
+  for (const [id, m] of decksTogether(out, state)) out.set(id, m);
   return trims ? guttersMade(trimsMade(sayTwice(out), state), state, built) : sayTwice(out);
 }
 /** Two surfaces in one place, as when two people each cover it: their sheets would be bought twice. It is said of the later one. */

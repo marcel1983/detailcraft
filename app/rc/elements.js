@@ -29,7 +29,7 @@
  *        ties.inner, innerDropped: the ties of the bars between the corners (inner-ties.js); absent = none. A 0.17 column has crossTies for it: read, and written as ties.inner (crossties.js)
  *        frame, pu, vs, start, rise: what somebody said of it for the rules of moment frames, and where its bars begin and how far they go on over its top (seismic.js)
  *        crank: true | false: its bars are bent into the lap of a narrower column above, or not, whatever the project says (settings.crank, crank.js)
- * Slab { x, y (middle), L (local x), B, rot, z (top), t, cover { bot, top }; bot { u, v } and top { on, u, v } mats ({ bar, s });
+ * Slab { x, y (middle), L (local x), B, rot, z (top), t, cover { bot, top }; bot { on?, u, v } (on is there only when it is false: no bottom layer, bars or mesh, as on steel deck) and top { on, u, v } mats ({ bar, s });
  *        edges { on, bar, s } U-bars round the free edges; open [{ x, y (middle, from the slab's middle), w, h }]; trim { bar }; lap }
  *        outline [[x, y], …] only where it was drawn by points (outline.js): from x, y, before the turn. L and B are then the size of its box, always worked out from it, and x, y stays where it is when a corner moves
  * Wall { a, b ([x, y], the wall's centre line), z0, z1, t, cover, faces 1 | 2, u (horizontal) and v (vertical)
@@ -195,6 +195,7 @@ export function cleanElement(e, bars) {
     if (cb === null || ct === null) return bad('cover');
     const S = [['s', 50, 1000]];
     const bot = { u: barSpec(e.bot?.u, bars, S, D.bot.u), v: barSpec(e.bot?.v, bars, S, D.bot.v) };
+    if (e.bot?.on === false) bot.on = false;
     const top = { on: e.top?.on === undefined ? D.top.on : !!e.top.on, u: barSpec(e.top?.u, bars, S, D.top.u), v: barSpec(e.top?.v, bars, S, D.top.v) };
     const edges = { on: !!e.edges?.on, ...(barSpec(e.edges, bars, S, D.edges) || {}) };
     const trim = { bar: bars.has(String(e.trim?.bar)) ? String(e.trim.bar) : D.trim.bar };
@@ -735,7 +736,7 @@ function panelBars(el, ctx, C, laps, info, W) {
     if (el.faces === 2) { layers.push({ face: 0, cover: el.cover, u: el.u, v: el.v }); layers.push({ face: 1, cover: el.cover, u: el.u, v: el.v }); }
     else layers.push({ face: 0.5, cover: el.cover, u: el.u, v: el.v });
   } else {
-    layers.push({ face: 0, cover: el.cover.bot, u: el.bot.u, v: el.bot.v });
+    if (el.bot.on !== false) layers.push({ face: 0, cover: el.cover.bot, u: el.bot.u, v: el.bot.v });
     if (el.top.on) layers.push({ face: 1, cover: el.cover.top, u: el.top.u, v: el.top.v });
   }
   const opens = F.openings, tb = bars.get(el.trim.bar), endBar = wall && el.ends.on ? bars.get(el.ends.bar) : null, over = wall && ring ? ce + tb.db + APART : ce;   // over: what the upright bars keep from a slope, for the bar along it
@@ -746,7 +747,7 @@ function panelBars(el, ctx, C, laps, info, W) {
   if (el.mesh && !ring) {
     info.meshReplaces = layers.filter((ly) => el.mesh[meshKey(ly)]).map(meshKey);
     info.mesh = [];
-    for (const key of MESH_LAYERS[el.kind]) { const L = layMesh(F, el, key); if (L) info.mesh.push(L); }
+    for (const key of MESH_LAYERS[el.kind]) { if (key === 'bottom' && el.bot.on === false) continue; const L = layMesh(F, el, key); if (L) info.mesh.push(L); }
     assignMarks(info.mesh);   // marks of this element alone; the app marks the whole structure together
   }
   for (const ly of layers) {
@@ -1156,7 +1157,7 @@ export function checkElement(el, res, ctx) {
       const As = info.layers.reduce((s, L) => s + B(L.dirs[dir].bar).area * 1000 / L.dirs[dir].spacing, 0) + meshAs(dir);
       if (!wall) {
         if (aci) { out.push(mk('rho:' + dir, 'rho-min', ACI + ' 24.4.3.2', As / (1000 * t) * 100, 0.18, '>=', 'pct', { dir })); }
-        else {
+        else if (el.bot.on !== false || !(As > 0)) {   // without a bottom layer there is nothing of it to compare
           const L0 = info.layers.find((x) => x.face === 0)?.dirs[dir], M0 = meshL.find((x) => x.face === 0);
           const db0 = L0 ? B(L0.bar).db : M0 ? (M0.type.outer === 'L' ? M0.type.dL : M0.type.dC) : 10, dd = t - el.cover.bot - db0 / 2;
           out.push(mk('rho:' + dir, 'as-min', EC2 + ' 9.3.1.1 (1), 9.2.1.1 (9.1N)', L0 ? B(L0.bar).area * 1000 / L0.spacing : meshAs(dir, 0), Math.max(0.26 * fctm(S.fc) / S.fy, 0.0013) * 1000 * dd, '>=', 'mm²', { dir }));

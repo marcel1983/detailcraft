@@ -57,7 +57,7 @@ export function ownNumbers(start, mine, theirs, { version = false, build = null 
 }
 
 export function merge3(start, mine, theirs, choices = new Map(), { version = false } = {}) {
-  const asks = [], log = [], took = { mine: 0, theirs: 0, both: 0 }, blank = (k) => version && STAY.includes(k) && !(IN_IT.has(k) && k !== 'uid' && k !== 'seq'), B = start;
+  const alikeIn = sameThing, asks = [], log = [], took = { mine: 0, theirs: 0, both: 0 }, blank = (k) => version && STAY.includes(k) && !(IN_IT.has(k) && k !== 'uid' && k !== 'seq'), B = start;
   const ask = (q) => { const c = choices.get(q.key), choice = q.options.includes(c) ? c : ''; asks.push({ ...q, choice }); return choice; }, note = (side, list, id, what) => { log.push({ side, list, id, what }); if (what !== 'asked') took[side]++; };
   // is the start older than the day the copies went apart? Then both have the same things that it has not
   const older = isOlder(B, mine, theirs);
@@ -79,8 +79,11 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
     return done;
   }
 
+  /** Where a deck on a slab was is written again with every change of its slab, by settleCovers: that is no change of the deck. */
+  const noWas = (w) => { if (w?.kind !== 'deck' || !w.on?.slab) return w; const { was, ...r } = w; return r; }, sameSheets = (a, b) => sameThing(noWas(a), noWas(b));
   /** One list, thing by thing: in the order of mine, then what is only theirs. */
   function list(name, b0, m0, t0, no) {
+    const sameThing = name === 'covers' ? sameSheets : alikeIn;
     const key = keyOf(name), b = new Map((b0 || []).map((x) => [key(x), x])), t = new Map((t0 || []).map((x) => [key(x), x])), m = new Map((m0 || []).map((x) => [key(x), x])), out = [], one = (id) => {
       const x = m.get(id), y = t.get(id), a = b.get(id), base = { key: name + ':' + id, list: name, id, a: a || null, m: x || null, t: y || null };
       if (x && y) { if (sameThing(x, y)) { if (!a || !sameThing(a, x)) took.both++; return x; } if (a && sameThing(a, x)) { note('theirs', name, id, 'changed'); return y; } if (a && sameThing(a, y)) { note('mine', name, id, 'changed'); return x; } if (name === 'keptMarks' && x.s === y.s) { note('theirs', name, id, 'changed'); return { ...x, ids: [...new Set([...x.ids, ...y.ids])], ...(x.o || y.o ? { o: [...new Set([...(x.o || []), ...(y.o || [])])] } : {}), ...(x.n && x.ids.length === y.ids.length ? {} : { n: undefined }) }; } const both = name === 'covers' && a && trimsOf(a, x, y); if (both) { note('mine', name, id, 'changed'); note('theirs', name, id, 'changed'); return both; } return ask({ ...base, why: 'both', options: ['mine', 'theirs'] }) === 'theirs' ? y : x; }

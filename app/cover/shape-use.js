@@ -15,7 +15,7 @@
  */
 import { checkShape, shapeOf } from './shapes.js';
 import { coversMade } from './cover-build.js';
-import { movesIssued } from './marks.js';
+import { movesIssued, issuesOf } from './marks.js';
 
 export const usesOf = (state, id) => (state.covers || []).filter((w) => w.shape === id).map((w) => w.id);
 const countOf = (m) => ({ n: m.laid.pieces.length, longest: m.longest, metres: m.metres, weight: m.weight, screws: m.fix?.support && (m.fix.side || m.laid.columns < 2) ? m.fix.support.n + (m.fix.side?.n || 0) : null });
@@ -28,6 +28,6 @@ export function changeOf(state, built, id, shape) {
   const r = checkShape(shape); if (!r.ok) return r;
   const was = list.find((q) => q.id === id), mine = (state.covers || []).filter((w) => w.shape === id), made = (own) => coversMade({ ...state, covers: mine, coverShapes: own }, built, { trims: false }), A = made(list), B = made(list.map((q) => (q.id === id ? { id, ...r.s } : q)));
   const uses = mine.filter((w) => A.has(w.id) && B.has(w.id)).map((w) => { const a = A.get(w.id), b = B.get(w.id), had = new Set(a.problems.map((p) => p.why)); const worse = [...new Set(b.problems.map((p) => p.why))].filter((k) => !had.has(k)); return { id: w.id, before: countOf(a), after: countOf(b), same: saysOf(a) === saysOf(b) && !(r.s.name !== was.name && movesIssued(state, w.id)), worse, says: worse.map((k) => b.problems.find((p) => p.why === k)), issued: movesIssued(state, w.id) }; });
-  const issued = uses.filter((u) => u.issued && !u.same).flatMap((u) => (state.issues || []).filter((x) => x.sheet === 'cover:' + u.id || x.sheet?.startsWith('cover:' + u.id + ':')).map((x) => x.number)).filter((v, i, l) => v && l.indexOf(v) === i);
+  const issued = uses.filter((u) => u.issued && !u.same).flatMap((u) => issuesOf(state, u.id).map((x) => x.number)).filter((v, i, l) => v && l.indexOf(v) === i);
   return { ok: true, uses, before: uses.map((u) => u.before).reduce(plus, none()), after: uses.map((u) => u.after).reduce(plus, none()), changed: uses.filter((u) => !u.same).length, issued, was: shapeOf(id, list) };
 }

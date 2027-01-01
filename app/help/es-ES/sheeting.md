@@ -2,7 +2,7 @@
 title: Cubrir una cubierta o una fachada con chapas
 summary: Pulse un faldón de la cubierta o una fachada de la nave y las chapas grecadas se colocan sobre sus correas, cortadas en puertas y bordes, solapadas sobre los apoyos y contadas. Siguen al edificio cuando cambia.
 keywords: canalón, canalones, CANALON, bajante, bajantes, BAJANTE, limahoya, lluvia, placa translúcida, translúcida, lucernario, luz natural, ventana, remates, REMATES, cumbrera, CUMBRERA, goterón, botaguas, esquinero, albardilla, remate lateral, ancho desarrollado, chapas, perfil de chapa, PERFILLAMINA, proveedor, espesor nominal, ancho de bobina, contorno DXF, chapa grecada, cubierta, fachada, cerramiento, r-101, r-72, pbr, ondulada, lista de chapas, plano de colocación, solape lateral, solape de extremo, steel deck, steeldeck, junta alzada, clips, separación de correas, vuelo, alero, tornillos, cortada a lo largo, longitud de corte, correa, SHEETING, LAMINAS
-from: 8ed97c96
+from: 1bb10ad0
 ---
 
 {{ui:Chapas de cubierta y fachada}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `SHEETING`.
@@ -228,5 +228,5 @@ Si mueve el inicio de las chapas en una superficie cuyo plano ya se emitió, el 
 ## Conviene saber
 
 - Las chapas llevan su propio peso. No se suma al peso del acero, y no van en los archivos para máquinas ni para otros programas.
-- Todavía no se hace la chapa colaborante. El archivo IFC tampoco tiene todavía las chapas.
+- El archivo IFC todavía no tiene las chapas. La chapa colaborante tiene su propia página: [Chapa colaborante bajo una losa o chapa en una cubierta](topic:deck).
 - De cerca, las chapas muestran sus grecas. De lejos se dibujan lisas, para que una cubierta grande siga girando con soltura.

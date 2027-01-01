@@ -270,7 +270,7 @@ export function mountRc(app) {
     } else if (e.kind === 'slab') {
       rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...(e.outline ? [...app.field(t('rc.f.len'), el('span', { id: 'dc-rc-L' }, mm(e.L))), ...app.field(t('rc.f.wid'), el('span', { id: 'dc-rc-B' }, mm(e.B)))] : [...N(t('rc.f.len'), e.L, (v) => setSide(e, { L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => setSide(e, { B: v }), 'B')]), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
         ...N(t('rc.f.cover.bot'), e.cover.bot, (v) => set({ cover: { bot: v } }), 'cover-bot'), ...N(t('rc.f.cover.top'), e.cover.top, (v) => set({ cover: { top: v } }), 'cover-top'),
-        ...(e.mesh?.bottom ? [] : [...B(t('rc.f.bot.u'), e.bot.u.bar, (v) => set({ bot: { u: { bar: v } } }), 'bot-u'), ...mat(e.bot.u, (o) => ({ bot: { u: o } }), 'bot-us', 0, 'u'),
+        ...C(t('rc.f.bot.on'), e.bot.on !== false, (v) => set({ bot: { on: v } }), 'bot-on'), ...(e.mesh?.bottom || e.bot.on === false ? [] : [...B(t('rc.f.bot.u'), e.bot.u.bar, (v) => set({ bot: { u: { bar: v } } }), 'bot-u'), ...mat(e.bot.u, (o) => ({ bot: { u: o } }), 'bot-us', 0, 'u'),
           ...B(t('rc.f.bot.v'), e.bot.v.bar, (v) => set({ bot: { v: { bar: v } } }), 'bot-v'), ...mat(e.bot.v, (o) => ({ bot: { v: o } }), 'bot-vs', 0, 'v')]),   // MW.407: a layer with mesh has no bar mat to set
         ...C(t('rc.f.top.on'), e.top.on, (v) => set({ top: { on: v } }), 'top-on'));
       if (e.top.on && !e.mesh?.top) rows.push(...B(t('rc.f.top.u'), e.top.u.bar, (v) => set({ top: { u: { bar: v } } }), 'top-u'), ...mat(e.top.u, (o) => ({ top: { u: o } }), 'top-us', 1, 'u'),
@@ -289,6 +289,7 @@ export function mountRc(app) {
     }
     const out = [el('div', { className: 'dc-props', dataset: { rcProps: e.id } }, ...rows)];
     if (e.kind === 'wall') out.push(el('div', { className: 'dc-actions' }, peakButton(e), app.cutWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcCut: e.id }, onclick: () => app.cutWall(e.id) }, t('rc.draw.cut.go')), app.trimWall && el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcTrim: e.id }, onclick: () => app.trimWall(e.id) }, t('rc.draw.trim.go'))));   // (el leaves out what is not there)
+    if (e.kind === 'slab' && app.deckUnder) out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcDeck: e.id }, onclick: () => app.deckUnder(e.id) }, t(app.deckOf(e.id) ? 'deck.go' : 'deck.under'))));
     if (e.kind === 'slab' || e.kind === 'wall') out.push(...cornersBlock(e), ...openingsBlock(e), ...meshBlock(e, it));
     out.push(...lapPlanBlock(e), ...lapsBlock(it), ...checksBlock(it), ...barsBlock(it));
     if (app.phaseField) out.push(el('div', { className: 'dc-props dc-block', dataset: { rcPhase: '' } }, ...app.phaseField([{ kind: 'rc', id: e.id }], e.phase || 1)));

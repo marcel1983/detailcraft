@@ -140,7 +140,8 @@ export function mountReportPanel(ctx) {
       if (g.sheets.length > 1) out.push(table(g.sheets, NUMERIC.sheets, ref, (r) => ST.coverUi.showSheet(r)), el('p', { className: 'dc-note', dataset: { sheetsSum: g.key } }, g.sum));
       if (g.trims) out.push(el('div', { className: 'dc-rep-head', dataset: { sheetsTrims: '' } }, el('h3', {}, tr('clist.trims'))), table(g.trims, NUMERIC.trims, ref, (r) => ST.coverUi.showSheet(r)), ...(g.widths.length > 1 ? [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('clist.widths'))), table(g.widths, NUMERIC.widths)] : []));
       for (const k of ['gutters', 'downs', 'small']) if (g[k]?.length > 1) out.push(el('div', { className: 'dc-rep-head', dataset: { sheetsDrains: k } }, el('h3', {}, tr('clist.drain.' + k))), table(g[k], NUMERIC[k], ...(k === 'small' ? [] : [ref, (r) => ST.coverUi.showSheet(r)])));
-      if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr(g.clips ? 'clist.fixing' : 'clist.screws'))), table(g.screws, NUMERIC.screws));
+      if (g.opens) out.push(el('div', { className: 'dc-rep-head', dataset: { sheetsOpens: '' } }, el('h3', {}, tr('clist.deck.opens'))), table(g.opens, NUMERIC.opens));
+      if (g.screws.length > 1) out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, g.fixing || tr(g.clips ? 'clist.fixing' : 'clist.screws'))), table(g.screws, NUMERIC.screws));
     }
     return [...out, ...notes.map(note)];
   }
