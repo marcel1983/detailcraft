@@ -59,6 +59,7 @@ export function steelUsd(built, marks, { format = 'usda', name = 'model' } = {})
   if (built.bolts && built.bolts.length) report.notes.push('bolts');
   if (built.studs?.size) report.notes.push('studs');
   if (built.footings && built.footings.length) report.notes.push('footings');
+  if ([...(built.covers?.values() || [])].some((m) => m.laid.pieces.length)) report.notes.push('sheets');   // roofs, walls and decks: in the IFC and in the drawings
   const data = format === 'usdz' ? b.usdz() : b.write(format);
   return { data, report };
 }
