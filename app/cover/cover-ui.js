@@ -93,9 +93,9 @@ export function mountCover(ctx) {
     else for (const [k, f] of chosen) trial.push(makeCover(s, ST.built, { ...recordOf(f, choices(f.kind)), id: k }, f));
     layer()?.show(trial);
   }
-  function again(say = true) { lay(); ctx.renderProps(); if (points()) sketch(); if (say) tell(trial.length ? sumText(sumUp(trial)) : waits()); }
+  function again(say = true) { lay(); ctx.renderProps(); if (points()) sketch(); if (say) tell(trial.length ? (decking() ? decks.sumText : sumText)(sumUp(trial)) : waits()); }
   function put() {
-    if (decking()) { if (!trial.length) { tell(decks.why() || waits()); return; } if (decks.why()) { tell(decks.why()); return; } const sum = sumUp(trial), ids = decks.put(); if (!ids) return; drop(); decks.fresh(); ctx.setTool('select'); ctx.setSelection(ids.map((x) => ({ kind: 'cover', id: x }))); print(tr('deck.done', { n: ids.length }) + ' ' + sumText(sum)); return; }
+    if (decking()) { if (!trial.length) { tell(decks.why() || waits()); return; } if (decks.why()) { tell(decks.why()); return; } const sum = sumUp(trial), ids = decks.put(); if (!ids) return; drop(); decks.fresh(); ctx.setTool('select'); ctx.setSelection(ids.map((x) => ({ kind: 'cover', id: x }))); print(tr('deck.done', { n: ids.length }) + ' ' + decks.sumText(sum)); return; }
     const L = points() ? (pts.length >= 3 ? [recordByPoints(pts, stand(), choices(planeThrough(pts, stand()).kind))] : []) : [...chosen.values()].map((f) => recordOf(f, choices(f.kind)));
     if (!L.length) { tell(waits()); return; } if (L[0].why) { tell(why(L[0])); return; }
     const s = shapeOf(O.shape, S().coverShapes); if (s && !s.cover && !(O.wide > 0)) { tell(tr('cover.prob.wide')); return; }
@@ -320,7 +320,7 @@ export function mountCover(ctx) {
   function problems() {
     const out = []; for (const m of ST.built?.covers?.values() || []) {
       const by = new Map(), name = coverName(m.w, covers()); for (const p of m.problems) { const k = problemKind(p), q = by.get(k); if (q) q.n++; else by.set(k, { ...p, n: 1 }); }
-      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || '') + (p.why === 'deck-in' || p.why === 'deck-gap' ? ':' + p.vars.d : ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many', 'gut-gone', 'gut-twice', 'gut-hit', 'gut-side', 'gut-many', 'gut-miss', 'gut-cover', 'down-hit', 'down-off', 'down-none', 'deck-in', 'deck-gap', 'deck-bear', 'deck-thin', 'deck-deep', 'deck-pattern'].includes(p.why) && !p.note ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
+      for (const p of by.values()) out.push({ id: 'cover:' + m.id + ':' + p.why + ':' + (p.key || '') + (p.why === 'deck-in' || p.why === 'deck-gap' ? ':' + p.vars.d : ''), code: 'cover.' + p.why, severity: ['reach', 'longest', 'bare', 'lost', 'shape', 'check', 'what', 'half', 'seam', 'trim-shape', 'trim-legs', 'trim-many', 'gut-gone', 'gut-twice', 'gut-hit', 'gut-side', 'gut-many', 'gut-miss', 'gut-cover', 'down-hit', 'down-off', 'down-none', 'deck-in', 'deck-gap', 'deck-off', 'deck-out', 'deck-bear', 'deck-thin', 'deck-deep', 'deck-pattern'].includes(p.why) && !p.note ? 'error' : 'warning', text: name + ': ' + words(p) + (p.n > 1 ? ' ' + tr('cover.prob.times', { n: p.n }) : ''), about: [{ kind: 'cover', id: m.id, label: name }], source: { kind: 'check', name: 'detailcraft.cover' } });
     } return out;
   }
   const showProblem = (p) => { const [, id0, w, k, d] = String(p.id).split(':'), m = madeOf(id0), q = m?.problems.find((x) => x.why === w && (x.key || '') === k && (d === undefined || String(x.vars.d) === d)) || m?.problems.find((x) => x.why === w); if (q) show({ ...q, id: id0 }); return !!q; };

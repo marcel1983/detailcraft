@@ -7,8 +7,8 @@
  *   barsOf(built) → [{ id, m, a, b, x, L, flats, part }]      the straight bars of the model that a sheet could lie on; no plates, no round ones, nothing rolled or bent. Kept with `built`, so ask as often as needed
  *       flats   [{ n, h, c, w }]  its flat sides: which way each looks, how far out it is from the bar's line, where its middle is across (a vector from the line) and how wide it is
  *   flatOn(bar, n) → the flat side that looks along n, or null
- *   supportsOf(built, plane, ring, { only }) → [{ s, u0, u1, width, id, ids }]      for lay.js: s is the middle of the flange, where the screws go, and not the back of the purlin
- *       only    a Set of member ids: nothing else is looked at
+ *   supportsOf(built, plane, ring, { only, apart }) → [{ s, u0, u1, width, id, ids }]      for lay.js: s is the middle of the flange, where the screws go, and not the back of the purlin
+ *       only    a Set of member ids: nothing else is looked at        apart   of a deck: two beams side by side with air between them are two lines, for a sheet can end on either and not between them. The two angles of one member stay one
  *       What lies in the plane within 5 mm and crosses the ribs. Two angles side by side (the chord of a joist) are one line; so are purlins one after the other, lapped or with the gap of a joint between them.
  */
 import { add, sub, mul, dot, cross } from '../geom.js';
@@ -40,7 +40,7 @@ export function barsOf(built) {
 }
 export const flatOn = (bar, n) => bar.flats.find((q) => dot(q.n, n) > 0.99995) || null;   // within half a degree
 
-export function supportsOf(built, plane, ring, { only = null } = {}) {
+export function supportsOf(built, plane, ring, { only = null, apart = false } = {}) {
   const { o, u, s } = plane, n = cross(u, s), box = (k) => { const v = ring.map((q) => q[k]); return [Math.min(...v), Math.max(...v)]; }, U = box(0), S = box(1), all = [];
   for (const q of barsOf(built)) {
     if ((only && !only.has(q.id)) || Math.abs(dot(q.x, n)) * q.L > NEAR || Math.abs(dot(q.x, s)) * q.L > ACROSS) continue;
@@ -49,20 +49,21 @@ export function supportsOf(built, plane, ring, { only = null } = {}) {
     if (x[1] < U[0] || x[0] > U[1] || at + f.w / 2 < S[0] || at - f.w / 2 > S[1]) continue;
     all.push({ id: q.id, ids: [q.id], lo: at - f.w / 2, hi: at + f.w / 2, u0: x[0], u1: x[1], mid: at });
   }
-  return joined(all);
+  return joined(all, apart);
 }
 
-function joined(all) {
+const TOUCH = 2;   // mm: no gap to speak of
+function joined(all, apart) {
   all.sort((p, q) => p.mid - q.mid || p.u0 - q.u0);
   const over = (p, q) => Math.min(p.u1, q.u1) - Math.max(p.u0, q.u0), pairs = [];
   for (const q of all) {   // side by side: one line in the middle of both
-    let p = null; for (let i = pairs.length - 1; i >= 0 && q.mid - pairs[i].mid < 400; i--) if (over(pairs[i], q) > 0.5 * Math.min(pairs[i].u1 - pairs[i].u0, q.u1 - q.u0) && q.lo - pairs[i].hi < SIDE) { p = pairs[i]; break; }
+    let p = null; for (let i = pairs.length - 1; i >= 0 && q.mid - pairs[i].mid < 400; i--) if (over(pairs[i], q) > 0.5 * Math.min(pairs[i].u1 - pairs[i].u0, q.u1 - q.u0) && q.lo - pairs[i].hi < (apart && pairs[i].id !== q.id ? TOUCH : SIDE)) { p = pairs[i]; break; }
     if (!p) { pairs.push({ ...q }); continue; }
     p.lo = Math.min(p.lo, q.lo); p.hi = Math.max(p.hi, q.hi); p.mid = (p.lo + p.hi) / 2; p.u0 = Math.min(p.u0, q.u0); p.u1 = Math.max(p.u1, q.u1); p.ids.push(...q.ids);
   }
   const rows = [];   // of one line: at the same height, or lapped, when the next one is beside the last by its flange
   for (const q of pairs.sort((a, b) => a.mid - b.mid || a.u0 - b.u0)) {
-    let r = null; for (let i = rows.length - 1; i >= 0 && !r; i--) { if (q.mid - rows[i].top > REACH) { if (q.mid - rows[i].top > 2 * REACH) break; continue; } if (rows[i].some((p) => Math.abs(p.mid - q.mid) <= LINE || (over(p, q) > 0 && Math.abs(p.mid - q.mid) <= REACH))) r = rows[i]; }
+    let r = null; for (let i = rows.length - 1; i >= 0 && !r; i--) { if (q.mid - rows[i].top > REACH) { if (q.mid - rows[i].top > 2 * REACH) break; continue; } if (rows[i].some((p) => Math.abs(p.mid - q.mid) <= LINE || (over(p, q) > 0 && Math.abs(p.mid - q.mid) <= REACH && !(apart && over(p, q) > 0.5 * Math.min(p.u1 - p.u0, q.u1 - q.u0))))) r = rows[i]; }
     if (!r) rows.push(r = Object.assign([], { top: q.mid })); r.push(q); r.top = Math.max(r.top, q.mid);
   }
   const out = [];

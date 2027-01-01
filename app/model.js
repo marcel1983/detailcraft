@@ -178,6 +178,7 @@ import { shapeOf as sheetShape, checkShape, cleanShape, usesProfiles, usesSeams,
 import { usesTrims, checkTrimShape, cleanTrimShape, lostTrims, TRIM } from './cover/trims.js';
 import { usesDrains, lostDrains } from './cover/drains.js';   // gutters and downspouts of roofs
 import { usesDecks, badDeck, tidyTreats } from './cover/deck.js';   // steel deck
+import { refitDeck } from './cover/deck-refit.js';
 import { coverWhy, shapeWhy, trimWhy } from './cover/cover-words.js';
 import { tessellate } from './rc/bars.js';
 import { splitRec } from './rc/barops.js';   // MW.1656
@@ -1499,7 +1500,8 @@ class Tx {
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);
-    rc.elements[i] = { id, phase, ...el };
+    const was = rc.elements[i]; rc.elements[i] = { id, phase, ...el };
+    if (el.kind === 'slab' && this._s.covers?.some((w) => w.kind === 'deck' && w.on?.slab === id)) { this.full = true; this._s.covers = this._s.covers.map((x) => { if (x.kind !== 'deck' || x.on?.slab !== id) return x; const { id: own, phase: ph, ...w } = x, r = refitDeck(w, was, rc.elements[i]); return r === w ? x : { id: own, phase: ph, ...this.coverMade(checkCover(r)) }; }); }   // its deck goes along (cover/deck-refit.js)
   }
   /** What a move, a turn or a mirror made of concrete (rc-move.js moveConcrete, each record checked there): put whole in its place. A merge as in updateRc would keep the mesh of the face it was on. */
   putConcrete({ elements, corbels, loose }) {

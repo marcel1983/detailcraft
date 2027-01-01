@@ -2,7 +2,7 @@
 title: Losacero bajo una losa o lámina en un techo
 summary: Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, cortada en los bordes y aberturas de la losa, y contada. Se toma en cuenta el concreto de los valles, y cada piso tiene su plano de losacero.
 keywords: losacero, LOSACERO, lámina para losa, lámina para techo, entrepiso metálico, losa compuesta, crestas, valles, valle, concreto sobre la losacero, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, traslape lateral, plano de losacero
-from: 441f7d44
+from: 92af8b66
 ---
 
 {{ui:Losacero}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Losacero bajo esta losa}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LOSACERO`.
@@ -48,6 +48,7 @@ El panel dice lo que encontró, y algunos renglones tienen un botón que lo arre
 | Las crestas no continúan las de la losacero vecina | {{ui:Alinearlas}} |
 | Hay una tira angosta en un borde | {{ui:Repartirla}} |
 | Una losacero dibujada por puntos está bajo una losa | {{ui:Ligarla a la losa}} |
+| La losa cambió, y una parte no tiene losacero, o la losacero sale de su borde | {{ui:Bajo toda la losa}}. No aparece si usted dividió la losacero |
 
 ## Lámina para techo, sin concreto
 

@@ -49,6 +49,7 @@ The panel lists what it found, and some lines have a button that mends it:
 | The ribs do not run on from the next deck | {{ui:Put them on one line}} |
 | A narrow strip at an edge | {{ui:Share it out}} |
 | A deck drawn by points is under a slab | {{ui:Tie it to the slab}} |
+| The slab changed, and a part of it has no deck, or the deck goes past its edge | {{ui:Under the whole slab}}. It is not there for a deck that you divided |
 
 ## A roof deck without concrete
 

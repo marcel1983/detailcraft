@@ -21,7 +21,7 @@ import { EDGES, sizesOf, pipeOf } from './drains.js';
 
 export const coverName = (w, list = []) => w.name || t('cover.name.' + w.kind + (w.kind === 'deck' && (w.on?.steel || w.on?.gen) ? '.roof' : ''), { n: numberOf(w, list) });
 export const shapeName = (key, own) => shapeOf(key, own)?.name || t('cover.shape.gone');
-export const coverWhy = (r) => (r.why === 'drain' ? drainWhy({ why: r.vars.is, vars: r.vars }) : t('cover.err.' + r.why, r.why === 'deck-low' || r.why === 'deck-places' ? Object.fromEntries(Object.entries(r.vars || {}).map(([k, v]) => [k, spanText(v)])) : r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars));
+export const coverWhy = (r) => (r.why === 'deck-low' ? t('cover.f.low') + ': ' : '') + (r.why === 'drain' ? drainWhy({ why: r.vars.is, vars: r.vars }) : t('cover.err.' + r.why, r.why === 'deck-low' || r.why === 'deck-places' ? Object.fromEntries(Object.entries(r.vars || {}).map(([k, v]) => [k, spanText(v)])) : r.why === 'range' ? { ...r.vars, field: t('cover.f.' + r.vars.field) } : r.vars));
 export const edgeName = (edge) => t('trim.edge.' + edge);
 export const trimName = (key, own) => ownTrim(key, own)?.name || (/^l\d/.test(key) ? t('trim.k.gone') : t('trim.k.' + key));
 const atEdge = (key) => { const m = /^([tgd])\.([a-z.]+)\.\d+(?:\.(\d+))?/i.exec(key || ''); return m && (m[1] === 't' ? edgeOk(m[2]) : EDGES.includes(m[2])) ? { of: m[1], edge: m[2], n: m[1] === 'd' ? m[3] : null } : null; };   // of 't.ridge.1', 'g.eave.1', 'd.eave.1.2'

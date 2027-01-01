@@ -17,7 +17,7 @@ let pass = 0, fail = 0;
 const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 700), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b)), near = (a, b, m, tol = 0.01) => ok(Math.abs(a - b) <= tol, m, `${a} vs ${b}`);
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 5).join(' | ')); } };
-const Md = await load('model.js'), Bu = await load('build.js'), Cb = await load('cover/cover-build.js'), Ds = await load('cover/deck-supports.js'), Dd = await load('cover/deck-sheet.js'), Sh = await load('cover/shapes.js'), Dr = await load('drawings.js'), Mr = await load('marks.js'), Nm = await load('numbering.js'), Kc = await load('cover/marks.js'), Pdf = await load('pdf.js'), Cv = await load('concrete-volume.js');
+const Md = await load('model.js'), Bu = await load('build.js'), Cb = await load('cover/cover-build.js'), Ds = await load('cover/deck-supports.js'), Dd = await load('cover/deck-sheet.js'), Sh = await load('cover/shapes.js'), Dr = await load('drawings.js'), Mr = await load('marks.js'), Nm = await load('numbering.js'), Kc = await load('cover/marks.js'), Pdf = await load('pdf.js'), Cv = await load('concrete-volume.js'), Cl = await load('cover/cover-list.js'), Pl = await load('cover/place.js');
 const BAY = 9144, T = 165.1, Z = 4000;
 const built = (m) => { const b = Bu.build(m.state); b.covers = Cb.coversMade(m.state, b); return b; }, marksOf = (b) => (Nm.markParts || Mr.markParts)(b), setOf = (m, o = {}, b = built(m)) => Dr.drawingSet(m.state, b, marksOf(b), o), plans = (S) => S.sheets.filter((s) => s.id.startsWith('deck:')), texts = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s), all = (L) => L.flatMap(texts);
 /** A floor of slabs [x, y, L, B, more], each with a deck and beams across its x, every `step`; all turned together by `rot` about 0, 0. */
@@ -73,6 +73,23 @@ await part('no word over another', () => {
     ok(P.every((s) => texts(s).join(' ').replace(/ +/g, ' ').includes(t('deck.unchecked').split(' ').slice(0, 3).join(' '))), id + ': what is not checked is on each', P.map((s) => s.number)); eq(all(P).join(' ').includes(t('deck.nofix').split(' ').slice(0, 3).join(' ')), name !== 'two', id + ': fastening not given, only where it is so');
   } } } speak('en');
 });
+
+await part('an opening in the middle of the only strip', () => {
+  for (const [L, B, w, h] of [[6000, BAY, 1200, 1200], [BAY, BAY, 1200, 1200], [6000, 8000, 1500, 1500], [BAY, BAY, 5200, 5200]]) for (const units of ['mm', 'ftin']) for (const paper of ['A4', 'A3']) { const P = plans(setOf(floor([[0, 0, L, B, { slab: { open: [{ x: 0, y: 0, w, h }] } }]]), { paper, dims: { units } })), id = [L, B, w, paper, units].join(' '); ok(P.length > 0, id + ': it is drawn'); eq([P.flatMap(over), P.flatMap(offSheet)], [[], []], id + ': no word over another'); }
+});
+await part('what a line to a strip says', () => {
+  // 9429 wide: the last strip has 285 left, less than one rib, so the sheet goes back two ribs: 285 + 609.6 = 894.6 wide
+  const m = floor([[0, 0, BAY, BAY + 285]]), P = plans(setOf(m, { paper: 'A1' })), T1 = all(P), d = t('deck.plan.over', { d: '610' }); ok(T1.some((x) => x.includes(t('deck.plan.ripped', { w: '895' })) && x.includes(d)), 'a strip that lies over its neighbour says so', T1.filter((x) => /895|610/.test(x)));
+  const Cl1 = Cl.coverTables({ state: m.state, built: built(m) })[0].notes; ok(Cl1.some((x) => x === t('clist.note.deck-over', { list: 'DK2' })), 'and the list of sheets names it', Cl1); ok(!Cl.coverTables({ state: SCENES.bay().state, built: built(SCENES.bay()) })[0].notes.some((x) => x.includes('DK')), 'only where there is one');
+  const F = all(plans(setOf(m, { paper: 'A1', dims: { units: 'ftin' } }))); ok(F.some((x) => x.includes('0.0295"')) && !F.some((x) => /\d mm\b/.test(x)), 'in feet and inches nothing is in millimetres', F.filter((x) => /\d mm\b|0\.02/.test(x)));
+});
+await part('two parts of one slab', () => {
+  const m = floor([[0, 0, BAY, BAY, { slab: { open: [{ x: 0, y: 0, w: 1200, h: 1000 }] } }]]), M = [...built(m).covers.values()][0], r = Pl.divide(M, M.laid.pieces.find((p) => p.notches.length).u1); m.change('d', (tx) => { tx.editCover(M.id, r.patch); tx.addCover(r.more); }); eq(all(plans(setOf(m, { paper: 'A1' }))).filter((x) => x === '1200 x 1000').length, 1, 'the opening that the cut goes through has its words once');
+});
+await part('the small arrows of a band', () => {
+  for (const [name, make] of Object.entries(SCENES)) for (const paper of ['A4', 'A3']) for (const s of plans(setOf(make(), { paper }))) { const heads = s.items.filter((i) => i.k === 'path' && i.fill && i.closed && i.vw === 'deck' && i.pts.length === 3), W1 = s.items.filter((i) => i.k === 'text' && i.s.trim()).map((i) => [i.s, corners(i)]); const bad = heads.flatMap((h) => W1.filter(([, c]) => h.pts.some((p) => inQuad(c, p))).map(([x]) => x)); eq(bad, [], [name, paper, s.number].join(' ') + ': no word over an arrow'); }
+});
+function inQuad(Q, p) { const d = [0, 1, 2, 3].map((i) => { const a = Q[i], b = Q[(i + 1) % 4]; return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); }); return d.every((v) => v > 1e-6) || d.every((v) => v < -1e-6); }
 
 await part('each paper', () => {
   const on = (m, paper) => plans(setOf(m, { paper })).map((s) => [s.number, s.scale]), two = SCENES.two(), bay = SCENES.bay(); eq([on(bay, 'A1').length, on(two, 'A1').length], [1, 1], 'A1: one sheet'); ok(Number(on(bay, 'A3')[0][1].split(':')[1]) <= 100, 'A3: to 1:100', on(bay, 'A3')); eq(on(bay, 'A4').map((q) => q[0]), ['DP-01', 'DP-01.2'], 'A4: the plan, and tables and sections on their own'); const A = plans(setOf(two, { paper: 'A4' })); eq(A.slice(0, 3).map((s) => s.coverMarks.length > 0), [false, true, true], 'A4, two decks: a key plan, then each alone', A.map((s) => [s.number, s.title])); ok(A.length >= 4, 'then the lists');

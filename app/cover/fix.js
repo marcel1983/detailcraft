@@ -8,7 +8,7 @@
  *     fix       { ends, field, edge, strip, stitch }     screws of a whole sheet on one support: at its ends and laps, on the supports between, in the edge strip (`strip` wide, along both sides of the surface;
  *               without a number of its own it counts as the rest); stitch: the farthest apart they may be along a side lap
  *     shape     of a standing seam (form 'seam') only its clips are counted: `clips.n` for each sheet on each support, also for a ripped one, which has its seam as well, and `clips.screws` in each. No screw goes through the sheet and none is on its laps
- *     deck      { pattern: '36/7' | [places], sideEvery }     instead of ends, field and edge: the fastener on the rib that two sheets share is one, so n sheets of 36/7 have 6 n + 1 on a support. It holds their side lap there as well, so those of the side lap are only between the supports
+ *     deck      { pattern: '36/7' | [places], sideEvery, from }     instead of ends, field and edge: the fastener on the rib that two sheets share is one, so n sheets of 36/7 have 6 n + 1 on a support. It holds their side lap there as well, so those of the side lap are only between the supports, and none is in an opening. Typed places are counted where they are, from the start line `from`: a ripped sheet has those that it reaches
  *     spare     per cent, as for the bolts (site-bolts.js sparePercent)
  *   support = { ends, field, edge, n, more, rows } | null      side = { n, more, laps } | null      null: not given, which is not zero      clips = { n, more, each, screws, kind } | null: of a standing seam alone, and then `support` has the screws of its clips
  *   theirs: true, and support and clips null: a standing seam without clips, whose fixing is its supplier's and is not counted
@@ -27,6 +27,18 @@ export function stitches(s0, s1, at, most) {
   const on = [...new Set(at)].filter((s) => s > s0 - EPS && s < s1 + EPS).sort((a, b) => a - b), gaps = (d) => Math.max(0, Math.ceil(d / most - EPS) - 1);
   if (!on.length) return Math.max(1, Math.ceil((s1 - s0) / most - EPS));
   return on.length + gaps(on[0] - s0) + gaps(s1 - on.at(-1)) + on.slice(1).reduce((n, s, i) => n + gaps(s - on[i]), 0);
+}
+
+/** What is left of a lap from a to b where an opening takes the one or the other sheet away. */
+function closed(a, b, cut) { let L = [[a, b]]; for (const h of cut) if (!h.site) L = L.flatMap(([p, q]) => [[p, Math.min(q, h.s0)], [Math.max(p, h.s1), q]].filter(([x, y]) => y - x >= 1)); return L; }
+/** The typed places of one row of sheets: one that two sheets share is one, and each sheet has one at least. */
+function placed(row, places, from, W) {
+  const at = new Set(); let n = 0;
+  for (const { p, s } of row) {
+    const back = p.back || 0, a = p.u0 + Math.min(0, back), b = p.u1 + Math.max(0, back), left = from + Math.floor(((p.u0 + p.u1) / 2 - from) / W + EPS) * W + back, mine = places.map((v) => left + v).filter((u) => u > a - 1 && u < b + 1 && !p.notches.some((h) => !h.site && h.s0 < s && h.s1 > s && u > h.u0 && u < h.u1));
+    if (!mine.length) n++; for (const u of mine) if (![u - 1, u, u + 1].some((v) => at.has(Math.round(v)))) { at.add(Math.round(u)); n++; }
+  }
+  return n;
 }
 
 export function countFix({ laid, supports = [], shape, fix = {}, ends = 'lap', lap = 0, deck = null, spare = SPARE }) {
@@ -50,7 +62,7 @@ export function countFix({ laid, supports = [], shape, fix = {}, ends = 'lap', l
   let support = null; const n = deck ? spacesOf(deck.pattern) : null;
   if (n) {
     const lines = new Map(); let sum = 0; for (const r of rows) { const k = r.s + (r.above ? '|b' : '|a'); (lines.get(k) || lines.set(k, []).get(k)).push(r); }
-    for (const l of lines.values()) { l.sort((p, q) => p.p.u0 - q.p.u0); let to = null; for (const r of l) { if (to === null || r.p.u0 > to + 1) sum++; sum += Math.max(1, Math.ceil(n * r.w / W - 1e-3)); to = r.p.u1; } }
+    for (const l of lines.values()) { l.sort((p, q) => p.p.u0 - q.p.u0); if (Array.isArray(deck.pattern)) { sum += placed(l, deck.pattern, deck.from ?? lo, W); continue; } let to = null; for (const r of l) { if (to === null || r.p.u0 > to + 1) sum++; sum += Math.max(1, Math.ceil(n * r.w / W - 1e-3)); to = r.p.u1; } }
     support = { ends: null, field: null, edge: null, n: sum, more: more(sum), rows: rows.length };
   } else if (!deck && isCount(fix.ends) && isCount(fix.field)) {
     const q = { ends: 0, field: 0, edge: 0 }; for (const r of rows) { const k = r.edge && isCount(fix.edge) ? 'edge' : r.end ? 'ends' : 'field'; q[k] += Math.ceil(fix[k] * r.w / W - 1e-3); }
@@ -59,9 +71,9 @@ export function countFix({ laid, supports = [], shape, fix = {}, ends = 'lap', l
   const every = deck ? deck.sideEvery : fix.stitch; let side = null;
   if (every > 0) {
     /** The sheets of a column that follow on each other, as one. */
-    const whole = (list) => { const out = []; for (const q of [...list].sort((a, b) => a.a - b.a)) { const l = out.at(-1); if (l && q.a - l.b < 1) { l.b = Math.max(l.b, q.b); l.on.push(...q.on); l.u0 = Math.min(l.u0, q.p.u0); l.u1 = Math.max(l.u1, q.p.u1); } else out.push({ a: q.a, b: q.b, on: [...q.on], u0: q.p.u0, u1: q.p.u1 }); } return out; };
+    const whole = (list) => { const out = []; for (const q of [...list].sort((a, b) => a.a - b.a)) { const l = out.at(-1); if (l && q.a - l.b < 1) { l.b = Math.max(l.b, q.b); l.on.push(...q.on); l.cut.push(...q.p.notches); l.u0 = Math.min(l.u0, q.p.u0); l.u1 = Math.max(l.u1, q.p.u1); } else out.push({ a: q.a, b: q.b, on: [...q.on], cut: [...q.p.notches], u0: q.p.u0, u1: q.p.u1 }); } return out; };
     const cols = [...runs.values()].sort((a, b) => a[0].p.u0 - b[0].p.u0).map(whole); let sum = 0, laps = 0;
-    for (let i = 1; i < cols.length; i++) for (const A of cols[i - 1]) for (const B of cols[i]) { const a = Math.max(A.a, B.a), b = Math.min(A.b, B.b); if (b - a < 1 || B.u0 - A.u1 > 1) continue; laps++; const on = [...A.on, ...B.on]; sum += stitches(a, b, on, every) - (deck ? new Set(on.filter((s) => s > a - EPS && s < b + EPS)).size : 0); }
+    for (let i = 1; i < cols.length; i++) for (const A of cols[i - 1]) for (const B of cols[i]) { const a = Math.max(A.a, B.a), b = Math.min(A.b, B.b); if (b - a < 1 || B.u0 - A.u1 > 1) continue; const on = [...A.on, ...B.on]; for (const [p, q] of deck ? closed(a, b, [...A.cut.filter((h) => h.u1 > A.u1 - 1), ...B.cut.filter((h) => h.u0 < B.u0 + 1)]) : [[a, b]]) { laps++; sum += stitches(p, q, on, every) - (deck ? new Set(on.filter((s) => s > p - EPS && s < q + EPS)).size : 0); } }
     side = { n: sum, more: more(sum), laps };
   }
   return { support, side, total: support && side ? support.n + side.n : null };

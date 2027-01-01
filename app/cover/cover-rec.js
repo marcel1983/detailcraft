@@ -8,11 +8,12 @@
  *     no        its number: what it is called by without a `name`                      kind     'roof' | 'wall' | 'deck'
  *     on        what it stands on: { gen, face } a slope or a wall of a building made by a form · { slab } a concrete slab · { steel: [ids] } members that were picked. Absent: it stays where it was drawn
  *     plane     { o, u, s }     u runs across the sheets, s along their ribs, uphill; u × s looks out. outline [[u, s], …]
- *               Both are needed without a host. With one, `outline` is there only when a person changed it, and `was: { plane, outline, doors?: [[u, s, w, h], …] }` is the place it had when a person last changed the record or its form was made again (cover-build.js refreshPlaces), with the doors of its host
+ *               Both are needed without a host. With one, `outline` is there only when a person changed it, and `was: { plane, outline, doors?: [[u, s, w, h], …], treats? }` (treats: of a deck, { treat, note } of each of the doors) is the place it had when a person last changed the record or its form was made again (cover-build.js refreshPlaces), with the doors of its host
  *     shape     a key of shapes.js or the id of one of state.coverShapes               wide     the cover of one sheet, for a shape whose makers do not agree
  *     t, label, kg, finish, colour      thickness · the gauge as a NAME · weight of one metre of a sheet, typed. None is worked out from another here
  *     start 'left' | 'right' | 'middle' | u, way 1 | -1, last 'cut' | 'lap', ends 'lap' | 'butt', lap, bearing, max, min, step, siteHole, over { eave, ridge, left, right }, joints { column: [s] }      rules of lay.js
- *     open      [{ kind: 'door' | 'window' | 'hole' | 'skylight', u, s, w, h, treat? }]     u, s: its corner nearest to the origin
+ *     open      [{ kind: 'door' | 'window' | 'hole' | 'skylight', u, s, w, h, treat?, note? }]   note: of a deck
+ *                   u, s: its corner nearest to the origin
  *               a 'skylight' is no hole but a sheet of another material: one piece of a run, between the two supports nearest to s and s + h (lay.js lights). On a deck there is none, and it is a hole
  *     sky       { made, t, kg, colour }     its material in words, its thickness, the weight of one metre of a sheet and its colour: one for all the skylight sheets of a surface. What nobody typed is not given; nothing is taken from the steel sheets
  *     fix       { ends, field, edge, strip, stitch, screw, stitchScrew }     fix.js        edges   [{ edge, trim }]     edge: 'eave' | 'ridge' | 'left' | 'right' | 'base' | 'c<n>', the n-th line of the outline
@@ -96,7 +97,7 @@ export function checkCover(x) {
   const own = !on || !!on.steel, plane = own && given(x.plane) ? checkPlane(x.plane) : null; if (own && given(x.plane) && !plane) return no('plane');
   let outline = null, was = null;
   if (given(x.outline)) { const r = checkOutline(x.outline); if (r.why) return r; outline = r.P; }
-  if (on && given(x.was)) { const p = checkPlane(x.was?.plane), r = checkOutline(x.was?.outline); if (!p || r.why) return no('plane'); const doors = (Array.isArray(x.was.doors) ? x.was.doors.slice(0, LIMITS.open) : []).filter((d) => Array.isArray(d) && d.length === 4 && d.every((v) => isNum(v) && Math.abs(v) <= FAR) && d[2] >= RANGE.size[0] && d[3] >= RANGE.size[0] && d[2] <= RANGE.size[1] && d[3] <= RANGE.size[1]).map((d) => d.map(r3)); was = { plane: p, outline: r.P, ...(doors.length ? { doors } : {}) }; }
+  if (on && given(x.was)) { const p = checkPlane(x.was?.plane), r = checkOutline(x.was?.outline); if (!p || r.why) return no('plane'); const doors = (Array.isArray(x.was.doors) ? x.was.doors.slice(0, LIMITS.open) : []).filter((d) => Array.isArray(d) && d.length === 4 && d.every((v) => isNum(v) && Math.abs(v) <= FAR) && d[2] >= RANGE.size[0] && d[3] >= RANGE.size[0] && d[2] <= RANGE.size[1] && d[3] <= RANGE.size[1]).map((d) => d.map(r3)), said = x.kind === 'deck' && on.slab && doors.length && Array.isArray(x.was.treats) && x.was.treats.length === doors.length && x.was.doors.length === doors.length ? x.was.treats.map((q) => ({ treat: lineText(q?.treat, 60) || '', note: lineText(q?.note, 60) || '' })) : []; was = { plane: p, outline: r.P, ...(doors.length ? { doors } : {}), ...(said.some((q) => q.treat || q.note) ? { treats: said } : {}) }; }
   if (!on && !(plane && outline)) return no('place');
   const start = isNum(x.start) ? (Math.abs(x.start) <= FAR ? { start: r3(x.start) } : {}) : one(x, 'start', ['left', 'right', 'middle']);
   const over = isObj(x.over) ? Object.assign({}, ...SIDES.map((k) => num(x.over, k, 'over'))) : {}, joints = {};
@@ -105,7 +106,7 @@ export function checkCover(x) {
   if (given(x.open)) {
     if (!Array.isArray(x.open)) return no('what');
     if (x.open.length > LIMITS.open) return no('open', { n: LIMITS.open });
-    for (const o of x.open) { if (!isObj(o) || !isNum(o.u) || !isNum(o.s) || Math.abs(o.u) > FAR || Math.abs(o.s) > FAR || [o.w, o.h].some((v) => !isNum(v) || v < RANGE.size[0] || v > RANGE.size[1])) return no('fit', { n: open.length + 1, min: RANGE.size[0] }); open.push({ kind: COVER_OPENS.includes(o.kind) && !(x.kind === 'deck' && o.kind === 'skylight') ? o.kind : 'hole', u: r3(o.u), s: r3(o.s), w: r3(o.w), h: r3(o.h), ...text(o, 'treat', 60) }); }
+    for (const o of x.open) { if (!isObj(o) || !isNum(o.u) || !isNum(o.s) || Math.abs(o.u) > FAR || Math.abs(o.s) > FAR || [o.w, o.h].some((v) => !isNum(v) || v < RANGE.size[0] || v > RANGE.size[1])) return no('fit', { n: open.length + 1, min: RANGE.size[0] }); open.push({ kind: COVER_OPENS.includes(o.kind) && !(x.kind === 'deck' && o.kind === 'skylight') ? o.kind : 'hole', u: r3(o.u), s: r3(o.s), w: r3(o.w), h: r3(o.h), ...text(o, 'treat', 60), ...(x.kind === 'deck' ? text(o, 'note', 60) : {}) }); }
   }
   const lines = (outline || was?.outline)?.length || LIMITS.outline, edgeOk = (e) => typeof e === 'string' && (['eave', 'ridge', 'left', 'right', 'base'].includes(e) || (/^c(0|[1-9]\d{0,2})$/.test(e) && Number(e.slice(1)) < lines)), seen = new Set();
   const edges = (Array.isArray(x.edges) ? x.edges.slice(0, LIMITS.edges) : []).filter((e) => isObj(e) && edgeOk(e.edge) && !seen.has(e.edge) && seen.add(e.edge)).map((e) => ({ edge: e.edge, trim: lineText(e.trim, 40) }));
@@ -146,7 +147,7 @@ export function middleOf(w) { const p = placeOf(w); if (!p) return null; const m
 export function moveCover(w, p, mirror = false) {
   const out = { ...w }, k = mirror ? -1 : 1, plane = ({ o, u, s }) => { const q = p(o), way = (d) => { const e = p(o.map((v, i) => v + d[i] * 1000)); return e.map((v, i) => (v - q[i]) / 1000); }; return { o: q, u: way(u).map((v) => v * k), s: way(s) }; };
   const ring = (l) => (mirror ? l.map(([u, s]) => [-u + 0, s]).reverse() : l), n = (w.outline || w.was?.outline)?.length || 0;
-  if (w.plane) out.plane = plane(w.plane); if (w.outline) out.outline = ring(w.outline); if (w.was) out.was = { plane: plane(w.was.plane), outline: ring(w.was.outline), ...(w.was.doors ? { doors: mirror ? w.was.doors.map(([u, s, a, b]) => [-(u + a) + 0, s, a, b]) : w.was.doors } : {}) };
+  if (w.plane) out.plane = plane(w.plane); if (w.outline) out.outline = ring(w.outline); if (w.was) out.was = { plane: plane(w.was.plane), outline: ring(w.was.outline), ...(w.was.doors ? { doors: mirror ? w.was.doors.map(([u, s, a, b]) => [-(u + a) + 0, s, a, b]) : w.was.doors } : {}), ...(w.was.treats ? { treats: w.was.treats } : {}) };
   if (!mirror) return out;
   const other = { left: 'right', right: 'left' }, swap = (e) => other[e] || (/^c\d/.test(e) && n ? 'c' + (2 * n - 2 - Number(e.slice(1))) % n : e), first = (start) => (start === 'right' ? -1 : 1);
   if (w.start !== undefined) out.start = typeof w.start === 'number' ? -w.start + 0 : swap(w.start); else out.start = 'right';
@@ -180,7 +181,7 @@ export const kindAt = (s, foot) => (s > foot + 1 ? 'window' : 'door');
 /** Without its host: on steel when some of it is there, else by points. null: nobody knows where it was. */
 export function letGo(w, members = []) {
   if (w.kind === 'deck' && w.on?.slab) { const { deck: { dir, treats, ...deck } = {}, ...rest } = w; w = { ...rest, ends: 'butt', deck }; }   // its sheets stay as they are
-  const p = placeOf(w); if (!p) return null; const { on, was, plane, outline, ...own } = w, foot = Math.min(...(was?.outline || []).map((q) => q[1])), steel = steelUnder(w, members), at = { plane: p.plane, outline: p.outline }, open = [...(own.open || []), ...(was?.doors || []).map(([u, s, a, b]) => ({ kind: w.kind === 'deck' ? 'hole' : kindAt(s, foot), u, s, w: a, h: b }))].slice(0, LIMITS.open), rest = { ...own, ...(open.length ? { open } : {}) };   // the doors and windows of the building stay open
+  const p = placeOf(w); if (!p) return null; const { on, was, plane, outline, ...own } = w, foot = Math.min(...(was?.outline || []).map((q) => q[1])), steel = steelUnder(w, members), at = { plane: p.plane, outline: p.outline }, open = [...(own.open || []), ...(was?.doors || []).flatMap(([u, s, a, b], i) => (w.kind === 'deck' && [[0, u, a], [1, s, b]].some(([k, from, l]) => { const v = p.outline.map((q) => q[k]); return from >= Math.max(...v) || from + l <= Math.min(...v); }) ? [] : [{ kind: w.kind === 'deck' ? 'hole' : kindAt(s, foot), u, s, w: a, h: b, ...was.treats?.[i] }]))].slice(0, LIMITS.open), rest = { ...own, ...(open.length ? { open } : {}) };   // the doors and windows of the building stay open
   return cleanCover(steel.length ? { ...rest, on: { steel }, ...at, was: at } : { ...rest, ...at });
 }
 const hosts = (s) => ({ gens: new Set((s.gens || []).map((g) => g.id)), slabs: new Set((s.rc?.elements || []).filter((e) => e.kind === 'slab').map((e) => e.id)), steel: new Set((s.members || []).map((m) => m.id)) });

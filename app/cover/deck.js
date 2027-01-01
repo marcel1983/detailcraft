@@ -33,7 +33,7 @@ const LOW = 20, MOST_K = 5000, MOST_CUTS = 50, MOST_TREATS = 200, FAR = 1e7, INC
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v), isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), given = (v) => v !== undefined && v !== null && v !== '';
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r4 = (v) => Math.round(v * 1e4) / 1e4 + 0, r6 = (v) => Math.round(v * 1e6) / 1e6 + 0, r9 = (v) => Math.round(v * 1e9) / 1e9 + 0;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], span = (P, k) => { const v = P.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; };
-export const turned = (deg) => r4(((r4(deg) % 360) + 360) % 360);
+export const turned = (deg) => r4(((r4(deg % 360) % 360) + 360) % 360);
 const pointIn = ({ o, u, s }, [a, b]) => [0, 1, 2].map((i) => o[i] + u[i] * a + s[i] * b), flatIn = ({ o, u, s }, p) => { const d = sub(p, o); return [dot(d, u), dot(d, s)]; };
 
 // ---------------------------------------------------------------- the record
@@ -88,8 +88,10 @@ export function slabFace(el, w) {
 }
 export function wasUnder(el, w) {
   const F = slabFace(el, w); if (!F) return null; const box = (P) => { const [u0, u1] = span(P, 0), [s0, s1] = span(P, 1); return [u0, s0, u1 - u0, s1 - s0].map(r3); };
-  return { plane: { o: F.plane.o, u: F.plane.u.map(r9), s: F.plane.s.map(r9) }, outline: (w.outline || F.ring).map((p) => p.map(r3)), ...(F.holes.length ? { doors: F.holes.map(box) } : {}) };
+  return { plane: { o: F.plane.o, u: F.plane.u.map(r9), s: F.plane.s.map(r9) }, outline: (w.outline || F.ring).map((p) => p.map(r3)), ...(F.holes.length ? { doors: F.holes.map(box), ...treatsOf(w, el.open) } : {}) };
 }
+/** What is done at each opening, in their order, for when the slab goes and they become the deck's own (cover-rec.js letGo). Nothing where nobody said anything. */
+const treatsOf = (w, open) => { const l = open.map((o) => treatOf(w, o)); return l.some((q) => q.treat || q.note) ? { treats: l } : {}; };
 export const dirOf = (el, s) => { const { ex, ey } = bodyOf(el); return turned(Math.atan2(dot(s, ey), dot(s, ex)) * 180 / Math.PI); };
 const holds = (e, { x, y, w, h }) => Math.abs(e.x - x) <= w / 2 && Math.abs(e.y - y) <= h / 2;
 export function treatOf(w, open) { const q = (w.deck?.treats || []).findLast((e) => holds(e, open)); return { treat: q?.treat || '', note: q?.note || '' }; }

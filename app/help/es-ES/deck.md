@@ -2,7 +2,7 @@
 title: Chapa colaborante bajo una losa o chapa en una cubierta
 summary: Pulse una losa de hormigón y su chapa colaborante se coloca sobre las vigas que tiene debajo, cortada en los bordes y huecos de la losa, y contada. Se tiene en cuenta el hormigón de los valles, y cada planta tiene su plano de chapa.
 keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
-from: 441f7d44
+from: 92af8b66
 ---
 
 {{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`.
@@ -48,6 +48,7 @@ El panel dice lo que ha encontrado, y algunas líneas tienen un botón que lo ar
 | Los nervios no continúan los de la chapa vecina | {{ui:Alinearlas}} |
 | Hay una tira estrecha en un borde | {{ui:Repartirla}} |
 | Una chapa dibujada por puntos está bajo una losa | {{ui:Vincularla a la losa}} |
+| La losa cambió, y una parte no tiene chapa, o la chapa sale de su borde | {{ui:Bajo toda la losa}}. No aparece si usted dividió la chapa |
 
 ## Chapa de cubierta, sin hormigón
 
