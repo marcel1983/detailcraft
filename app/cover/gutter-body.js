@@ -6,7 +6,7 @@
  *   sectionOf(g) → [[x, z]]       the line of its sheet, from the top of its back on: x away from the building from the line of the edge, z from the top of its back (0) down. A half round in short straight pieces
  *   ringOf(g) → [[x, z]]          the same with its thickness, closed: outside and back along the inside. Where nobody gave one it is drawn 0.5 thick
  *   pointOf(g, u, x, z) → [x, y, z]     u in the axis of the surface, x and z as above, without its fall        dropAt(g, u) → how much lower it is there than at its high end
- *   gutterBody(g) → [{ key, part, faces: [[p × 4]], lines: [[p, p]] }]       one for each part        key of a part: 'g.eave.1/2', for two of them have one record
+ *   gutterBody(g) → [{ key, part, faces: [[p × 4]], lines: [[p, p]] }]       one for each part, with its caps        key of a part: 'g.eave.1/2', for two of them have one record
  *   downBody(g, d) → [{ key, leg, faces, lines }]       one for each straight leg of a downspout (of g.downs)        pipeRing(pipe) → [[along, out]] its outline round its middle
  *   boxesOf(g), pipeBoxes(g, d) → [{ c, ax: [3], h: [3] }]      middle, axes and half sizes: for who looks whether they run into something
  */
@@ -39,8 +39,13 @@ function joined(rows, closed) {
 }
 /** Where a part bends: at its ends, at its outlets and half way between them. */
 function stations(g, p) { const at = new Set([p.u0, p.u1]); if (g.fall && g.slope === 'mid') for (const d of g.downs) if (d.legs.length) for (const u of [d.u, ...d.share]) if (u > p.u0 + 1 && u < p.u1 - 1) at.add(u); return [...at].sort((a, b) => a - b); }
+/** The cap of one end: from the corner at the bottom of its back to each piece of the line, and straight over from its lip to its back. */
+function capOf(g, S, R) { const P = R.filter((_, i) => g.edge !== 'valley' || (S[i][0] > g.x0 - 1e-6 && S[i][0] < g.x0 + g.w + 1e-6)), n = P.length; return { faces: P.slice(2).map((_, i) => [P[1], P[i + 2], P[(i + 3) % n], P[(i + 3) % n]]), lines: [[P[n - 1], P[0]]] }; }
 export function gutterBody(g) {
-  const S = sectionOf(g); return g.parts.map((p, i) => ({ key: g.key + '/' + (i + 1), part: i + 1, ...joined(stations(g, p).map((u) => { const low = dropAt(g, u); return S.map(([x, z]) => pointOf(g, u, x, z - low)); }), false) }));
+  const S = sectionOf(g); return g.parts.map((p, i) => {
+    const at = stations(g, p), rows = at.map((u, j) => { const low = dropAt(g, u), k = j === 0 ? p.mitre[0] : j === at.length - 1 ? p.mitre[1] : 0; return S.map(([x, z]) => pointOf(g, u + k * x, x, z - low)); }), { faces, lines } = joined(rows, false), caps = [rows[0], rows.at(-1)].filter((_, k) => p.shut[k]).map((R) => capOf(g, S, R));
+    return { key: g.key + '/' + (i + 1), part: i + 1, faces: [...faces, ...caps.flatMap((c) => c.faces)], lines: [...lines, ...caps.flatMap((c) => c.lines)] };
+  });
 }
 export function pipeRing(p) { if (p.form === 'round') return Array.from({ length: 16 }, (_, i) => [p.a / 2 * Math.cos(i * Math.PI / 8), p.a / 2 * Math.sin(i * Math.PI / 8)]); const [a, b] = [p.a / 2, p.b / 2]; return [[-a, -b], [a, -b], [a, b], [-a, b]]; }
 const wayOf = (g) => { const d = norm(sub(g.b, g.a)); return norm([d[0], d[1], 0]); };

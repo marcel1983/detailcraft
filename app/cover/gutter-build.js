@@ -9,7 +9,7 @@
  *       h, uv      the level way out from the building; u of the surface at a and at b. Every u here is in the axis of the surface; every point is of the model
  *       x0, top, low      its back, from the line of the edge outwards; z of the top of its back at the high end, and of its bottom there, both at `a`: a line that is not level takes them along (gutter-body.js pointOf)
  *       slope      0 level · 'mid' it falls from between two downspouts · 'left' | 'right' its high end        drop    how much lower its lowest point is        way    at which end it is high when the line of the edge is counted too, or 0: to the other end runs the water
- *       parts      [{ u0, u1, len, n, hangers: [u], caps, joint }]      joint: an expansion joint at u1        more    how many times it goes on into another gutter, with one lap more        corners    corner pieces that are counted here
+ *       parts      [{ u0, u1, len, n, hangers: [u], caps, shut: [at u0, at u1], joint }]      shut: is there a cap      mitre: how much farther its end goes in u for each mm away from the building, at a corner      joint: an expansion joint at u1        more    how many times it goes on into another gutter, with one lap more        corners    corner pieces that are counted here
  *       sheets     [[x, z]]      the ends of the sheets over it        notes    ['high', 'hang']      that no rain runs to this side, that its hangers are farther apart than 914
  *       downs      [{ key: 'd.eave.1.2', n, u, x, share: [u0, u1] | null, far, col, moved, bad?, legs: [{ a, b, len, n }] from the gutter down, elbows, shoe, clips: [z], H, up, foot, pipe, pieces, metres, metre, weight }]      far: how long the gutter is that it carries        col    u of its column, or null        moved    how far it went from there for a door
  *                  bad: 'down-off' | 'down-short': it is not made, and not thrown away. It carries nothing: what would be its share is of the others
@@ -168,7 +168,7 @@ const plates = (own, t, label) => ({ t: own.t ?? (own.label && own.label !== lab
 function makeGutter(run, rec, made, X) {
   const g0 = seatOf(run, rec, made, X.covers); if (!g0) return null; const w = made.w, { d: _d, ...seat } = g0, sheet = plates(rec, made.t ?? null, w.label || ''), p0 = pipeOf(rec), own = rec.pipe || {}, pipe = { ...p0, ...plates(own, sheet.t, sheet.label), finish: own.finish || rec.finish || w.finish || '', colour: own.colour || rec.colour || w.colour || '' };
   const stock = rec.stock ?? DRAIN.stock, lap = rec.lap ?? DRAIN.lap, every = rec.every ?? DRAIN.every, apart = rec.apart ?? DRAIN.apart, legs = legsOfGutter(seat), flat = flatOfGutter(seat), [lo, hi] = spanOf(seat.uv), count = Math.max(1, Math.ceil(run.len / (rec.part ?? DRAIN.part) - 1e-6)), fall = rec.fall || 0;
-  const parts = Array.from({ length: count }, (_, i) => { const u0 = lo + (hi - lo) * i / count, u1 = lo + (hi - lo) * (i + 1) / count, len = run.len / count, n = Math.ceil(len / every - 1e-6); return { u0, u1, len, n: 0, hangers: Array.from({ length: n + 1 }, (_, k) => u0 + (u1 - u0) * k / n), caps: 2, joint: i < count - 1 }; });
+  const parts = Array.from({ length: count }, (_, i) => { const u0 = lo + (hi - lo) * i / count, u1 = lo + (hi - lo) * (i + 1) / count, len = run.len / count, n = Math.ceil(len / every - 1e-6); return { u0, u1, len, n: 0, hangers: Array.from({ length: n + 1 }, (_, k) => u0 + (u1 - u0) * k / n), shut: [true, true], mitre: [0, 0], caps: 2, joint: i < count - 1 }; });
   const g = { ...run, run: run.n, ...seat, key: `g.${run.edge}.${run.n}`, rec, form: rec.form, legs, flat, ...sheet, finish: rec.finish || w.finish || '', colour: rec.colour || w.colour || '', stock, lap, fall, slope: fall ? rec.high || 'mid' : 0, way: 0, drop: 0, parts, n: 0, caps: 0, corners: 0, hangers: parts.reduce((s, q) => s + q.hangers.length, 0), every, joints: count - 1, more: 0, metre: trimMetre(flat, sheet.t), byHand: !!rec.downs, apart, notes: [...(run.edge === 'high' ? ['high'] : []), ...(every > HANGERS ? ['hang'] : [])], pipe, downs: [], floor: X.floor(w) };
   const W = g.edge === 'valley' ? [] : wallsBehind(g, X.covers), steel = X.steel, cols = columnsOf(g, steel); let picked;
   const tilt = (g.b[2] - g.a[2]) / (seat.uv[1] - seat.uv[0]), net = tilt + (g.slope === 'left' ? -fall / 1000 : g.slope === 'right' ? fall / 1000 : 0), way = Math.abs(net) <= (g.slope === 'mid' ? fall / 1000 : FLAT) ? 0 : net < 0 ? 'left' : 'right', places = placesOf(g, pipe, W, cols, steel), say = []; g.way = way;   // an edge that falls itself takes its gutter along
@@ -216,14 +216,26 @@ function areasOf(g, made, X) {
 // ---------------------------------------------------------------- all of them
 
 const alike = (g) => JSON.stringify([g.form, g.legs, g.w, g.back, g.lip, g.t, g.label, g.finish, g.colour, g.stock, g.lap]);
+/** Both end in the plane that halves the corner. */
+const mitreOf = (g, o) => { const c = 1 + dot(g.h, o.h), d = sub(g.b, g.a); return c < 0.2 ? 0 : dot(mul(d, 1 / Math.hypot(d[0], d[1])), o.h) / c * Math.sign(g.uv[1] - g.uv[0]); };
 /** Where two gutters touch: in one line they go on into each other, without caps and with one lap more; round a corner there is one corner piece. */
 function meetings(list) {
-  const E = list.flatMap((g) => [[g, 'a', g.uv[0] < g.uv[1] ? 0 : g.parts.length - 1], [g, 'b', g.uv[0] < g.uv[1] ? g.parts.length - 1 : 0]].map(([q, k, i]) => ({ g: q, p: q[k], part: q.parts[i], way: wayIn(q), done: false }))), by = new Map(), cell = (p) => p.map((v) => Math.floor(v / SHEET));
+  const E = list.flatMap((g) => [[g, 'a', g.uv[0] < g.uv[1] ? 0 : 1], [g, 'b', g.uv[0] < g.uv[1] ? 1 : 0]].map(([q, k, end]) => ({ g: q, p: q[k], part: q.parts[end && q.parts.length - 1], end, way: wayIn(q), done: false }))), by = new Map(), cell = (p) => p.map((v) => Math.floor(v / SHEET));
   for (const e of E) {
     const c = cell(e.p); let m = null; for (let i = 0; i < 27 && !m; i++) m = (by.get([c[0] + i % 3 - 1, c[1] + Math.floor(i / 3) % 3 - 1, c[2] + Math.floor(i / 9) - 1].join()) || []).find((x) => !x.done && x.g !== e.g && Math.hypot(...sub(x.p, e.p)) < SHEET) || null;
-    if (m) { const line = Math.abs(m.way[0] * e.way[0] + m.way[1] * e.way[1]) > 0.99985; if (line && alike(m.g) === alike(e.g)) { m.part.more = (m.part.more || 0) + 1; m.g.more++; } else if (!line) m.g.corners++; if (!line || alike(m.g) === alike(e.g)) { m.part.caps--; e.part.caps--; m.done = e.done = true; continue; } }
+    if (m) { const line = Math.abs(m.way[0] * e.way[0] + m.way[1] * e.way[1]) > 0.99985; if (line && alike(m.g) === alike(e.g)) { m.part.more = (m.part.more || 0) + 1; m.g.more++; } else if (!line) m.g.corners++; if (!line || alike(m.g) === alike(e.g)) { for (const [q, o] of [[m, e], [e, m]]) { q.part.caps--; q.part.shut[q.end] = false; if (!line) q.part.mitre[q.end] = mitreOf(q.g, o.g); q.done = true; } continue; } }
     const k = c.join(); (by.get(k) || by.set(k, []).get(k)).push(e);
   }
+}
+/** Two eaves at a falling valley: the sheets end beside its line, the gutters go on to the corner. Ends up to CORNER from where their lines cross are moved there. */
+const CORNER = 250;
+function cornered(runs) {
+  const E = runs.flatMap((r) => [['a', 'b'], ['b', 'a']].map(([k, o]) => ({ r, k, p: r[k], d: norm(sub(r[k], r[o])) }))), to = new Map();
+  E.forEach((A, i) => { for (let j = i + 1; j < E.length; j++) {
+    const B = E[j], v = sub(B.p, A.p); if (A.r === B.r || Math.abs(v[0]) > 2 * CORNER || Math.abs(v[1]) > 2 * CORNER || Math.abs(v[2]) > SHEET || Math.hypot(...v) < 1) continue; const c = A.d[0] * B.d[1] - A.d[1] * B.d[0]; if (Math.abs(c) < 0.1) continue;
+    const s = (v[0] * B.d[1] - v[1] * B.d[0]) / c, t = (v[0] * A.d[1] - v[1] * A.d[0]) / c; if (Math.min(s, t) < -1 || Math.max(s, t) > CORNER) continue; for (const [e, l] of [[A, s], [B, t]]) to.set(e.r, { ...to.get(e.r), [e.k]: add(e.p, mul(e.d, l)) });
+  } });
+  return runs.map((r) => { const q = to.get(r); if (!q) return r; const n = { ...r, ...q }; n.len = Math.hypot(...sub(n.b, n.a)); return n; });
 }
 const sizeOf = (r, rec) => { const s = rec.stock ?? DRAIN.stock; return r.len / (s - (rec.lap ?? DRAIN.lap)) + r.len / (rec.every ?? DRAIN.every) + r.len / (rec.part ?? DRAIN.part) + r.len / (rec.apart ?? DRAIN.apart); };
 
@@ -231,8 +243,8 @@ const surroundings = (out, state, built) => { const gens = new Map((state.gens |
 export function guttersMade(out, state, built) {
   if (![...out.values()].some((m) => m.w.drains?.length)) return out;   // most jobs: nothing is looked at
   const { by, runs, seats, over, full } = guttersNow(out), X = surroundings(out, state, built), list = [], said = new Map(), say = (id, why, key, vars = {}, note = false) => (said.get(id) || said.set(id, []).get(id)).push({ why, vars, key, ...(note ? { note: true } : {}) }), told = new Set(); let sum = 0;
-  for (const r of runs) {
-    if (!r.on || !['eave', 'valley', 'high'].includes(r.edge)) continue; const rec = by.get(r.id + '/' + r.edge), made = out.get(r.id), k = r.id + '/' + r.edge; if ((sum += sizeOf(r, rec)) > MOST) { if (!told.has(k)) say(r.id, 'gut-many', `g.${r.edge}.1`); told.add(k); continue; }
+  for (const r of cornered(runs.filter((q) => q.on && ['eave', 'valley', 'high'].includes(q.edge)))) {
+    const rec = by.get(r.id + '/' + r.edge), made = out.get(r.id), k = r.id + '/' + r.edge; if ((sum += sizeOf(r, rec)) > MOST) { if (!told.has(k)) say(r.id, 'gut-many', `g.${r.edge}.1`); told.add(k); continue; }
     const g = makeGutter(r, rec, made, X); if (g) list.push(g); else say(r.id, 'gut-side', `g.${r.edge}.${r.n}`);
   }
   meetings(list); const mine = new Map();

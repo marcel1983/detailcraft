@@ -32,7 +32,7 @@ import { CLIPS } from './shapes.js';
 import { EDGE_KEYS } from './trims.js';
 import { EDGES } from './drains.js';
 
-export const NUMERIC = Object.freeze({ sheets: [2, 5, 6, 7, 8, 9, 10, 11], screws: [2, 3, 4], trims: [3, 4, 7, 8, 9, 10, 11], widths: [0, 1, 5, 6], gutters: [3, 4, 7, 8, 9, 10, 11], downs: [2, 3, 6, 7, 8, 9, 10, 11], small: [1] }), BY = Object.freeze(['all', 'surface', 'phase']);
+export const NUMERIC = Object.freeze({ sheets: [2, 5, 6, 7, 8, 9, 10, 11], screws: [2, 3, 4], trims: [3, 4, 7, 8, 9, 10, 11], widths: [0, 1, 5, 6], gutters: [3, 4, 7, 8, 9, 10, 11], downs: [2, 3, 4, 7, 8, 9, 10, 11], small: [1] }), BY = Object.freeze(['all', 'surface', 'phase']);
 const USES = ['support', 'clip', 'side', 'trim'], byWord = new Intl.Collator('en', { numeric: true }).compare;
 
 /** What a part of the job is asked about marks: they are those of all of it. */
