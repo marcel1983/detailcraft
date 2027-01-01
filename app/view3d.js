@@ -256,6 +256,7 @@ export class View3D {
     this.mats.concrete = lam(this.colors.concrete, { transparent: true, opacity: 0.22, depthWrite: false });
     { const dark = new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? 1 : 0; for (const k of GWALL_TYPES) this.mats['gwall-' + k] = lam(GWALL_COLORS[k][dark], { transparent: true, opacity: 0.35, depthWrite: false }); this.mats.gwallEdge = new THREE.LineBasicMaterial({ color: new THREE.Color(this.colors.ink2), transparent: true, opacity: 0.55 }); }
     this.mats.cover = lam(new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? '#7f97aa' : '#a3b5c3', { polygonOffset: false });
+    this.mats.trim = lam(new THREE.Color(this.colors.bg).getHSL({}).l < 0.5 ? '#a9bccb' : '#7f93a3', { polygonOffset: false });   // the trims at the edges of the sheets: told from them
     this.mats.hole = new THREE.MeshBasicMaterial({ color: new THREE.Color(this.colors.ink) });
     this.mats.pick = lam(this.colors.pick, { emissive: new THREE.Color(this.colors.pick), emissiveIntensity: 0.35 });
     this.mats.pickGlass = lam(this.colors.pick, { transparent: true, opacity: 0.35, depthWrite: false });

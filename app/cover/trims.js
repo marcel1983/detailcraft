@@ -12,7 +12,7 @@
  *   Of the project, absent when it is empty; file version 69 when one of the two is there:
  *     trimShapes [{ id 'l<n>', name, legs, follow?, seat?, source? }]        legs: legs.js        follow: the turn before this leg (2 or more) is the one of the edge, and the legs after it swing along        seat 'under': it goes under the sheets
  *
- *   TRIMS          key → { uses, legs(a, d), follow?, seat, rib? }        a: the turn of the edge        d: how high the ribs are        rib: pressed with the ribs of the sheet, so it has no legs here
+ *   TRIMS          key → { uses, legs(a, d), follow?, seat, rib?, back? }        a: the turn of the edge        d: how high the ribs are        rib: pressed with the ribs of the sheet, so it has no legs here        back: its painted side is the lower one, and not, as of the others, the upper
  *   trimsFor(use, own) → [key]      those for such an edge (edges.js `use`), the one that is proposed first, and the own ones last        proposalFor(use) → key | null
  *   legsOf(rec, turn, d, own) → { legs, flat, hem: [a, b], why? } | null        null: without legs, or its own trim is not there        why: what checkLegs says of them at this angle
  *   piecesOf(len, { stock, lap }) → n
@@ -49,7 +49,7 @@ export const TRIMS = Object.freeze({
   head: of(['head'], () => [[50, 0], [100, -90]]),
   jamb: of(['jamb'], () => [[50, 0], [100, -90]]),
   sill: of(['sill'], () => [[50, 0], [100, -80], [12, -35]]),
-  jstart: of(['base', 'head', 'jamb', 'end'], (a, d) => [[50, 0], [d + 3, 90], [20, 180]], { seat: 'under' }),   // the sheets begin in it
+  jstart: of(['base', 'head', 'jamb', 'end'], (a, d) => [[50, 0], [d + 3, 90], [20, 180]], { seat: 'under', back: true }),   // the sheets begin in it, so what is seen of it is its other side
 });
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v), isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), r3 = (v) => Math.round(v * 1000) / 1000 + 0, isOwn = (v) => typeof v === 'string' && /^l\d{1,16}$/.test(v), no = (why, vars = {}) => ({ why, vars }), legsIn = (k) => TRIMS[k].legs?.(90, 0).length || 0;
 

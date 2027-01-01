@@ -747,6 +747,24 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-sp-ask td.is-new { font-weight: 700; }
 .dc-sp-ask thead th { text-align: center; }
 .dc-sp-svg { position: sticky; top: 0; z-index: 1; }   /* the drawing is always in view */
+/* the edges of a surface of sheets and their trims (cover/trim-ui.js), and the window of an own one (cover/trim-own-ui.js) */
+.dc-tr-svg { display: block; width: 100%; background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); }
+.dc-tr-own .dc-tr-svg { max-height: 58vh; }
+.dc-tr-svg polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.dc-tr-svg .dc-sp-other { stroke-width: 1.2; }
+.dc-tr-svg .dc-sp-ext { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 5 3; }
+.dc-tr-svg text { fill: var(--ink); stroke: var(--sheet); stroke-width: 3px; paint-order: stroke; font-size: 12.5px; }
+.dc-tr-svg text.dc-sp-note { font-size: 11.5px; fill: var(--ink-2); }
+.dc-tr-svg text.dc-sp-mark { fill: var(--layer-red); font-weight: 700; }
+.dc-tr-list { list-style: none; margin: .5rem 0 0; padding: 0; font-size: .875rem; }
+.dc-tr-row { display: grid; gap: .3rem; padding: .45rem 0; border-top: var(--pen-1) solid var(--grid); }
+.dc-tr-row > * { margin: 0; }
+.dc-tr-row.is-on { border-left: var(--pen-3) solid var(--layer); padding-left: .55rem; }
+.dc-tr-row.is-bad .dc-tr-head > :first-child { color: var(--layer-red); }
+.dc-tr-head { display: flex; flex-wrap: wrap; gap: .1rem .6rem; justify-content: space-between; }
+.dc-tr-in { display: grid; gap: .6rem; margin-top: .3rem; min-width: 0; }
+.dc-tr-in > * { margin: 0; }
+.dc-tr-in > .dc-props { border: 0; padding: 0; }
 @media (max-width: 52rem) {
   .dc-sp .dc-own-left { display: contents; }
   .dc-sp .dc-own-cols { padding-top: 0; scroll-padding-top: 36vh; }
