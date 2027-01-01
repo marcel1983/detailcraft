@@ -2,7 +2,7 @@
 title: Losacero bajo una losa o lámina en un techo
 summary: Haga clic en una losa de concreto y su losacero se coloca sobre las vigas que tiene debajo, cortada en los bordes y aberturas de la losa, y contada. Se toma en cuenta el concreto de los valles, y cada piso tiene su plano de losacero.
 keywords: losacero, LOSACERO, lámina para losa, lámina para techo, entrepiso metálico, losa compuesta, crestas, valles, valle, concreto sobre la losacero, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, traslape lateral, plano de losacero
-from: 6f4b98fc
+from: 11c70a65
 ---
 
 {{ui:Losacero}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Losacero bajo esta losa}}. En los menús de {{ui:Dibujo clásico}} puede escribir `LOSACERO`.
@@ -67,6 +67,6 @@ Cada piso con losacero tiene su **plano de losacero** en los dibujos: láminas c
 - Este comando no distribuye pernos de cortante en los valles ni hace las tapas de borde para el colado.
 - Solo se encuentran vigas y viguetas de acero. Sobre vigas o muros de concreto las láminas se colocan, pero sin apoyos, y el programa lo dice.
 - No se cuentan las fijaciones en las vigas que van a lo largo de las crestas. Las listas y los dibujos lo dicen.
-- El archivo IFC y la revisión de choques no tienen la losacero.
+- En el [archivo IFC](topic:ifc-export#sheets-and-steel-deck) las láminas llevan sus crestas, pero la losa sobre ellas va maciza. No tome de ese archivo volúmenes de concreto.
 
 Vea también [Cubrir un techo o un muro con láminas](topic:sheeting).

@@ -203,7 +203,6 @@ The letters beside a step are its sources: NBS, the paper of the Bureau of Stand
 - Each edge name of a surface has one gutter. For two different eaves, divide the surface.
 - When two people change the same gutter in a live project, the last change counts for all of that gutter.
 - The flat width of a K form is indicative.
-- Gutters are not in the IFC file or in the clash check.
 - A project with gutters needs this version of the program. {{ui:Problems}} and the copy for older versions say what they leave out.
 
 ## Marks and lists
@@ -229,5 +228,5 @@ If you move the start of the sheets on a surface whose drawing was issued, the p
 ## Good to know
 
 - The sheets have their own weight. It is not added to the weight of the steel, and they are not in the files for machines or for other programs.
-- The IFC file does not have the sheets yet. Steel deck has its own page: [Steel deck under a slab or on a roof](topic:deck).
+- The [IFC file](topic:ifc-export#sheets-and-steel-deck) has the sheets, trims, gutters and downspouts, but not the screws. A file that comes back has its surfaces by points. Steel deck has its own page: [Steel deck under a slab or on a roof](topic:deck).
 - Near, the sheets show their ribs. Far away they are drawn flat, so that a large roof still turns smoothly.

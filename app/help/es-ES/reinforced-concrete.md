@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Dibuje muros y losas de hormigón con clics, o añada vigas, pilares, losas y muros por rejilla, ponga puertas y ventanas, incline la parte superior de un muro, divídalo o recórtelo a una viga, represente con muros genéricos lo que no se detalla aquí, asigne barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: dibujar un muro, dibujar una losa, muro genérico, muro existente, placa de yeso, pladur, tabique, muro de ladrillo, muro de bloque, fábrica, fachada, muro curvo, horquillas, cercos cerrados, barras de borde, puerta, ventana, dividir un muro, dividir un pilar, pilar en tramos, muro inclinado, muro con pendiente, muro a dos aguas, muro piñón, hastial, recortar un muro, losa por puntos, losa en L, contorno de losa, antepecho, malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 269d1097
+from: f6f89d7f
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -49,7 +49,7 @@ Una losa admite de 3 a 100 esquinas. Cada lado mide al menos 50 mm, y los lados 
 
 **Cambiar las esquinas.** Seleccione la losa. La tabla **Esquinas** en {{ui:Propiedades}} da cada esquina en las coordenadas del modelo: escriba otra posición, o elija {{ui:Quitar}}. El signo más junto a una esquina añade otra después de ella. La nueva empieza en la mitad del lado y entra en la losa cuando usted escribe una posición fuera de esa línea. Las demás esquinas y los huecos se quedan donde están. Un cambio que haga que los lados se crucen o que corte un hueco se rechaza. La longitud y el ancho de una losa así solo se muestran.
 
-DetailCraft no pone paneles de malla en una losa por puntos ni horquillas en sus bordes, y no añade barras diagonales en las esquinas interiores. Si el ingeniero las pide, colóquelas a mano.
+Una losa por puntos puede llevar [malla electrosoldada](topic:reinforced-concrete#mesh-in-a-slab-by-points) en cualquiera de las dos capas. DetailCraft no pone horquillas en sus bordes, y no añade barras diagonales en las esquinas interiores. Si el ingeniero las pide, colóquelas a mano.
 
 ### Inclinar la parte superior de un muro {#slope-the-top-of-a-wall}
 
@@ -256,7 +256,19 @@ La planta bajo el formulario muestra el contorno de cada panel, una diagonal y s
 
 {{ui:Paneles de malla a pedir}} enumera los paneles completos y las piezas cortadas por tamaño con la cantidad, la superficie colocada, la superficie comprada (cada pieza sale de un panel entero; los recortes no se reutilizan) y el peso de los alambres colocados a 7,850 kg/m³. {{ui:Lista de malla como CSV}} o {{ui:Salida}} › {{ui:Más}} › {{ui:Lista de malla (CSV)}} la guarda como archivo de hoja de cálculo. El plano de taller de la losa o el muro muestra los paneles con sus marcas, los solapes acotados una vez a lo largo y una vez a lo ancho, y el recubrimiento. La tabla de doblado no enumera la malla.
 
-La comprobación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las comprobaciones de separación y solape del código de diseño no se aplican a la malla: los solapes quedan como se escriben. No cubierto: losas que no son rectangulares, muros con la parte superior inclinada, losas con pendiente, malla y jaulas dobladas, malla en vigas, pilares y zapatas, malla en la exportación IFC (los paneles se omiten).
+La comprobación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las comprobaciones de separación y solape del código de diseño no se aplican a la malla: los solapes quedan como se escriben. No cubierto: muros con la parte superior inclinada, losas con pendiente, malla y jaulas dobladas, malla en vigas, pilares y zapatas, malla en la exportación IFC (los paneles se omiten).
+
+### Malla en una losa por puntos {#mesh-in-a-slab-by-points}
+
+El formulario y la lista son los mismos. Cada panel se corta a lo largo de los lados de la losa, inclinados o no, y alrededor de sus huecos, menos el recubrimiento. Cada forma de pieza cortada tiene su propia marca, y el plano muestra cada pieza con su diagonal y su marca.
+
+- **No se añaden alambres ni barras a lo largo de un corte**, ni alrededor de un hueco en la malla. Las comprobaciones lo dicen. Añádalos si su ingeniero los pide.
+- Una pieza más estrecha que un paso de alambre se omite, y las comprobaciones dan su área.
+- Si un panel queda en varias piezas, se compra una sola vez.
+- Sobre [chapa colaborante](topic:deck) la malla va solo en la capa superior. Si quedara por debajo de la parte alta de los nervios, una comprobación dice cuánto.
+- Una losa de una versión anterior que tenía malla elegida antes de dibujarse por puntos conserva sus barras hasta que pulse {{ui:Colocar la malla}}.
+
+Un proyecto con esta malla necesita esta versión.
 
 ## Vigas en los pilares {#beams-at-the-columns}
 

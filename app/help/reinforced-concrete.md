@@ -50,7 +50,7 @@ A slab takes from 3 to 100 corners. Each side is at least 50 mm long, and the si
 
 **Change the corners.** Select the slab. The table **Corners** in {{ui:Properties}} gives each corner in the coordinates of the model: type another place, or choose {{ui:Remove}}. The plus sign beside a corner adds one after it. The new one starts halfway along the side and goes into the slab once you type a place off that line. The other corners and the openings stay where they are. A change that makes sides cross or cuts into an opening is refused. The length and the width of such a slab are only shown.
 
-DetailCraft puts no mesh sheets in a slab by points and no U-bars at its edges, and it adds no diagonal bars at the inner corners. If the engineer asks for them, place them by hand.
+A slab by points can have [welded mesh](topic:reinforced-concrete#mesh-in-a-slab-by-points) in either layer. DetailCraft puts no U-bars at its edges, and it adds no diagonal bars at the inner corners. If the engineer asks for them, place them by hand.
 
 ### Slope the top of a wall
 
@@ -491,7 +491,19 @@ The plan under the form shows each sheet's outline, a diagonal and its mark: M1 
 
 {{ui:Mesh sheets to order}} lists the full sheets and the cut pieces by size with the number, the area laid, the area bought (each piece comes from one whole sheet; offcuts are not reused) and the weight of the wires laid at 7,850 kg/m³. {{ui:Mesh list as CSV}} or {{ui:Output}} › {{ui:More}} › {{ui:Mesh list (CSV)}} saves it as a spreadsheet file. The slab's or wall's shop drawing shows the sheets with their marks, the laps dimensioned once along and once across, and the cover. The bending schedule does not list mesh.
 
-The cover check reads the mesh at its face and at the edges and names the layer. The spacing and lap checks of the design code are not applied to mesh: the laps are as typed. Not covered: slabs that are not rectangles, walls with a sloped top, sloped slabs, bent mesh and cages, mesh in beams, columns and footings, mesh in the IFC export (the sheets are left out of it).
+The cover check reads the mesh at its face and at the edges and names the layer. The spacing and lap checks of the design code are not applied to mesh: the laps are as typed. Not covered: walls with a sloped top, sloped slabs, bent mesh and cages, mesh in beams, columns and footings, mesh in the IFC export (the sheets are left out of it).
+
+### Mesh in a slab by points
+
+The form and the list are the same. Each sheet is cut along the sides of the slab, sloped or not, and around its openings, less the cover. Every shape of cut piece has a mark of its own, and the drawing shows each piece with its diagonal and mark.
+
+- **No wires or bars are added along a cut**, nor around an opening in the mesh. The checks say so. Add them if your engineer asks for them.
+- A piece narrower than one wire spacing is left out, and the checks give its area.
+- If one sheet falls into several pieces, it is bought once.
+- Over [steel deck](topic:deck) the mesh goes in the top layer only. If it would reach below the top of the ribs, a check says by how much.
+- A slab from an earlier version that had mesh chosen before it was drawn by points keeps its bars until you press {{ui:Lay the mesh}}.
+
+A project with such mesh needs this version.
 
 ## Bar marks and the bending schedule
 

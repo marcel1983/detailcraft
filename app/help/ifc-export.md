@@ -33,8 +33,20 @@ If the model has no parts, footings or bars, the status bar says "Nothing to exp
 | Footings | IfcFooting (pad footing), with the concrete text as its material |
 | Each bar | IfcReinforcingBar with its bar mark, diameter, area and length, swept along its true centerline with real arcs at the bends |
 | [Generic walls](topic:reinforced-concrete#generic-walls) | IfcWall with its openings and its type, marked as not load-bearing, with no material and no quantities |
+| [Sheets of roofs and walls](topic:sheeting), trims | IfcCovering, one for each sheet and each run of trim |
+| Gutters and downspouts | IfcPipeSegment, one for each part of a gutter and each leg of a downspout |
+| [Steel deck](topic:deck) | IfcPlate, one for each sheet |
 
 Each part's tag is its part mark. Each element also carries a "DetailCraft" property set with its marks, profile and weight. Each element sits in the highest storey at or below its lowest point. Materials are grouped by grade. A curved (rolled) member is written as it is rolled: each bend is its section turned about an axis (IfcRevolvedAreaSolid), each straight run an extrusion, end to end. A helix, and an end that is no plane once it is rolled, is a mesh within 0.5 mm of the true shape. Its set also has the radius, chord, rise and developed length, and for a helix its radius in plan, turn, height and twist. A beam's camber is a property, Camber: the beam itself is written straight.
+
+## Sheets and steel deck
+
+Every sheet, trim, gutter and downspout has its marks, its surface, its shape and thickness, and its weight. The screws are not in the file.
+
+- **A slab over steel deck is solid in the file**, without the ribs. Do not take concrete volumes from it. The status bar says so after the export, and the slab says so in the file. The volume without the ribs is in the concrete lists of DetailCraft.
+- When you import the file again, each surface is made again from the record that DetailCraft wrote in it, with its openings and trims. It comes in **by points**: it no longer follows the building form or the steel it was laid on. A deck stays under its slab. If another program changed the sheets, those changes are not read.
+- The sheets are not in an export by level.
+- Welded mesh is not in the file.
 
 ## Stable ids for re-exports
 
@@ -81,6 +93,7 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 - Rolled members, with the same runs, radii, holes and copes. A member rolled only by its rise stays one; if an end was cut at an angle, it comes back as a run with ends that follow the curve, and a cut that is no plane once it is rolled comes back as the plane nearest to it: the report says how far off.
 - Bolts, as loose bolts with their diameter, length and grade.
 - Assemblies: the parts stay together, with the same assembly marks.
+- Sheets of roofs, walls and decks, with their trims, gutters and downspouts, from their own record ([Sheets and steel deck](topic:ifc-export#sheets-and-steel-deck)).
 - A built-up (tapered welded) beam comes back as **one controlled member**: the web depth at the start and at the end, the flange width and thickness and the web thickness are in the file, so {{ui:Properties}} offers the beam's controls again and changing an end depth rebuilds all three plates. See [Tapered welded beam](topic:tapered-beam).
 - The weld size (for example 6 mm) of a plate welded to a member, and its kind and length: the file carries all three as the "DetailCraft" property set on each plate (and the sizes on the beam's assembly), where other software can read them. On import DetailCraft reads the size and works the length out again from the plates.
 

@@ -602,7 +602,7 @@
   "clash.group.gutters": "Canalones y bajadas",
   "clash.through": "atraviesa la lámina",
   "ifcout.note.covers": {"one":"El archivo lleva {n} lámina, remate, canalón o bajada.","other":"El archivo lleva {n} piezas de láminas, remates, canalones y bajadas."},
-  "ifcout.note.deck-solid": "Las losas sobre losacero van macizas en el archivo, sin las nervaduras. No tome de ahí volúmenes de concreto.",
+  "ifcout.note.deck-solid": "Las losas sobre losacero van macizas en el archivo, sin las crestas. No tome de ahí volúmenes de concreto.",
   "ifcout.note.level-covers": "Las láminas no van en una exportación por nivel.",
   "ifcimp.rep.covers": {"one":"{n} superficie de láminas se rehízo desde su propio registro ({pieces} piezas en el archivo). No se leen los cambios que otro programa haya hecho en sus láminas.","other":"{n} superficies de láminas se rehicieron desde sus propios registros ({pieces} piezas en el archivo). No se leen los cambios que otro programa haya hecho en sus láminas."},
   "ifcimp.cover.points": {"one":"{n} superficie de láminas entró por puntos: ya no sigue a la forma del edificio ni a su acero.","other":"{n} superficies de láminas entraron por puntos: ya no siguen a la forma del edificio ni a su acero."},

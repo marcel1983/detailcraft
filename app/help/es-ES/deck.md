@@ -2,7 +2,7 @@
 title: Chapa colaborante bajo una losa o chapa en una cubierta
 summary: Pulse una losa de hormigón y su chapa colaborante se coloca sobre las vigas que tiene debajo, cortada en los bordes y huecos de la losa, y contada. Se tiene en cuenta el hormigón de los valles, y cada planta tiene su plano de chapa.
 keywords: chapa colaborante, forjado colaborante, forjado mixto, chapa grecada, chapa de cubierta, losa mixta, nervios, valles, valle, hormigón sobre la chapa, LOSACERO, STEELDECK, steel deck, steeldeck, 1.5 x 6, 2 x 12, 3 x 12, losacero 25, tipo B, tipo N, punto de soldadura, 36/4, solape lateral, plano de chapa
-from: 6f4b98fc
+from: 11c70a65
 ---
 
 {{ui:Chapa colaborante}} está en {{ui:Asistentes}} › {{ui:Más}}. En el orden clásico está al final de {{ui:Colocar}} › {{ui:Más}}. El panel de una losa tiene el botón {{ui:Chapa bajo esta losa}}. En los menús de {{ui:Clásico de delineación}} puede escribir `STEELDECK`.
@@ -67,6 +67,6 @@ Cada planta con chapa tiene su **plano de chapa** en los dibujos: chapas con mar
 - Esta orden no distribuye conectores en los valles ni hace los remates de borde para hormigonar.
 - Solo se encuentran vigas y viguetas de acero. Sobre vigas o muros de hormigón las chapas se colocan, pero sin apoyos, y el programa lo dice.
 - No se cuentan las fijaciones en las vigas que van a lo largo de los nervios. Las listas y los dibujos lo dicen.
-- El archivo IFC y la detección de interferencias no tienen la chapa.
+- En el [archivo IFC](topic:ifc-export#sheets-and-steel-deck) las chapas llevan sus nervios, pero la losa sobre ellas va maciza. No tome de ese archivo volúmenes de hormigón.
 
 Consulte también [Cubrir una cubierta o una fachada con chapas](topic:sheeting).

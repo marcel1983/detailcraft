@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: f2047100
+from: e131bdb3
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -32,8 +32,20 @@ Si el modelo no tiene piezas, zapatas ni varillas, la barra de estado dice «Tod
 | Zapatas | IfcFooting (zapata aislada), con la descripción del concreto como material |
 | Cada varilla | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida sobre su eje real, con curvas verdaderas en los dobleces |
 | [Muros genéricos](topic:reinforced-concrete#generic-walls) | IfcWall con sus aberturas y su tipo, marcado como no portante, sin material ni cantidades |
+| [Láminas de techos y muros](topic:sheeting), remates | IfcCovering, uno por lámina y por tramo de remate |
+| Canalones y bajadas | IfcPipeSegment, uno por parte de canalón y por tramo de bajada |
+| [Losacero](topic:deck) | IfcPlate, uno por lámina |
 
 La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un conjunto de propiedades «DetailCraft» con sus marcas, perfil y peso. Cada elemento se ubica en el nivel más alto que esté a la altura de su punto más bajo o por debajo de él. Los materiales se agrupan por grado. Un miembro curvo (rolado) se escribe como está rolado: cada curva es su sección girada alrededor de un eje (IfcRevolvedAreaSolid) y cada tramo recto una extrusión, uno tras otro. Una hélice, y un extremo que ya no es plano después de rolar, es una malla a no más de 0.5 mm de la forma verdadera. Su conjunto lleva también el radio, la cuerda, la flecha y la longitud desarrollada, y en una hélice su radio en planta, giro, altura y torsión. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
+
+## Láminas y losacero {#sheets-and-steel-deck}
+
+Cada lámina, remate, canalón y bajada lleva sus marcas, su superficie, su forma y espesor, y su peso. Los tornillos no van en el archivo.
+
+- **Una losa sobre losacero va maciza en el archivo**, sin las crestas. No tome de ahí volúmenes de concreto. La barra de estado lo dice después de exportar, y la losa lo dice en el archivo. El volumen sin las crestas está en las listas de concreto de DetailCraft.
+- Al importar otra vez el archivo, cada superficie se rehace desde el registro que DetailCraft escribió en él, con sus aberturas y remates. Entra **por puntos**: ya no sigue a la forma del edificio ni al acero donde se colocó. Una losacero sigue bajo su losa. Si otro programa cambió las láminas, esos cambios no se leen.
+- Las láminas no van en una exportación por nivel.
+- La malla electrosoldada no va en el archivo.
 
 ## Identificadores estables para reexportar
 
@@ -80,6 +92,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 - Miembros rolados, con los mismos tramos, radios, agujeros y despatines. El que se roló solo por su flecha lo sigue siendo; si un extremo tenía un corte en ángulo, regresa como un tramo cuyos extremos siguen la curva, y un corte que ya no es plano después de rolar regresa como el plano más cercano: el informe dice con cuánta diferencia.
 - Pernos, como pernos sueltos con su diámetro, longitud y grado.
 - Ensambles: las partes se mantienen juntas, con las mismas marcas de ensamble.
+- Las láminas de techos, muros y losacero, con sus remates, canalones y bajadas, desde su propio registro ([Láminas y losacero](topic:ifc-export#sheets-and-steel-deck)).
 - Una viga armada (viga soldada de peralte variable) regresa como **un miembro controlado**: la altura del alma al inicio y al final, el ancho y el espesor del patín y el espesor del alma están en el archivo, así que {{ui:Propiedades}} vuelve a ofrecer los controles de la viga y cambiar una altura de extremo reconstruye las tres placas. Vea [Viga de canto variable soldada](topic:tapered-beam).
 - El tamaño de soldadura (por ejemplo 6 mm) de una placa soldada a un miembro, y su tipo y longitud: el archivo lleva los tres en el conjunto de propiedades «DetailCraft» de cada placa (y los tamaños en el ensamble de la viga), donde otro software puede leerlos. Al importar, DetailCraft lee el tamaño y vuelve a calcular la longitud a partir de las placas.
 
