@@ -1,15 +1,15 @@
 ---
 title: Walls of block and brick
-summary: Draw a wall with two clicks and it is laid by pieces: courses, whole, half and cut pieces, doors and windows, the lengths that need no cut, a drawing with its elevation and a list to buy by. No reinforcement and no strength.
+summary: Draw a wall with two clicks and it is laid by pieces: courses, whole, half and cut pieces, doors and windows, the lengths that need no cut, a drawing with its elevation and a list to buy by; with tie-columns and bond beams if you choose them. No strength.
 section: tasks
 order: 43
-keywords: block wall, brick wall, masonry, CMU, concrete block, brick, course, courses, running bond, stack bond, mortar, joint, half block, cut, waste, modular length, lintel, door, window, BLOCKWALL, BRICKWALL, BLOCKLIST, MURODEBLOCK
+keywords: block wall, brick wall, masonry, CMU, concrete block, brick, course, courses, running bond, stack bond, mortar, joint, half block, cut, waste, modular length, lintel, door, window, confined masonry, tie-column, bond beam, castillo, dala, NTC, TIECOLUMN, BLOCKWALL, BRICKWALL, BLOCKLIST, MURODEBLOCK
 ---
 
 {{ui:Block or brick wall}} is in {{ui:Place}} › {{ui:More}}. In the {{ui:Drafting classic}} menus you can type `BLOCKWALL` or `BRICKWALL`, and `BLOCKLIST` for the lists.
 
 :::warning
-This is **detailing and placing only**. No reinforcement is defined: no bars, no ties, no grout, no confining columns or beams. Strength, stability, lintels, foundation and seismic design are not checked. They are for an engineer.
+This is **detailing and placing only**. A wall of pieces alone has no bars and no grout. Strength, stability, lintels, foundation and seismic design are not checked. They are for an engineer.
 :::
 
 ## Draw the walls
@@ -20,7 +20,7 @@ This is **detailing and placing only**. No reinforcement is defined: no bars, no
 
 Each wall is one undo step. Under {{ui:More}} are the name, the side of the clicked line, the foot, the joints, the bond, where course 1 begins, and the waste.
 
-Corners are not worked out. Each wall is counted by itself, so where two walls meet the pieces of the corner are counted in both. {{ui:Problems}}, the list and the drawing say so.
+Corners of walls of pieces alone are not worked out. Each wall is counted by itself, so where two walls meet the pieces of the corner are counted in both. {{ui:Problems}}, the list and the drawing say so.
 
 ## From a generic wall
 
@@ -41,6 +41,21 @@ Cut pieces can also come from an opening or from the top. An opening has buttons
 ## Doors, windows and holes
 
 {{ui:Opening, door or window}} works on these walls as on the others: click the wall. Drag the grips of an opening, or open it in the panel and type its place and size. What is left over or under an opening, and is too low for a cut piece, is to be made up with mortar; {{ui:Problems}} and the drawing say where. Lintels are not made.
+
+## Tie-columns and bond beams
+
+Mark {{ui:With tie-columns and bond beams}} in the form or in the panel, and the wall becomes a confined wall. First you choose the class of building and the size and bars of the tie-columns and bond beams. {{ui:Ties, cover, laps and foot}} has the rest. What you leave empty there is worked out. Clear the mark and the wall is of pieces alone again; each is one undo step.
+
+The program puts a tie-column at each end, at crossings, at the sides of openings that need them, and between where the distance asks for it. Bond beams go at the foot, at the top, and where an opening or the height asks for one.
+
+- **By a click.** {{ui:Tie-column or bond beam}} is in {{ui:Place}} › {{ui:More}}, or type `TIECOLUMN`. Click a wall to add one and click one to take it out. A tie-column that was taken out comes back with a click at its place. Bond beams need an elevation or the 3D view.
+- **By number.** The list of places in the panel says where each one is and why. Type a number to add or move one, or press {{ui:Take out}}.
+
+A tie-column at an end, a crossing or an opening is not moved: it goes with it. Where two confined walls cross there is one tie-column for both, and taking it out changes both.
+
+The wall is compared with the detailing minimums of **NTC-Mampostería 2023** (Mexico City). {{ui:Problems}} gives the clause of what does not meet them and what to do. Values marked as a proposal or as from one source are to be confirmed. The text that was read is not the official copy, and no comparison says that the wall is strong enough. The responsible engineer gives the class of building and how the bars go into the foundation.
+
+The sheets add the sections of each type, the crossings, the foot and a table of types. The lists add concrete and forms, and the bars go in the bending list.
 
 ## The drawing
 

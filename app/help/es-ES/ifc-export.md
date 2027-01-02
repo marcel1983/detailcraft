@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 3e02ff55
+from: fb9ff57a
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -32,7 +32,7 @@ Si el modelo no tiene piezas, zapatas ni barras, la barra de estado indica "Toda
 | Zapatas | IfcFooting (zapata aislada), con el texto del hormigón como material |
 | Cada barra | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida a lo largo de su eje real con arcos reales en los dobleces |
 | [Muros genéricos](topic:reinforced-concrete#generic-walls) | IfcWall con sus huecos y su tipo, marcado como no portante, sin material ni mediciones |
-| [Muros de bloque y ladrillo](topic:block-walls) | IfcWall con sus huecos, la medida de su pieza como material y su superficie neta; las piezas no están en el archivo |
+| [Muros de bloque y ladrillo](topic:block-walls) | IfcWall con sus huecos, la medida de su pieza como material y su superficie neta; las piezas no están en el archivo. De un muro confinado también sus pilares de atado, sus zunchos y las barras de ambos |
 | [Chapas de cubierta y fachada](topic:sheeting), remates | IfcCovering, uno por chapa y por tramo de remate |
 | Canalones y bajantes | IfcPipeSegment, uno por parte de canalón y por tramo de bajante |
 | [Chapa colaborante](topic:deck) | IfcPlate, uno por chapa |

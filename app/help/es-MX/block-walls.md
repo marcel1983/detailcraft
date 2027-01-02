@@ -1,14 +1,14 @@
 ---
 title: Muros de block y tabique
-summary: Dibuje un muro con dos clics y queda detallado por piezas: hiladas, piezas enteras, medias y cortadas, puertas y ventanas, los largos que no obligan a cortar, un plano con su elevación y una lista para comprar. Sin refuerzo y sin resistencia.
-keywords: muro de block, muro de tabique, mampostería, block de concreto, tabique, tabicón, hilada, hiladas, cuatrapeado, juntas alineadas, junta corrida, mortero, junta, medio block, corte, desperdicio, largo modular, dintel, puerta, ventana, BLOCKWALL, BRICKWALL, MURODEBLOCK, LISTABLOCKS
-from: 67a1eb82
+summary: Dibuje un muro con dos clics y queda detallado por piezas: hiladas, piezas enteras, medias y cortadas, puertas y ventanas, los largos que no obligan a cortar, un plano con su elevación y una lista para comprar; con castillos y dalas si los elige. Sin resistencia.
+keywords: muro de block, muro de tabique, mampostería, block de concreto, tabique, tabicón, hilada, hiladas, cuatrapeado, juntas alineadas, junta corrida, mortero, junta, medio block, corte, desperdicio, largo modular, dintel, puerta, ventana, mampostería confinada, muro confinado, castillo, dala, NTC, CASTILLO, DALA, BLOCKWALL, BRICKWALL, MURODEBLOCK, LISTABLOCKS
+from: 2a5e599b
 ---
 
 {{ui:Muro de block o tabique}} está en {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `MURODEBLOCK`, y `LISTABLOCKS` para las listas.
 
 :::warning
-Esto es **solo detalle y colocación**. No hay refuerzo definido: ni varillas, ni estribos, ni colado de celdas, ni castillos, ni dalas. No se revisan resistencia, estabilidad, dinteles, cimentación ni diseño sísmico. Eso le toca a un ingeniero.
+Esto es **solo detalle y colocación**. Un muro solo de piezas no lleva varillas ni colado de celdas. No se revisan resistencia, estabilidad, dinteles, cimentación ni diseño sísmico. Eso le toca a un ingeniero.
 :::
 
 ## Dibujar los muros
@@ -19,7 +19,7 @@ Esto es **solo detalle y colocación**. No hay refuerzo definido: ni varillas, n
 
 Cada muro es un paso de deshacer. En {{ui:Más}} están el nombre, el lado de la línea marcada, el desplante, las juntas, el aparejo, dónde empieza la hilada 1 y el desperdicio.
 
-Las esquinas no se resuelven. Cada muro se cuenta por separado, así que donde se juntan dos muros las piezas de la esquina se cuentan en los dos. {{ui:Problemas}}, la lista y el plano lo dicen.
+Las esquinas de muros solo de piezas no se resuelven. Cada muro se cuenta por separado, así que donde se juntan dos muros las piezas de la esquina se cuentan en los dos. {{ui:Problemas}}, la lista y el plano lo dicen.
 
 ## A partir de un muro genérico
 
@@ -37,9 +37,24 @@ El panel dice cuántas hiladas tiene el muro y cuántas piezas son enteras, medi
 
 También puede haber cortes por una abertura o por la parte de arriba. Cada abertura tiene botones que llevan su lado a una junta y su antepecho o su parte alta a una hilada.
 
-## Puertas, ventanas y huecos
+## Puertas, ventanas y otras aberturas
 
 {{ui:Abertura, puerta o ventana}} funciona en estos muros como en los demás: haga clic en el muro. Arrastre los puntos de una abertura, o ábrala en el panel y escriba su lugar y su medida. Lo que queda sobre o bajo una abertura, si es muy bajo para una pieza cortada, se completa con mortero; {{ui:Problemas}} y el plano dicen dónde. Los dinteles no se hacen.
+
+## Castillos y dalas
+
+Marque {{ui:Con castillos y dalas}} en el formulario o en el panel, y el muro pasa a ser confinado. Primero elige la clase de edificación y la medida y las varillas de castillos y dalas. En {{ui:Estribos, recubrimiento, traslapes y pie}} está lo demás. Lo que deje vacío ahí se calcula. Quite la marca y el muro queda otra vez solo de piezas; cada cambio es un paso de deshacer.
+
+El programa pone un castillo en cada extremo, en los cruces, a los lados de las aberturas que lo necesitan, y entre ellos donde la distancia lo pide. Las dalas van al pie, arriba, y donde lo pide una abertura o la altura.
+
+- **Con un clic.** {{ui:Castillo o dala}} está en {{ui:Colocar}} › {{ui:Más}}, o escriba `CASTILLO`. Haga clic en un muro para agregar uno, y en uno para quitarlo. El castillo que se quitó vuelve con un clic en su lugar. Las dalas necesitan una elevación o la vista 3D.
+- **Por número.** La lista de lugares del panel dice dónde está cada uno y por qué. Escriba un número para agregar o mover, o presione {{ui:Quitar}}.
+
+Un castillo de un extremo, de un cruce o de una abertura no se mueve: va con él. Donde se cruzan dos muros confinados hay un solo castillo para los dos, y quitarlo cambia los dos.
+
+El muro se compara con los mínimos de detallado de la **NTC-Mampostería 2023** (Ciudad de México). {{ui:Problemas}} da el inciso de lo que no cumple y qué hacer. Los valores marcados como propuesta o de una sola fuente hay que confirmarlos. El texto leído no es la copia oficial, y ninguna comparación dice que el muro resista. El ingeniero responsable da la clase de edificación y cómo entran las varillas en la cimentación.
+
+Los planos agregan las secciones de cada tipo, los cruces, el pie y una tabla de tipos. Las listas agregan el concreto y la cimbra, y las varillas van en la lista de doblado.
 
 ## El plano
 
