@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * codes/codes-ui.js — the "Codes of this project" window: which code the steel and the concrete are worked out with, what is checked with it, and what another one would judge differently, said before
+ * codes/codes-ui.js — the "Codes of this project" window: which code the steel, the concrete and the masonry are worked out with, what is checked with it, and what another one would judge differently, said before
  * it is chosen (codes.js, codes-change.js). One undo step for each choice; looking changes nothing.
  *
  *   mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit, problems }) → { open() }
@@ -11,7 +11,7 @@ import { el } from '../ui-util.js';
 import { codesOf, codeFor, codeText } from './codes.js';
 import { setCode, differ, bigJob, gradeWith } from './codes-change.js';
 
-const SHOWN = 10, MATERIALS = ['steel', 'concrete'];
+const SHOWN = 10, MATERIALS = ['steel', 'concrete', 'masonry'];   // masonry can also be none chosen: ''
 
 export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit = () => true, problems = null }) {
   let dlg = null, F = null, at = null, from = null, picked = {};
@@ -36,11 +36,11 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
   }
 
   function row(material) {
-    const is = codeFor(ST.model.state, material), to = picked[material] ?? is.id, id = 'dc-codes-' + material, list = codesOf(material), may = mayEdit(), what = list.find((c) => c.id === to)?.what || list[0].what;
-    const title = tr('codes.' + material), head = may ? el('select', { id, className: 'select-cc', dataset: { codesPick: material }, onchange: (e) => { picked[material] = e.target.value; F.say.textContent = ''; show(material); } }, ...(is.known ? [] : [[is.id, is.id]]).concat(list.map((c) => [c.id, name(c.id, material)])).map(([v, label]) => el('option', { value: v, selected: v === to }, label))) : el('span', { dataset: { codesIs: material } }, is.known ? name(is.id, material) : is.id);
+    const is = codeFor(ST.model.state, material), to = picked[material] ?? is.id ?? '', id = 'dc-codes-' + material, list = codesOf(material), may = mayEdit(), what = list.find((c) => c.id === to)?.what || list[0].what;
+    const title = tr('codes.' + material), head = may ? el('select', { id, className: 'select-cc', dataset: { codesPick: material }, onchange: (e) => { picked[material] = e.target.value; F.say.textContent = ''; show(material); } }, ...(is.known ? [] : [[is.id, is.id]]).concat(material === 'masonry' ? [['', tr('codes.masonry.none')]] : [], list.map((c) => [c.id, name(c.id, material)])).map(([v, label]) => el('option', { value: v, selected: v === to }, label))) : el('span', { dataset: { codesIs: material } }, !is.id ? tr('codes.masonry.none') : is.known ? name(is.id, material) : is.id);
     return el('section', { className: 'dc-block', dataset: { codesRow: material } }, el('div', { className: 'dc-props' }, may ? el('label', { htmlFor: id }, title) : el('span', {}, title), head),
-      note(tr(what)), ...(material === 'steel' && to === 'none' ? [note(tr('codes.steel-none'), { codesNone: '' })] : []), ...(is.known ? [] : [note(tr('codes.kept', { code: is.id, used: codeText(is.used, material) }), { codesKept: '' })]),
-      el('details', {}, el('summary', {}, tr('codes.more')), note(tr('codes.more.' + material))), ...(to !== is.id ? [change(material, to)] : []));
+      note(tr(what)), ...(material === 'steel' && to === 'none' ? [note(tr('codes.steel-none'), { codesNone: '' })] : []), ...(to === '' ? [note(tr('codes.masonry-none'), { codesNone: '' })] : []), ...(is.known ? [] : [note(tr('codes.kept', { code: is.id, used: codeText(is.used, material) }), { codesKept: '' })]),
+      el('details', {}, el('summary', {}, tr('codes.more')), note(tr('codes.more.' + material))), ...(to !== (is.id ?? '') ? [change(material, to)] : []));
   }
 
   /** What would be judged differently, and the button that does it. */
@@ -54,6 +54,7 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
   }
   function linesOf(d) {
     const out = [];
+    if (d.material === 'masonry') return [tr('codes.diff.masonry')];
     if (d.material === 'concrete') {
       if (d.bars.length) out.push(tr('codes.diff.bars', { names: d.bars.slice(0, SHOWN).map((x) => x.name).join(', ') }) + (d.bars.length > SHOWN ? ' ' + tr('codes.diff.more', { n: d.bars.length - SHOWN }) : ''));
       if (d.hand) out.push(tr('codes.diff.hand', { n: d.hand }));
@@ -73,7 +74,7 @@ export function mountCodes({ ST, root, edit, print, ask, restoreFocus, mayEdit =
     }
     if (stale()) { show(material); F.say.textContent = tr('mrule.moved'); return; }   // somebody else's edit came in
     if (!mayEdit() || edit(tr('codes.undo'), (tx) => setCode(tx, material, to)) === null) return;
-    delete picked[material]; const said = tr('codes.done', { material: tr('codes.' + material), code: codeText(to, material) }); show(material); F.say.textContent = said; print(said);
+    delete picked[material]; const said = tr('codes.done', { material: tr('codes.' + material), code: to ? codeText(to, material) : tr('codes.masonry.none') }); show(material); F.say.textContent = said; print(said);
   }
   return { open };
 }
