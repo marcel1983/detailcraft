@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { readGrid } from './ifc-grid.js';
 import { genericOf } from './gwall-ifc.js';   // generic walls
+import { readMasonry } from './mas/mas-ifc.js';   // walls of block and brick
+import { whyText as masonryWhy } from './mas/mas-words.js';
+import { codeText } from './codes/codes.js';
 import { definitionOf, readCover, bringCover, otherStops } from './cover/cover-ifc.js';   // surfaces of sheets
 import { coverWhy } from './cover/cover-words.js';
 import { cleanGrid, GRID_MOST } from './grids.js';
@@ -426,6 +429,7 @@ function convert(W, api, mid, fallbackName) {
   // (its swept disk back to legs and bends, lib/rc/loose.js). A beam, column, slab or wall that hosts bars, or whose material is
   // concrete, is not steel: it is reported, not drawn as a flat bar or a plate.
   const gwDefs = new Map();   // our own generic walls: they come back as themselves
+  const masDefs = new Map();   // and our own walls of block and brick
   const rcDefs = new Map(), rcSettings = new Map();   // element → its definition, and the settings its bars were worked out with
   const rcPlaced = new Map();   // MW.1506: the dapped ends and corbels of a member of ours
   const coverSets = new Map(), coverOf = new Map(), coverBack = { n: 0, pieces: 0, points: 0 };   // the groups of our own surfaces of sheets → their record, and each piece → its group
@@ -446,7 +450,8 @@ function convert(W, api, mid, fallbackName) {
       continue;
     }
     { const w = genericOf(def); if (w) { for (const o of r.RelatedObjects || []) gwDefs.set(ref(o), w); continue; } }
-    if (!def || (def.format !== 'detailcraft-rc' && def.format !== 'detailcraft-rc-shape') || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points (ifc.js)
+    { const r2 = readMasonry(def); if (r2) { if (r2.ok) for (const o of r.RelatedObjects || []) masDefs.set(ref(o), r2.w); else warnings.push(t('ifcimp.warn.masonry', { why: masonryWhy(r2) })); continue; } }   // one that this build cannot read stays what it is for any other program: a wall
+    if (!def || !/^detailcraft-rc(-shape|-arc)?$/.test(def.format) || !def.element) continue;   // -shape: a wall with a sloped top or a slab by points; -arc: a wall on an arc (ifc.js)
     for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.placed) rcPlaced.set(ref(o), def.placed); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
   if (coverSets.size) for (const rid of ids(W.IFCRELASSIGNSTOGROUP)) { const r = line(rid), g = ref(r?.RelatingGroup); if (coverSets.has(g)) for (const o of r.RelatedObjects || []) if (!coverOf.has(ref(o)) && /^Ifc(Covering|Plate|PipeSegment)$/.test(clsName(line(ref(o))))) coverOf.set(ref(o), g); }
@@ -517,7 +522,7 @@ function convert(W, api, mid, fallbackName) {
       steelIds.add(id);
       const el = line(id);
       const cls = clsName(el);
-      if (rcDefs.has(id) || gwDefs.has(id) || coverOf.has(id)) continue;   // DetailCraft's own concrete element: below
+      if (rcDefs.has(id) || gwDefs.has(id) || masDefs.has(id) || coverOf.has(id)) continue;   // DetailCraft's own concrete element: below
       if (isConcrete(id)) { skip(cls, t('ifcimp.why.concrete')); continue; }
       if (members.length >= MAX_MEMBERS) { skip(cls, t('ifcimp.why.too-many', { max: MAX_MEMBERS })); continue; }
       const b = bodySolid(el);
@@ -618,7 +623,7 @@ function convert(W, api, mid, fallbackName) {
   const weldEnds = new Map();
   if (welding.size) for (const rid of ids(W.IFCRELCONNECTSWITHREALIZINGELEMENTS)) { const r = line(rid); for (const x of r.RealizingElements || []) if (welding.has(ref(x))) weldEnds.set(ref(x), [ref(r.RelatingElement), ref(r.RelatedElement)]); }
   for (const x of weldIds) handled.add(x);
-  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...gwDefs.keys(), ...coverOf.keys(), ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
+  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...gwDefs.keys(), ...masDefs.keys(), ...coverOf.keys(), ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
   // openings voiding a concrete element of ours are part of its definition (made again from it)
   const rcOpenings = new Set([...voidsOf].filter(([, el]) => rcDefs.has(el)).map(([op]) => op));
   /** An opening's or fastener's extrusion in world mm: { O (base of the profile's center), ext, depth, prof } or { why }. */
@@ -734,7 +739,7 @@ function convert(W, api, mid, fallbackName) {
     if (rcDefs.size) {
       const used = tx.rcState().settings, same = (s) => !!s && Object.keys({ ...used, ...s }).every((k) => k === 'inner' || JSON.stringify(s[k]) === JSON.stringify(used[k]));
       const n = [...rcDefs.keys()].filter((id) => !same(rcSettings.get(id))).length;
-      if (n) warnings.push(t('ifcimp.warn.rc-settings', { n, code: t('rc.code.' + used.code), fc: used.fc, fy: used.fy }));
+      if (n) warnings.push(t('ifcimp.warn.rc-settings', { n, code: codeText(used.code), fc: used.fc, fy: used.fy }));
     }
     const slabAt = new Map();   // the GlobalId of a slab of ours → what it is here
     for (const [id, def] of rcDefs) {
@@ -759,6 +764,7 @@ function convert(W, api, mid, fallbackName) {
       } catch (e) { skip(cls, e.message); }
     }
     for (const [id, w] of gwDefs) { const cls = clsName(line(id)); try { tx.addGeneric({ ...w, phase: Number(ownProps.get(id)?.Phase) || 1 }); converted[cls] = (converted[cls] || 0) + 1; } catch (e) { skip(cls, e.message); } }
+    for (const [id, w] of masDefs) { const cls = clsName(line(id)); try { tx.addMasonry({ ...w, phase: Number(ownProps.get(id)?.Phase) || 1 }); converted[cls] = (converted[cls] || 0) + 1; } catch (e) { skip(cls, e.message); } }
     if (coverSets.size) {   // after the slabs, in the order of the file, for what one of them is goes by those beside it
       const mine = new Map(), seen = new Set(); for (const [o, g] of coverOf) (mine.get(g) || mine.set(g, []).get(g)).push(o);
       for (const [g, c] of coverSets) {
@@ -806,7 +812,7 @@ function convert(W, api, mid, fallbackName) {
     // holes and copes
     for (const oid of openingIds) {
       const op = line(oid), cls = clsName(op);
-      if (rcOpenings.has(oid)) { got(cls); rcReport.openings++; continue; } if (gwDefs.has(voidsOf.get(oid))) { got(cls); continue; }
+      if (rcOpenings.has(oid)) { got(cls); rcReport.openings++; continue; } if (gwDefs.has(voidsOf.get(oid)) || masDefs.has(voidsOf.get(oid))) { got(cls); continue; }
       const host = voidsOf.get(oid), mid2 = host !== undefined ? memberOf.get(host) : undefined;
       if (mid2 === undefined) { skip(cls, t(host === undefined ? 'ifcimp.why.opening-alone' : 'ifcimp.why.opening-host')); continue; }
       const e = extrusionOf(op);

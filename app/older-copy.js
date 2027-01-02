@@ -52,7 +52,10 @@ import { slotsUp } from './connections.js';
 import { withoutBars2 } from './bars2.js';
 import { placedOf } from './placed-rc.js';
 import { shaped } from './rc/outline.js';
+import { isArc } from './rc/wall-arc.js';
 import { usesGeneric } from './gwall.js';
+import { usesMasonry } from './mas/mas-rec.js';
+import { usesUnknownCode } from './codes/codes.js';
 import { usesConnRules } from './conn-rules.js';
 import { usesReact } from './end-force.js';
 import { usesCovers } from './cover/cover-rec.js';
@@ -91,6 +94,7 @@ export function olderModel(model, { built, marks }) {
   const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   { const s = model.state, on = [...placedOf(s).values()], n = (s.rc?.placed?.length || 0) + (s.rc?.loose || []).filter((b) => b.radii).length + (s.edgeWelds?.length || 0) + on.reduce((q, p) => q + p.daps.length + p.corbels.length, 0) + conns.filter(slotsUp).length; if (n) return { why: t('file.older.hand', { n }) }; }   // what came with 0.17: without it the bars, the welds or the holes would be others
   { const n = (model.state.rc?.elements || []).filter(shaped).length; if (n) return { why: t('file.older.shapes', { n }) }; }   // a level wall and a rectangle would be other concrete
+  { const n = (model.state.rc?.elements || []).filter(isArc).length; if (n) return { why: t('file.older.arcs', { n }) }; }   // straight it would be another wall
   { const n = (model.state.rc?.elements || []).filter((e) => e.kind === 'slab' && e.bot?.on === false).length; if (n) return { why: t('file.older.botoff', { n }) }; }   // its bottom bars would come back
   const decks = !usesDecks(model.state) ? 0 : new Set((model.state.covers || []).filter((w) => w.kind === 'deck' && w.on?.slab).map((w) => w.on.slab)).size;   // their concrete is counted solid there
   const edged = usesStops(model.state) ? new Set(model.state.covers.filter((w) => w.deck?.stops?.length && w.on?.slab).map((w) => w.on.slab)).size : 0, ribs = withoutRibs(model.state, built); if (ribs?.no) return { why: t('studs.ribs.older.no', { n: ribs.no }) };
@@ -108,6 +112,8 @@ export function olderModel(model, { built, marks }) {
     const { genericWalls, clashRules, sheetSetup, ...rest } = out.state, { genericWalls: _, ...setup } = sheetSetup || {}, rules = (clashRules || []).filter((r) => r.a !== 'generic' && r.b !== 'generic');
     out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}), ...(Object.keys(setup).some((k) => k !== 'v') ? { sheetSetup: setup } : {}) });
   }
+  if (usesMasonry(out.state)) { const { masonry, clashRules, ...rest } = out.state, rules = (clashRules || []).filter((r) => r.a !== 'masonry' && r.b !== 'masonry'); out = new Model({ ...rest, ...(rules.length ? { clashRules: rules } : {}) }); }   // the walls of block or brick and the clash rules that name them: no steel or concrete is another without them. Said by detailcraft.js saveOlder, with how many
+  if (usesUnknownCode(out.state)) out = new Model({ ...out.state, rc: { ...out.state.rc, settings: { ...out.state.rc.settings, code: 'aci' } } });   // a concrete code that is not known here: that build would put this one in its place by itself, and the bars were made with it. Said by detailcraft.js saveOlder
   if (out.state.sendings?.length) { const q = withoutSendings(out.state, built, marks); if (q.moved) return { why: t('send.older.no', { list: q.moved.slice(0, 12).join(', ') + (q.moved.length > 12 ? ' …' : '') }) }; out = new Model(q.state); }   // what was sent to production (send-rec.js)
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   if (out.state.dappedEnds?.length || out.state.bolts?.some((b) => b.on)) { const { dappedEnds, ...rest } = out.state; out = new Model({ ...rest, ...(rest.bolts ? { bolts: rest.bolts.map(({ on, ...b }) => b) } : {}) }); }   // calculations on no beam, and what a bolt is tied to: nothing made of steel or concrete is another without them
@@ -130,5 +136,5 @@ export function olderModel(model, { built, marks }) {
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks, ribs: ribs?.to.size || 0, edged };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0, decks, ribs: ribs?.to.size || 0, edged, ...(usesUnknownCode(model.state) ? { code: model.state.rc.settings.code } : {}) };
 }

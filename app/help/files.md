@@ -60,6 +60,7 @@ Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC 
 - A model with more than 20,000 connections, or one that keeps a named version with that many, is saved in a newer file version. Earlier versions of DetailCraft opened 20,000 at most and would leave the rest out, so they say they cannot read it, and {{ui:Save for 0.10}} makes no copy of a model that has more now.
 - A model with [groups](topic:select-and-change#groups) is saved in a newer file version too, which earlier versions of DetailCraft say they cannot read. {{ui:Save for 0.10}} keeps the pieces and leaves the groups out.
 - The same goes for a model with [generic walls](topic:reinforced-concrete#generic-walls): {{ui:Save for 0.10}} leaves them out and says so. A model without them is saved as before.
+- And for a model with [walls of block or brick](topic:block-walls), which {{ui:Save for 0.10}} leaves out too.
 
 ## Exports
 

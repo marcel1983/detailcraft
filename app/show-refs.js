@@ -11,6 +11,7 @@ import { bodyOf } from './rc/elements.js';
 import { anchorOf } from './problems-detailcraft.js';
 import { rcAnchor } from './rc-detail.js';
 import { footprint } from './gwall.js';
+import { bodyOf as masonryBody } from './mas/mas-rec.js';
 import { cornersOf as coverCorners } from './cover/cover-rec.js';
 
 export const cornersOf = (e) => { try { const B = bodyOf(e); return [0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => [0, 1, 2].map((q) => B.o[q] + i * B.ex[q] * B.size[0] + j * B.ey[q] * B.size[1] + k * B.ez[q] * B.size[2])))); } catch { return []; } };
@@ -28,6 +29,7 @@ export function spanOf(state, refs, { built = null, extra = null } = {}) {
     else if (f) { const h = Math.max(f.L || 0, f.B || 0) / 2; for (const s of [-1, 1]) grow([f.x + s * h, f.y + s * h, (Number(f.top) || 0) - (s < 0 ? f.H || 0 : 0)]); }
     else if (e) c.forEach(grow);   // one that cannot be built has no place
     else if (r.kind === 'gwall') { const w = (state.genericWalls || []).find((x) => x.id === r.id); if (w) for (const [x, y] of footprint(w)) { grow([x, y, w.z0]); grow([x, y, w.z1]); } }
+    else if (r.kind === 'masonry') { const w = (state.masonry || []).find((x) => x.id === r.id); if (w) for (const [x, y] of footprint(masonryBody(w))) { grow([x, y, w.z0]); grow([x, y, w.z1]); } }
     else if (r.kind === 'cover') coverCorners((state.covers || []).find((x) => x.id === r.id)).forEach(grow);
     else grow(extra?.(r) || anchorOf(state, r) || rcAnchor(state, r));
   }

@@ -24,6 +24,7 @@
  *   BS 8666:2020  S → 00 (L = A), L → 11 (L = A + B − 0.5r − d), U → 21 (A, B, C with B the middle: L = A + B + C − r − 2d)
  *   ACI 315-99 Fig. 10  U with standard hooks both ends → Type 2 (A, B, G); a straight bar and a one-hook bar have no type
  *                       number in that figure and print without one
+ *   arc  a bar on one curve (curved walls, rc/wall-arc.js)   A radius to its outside, B chord, C rise, out to out. Its number in BS 8666 and ACI 315 is not given: it was not checked against two sources
  * Cut length: ASTM bars = the bar's exact centerline (straight parts + arcs at radius D/2 + db/2); BS bars = the
  * BS 8666 formula above (what a bending schedule to that standard gives the bender).
  */
@@ -349,7 +350,7 @@ export const SCHEDULE_COLUMNS = Object.freeze([['mark'], ['size'], ['shape'], ['
   ['kg-m', 1], ['weight-each', 1], ['total-weight', 1], ['used-for']].map(([key, numeric]) => Object.freeze({ key, numeric: !!numeric })));
 export const SCHEDULE_NUMERIC = Object.freeze(SCHEDULE_COLUMNS.flatMap((c, i) => c.numeric ? [i] : []));
 /** What the list cannot say of a bar in its three dimensions: it has a shape without a name, and maybe more sides than A, B and C. '' for any other. */
-export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135|Z)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
+export const beyondList = (r) => (r.shape === 'arc' ? t(r.site ? 'rc.list.arc.site' : 'rc.list.arc') : /^(S|L|U|T|T90|X|X135|Z)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
 
 /**
  * Bending schedule as CSV rows (header first). Volumes are steel volumes in dm³ (MW.1795). After the bars come a total line for

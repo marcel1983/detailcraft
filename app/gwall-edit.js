@@ -18,6 +18,7 @@ import { openingAt, fitOpening, dragOpening, cutAt, STEP } from './rc-place.js';
 import { asPanel, flatPoint, geoOf, sOf, offOf, topOf, pointAt, badOpening, patchGeneric, checkGeneric, withEnds, arcRise, LIMITS, PEAK_OFF, STEEP } from './gwall.js';
 import { topsOf } from './rc/outline.js';
 import { panelFrame } from './rc/elements.js';
+import { isArc } from './rc/wall-arc.js';
 
 const step = (v) => Math.round(v / STEP) * STEP + 0, r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 
@@ -59,7 +60,7 @@ export function gripsOn(w, { plan = false } = {}) {
 }
 
 /** How far a point of the plan is outside a concrete wall; 0 in it. */
-function outOf(el, p) { const F = panelFrame(el), d = [p[0] - F.O[0], p[1] - F.O[1]], u = d[0] * F.eu[0] + d[1] * F.eu[1], n = d[0] * F.en[0] + d[1] * F.en[1]; return Math.hypot(Math.max(0, -u, u - F.U), Math.max(0, -n, n - F.t)); }
+function outOf(el, p) { if (isArc(el)) { const { s, off } = sOf(el, p); return Math.hypot(Math.max(0, -s, s - geoOf(el).L), Math.max(0, Math.abs(off) - el.t / 2)); } const F = panelFrame(el), d = [p[0] - F.O[0], p[1] - F.O[1]], u = d[0] * F.eu[0] + d[1] * F.eu[1], n = d[0] * F.en[0] + d[1] * F.en[1]; return Math.hypot(Math.max(0, -u, u - F.U), Math.max(0, -n, n - F.t)); }
 /** As wallAt of rc-place.js: of what the plan of a level cuts, the one that the point is in comes first, then the upper one, then the one whose middle is nearer. */
 export function wallOn(walls, p, { level = 0, reach = 0, hidden = null, beside = null } = {}) {
   let best = null; if (beside) reach = Math.min(reach, outOf(beside, p) - 0.01);

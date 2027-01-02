@@ -132,6 +132,11 @@ await part('an undo that would put a wall back over the parts another made of it
   const { people: [T, a], go } = await classOf(FILES), said = []; a.m.change('w', (tx) => tx.addGeneric(WALL)); await go(); await T.room.lookIn('s2'); T.room.helpOn('s2'); await go(); a.client.on('undo-skipped', (r) => said.push(r.reason));
   again(a); await go(); cut(T); await go(); a.m.undo(); await go(); ok(spans(a) === halves && spans(T) === halves && said.length === 1, 'with the teacher helping: in neither window, and said', [spans(a), spans(T), said]);
 });
+await part('a wall of block that two change', async () => {
+  const { people: [T, a], go, letIn } = session({ Teacher: 'W12X40', Ana: 'W14X90' }), said = [], of = (w) => w.m.state.masonry[0]; await go(); letIn(2); await go(); a.client.on('undo-skipped', (r) => said.push(r.reason));
+  T.m.change('w', (tx) => tx.addMasonry({ a: [0, 0], b: [2775, 0], z0: 0, z1: 2400, piece: { l: 390, h: 190, t: 120 } })); await go(); a.m.change('p', (tx) => tx.updateMasonry(of(a).id, { piece: { l: 290, h: 190, t: 120 } })); await go(); T.m.change('h', (tx) => tx.updateMasonry(of(T).id, { z1: 3000 })); await go();
+  a.m.undo(); await go(); ok(T.live.hash() === a.live.hash() && of(T).z1 === 3000 && of(T).piece.l === 290 && said.length === 1, 'her undo would take his height too: it is not done, and she is told', [of(T), said]);
+});
 await part('both at once while helping', async () => {
   const { people: [T, a, b], go } = await classOf(FILES);
   add(a, 'W21X44'); await go(); await T.room.lookIn('s2'); T.room.helpOn('s2'); await go();

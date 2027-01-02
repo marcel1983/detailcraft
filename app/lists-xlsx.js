@@ -20,6 +20,8 @@ import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { siteRows } from './mark-notes.js';
 import { siteBolts, siteTables } from './site-bolts.js';
 import { weldRows, cellText, metalNote, columnsOf } from './weld-list.js';
+import { masonryTables, wallsOf, NUMERIC as MASONRY_NUMBERS } from './mas/mas-list.js';
+import { codeFor, codeText } from './codes/codes.js';
 import { coverTables, madeOf, NUMERIC as COVER_NUMBERS } from './cover/cover-list.js';
 
 /** A figure as a list writes it → the number it is: 1234.5, or 1'-3 1/2" and 5/8" in decimal inches; text when it is not a figure. */
@@ -40,7 +42,7 @@ export function numbered(rows, numeric) {
 const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch', 'dim', 'thin', 'thick']);
 
 export const hasWeights = ({ built, schedule }) => !!(built.parts.length || built.bolts.length || schedule?.rows.length || built.rc?.mesh?.totals?.weight);
-export const hasLists = (X) => hasWeights(X) || (!!X.state && madeOf(X).length > 0);
+export const hasLists = (X) => hasWeights(X) || (!!X.state && (madeOf(X).length > 0 || wallsOf(X).length > 0));
 
 export function listSheets({ state, built, marks, schedule, nest, dims = null, plates = null }) {
   return withUnits(dims || dimStyle(), () => {
@@ -64,7 +66,9 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null, p
     }
     add('xlsx.plate-sheets', L.table, [0, 1, 4, 5]);
     if (madeOf({ state, built }).length) { const [g] = coverTables({ state, built }); add('xlsx.sheeting', g.sheets, COVER_NUMBERS.sheets); add('xlsx.sheeting-screws', g.screws, COVER_NUMBERS.screws); if (g.trims) { add('xlsx.trims', g.trims, COVER_NUMBERS.trims); add('xlsx.trim-widths', g.widths, COVER_NUMBERS.widths); } if (g.gutters) { add('xlsx.gutters', g.gutters, COVER_NUMBERS.gutters); add('xlsx.downs', g.downs, COVER_NUMBERS.downs); add('xlsx.gutter-small', g.small, COVER_NUMBERS.small); } if (g.stops) add('xlsx.stops', g.stops, COVER_NUMBERS.stops); if (g.opens) add('xlsx.deck-opens', g.opens, COVER_NUMBERS.opens); if (g.sheets.length > 1) out.findLast((s) => s.name === t('xlsx.sheeting')).rows.push([], [g.sum], ...g.notes.map((s) => [s])); }
-    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : []), ...(L.tooBig.length ? [t('nest.sheet.too-big', { marks: L.tooBig.join(', ') })] : [])].map((n) => [n]) });
+    if (wallsOf({ state }).length) { const [g] = masonryTables({ state, built }), part = (k) => [[t('mas.list.' + k)], ...numbered(g[k], MASONRY_NUMBERS[k])]; add('xlsx.masonry', g.walls, MASONRY_NUMBERS.walls); out.at(-1).rows.push(...['cuts', 'buy'].filter((k) => g[k].length > 1).flatMap((k) => [[], ...part(k)]), [], ...g.notes.map((s) => [s])); }
+    const code = codeFor(state, 'concrete');
+    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(code.known ? [] : [t('codes.list', { code: codeText(code.id) })]), ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : []), ...(L.tooBig.length ? [t('nest.sheet.too-big', { marks: L.tooBig.join(', ') })] : [])].map((n) => [n]) });
     return out;
   });
 }

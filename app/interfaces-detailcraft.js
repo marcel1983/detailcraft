@@ -15,6 +15,7 @@
  *   dcInterfaces(state, { limits, t }) → { findings, problems, pairs }      problems: the shared shape, about kinds 'panel' and 'rc'
  */
 import { openingRules, interfaceProblems, byPair } from './modelaudit/interfaces.js';
+import { lengthOf } from './rc/wall-arc.js';
 
 export function dcInterfaceInput(state) {
   const walls = [], openings = [];
@@ -28,7 +29,7 @@ export function dcInterfaceInput(state) {
   for (const e of state?.rc?.elements || []) {
     if (e.kind !== 'wall' || !Array.isArray(e.a) || !Array.isArray(e.b)) continue;
     const id = e.id, name = e.name || e.mark || e.id;
-    walls.push({ id, ref: 'rc', label: name, length: Math.hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), height: e.z1 - e.z0, discipline: 'structure' });
+    walls.push({ id, ref: 'rc', label: name, length: lengthOf(e), height: e.z1 - e.z0, discipline: 'structure' });
     (e.open || []).forEach((o, i) => openings.push({ id: id + ':o' + (i + 1), ref: 'rc', label: name + ' opening ' + (i + 1), kind: 'opening', host: id, hasVoid: true,   // i18n-ignore: an object label
       offset: o.at, width: o.w, sill: o.sill || 0, height: o.h, lintel: e.trim?.bar ? { element: true } : null }));
   }

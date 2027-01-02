@@ -45,7 +45,7 @@ export function bookOf(state) {
 }
 
 export const twiceNow = (rows) => { const seen = new Set(), out = new Set(); for (const r of rows) { if (seen.has(r.mark)) out.add(r.mark); seen.add(r.mark); } return [...out]; };
-export const listRows = (rows) => rows.map((r) => ({ m: r.mark, k: r.k, b: r.bar, s: r.shape, d: Object.fromEntries(Object.entries(r.dims).filter(([, v]) => v !== undefined).map(([k, v]) => [k, r1(v)])), L: r1(r.length), n: r.count, ...(r.grade ? { g: r.grade } : {}), ...(r.fy !== undefined ? { f: r.fy } : {}) }));
+export const listRows = (rows) => rows.map((r) => ({ m: r.mark, k: r.k, b: r.bar, s: r.shape, d: Object.fromEntries(Object.entries(r.dims).filter(([, v]) => v !== undefined).map(([k, v]) => [k, r1(v)])), L: r1(r.length), n: r.count, ...(r.grade ? { g: r.grade } : {}), ...(r.fy !== undefined ? { f: r.fy } : {}), ...(r.site ? { site: true } : {}) }));
 
 export function since(list, rows) {
   const was = new Map(list.rows.map((x) => [x.m, x])), out = [], n = { new: 0, gone: 0, count: 0, other: 0 }, put = (k, m, row, a, b) => { n[k]++; out.push({ k, m, row, was: a, now: b }); };

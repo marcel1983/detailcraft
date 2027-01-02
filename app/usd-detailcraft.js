@@ -3,7 +3,7 @@
  * usd-detailcraft.js — the steel model as OpenUSD (0.7 XF.8, session `usd`; docs/USD-CONVENTIONS.md § 10). DOM-free.
  * The library is cc-usd (./usd/, a copy of lib/usd written by tools/usd/sync.mjs).
  *
- *   steelUsd(built, marks, { format = 'usda' | 'usdc' | 'usdz', name }) → { data, report: { parts, assemblies, notes } }
+ *   steelUsd(built, marks, { format = 'usda' | 'usdc' | 'usdz', name, masonry: has the model walls of block or brick }) → { data, report: { parts, assemblies, notes } }
  *     built = build.js build(state); marks = marks.js markParts(built)
  *
  * One Xform per assembly (kind component; its assembly mark, else the main part's name) holding its parts (kind
@@ -26,7 +26,7 @@ import { worldMesh, trianglesOf as meshTriangles } from './shell-mesh.js';   // 
 
 const M = (p) => [p[0] / 1000, p[1] / 1000, p[2] / 1000];
 
-export function steelUsd(built, marks, { format = 'usda', name = 'model' } = {}) {
+export function steelUsd(built, marks, { format = 'usda', name = 'model', masonry = false } = {}) {
   const b = new UsdBuilder({ app: 'DetailCraft', source: name, doc: name });
   const report = { parts: 0, assemblies: 0, notes: [] };
   const steel = b.material('Steel', { base_color: [0.56, 0.57, 0.58], base_metalness: 1, specular_roughness: 0.45 });
@@ -60,6 +60,7 @@ export function steelUsd(built, marks, { format = 'usda', name = 'model' } = {})
   if (built.studs?.size) report.notes.push('studs');
   if (built.footings && built.footings.length) report.notes.push('footings');
   if ([...(built.covers?.values() || [])].some((m) => m.laid.pieces.length)) report.notes.push('sheets');   // roofs, walls and decks: in the IFC and in the drawings
+  if (masonry) report.notes.push('masonry');
   const data = format === 'usdz' ? b.usdz() : b.write(format);
   return { data, report };
 }

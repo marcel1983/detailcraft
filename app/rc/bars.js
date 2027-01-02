@@ -13,7 +13,7 @@
  *   closedTie(…, rc)                  → vertices of a closed tie: sides on the outside size, each hook round the corner bar, then its tail
  *   hookMissing(shape, pts, rc)       → mm a 135° tie lacks because its hooks begin before the corner (a file of an earlier version)
  *   earlierShort(pts, rc)             → mm by which earlier versions listed such a tie too short (0 or less: not too short)
- *   tessellate(pts, rc, seg)          → world polyline for drawing (arcs in `seg` pieces)
+ *   tessellate(pts, rc, seg, tol)     → world polyline for drawing (arcs in `seg` pieces; with tol in as many as keep the line within tol of the arc: the bars of a curved wall)
  *
  * Bends. Main bars with a standard hook use the bar's own bendD (rebar.js: ACI 318-19 Table 25.3.1, BS 8666:2020 minimum radius).
  * Stirrups and ties (kind 'tie'): ACI 318-19 Table 25.3.2, inside bend diameter 4·db for No. 10 through No. 16 and 6·db for No. 19
@@ -154,7 +154,7 @@ export function cutLength(shape, pts, bar, rc) {
 }
 
 /** World polyline with arcs tessellated. */
-export function tessellate(pts, rc, seg = 6) {
+export function tessellate(pts, rc, seg = 6, tol = 0) {
   const segs = segments(pts, rc);
   if (!segs.length) return pts.slice();
   const out = [segs[0].a], put = (p) => { if (len(sub(p, out[out.length - 1])) > 1e-6) out.push(p); };
@@ -162,7 +162,7 @@ export function tessellate(pts, rc, seg = 6) {
     if (g.k === 'L') { put(g.b); continue; }
     const u = norm(sub(g.a, g.c)), w0 = sub(g.b, g.c);
     const v = norm(sub(w0, mul(u, dot(w0, u))));
-    const n = Array.isArray(rc) ? Math.max(seg, Math.ceil(g.angle / (Math.PI / 36))) : seg;   // MW.1645: a wide arc in 5° steps
+    const n = tol > 0 ? Math.max(seg, Math.ceil(g.angle / (2 * Math.acos(Math.max(0, 1 - tol / g.r))) - 1e-9)) : Array.isArray(rc) ? Math.max(seg, Math.ceil(g.angle / (Math.PI / 36))) : seg;   // MW.1645: a wide arc in 5° steps
     for (let i = 1; i <= n; i++) { const t = g.angle * i / n; put(add(g.c, add(mul(u, g.r * Math.cos(t)), mul(v, g.r * Math.sin(t))))); }
   }
   return out;

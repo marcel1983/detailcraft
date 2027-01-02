@@ -17,7 +17,7 @@ export const pieceKey = (p) => (p.member ? 'member:' + p.member : p.stair ? 'sta
 export const boltKey = (b) => (b.conn ? 'conn:' + b.conn : b.member ? 'member:' + b.member : b.stair ? 'stair:' + b.stair : 'bolt:' + b.loose);
 export const boltOff = (off, b) => off(boltKey(b)) && !(b.also && !off('conn:' + b.also));
 
-const LISTS = [['member', (s) => s.members], ['conn', (s) => s.connections], ['footing', (s) => s.footings], ['stair', (s) => s.stairs], ['plant', (s) => s.plant], ['bolt', (s) => s.bolts], ['rc', (s) => s.rc?.elements], ['rcbar', (s) => s.rc?.loose], ['rchand', (s) => s.rc?.placed], ['gwall', (s) => s.genericWalls], ['cover', (s) => s.covers]];
+const LISTS = [['member', (s) => s.members], ['conn', (s) => s.connections], ['footing', (s) => s.footings], ['stair', (s) => s.stairs], ['plant', (s) => s.plant], ['bolt', (s) => s.bolts], ['rc', (s) => s.rc?.elements], ['rcbar', (s) => s.rc?.loose], ['rchand', (s) => s.rc?.placed], ['gwall', (s) => s.genericWalls], ['masonry', (s) => s.masonry], ['cover', (s) => s.covers]];
 export function allKeys(state) { const out = new Set(); for (const [kind, of] of LISTS) for (const x of of(state) || []) out.add(kind + ':' + x.id); return out; }
 
 /** A member takes what is welded to it and the connections it is the main member of (as phases do) and the loose bolts on it; a concrete element the bars placed in it; a platform's own pieces go when all of its steel does. */

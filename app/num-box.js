@@ -5,6 +5,7 @@
  *   numBox(print, value, onSet, o) → <input>   reads a number, a length with its unit or arithmetic (numtext.js). What it cannot read, or a number
  *       outside o.min … o.max, is said with print, the box is marked aria-invalid and onSet is not called. o.id = the box's id.
  *       o.count: the box counts things: a fraction is refused, never rounded (readCount).
+ *       o.plain: a number without a unit, as a percentage: what cannot be read is refused without a word about lengths
  *       o.empty: the box may be left empty (no number): it shows nothing for a value that is none, and gives onSet NaN
  *   numSaid(wrong, key, name, value, onSet, o) → the same, for a window with a list of messages: wrong(key, input, what was typed, the reason with the box's name)
  *   rangeProblem(v, o) → null | { key, fills }   the message for a number outside o.min … o.max
@@ -31,6 +32,7 @@ export function numBox(print, value, onSet, o = {}) {
     if (i.value.trim() === '' && o.empty) { i.removeAttribute('aria-invalid'); return onSet(NaN); }   // a box that may be left empty: no number
     if (i.value.trim() === '') return refuse(tr('app.num.bad'));
     const r = (o.count ? readCount : readNum)(i.value);
+    if (!r.ok && o.plain) return refuse(tr('app.num.bad'));
     if (!r.ok) return refuse(tr('calc.err.' + r.code, { pos: r.pos + 1, text: r.text }));
     const out = rangeProblem(r.value, o);
     if (out) return refuse(tr(out.key, out.fills));

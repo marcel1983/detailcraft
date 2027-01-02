@@ -28,7 +28,7 @@ const P = rowsOf(read('ui.inc'), key), STAGES = P.groups.map((g) => g.id);
 
 // ---- the list in ui.inc ----
 same(STAGES, ['model', 'joints', 'check', 'lists', 'make', 'site'], 'the six stages, in the order of the work');
-ok(P.tabs.length === 25 && new Set(P.tabs.map((x) => x.id)).size === 25, '25 tabs, each once', P.tabs.length);
+ok(P.tabs.length === 26 && new Set(P.tabs.map((x) => x.id)).size === 26, '26 tabs, each once', P.tabs.length);
 same(P.tabs.filter((x) => !STAGES.includes(x.of)).map((x) => x.id), [], 'each tab is in a stage');
 same(STAGES.filter((g) => !P.tabs.some((x) => x.of === g)), [], 'no stage is empty');
 same([...new Set(P.tabs.map((x) => x.of))], STAGES, 'the tabs of a stage are together, in the order of the stages');

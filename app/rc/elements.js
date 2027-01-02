@@ -35,6 +35,8 @@
  * Wall { a, b ([x, y], the wall's centre line), z0, z1, t, cover, faces 1 | 2, u (horizontal) and v (vertical)
  *        { bar, s }; open [{ at (from a), sill (from z0), w, h }]; ends { on, bar } U-bars at both ends; top 'splice' | 'straight';
  *        trim { bar }; lap }
+ *        rise only where it is curved (wall-arc.js): how far the middle of the centre line is from the straight line a to b, + to the left. `at` and `w` of its openings, and all else typed along the wall, are then along that centre line;
+ *        bend 'shop' | 'site': how its level bars are brought to the curve, where somebody says it and not the table (bend-rule.js). Its groups also have `flat`: the same bars on the unrolled wall, one for each of `polys`
  *        tops [start, end] or [start, end, at, peak] only where the top is not level (outline.js): over z0. z1 is then its highest point, always worked out from it
  * Walls with a sloped top and slabs by points (panel-shape.js): every bar ends at the cover of the real edge, a bar follows each slope on each face, and mesh, bars that go on into a wall above and
  *   U-bars round a slab's edges are not made: the checks say so where the record asks for them.
@@ -65,7 +67,11 @@ import { placedBody, placedBars, dapLimits } from './placed.js';   // MW.1506: d
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 import { layRing } from './mesh-ring.js';
 import { cleanTops, cleanOutline, roofAt, rectInside, slabBox, ringOf, ringRuns, innerCorner, MISS } from './outline.js';   // a sloped top, a slab by points
+import { cleanCode } from '../codes/codes.js';
 import { squared, fromFoot, lineOf, lapsOf, beside, pastOpening, pastOthers, slopeBars, APART } from './panel-shape.js';   // and their bars
+import { geoOf } from '../gwall.js';
+import { isArc, cleanRise, flatOf, arcBox, layerAt, uprightK, levelBar, arcForm, legGap, legHits, endU, endRoom, endTie, arcChecks } from './wall-arc.js';   // a curved wall
+import { sprung, inBendTable } from './bend-rule.js';
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
 export const SETTINGS_DEFAULTS = Object.freeze({ code: 'aci', fc: 28, fy: 420, lambda: 1, coating: 'none', exposure: 'interior', stock: 12000, lapClear: 5, lapArc: 20, lapClass: 'B', colLap: 'compression', gammaC: 1.5, gammaS: 1.15, alphaCt: 1.0 });
@@ -86,7 +92,7 @@ const text = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f‪-‮⁦
 export function cleanSettings(s = {}) {
   const o = { ...SETTINGS_DEFAULTS };
   if (!s || typeof s !== 'object') return o;
-  if (s.code === 'aci' || s.code === 'ec2') o.code = s.code;
+  { const c = cleanCode(s.code); if (c) o.code = c; }
   for (const [k, lo, hi] of [['fc', 10, 120], ['fy', 200, 700], ['lambda', 0.75, 1], ['stock', 3000, 24000], ['lapClear', 0, 20], ['lapArc', 3, 1000], ['gammaC', 1, 2], ['gammaS', 1, 1.5], ['alphaCt', 0.8, 1]]) { const v = num(s[k], lo, hi); if (v !== null) o[k] = v; }
   if (['none', 'epoxy', 'galvanized'].includes(s.coating)) o.coating = s.coating;
   if (['interior', 'exposed', 'earth'].includes(s.exposure)) o.exposure = s.exposure;
@@ -214,32 +220,39 @@ export function cleanElement(e, bars) {
     if (by?.outline) out.outline = by.outline;
     const mm = cleanMeshLayers('slab', e.mesh); if (mm.mesh) out.mesh = mm.mesh; if (mm.mesh && by?.outline && e.meshPts === true) out.meshPts = true; if (mm.dropped.length) out.meshDropped = mm.dropped;
   } else {
-    const a = vec(e.a, 2), b = vec(e.b, 2), z0 = num(e.z0, -1e6, 1e6); let z1 = num(e.z1, -1e6, 1e6), tops = null;
+    const a = vec(e.a, 2), b = vec(e.b, 2), z0 = num(e.z0, -1e6, 1e6); let z1 = num(e.z1, -1e6, 1e6), tops = null, rise = 0;
+    if (given(e.rise) && a && b) {
+      const h = num(e.rise, -1e7, 1e7), thick = num(e.t ?? D.t, 100, 3000); if (h === null) return bad('position'); if (thick === null) return bad('size');
+      const r = cleanRise(a, b, h, thick); if (r.why) return bad('arc', { why: r.why, ...r.vars }); rise = r.rise;
+    }
+    const Lw = !a || !b ? 0 : rise ? geoOf({ a, b, rise }).L : Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (given(e.tops) && a && b && z0 !== null) {   // the heights over its foot win over a z1 that says something else
-      const l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 300) return bad('short', { min: 300 });
+      const l = Lw; if (l < 300) return bad('short', { min: 300 });
       const r = cleanTops(e.tops, l); if (r.why) return bad('tops', { why: r.why, ...r.vars });
+      if (rise && r.tops) return bad('arc', { why: 'arc-top' });
       tops = r.tops; z1 = num(z0 + r.high, -1e6, 1e6);
     }
     if (!a || !b || z0 === null || z1 === null) return bad('position');
-    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 300 || z1 - z0 < 300) return bad('short', { min: 300 });
+    if (Lw < 300 || z1 - z0 < 300) return bad('short', { min: 300 });
     const t = num(e.t ?? D.t, 100, 3000), c = thinCover(e.cover ?? D.cover);
     if (t === null) return bad('size'); if (c === null) return badThin('rc.f.cover');
     const S = [['s', 50, 1000]];
     const u = barSpec(e.u, bars, S, D.u), v = barSpec(e.v, bars, S, D.v);
     if (!u || !v) return bad('bars');
-    const Lw = Math.hypot(b[0] - a[0], b[1] - a[1]), H = z1 - z0, slack = tops ? MISS : 0;
+    const H = z1 - z0, slack = tops ? MISS : 0;
     const open = [];
     for (const o of (Array.isArray(e.open) ? e.open : []).slice(0, 50)) {
       const r = cleanOpening(o, WALL_OPENING, 'rc.open.wall.'); if (!r.ok) return r;
       const { at, sill, w: ow, h: oh } = r.open;
       const roof = tops ? Math.min(...[at, at + ow].map((q) => roofAt({ a, b, tops }, q, c))) : H - c;   // the lower of its two top corners says it: a top has no low point between them
-      if (at < c - slack || at + ow > Lw - c + slack || sill + oh > roof + slack) return bad('opening-fit', tops ? { n: open.length + 1 } : {});
+      if (at < c - slack || at + ow > Lw - c + slack || sill + oh > roof + slack) return rise ? bad('arc', { why: 'fit', n: open.length + 1 }) : bad('opening-fit', tops ? { n: open.length + 1 } : {});
       open.push({ at, sill, w: ow, h: oh });
     }
     const ends = { on: e.ends?.on === undefined ? D.ends.on : !!e.ends.on, bar: bars.has(String(e.ends?.bar)) ? String(e.ends.bar) : D.ends.bar };
     Object.assign(out, { a, b, z0, z1, t, cover: c, faces: Number(e.faces) === 1 ? 1 : 2, u, v, open, ends, top: e.top === 'splice' ? 'splice' : 'straight', trim: { bar: bars.has(String(e.trim?.bar)) ? String(e.trim.bar) : D.trim.bar }, lap: num(e.lap ?? 0, 0, 20000) ?? 0 });
     if (tops) out.tops = tops;
-    const mm = cleanMeshLayers('wall', e.mesh); if (mm.mesh) out.mesh = mm.mesh; if (mm.dropped.length) out.meshDropped = mm.dropped;
+    if (rise) { out.rise = rise; if (e.bend === 'shop' || e.bend === 'site') out.bend = e.bend; }
+    const mm = cleanMeshLayers('wall', e.mesh); if (rise && (mm.mesh || mm.dropped.length)) return bad('arc', { why: 'arc-mesh' }); if (mm.mesh) out.mesh = mm.mesh; if (mm.dropped.length) out.meshDropped = mm.dropped;
   }
   const lp = cleanLapPlan(e.lapPlan);   // MW.501: kept only when it differs from equal steps drawn side by side, so older files read and write as before
   if (lp.by) pruneLapBars(out, lp, bars);
@@ -368,19 +381,19 @@ export function pieces(x0, x1, stock, lapL, h0 = 0, h1 = 0) {
 
 function collector(bars, settings) {
   const groups = new Map(), list = [], were = [];
-  const formed = (role, barName, shape, pts, rc) => {
-    const b = bars.get(barName), dims = outDims(shape, pts, b, rc), length = cutLength(shape, pts, b, rc);
-    return { dims, length, key: [role, barName, shape, ...Object.values(dims).map((v) => Math.round(v)), Math.round(length)].join('|') };
+  const formed = (role, barName, shape, pts, rc, form = null) => {   // form: of a bar on the curve (wall-arc.js arcForm), whose corners are only where its tangents meet
+    const b = bars.get(barName), { dims, length } = form || { dims: outDims(shape, pts, b, rc), length: cutLength(shape, pts, b, rc) };
+    return { dims, length, key: [role, barName, shape, ...Object.values(dims).map((v) => Math.round(v)), Math.round(length), ...(form ? [form.form] : [])].join('|') };
   };
   return {
     list, were,
     /** A bar that is not made as it would have been: its form keeps its place among the groups, so that the marks of all other bars stay (schedule.js). */
-    was(role, barName, shape, pts, rc) { const { dims, length } = formed(role, barName, shape, pts, rc); were.push({ at: list.length, role, bar: barName, shape, dims, length }); },
-    add(role, barName, shape, pts, rc, meta = {}) {
-      const { dims, length, key } = formed(role, barName, shape, pts, rc);
+    was(role, barName, shape, pts, rc, meta = {}, { form = null } = {}) { const { dims, length } = formed(role, barName, shape, pts, rc, form); were.push({ at: list.length, role, bar: barName, shape, dims, length, ...(form ? { form: form.form } : {}) }); },
+    add(role, barName, shape, pts, rc, meta = {}, { form = null, flat = null } = {}) {
+      const { dims, length, key } = formed(role, barName, shape, pts, rc, form);
       let g = groups.get(key);
-      if (!g) { g = { role, bar: barName, shape, dims, length, rc, polys: [], count: 0, ...meta }; groups.set(key, g); list.push(g); }
-      g.polys.push(pts); g.count++;
+      if (!g) { g = { role, bar: barName, shape, dims, length, rc, polys: [], count: 0, ...meta, ...form }; groups.set(key, g); list.push(g); }
+      g.polys.push(pts); g.count++; if (flat) (g.flat ||= []).push(flat);
       return g;
     },
   };
@@ -405,8 +418,10 @@ export function columnFrame(el) {
   const r = el.rot * Math.PI / 180;
   return { o: [el.x, el.y, el.z0], ex: [Math.cos(r), Math.sin(r), 0], ey: [-Math.sin(r), Math.cos(r), 0], ez: [0, 0, 1], H: el.z1 - el.z0 };
 }
-/** Panel frame of a slab or a wall: O the corner on face 0, eu / ev in the plane, en through the thickness, U × V × t. With a sloped top or an outline U × V is the box round it, and `ring` (outline.js) its shape; no other has a ring. */
+/** Panel frame of a slab or a wall: O the corner on face 0, eu / ev in the plane, en through the thickness, U × V × t. With a sloped top or an outline U × V is the box round it, and `ring` (outline.js) its shape; no other has a ring.
+ *  Of a curved wall it is the unrolled one, with `arc`, its line (gwall.js geoOf): a place on it is no place in the model. */
 export function panelFrame(el) {
+  if (isArc(el)) return { ...levelFrame(flatOf(el)), arc: geoOf(el) };
   const ring = ringOf(el), F = levelFrame(el);
   return ring ? { ...F, ring } : F;
 }
@@ -713,7 +728,7 @@ function made(el, ctx) {
   return { groups: C.list, laps, anchors, body: bodyOf(el, placed), info, marks, lapIssues };
 }
 
-/** The concrete body: a box (o = a corner, ex, ey, ez, size) and, for slabs and walls, the openings in panel coordinates, with `ring` where they are not a box (panelFrame). A member with a placed
+/** The concrete body: a box (o = a corner, ex, ey, ez, size) and, for slabs and walls, the openings in panel coordinates, with `ring` where they are not a box (panelFrame). Of a curved wall a box that holds it, with `arc`. A member with a placed
  *  detail (MW.1506) also has `solids` (prisms) and, for a dapped beam, `profile`; the box stays for callers that want the box. */
 export function bodyOf(el, placed = null) {
   const box = boxOf(el);
@@ -721,6 +736,7 @@ export function bodyOf(el, placed = null) {
   return more ? { ...box, ...more } : box;
 }
 function boxOf(el) {
+  if (isArc(el)) return arcBox(el);
   if (el.kind === 'beam') { const F = beamFrame(el); return { o: add(add(el.a, mul(F.ey, -el.w / 2)), mul(F.ez, -el.h)), ex: F.ex, ey: F.ey, ez: F.ez, size: [F.L, el.w, el.h] }; }
   if (el.kind === 'column') { const F = columnFrame(el); return { o: add(add(F.o, mul(F.ex, -el.w / 2)), mul(F.ey, -el.d / 2)), ex: F.ex, ey: F.ey, ez: F.ez, size: [el.w, el.d, F.H] }; }
   const F = panelFrame(el);
@@ -730,8 +746,22 @@ function boxOf(el) {
 function panelBars(el, ctx, C, laps, info, W) {
   const { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues } = W;
   const bars = ctx.bars, S = ctx.settings;
-  const box = panelFrame(el), F = box.ring ? { ...box, ...squared(box.ring, box.openings) } : box, { O, eu, ev, en, U, V, t, ring = null } = F;   // ring: only of a sloped wall or a slab by points
-  const P = (u, v, n) => add(add(add(O, mul(eu, u)), mul(ev, v)), mul(en, n));
+  const box = panelFrame(el), F = box.ring ? { ...box, ...squared(box.ring, box.openings) } : box, { O, eu, ev, en, U, V, t, ring = null, arc = null } = F;   // ring: only of a sloped wall or a slab by points
+  // arc: u is then along the layer at n, which is k times as long as the centre line; of a flat panel k is 1
+  const kAt = (n) => (arc ? layerAt(arc, t, n).k : 1), P = arc ? (u, v, n) => [...arc.at(u / kAt(n), t / 2 - n), el.z0 + v] : (u, v, n) => add(add(add(O, mul(eu, u)), mul(ev, v)), mul(en, n));
+  const unroll = (pts) => pts.map((p) => { const q = arc.of(p); return [q.s, p[2] - el.z0, t / 2 - q.off]; });
+  /** One straight bar of a layer, from a to z along dir, at q across it; on a curve a level one is an arc. how: 'add' | 'was' of the collector. */
+  const put = (how, role, name, dir, a, z, q, n, rc, meta) => {
+    const ends = dir === 'u' ? [[a, q, n], [z, q, n]] : [[q, a, n], [q, z, n]]; if (!arc) return C[how](role, name, 'S', ends.map((p) => P(...p)), rc, meta);
+    const { k, off } = layerAt(arc, t, n), flat = ends.map(([u, v]) => [u / k, v, n]); if (dir === 'v') return C[how](role, name, 'S', ends.map((p) => P(...p)), rc, meta, { flat });
+    const b = bars.get(name), m = levelBar(arc, a / k, z / k, off, el.z0 + q); if (!el.bend && !inBendTable(b) && !info.arc.unknown.includes(name)) info.arc.unknown.push(name);
+    return C[how](role, name, 'arc', m.pts, m.rc, meta, { form: arcForm(m.r, m.length, b.db, sprung(el, b, m.r, m.length)), flat });
+  };
+  /** The marks of one lap, from a to z. */
+  const lapMark = (dir, a, z, q, n, h) => {
+    const ends = [a, z].map((x) => (dir === 'u' ? [x, q, n] : [q, x, n])); marks.push(...lapMarks(LP.draw, P(...ends[0]), P(...ends[1]), dir === 'u' ? ev : arc ? [...arc.T(q / kAt(n)), 0] : eu, h));
+  };
+  if (arc) info.arc = { R: arc.R, outer: arc.sgn > 0 ? 0 : 1, gap: 0, db: bars.get(el.u.bar).db, unknown: [], ends: 0 };
   const wall = el.kind === 'wall';
   const ce = wall ? el.cover : Math.max(el.cover.bot, el.cover.top);   // cover at the panel's edges
   const layers = [];
@@ -754,6 +784,11 @@ function panelBars(el, ctx, C, laps, info, W) {
     for (const key of MESH_LAYERS[el.kind]) { if (key === 'bottom' && (el.bot.on === false || decked)) continue; const L = ring ? layRing(F, el, key) : layMesh(F, el, key); if (L) info.mesh.push(L); }
     assignMarks(info.mesh);   // marks of this element alone; the app marks the whole structure together
   }
+  /** The upright bars of a curved wall stand on rays, the same ones on both faces. At the two ends the inner layer keeps the cover, for it has the least; the typed spacing is that of the outer one, a smallest clear gap that of the inner one. */
+  const rays = (db, role) => {
+    const k = uprightK(el, arc, bars.get(el.u.bar).db, db), lo = k.lo, hi = el.v.rule?.k === 'clear' ? lo : k.hi;
+    const l = matLayout((U * lo - 2 * ce - db) / lo * hi, el.v, db, setIssues, role); return { n: l.n, step: l.spacing / hi, clear: l.spacing / hi * lo - db, at: l.pos.map((p) => (ce + db / 2) / lo + p / hi) };   // step, at: along the centre line
+  };
   for (const ly of layers) {
     if (mesh?.[meshKey(ly)]) continue;
     const bu = bars.get(ly.u.bar), bv = bars.get(ly.v.bar);
@@ -765,10 +800,11 @@ function panelBars(el, ctx, C, laps, info, W) {
     const L = { face: ly.face, dirs: {} };
     for (const dir of ['u', 'v']) {
       const spec = ly[dir], b = bars.get(spec.bar), outer = dir === 'u';
-      const along = dir === 'u' ? U : V, across = dir === 'u' ? V : U;
-      const n = nOf(outer, b.db);
-      const lay = ring && wall && outer && !spec.rule ? fromFoot(across - 2 * ce - b.db, spec.s) : matLayout(across - 2 * ce - b.db, spec, b.db, setIssues, roleOf(ly, dir, wall));
-      const clear = lay.spacing - b.db;
+      const n = nOf(outer, b.db), kn = kAt(n), opens = arc ? F.openings.map(([u0, v0, u1, v1]) => [u0 * kn, v0, u1 * kn, v1]) : F.openings;
+      const along = dir === 'u' ? U * kn : V, across = dir === 'u' ? V : U * kn, LPn = arc && dir === 'u' ? { ...LP, at: LP.at.map((v) => v * kn), free: LP.free.map((z) => ({ ...z, from: z.from * kn, to: z.to * kn })) } : LP;   // the places of laps are typed along the centre line
+      const ray = arc && !outer ? rays(b.db, roleOf(ly, dir, wall)) : null;
+      const lay = ray ? { n: ray.n, spacing: ray.step * kn, pos: ray.at.map((s) => s * kn - ce - b.db / 2) } : ring && wall && outer && !spec.rule ? fromFoot(across - 2 * ce - b.db, spec.s) : matLayout(across - 2 * ce - b.db, spec, b.db, setIssues, roleOf(ly, dir, wall));
+      const clear = ray ? ray.clear : lay.spacing - b.db;
       const top = wall ? dir === 'u' && castAbove(S, V - ce, V) : ly.face === 1 && castAbove(S, t - (ly.cover + bu.db), t);   // a wall's horizontal bars: one lap for all, the one the high bars need
       const o = codeOpts(S, { top, cover: ly.cover, clear, confined: false, compression: false });
       const share = lapShare(LP, lay.n);
@@ -809,20 +845,16 @@ function panelBars(el, ctx, C, laps, info, W) {
       } else for (let i = 0; i < lay.n; i++) {
         const q = ce + b.db / 2 + lay.pos[i];
         for (const [s, e] of segsFor(q)) {
-          const run = planRun({ x0: s, x1: e, stock: S.stock, lapL: lapUse, plan: LP, index: i, n: lay.n, role: zoneRole, pieces });
-          noteIssues(run.issues, roleOf(ly, dir, wall));
+          const run = planRun({ x0: s, x1: e, stock: S.stock, lapL: lapUse, plan: LPn, index: i, n: lay.n, role: zoneRole, pieces });
+          noteIssues(arc && outer ? run.issues.map((x) => ({ ...x, at: r1(x.at / kn), ...(x.from === undefined ? {} : { from: r1(x.from / kn), to: r1(x.to / kn) }) })) : run.issues, roleOf(ly, dir, wall));
           run.pieces.forEach((pc, k) => {
             const qq = q + (sideBySide && k % 2 ? (i === lay.n - 1 ? -b.db : b.db) : 0);   // the last bar's toward the middle, not into the cover
             if (k % 2) lapped = true;
-            const pts = dir === 'u' ? [P(pc.s, qq, n), P(pc.e, qq, n)] : [P(qq, pc.s, n), P(qq, pc.e, n)];
-            C.add(roleOf(ly, dir, wall), spec.bar, 'S', pts, rcB, { piece: k });
+            put('add', roleOf(ly, dir, wall), spec.bar, dir, pc.s, pc.e, qq, n, rcB, { piece: k });
           });
           run.centres.forEach((cx) => {
-            noteLap(lapNote, cx, i);
-            if (!sideBySide) {
-              const a0 = dir === 'u' ? P(cx - lapUse / 2, q, n) : P(q, cx - lapUse / 2, n), a1 = dir === 'u' ? P(cx + lapUse / 2, q, n) : P(q, cx + lapUse / 2, n);
-              marks.push(...lapMarks(LP.draw, a0, a1, dir === 'u' ? ev : eu, 1.5 * b.db));
-            }
+            noteLap(lapNote, arc && outer ? cx / kn : cx, i);
+            if (!sideBySide) lapMark(dir, cx - lapUse / 2, cx + lapUse / 2, q, n, 1.5 * b.db);
           });
         }
       }
@@ -840,11 +872,11 @@ function panelBars(el, ctx, C, laps, info, W) {
         for (const side of [-1, 1]) for (let j = 0; j < nt; j++) {
           const q = side < 0 ? b0 - ly.cover - tb.db / 2 - j * step : b1 + ly.cover + tb.db / 2 + j * step;
           let run = ring ? pastOpening(ringRuns(ring, dir, q, tb.db / 2, gapOf(dir)), a0, a1, roundUp(ldT.value), ce) : q - tb.db / 2 < ce - 1e-6 || q + tb.db / 2 > across - ce + 1e-6 ? null : [s, e];
-          const line = ([a, z]) => (dir === 'u' ? [P(a, q, n), P(z, q, n)] : [P(q, a, n), P(q, z, n)]), rcM = bend(tb, 'main').rc; let whole = true;   // in the same layer as the bars it replaces
-          if (run) { const k = pastOthers(run, { q, db: tb.db, a0, a1, own: i, opens: holes, clear: ly.cover, mm: !!ring }); if (k.by.length) { whole = false; k.by.forEach((m) => by.add(m)); C.was('trim-' + dir, el.trim.bar, 'S', line(run), rcM); } run = k.run; if (!run) { gone++; k.by.forEach((m) => near.add(m)); } else k.by.forEach((m) => { if ((holes[m][0] > a1 ? run[1] - a1 : a0 - run[0]) < ldT.value - 1e-6) stops.add(m); }); }   // stops: those that leave it less than the length needed
+          const line = ([a, z]) => [dir, a, z, q, n], rcM = bend(tb, 'main').rc; let whole = true;   // in the same layer as the bars it replaces
+          if (run) { const k = pastOthers(run, { q, db: tb.db, a0, a1, own: i, opens: holes, clear: ly.cover, mm: !!ring }); if (k.by.length) { whole = false; k.by.forEach((m) => by.add(m)); put('was', 'trim-' + dir, el.trim.bar, ...line(run), rcM); } run = k.run; if (!run) { gone++; k.by.forEach((m) => near.add(m)); } else k.by.forEach((m) => { if ((holes[m][0] > a1 ? run[1] - a1 : a0 - run[0]) < ldT.value - 1e-6) stops.add(m); }); }   // stops: those that leave it less than the length needed
           if (!run) continue;   // no room before the edge's cover, or beside another opening: counted below
           placed[side < 0 ? 0 : 1]++; ends.push(run);
-          if (whole) C.add('trim-' + dir, el.trim.bar, 'S', line(run), rcM); else late.push(['trim-' + dir, line(run), rcM]);
+          if (whole) put('add', 'trim-' + dir, el.trim.bar, ...line(run), rcM); else late.push(['trim-' + dir, line(run), rcM]);
         }
         trims.push({ opening: i, cut: k, each: nt, placed, sides: [b0 > 1e-6, b1 < across - 1e-6], reach: !ring && !by.size ? Math.min(a0 > 1e-6 ? a0 - s : Infinity, e - a1) : ends.length ? Math.min(...ends.map(([p, r]) => Math.min(a0 > 1e-6 ? a0 - p : Infinity, r - a1))) : 0, bar: el.trim.bar, ld: ldT.value, clause: ldT.clause, areaCut: k * b.area, areaEach: nt * tb.area, ...(by.size ? { by: [...by].sort((p, r) => p - r), gone, near: [...near].sort((p, r) => p - r), stops: [...stops].sort((p, r) => p - r) } : {}) });
       });
@@ -879,6 +911,7 @@ function panelBars(el, ctx, C, laps, info, W) {
     const edges = wall ? [['u0'], ['u1']] : [['u0'], ['u1'], ['v0'], ['v1']], inOpen = opens.map(() => 0);   // of a wall: at how many places each opening leaves no room for the whole leg
     const rcT = bend(eb, 'tie').rc, tail = hookTail(eb, 135, S.code, 'tie'), short = new Map();   // short: where the legs have no room for the lap, by the opening that is in their way (-1: the other edge)
     const lack = (by, dir, room, what) => { const k = by < 0 ? dir : by, m = short.get(k) || { opening: by, dir, room, ties: 0, none: 0 }; m[what]++; m.room = Math.min(m.room, room); short.set(k, m); };
+    const bent = arc ? { G: arc, t, cover, db: eb.db, m: ce + eb.db / 2, leg, least: 2 * rcE } : null;   // on a curve: the legs are straight, along the chord, and a little nearer to one another; never nearer than its two bends let them be
     let made = 0, out = 0;   // under a slope: how many there are, and how many were left out because their legs would come out of it
     for (const [k] of edges) {
       const alongU = k[0] === 'v';   // the edge runs along u (edges v0, v1)
@@ -890,7 +923,7 @@ function panelBars(el, ctx, C, laps, info, W) {
         const e0 = low ? ce + eb.db / 2 : end - ce - eb.db / 2, inward = low ? 1 : -1;
         let stop = end - ce, by = -1;   // how far a bar can go from this edge: to the cover of the other one, or of the first opening in its way (as the bars of the mat are cut)
         holes.forEach(([a0, b0, , b1], n) => { if (q > b0 - m + 0.5 && q < b1 + m - 0.5 && a0 - ce < stop) { stop = a0 - ce; by = n; } });
-        const room = stop - ce, own = leg <= room + 0.5 ? leg : room >= lapE.value ? room : 0, reach = own || Math.max(0, room);   // own: its leg, 0 where there is no room for the lap
+        const jamb = by < 0 ? end : stop + ce, room = arc ? endRoom({ ...bent, low }, jamb) : stop - ce, own = leg <= room + 0.5 ? leg : room >= lapE.value ? room : 0, reach = own || Math.max(0, room);   // own: its leg, 0 where there is no room for the lap
         if (ring) {   // under both ends of its legs: the top has no low point between them. Over the end of the wall there is nothing to close
           const under = (r) => q + eb.db / 2 <= roofAt(el, low ? r : U - r, cover) + MISS;
           if (!under(ce)) continue; if (!under(ce + reach)) { out++; continue; } made++;
@@ -898,21 +931,27 @@ function panelBars(el, ctx, C, laps, info, W) {
         const n0 = cover + eb.db / 2, n1 = t - cover - eb.db / 2;
         const at = (r, n) => (alongU ? P(q, r, n) : P(r, q, n));
         if (own !== leg && by >= 0) inOpen[by]++;
+        if (own && arc) {
+          const q0 = endU({ ...bent, low, leg: own }); if (!q0) { info.arc.ends++; continue; }   // it cannot be bent in the room there is
+          const pts = q0.pts.map((p) => [...p, el.z0 + q]); info.arc.gap = Math.max(info.arc.gap, legGap(own, arc.R - t / 2 + cover + info.arc.db / 2)); C.add('edge', eb.name, 'U', pts, rcE, {}, { flat: unroll(pts) }); continue;
+        }
         if (own) { C.add('edge', eb.name, 'U', [at(e0 + inward * (own - eb.db / 2), n0), at(e0, n0), at(e0, n1), at(e0 + inward * (own - eb.db / 2), n1)], rcE); continue; }
         if (by < 0 && !low) continue;   // from edge to edge: one tie closes both
-        const w = room - eb.db, h = mid - eb.db, holds = [tieSide(eb, w, h, rcT), tieRoom(eb, 135, w, h, tail.value, rcT)].every((x) => x.need <= x.room + 1e-6);
+        const tie = arc ? endTie({ ...bent, low }, jamb) : null, w = tie ? tie.w : room - eb.db, h = tie ? tie.h : mid - eb.db, holds = [tieSide(eb, w, h, rcT), tieRoom(eb, 135, w, h, tail.value, rcT)].every((x) => x.need <= x.room + 1e-6);
         const free = (s) => {   // the two ends of a tie lie side by side, one diameter apart: to the side where that stays out of every cover
           const lo = Math.min(q, q + s * eb.db) - eb.db / 2, hi = Math.max(q, q + s * eb.db) + eb.db / 2, most = ring ? Math.min(...[ce, stop].map((r) => roofAt(el, low ? r : U - r, cover))) : span - ce;
           return lo >= ce - MISS && hi <= most + MISS && !holes.some(([a0, b0, a1, b1]) => a0 - ce < stop - MISS && a1 > MISS && lo < b1 + ce - MISS && hi > b0 - ce + MISS);
         };
         const way = holds ? [1, -1].find(free) : 0; lack(by, k[0], room, way ? 'ties' : 'none'); if (!way) continue;
+        if (tie) { const pts = closedTie([...tie.o, el.z0 + q], mul(ev, way), tie.along, tie.out.map((v) => -v), w, h, tail.value + rcT * Math.tan(67.5 * Math.PI / 180), eb.db, 135, rcT); C.add('edge-tie', eb.name, 'T', pts, rcT, {}, { flat: unroll(pts) }); continue; }
         C.add('edge-tie', eb.name, 'T', closedTie(at(e0 + inward * w / 2, t / 2), mul(alongU ? eu : ev, way), mul(alongU ? ev : eu, inward), en, w, h, tail.value + rcT * Math.tan(67.5 * Math.PI / 180), eb.db, 135, rcT), rcT);
       }
     }
     info.edge = { bar: wall ? el.ends.bar : el.edges.bar, leg, mid, lap: lapE, ...(wall ? { inOpen, room: U - 2 * ce } : {}), ...(ring ? { made, out } : {}), ...(short.size ? { short: [...short.values()].sort((p, q) => p.opening - q.opening) } : {}) };
   }
-  for (const [role, pts, rc] of late) C.add(role, el.trim.bar, 'S', pts, rc, { late: true });
+  for (const [role, line, rc] of late) put('add', role, el.trim.bar, ...line, rc, { late: true });
   if (C.were.length) info.were = C.were;
+  if (arc) info.arc.legs = legHits(C.list, (bar) => bars.get(bar).db);
   info.frame = F;
 }
 const roleOf = (ly, dir, wall) => (wall ? (ly.face === 1 ? 'f2-' : 'f1-') + (dir === 'u' ? 'h' : 'v') : (ly.face === 1 ? 'top-' : 'bot-') + dir);
@@ -1159,7 +1198,7 @@ export function checkElement(el, res, ctx) {
     if (el.meshPts && el.mesh?.bottom && ctx.decks?.has(el.id)) out.push({ id: 'deck:bottom-mesh', code: 'mesh-deck-bottom', clause: '', status: 'fail', severity: 'warning', vars: {} });
     for (const k of info.meshReplaces || []) out.push(note('replaces:' + k, 'mesh-replaces', '', { layer: k }));
     for (const d of el.meshDropped || []) out.push({ id: 'invalid:' + d.layer, code: 'mesh-invalid', clause: '', status: 'fail', severity: 'warning', vars: { layer: d.layer } });
-    if (F0(el).ring) out.push(...shapeNotes(el, info));
+    if (F0(el).ring) out.push(...shapeNotes(el, info)); else if (isArc(el)) out.push(...arcChecks(el, info, note));
     // minimum steel per direction (all layers together), per metre; a mesh counts by its wires (L along u, C along v)
     const meshAs = (dir, face) => meshL.filter((L) => face === undefined || L.face === face).reduce((s, L) => s + (dir === 'u' ? Math.PI * L.type.dL ** 2 / 4 * 1000 / L.type.pL : Math.PI * L.type.dC ** 2 / 4 * 1000 / L.type.pC), 0);
     for (const dir of ['u', 'v']) {

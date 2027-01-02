@@ -4,6 +4,7 @@
  * It is written after everything else of the model, so that no other line, number or GlobalId of the file changes for it: its place in its storey is a relation of its own.
  *
  *   writeGeneric(state, kit)   kit: what writeIfc (ifc.js) writes with
+ *   sectorOf(G) → (s0, s1, d) → its outline in plan from s0 to s1 along an arc (geoOf), d to each side of the center line, from the center of the arc and with true arcs, as loopCurve takes it
  *   genericOf(def)  → the wall in the "Definition" of a file that this app wrote, or null. Untrusted.
  *
  * Shape: a straight wall is its outline seen from the side, pushed through its thickness; a curved one with a level top is its plan, with true arcs, pushed up; a curved one with a sloped top is a faceted
@@ -17,6 +18,8 @@ const FORMAT = 'detailcraft-generic-wall', MORE = 10;   // MORE: how far the bod
 const KIND = { existing: 'EXISTING WALL', drywall: 'DRYWALL PARTITION', masonry: 'MASONRY WALL', facade: 'FACADE', other: 'GENERIC WALL' }, OPEN = { door: 'Door opening', window: 'Window opening', hole: 'Opening' };   // i18n-ignore (names in the IFC file, a data format)
 
 export const genericOf = (def) => (def && def.format === FORMAT && def.wall ? cleanGeneric(def.wall) : null);
+
+export const sectorOf = (G) => { const from = (p) => [p[0] - G.c[0], p[1] - G.c[1]]; return (s0, s1, d) => { const k = Math.tan((s1 - s0) / G.R / 4) * -G.sgn; return [[...from(G.at(s0, -d)), k], from(G.at(s1, -d)), [...from(G.at(s1, d)), -k], from(G.at(s0, d))]; }; };
 
 export function writeGeneric(state, { w, S, R, seed, storeyFor, place, shape, extrude, loopCurve, DZ, DX }) {
   const inside = new Map(), area = (loop) => w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(loop) + ')');
@@ -36,7 +39,7 @@ export function writeGeneric(state, { w, S, R, seed, storeyFor, place, shape, ex
       cut = (o2) => through([[o2.at, o2.sill], [o2.at + o2.w, o2.sill], [o2.at + o2.w, o2.sill + o2.h], [o2.at, o2.sill + o2.h]], h + MORE);
     } else {   // from the centre of its arc
       lp = place(st, [G.c[0], G.c[1], x.z0], [0, 0, 1], [1, 0, 0]);
-      const from = (p) => [p[0] - G.c[0], p[1] - G.c[1]], sector = (s0, s1, d) => { const k = Math.tan((s1 - s0) / G.R / 4) * -G.sgn; return [[...from(G.at(s0, -d)), k], from(G.at(s1, -d)), [...from(G.at(s1, d)), -k], from(G.at(s0, d))]; };
+      const sector = sectorOf(G);
       if (x.tops) {
         const { open, ...plain } = x, m = meshOf(plain), pts = Array.from({ length: m.pos.length / 3 }, (_, i) => [m.pos[3 * i] - G.c[0], m.pos[3 * i + 1] - G.c[1], m.pos[3 * i + 2] - x.z0]);
         const list = w.add('IFCCARTESIANPOINTLIST3D((' + pts.map((p) => '(' + p.map(R).join(',') + ')').join(',') + '))'), tris = Array.from({ length: m.idx.length / 3 }, (_, i) => '(' + m.idx.slice(3 * i, 3 * i + 3).map((v) => v + 1).join(',') + ')');

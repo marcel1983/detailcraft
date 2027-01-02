@@ -3,10 +3,11 @@
  * rc-place.js — the geometry of drawing concrete walls, slabs and openings by clicking, and of dividing a wall in two. Pure: no DOM, no words,
  * nothing of the model is changed. A refusal is { why, vars? }: a code the caller words (rc.draw.err.*; for a cut see CUT_WORD). Millimetres.
  *
- *   wallFrom(a, b, { t, z0, z1 })            → { ok, e } | { why: 'short' | 'vertical' | 'height' }   a and b the ends of the centre line; one right above the other is 'vertical'
+ *   wallFrom(a, b, { t, z0, z1, rise })      → { ok, e } | { why: 'short' | 'vertical' | 'height' }   a and b the ends of the centre line; one right above the other is 'vertical'. rise: curved (rc/wall-arc.js);
+ *                                              what an arc cannot be is { why, vars, arc: true }, with the words of a generic wall (gwall.err.*)
  *   baseTop(levels, z, { base, to, height }) → { z0, z1 } | { why: 'no-level' | 'height' }    base '' = the level at or under z, else a level's name;
  *                                              to '' = the next level up, TO_HEIGHT = `height` above the base, else a level's name
- *   wallOutline(a, b, t, z)                  → [[p, q]] the four sides of the wall in plan, at height z
+ *   wallOutline(a, b, t, z, rise)            → [[p, q]] the four sides of the wall in plan, at height z; of a curved one more, along the curve
  *   slabFromCorners(a, b, rot, t)            → { ok, e } | { why: 'small' }                   opposite corners at the top, sides turned by rot degrees
  *   slabFromPoints(pts, rot, t)              → { ok, e } | { why, vars }                      its corners one after the other, at the height of the first; its bars turned by rot degrees. why: of cleanOutline (outline.js), or 'wide' (max: the most it measures)
  *   cornersOf(el)                            → [[x, y], …]                                    the corners of a slab in the coordinates of the model
@@ -16,7 +17,7 @@
  *   placeOn(el, p)                           → { u, v } from the corner of the wall or slab (panelFrame)
  *   openingAt(el, p, { kind, w, h, sill, inPlan }) → as fitOpening, or { why: 'what' | 'door-slab' }     the opening a click at p puts in
  *   fitOpening(el, o, skip = -1)             → { ok, open, pushed } | { why: 'large' (w, h: the most) | 'overlap' | 'most' (n) }   skip: the opening o stands for
- *   openingRect(el, o, { plan })             → its 4 corners, halfway through a wall or on top of a slab; plan: across a wall's thickness, on its top
+ *   openingRect(el, o, { plan })             → its 4 corners, halfway through a wall or on top of a slab; plan: across a wall's thickness, on its top. In a curved wall a ring with more points, along the curve
  *   gripsOf(el, { plan })                    → [{ rc: true, id, i, part: 'mid' | 'c0'..'c3' | 'l' | 'r', p, n }]   n square to the plane it is dragged in
  *   dragOpening(el, i, part, p)              → as fitOpening, or { why: 'gone' }              a corner or a side moves and the one across from it stays
  *   cutAt(el, p, { lines, reach })           → { s, snapped: 'mid' | 'peak' | 'line' | null }          lines: [{ a, b }] in plan (grids.js straightLines)
@@ -30,7 +31,8 @@
  *   beamUnder(state, built, ref)             → the same of the beam or member a click found: of a tapered one its lower flange, of a bought joist its bottom chord
  *   trimTo(el, planes, gap = 0)              → { ok, tops, patch, reach: [{ from, to, whole }] } | { why, vars }      a wall's top taken to the underside of one beam, or of two, one for each slope (the lower of the two lines).
  *       planes: of underOf, or { P } of a plane with no ends. gap: square to it. Across the thickness the lower side counts. reach: what each beam covers of the wall; whole: all of its own slope
- *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'peak' (min) | 'kind' | 'imported' }
+ *       A curved wall has a level top: to all these, and to trimTo, it is { why: 'arc-top' } or 'arc-trim', and it has no grips there
+ *   splitWall(el, s, { stock, splice, db })  → { ok, first, second, lost: { mesh, laps, filled } } | { why: 'short' (min) | 'opening' (at) | 'peak' (min) | 'kind' | 'imported' | 'curve' }
  *       splice = how far its upright bars go on over its top, db = their diameter; first and second are records without id and phase; filled: fewer than 2 of a
  *       number of upright bars at a spacing fell in a piece, and it has the usual rule at that spacing instead. A sloped top goes on as it was over both; it is
  *       not cut near its higher point ('peak'), only right at it, and there each piece has one slope. Of such a wall lost also has `levels`: its level bars may be at other heights in the two pieces
@@ -43,6 +45,8 @@
  *
  * Under a slope an opening is set lower where it has to be ({ why: 'slope-fit', vars: { h } } where it has no room, h the most it can reach); in a slab by points it has to be inside the outline ('outside').
  *
+ * All that is measured along a curved wall is along its centre line, and a click anywhere in its thickness is on the ray through it: placeOn and everything after it work as on a straight one.
+ *
  * An opening is the model's own record: { at, sill, w, h } in a wall, { x, y, w, h } in a slab (rc/elements.js, which also has the limits kept here).
  */
 import { panelFrame, bodyOf, DEFAULTS } from './rc/elements.js';
@@ -52,28 +56,33 @@ import { setOut } from './rc/setout.js';
 import { placedGroups } from './rc/handbars.js';
 import { BARS } from './rebar.js';
 import { add, sub, mul, norm, toWorld } from './geom.js';
+import { geoOf, planLoops, stations } from './gwall.js';
+import { isArc, lengthOf, cleanRise, arcEnds, uprightK } from './rc/wall-arc.js';
 
 const PEAK_UP = 500;   // how far a new higher point is over the line between the ends
 export const MIN_WALL = 300, STEP = 10, OPEN_MOST = 50, OPEN_MIN = 50, TO_HEIGHT = '#height';
 /** What an opening starts with; which of them it was is not kept. */
 export const KINDS = Object.freeze({ door: Object.freeze({ w: 900, h: 2100, sill: 0 }), window: Object.freeze({ w: 1200, h: 1200, sill: 900 }), hole: Object.freeze({ w: 600, h: 600, sill: 900 }) });
 /** The word (rc.draw.err.<word>) of each refusal of splitWall. */
-export const CUT_WORD = Object.freeze({ short: 'cut-short', opening: 'cut-open', peak: 'cut-peak', kind: 'what', imported: 'cut-imported' });
+export const CUT_WORD = Object.freeze({ short: 'cut-short', opening: 'cut-open', peak: 'cut-peak', kind: 'what', imported: 'cut-imported', curve: 'cut-curve' });
 
 const NEAR = 0.01;   // a limit missed by less than this is met: what is left over from rounding
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r6 = (v) => Math.round(v * 1e6) / 1e6 + 0, step = (v) => Math.round(v / STEP) * STEP + 0;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const flat = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const isPanel = (el) => el?.kind === 'wall' || el?.kind === 'slab';
-const onPanel = (F, u, v, n) => [0, 1, 2].map((i) => F.O[i] + F.eu[i] * u + F.ev[i] * v + F.en[i] * n);
+const onPanel = (F, u, v, n) => (F.arc ? [...F.arc.at(u, F.t / 2 - n), F.O[2] + v] : [0, 1, 2].map((i) => F.O[i] + F.eu[i] * u + F.ev[i] * v + F.en[i] * n));
+/** A place of the model as [u, v, n] of the panel; on a curve u is along its centre line. */
+const offPanel = (F, p) => { const z = (p[2] ?? 0) - F.O[2]; if (F.arc) { const q = F.arc.of(p); return [q.s, z, F.t / 2 - q.off]; } const d = [p[0] - F.O[0], p[1] - F.O[1], z]; return [dot(d, F.eu), dot(d, F.ev), dot(d, F.en)]; };
 
 // ---------------------------------------------------------------- walls and slabs from points
 
-export function wallFrom(a, b, { t = DEFAULTS.wall.t, z0, z1 }) {
+export function wallFrom(a, b, { t = DEFAULTS.wall.t, z0, z1, rise = 0 }) {
   if (flat(a, b) < 1 && Math.abs((b[2] ?? 0) - (a[2] ?? 0)) >= 1) return { why: 'vertical' };
-  if (!(flat(a, b) >= MIN_WALL)) return { why: 'short', vars: { min: MIN_WALL } };
+  const r = rise ? cleanRise(a, b, rise, t) : { rise: 0 }; if (r.why) return { ...r, arc: true };
+  if (!((r.rise ? geoOf({ a, b, rise: r.rise }).L : flat(a, b)) >= MIN_WALL)) return { why: 'short', vars: { min: MIN_WALL } };
   if (!(z1 - z0 >= MIN_WALL)) return { why: 'height', vars: { min: MIN_WALL } };
-  return { ok: true, e: { kind: 'wall', a: [a[0], a[1]], b: [b[0], b[1]], z0, z1, t } };
+  return { ok: true, e: { kind: 'wall', a: [a[0], a[1]], b: [b[0], b[1]], ...(r.rise ? { rise: r.rise } : {}), z0, z1, t } };
 }
 
 export function baseTop(levels, z, { base = '', to = '', height = 0 } = {}) {
@@ -86,9 +95,10 @@ export function baseTop(levels, z, { base = '', to = '', height = 0 } = {}) {
   return top.z - z0 >= MIN_WALL ? { z0, z1: top.z } : { why: 'height', vars: { min: MIN_WALL } };
 }
 
-export function wallOutline(a, b, t, z) {
+export function wallOutline(a, b, t, z, rise = 0) {
   const l = flat(a, b);
   if (l < 1e-6) return [];
+  if (rise && Math.abs(rise) < l / 2) { const ring = planLoops({ a, b, t, rise }, null, 5).solid[0].map((p) => [...p, z]); return ring.map((p, i) => [p, ring[(i + 1) % ring.length]]); }
   const x = -(b[1] - a[1]) / l * t / 2, y = (b[0] - a[0]) / l * t / 2;
   const q = [[a[0] - x, a[1] - y, z], [b[0] - x, b[1] - y, z], [b[0] + x, b[1] + y, z], [a[0] + x, a[1] + y, z]];
   return q.map((p, i) => [p, q[(i + 1) % 4]]);
@@ -137,8 +147,7 @@ export function changesCorners(el, pts) {
 // ---------------------------------------------------------------- places on them
 
 export function placeOn(el, p) {
-  const F = panelFrame(el), d = [p[0] - F.O[0], p[1] - F.O[1], (p[2] ?? 0) - F.O[2]];
-  return { u: dot(d, F.eu), v: dot(d, F.ev) };
+  const [u, v] = offPanel(panelFrame(el), p); return { u, v };
 }
 
 /** Walls one over the other share a face, so they are told apart by what the plan of a level cuts (1500 over it), not by a ray. Of two under the point,
@@ -147,7 +156,7 @@ export function wallAt(elements, p, { level = 0, reach = 0, hidden = null } = {}
   let best = null;
   for (const el of elements || []) {
     if (el.kind !== 'wall' || !(el.z0 < level + 1500 && el.z1 > level + 1) || hidden?.('rc:' + el.id, el)) continue;
-    const F = panelFrame(el), d = [p[0] - F.O[0], p[1] - F.O[1], 0], u = dot(d, F.eu), n = dot(d, F.en);
+    const F = panelFrame(el), [u, , n] = offPanel(F, [p[0], p[1], F.O[2]]);
     const out = Math.hypot(Math.max(0, -u, u - F.U), Math.max(0, -n, n - F.t));
     if (out > reach + 1e-6 || (el.tops && !(el.z0 + topAt(el, u) > level + 1))) continue;   // under a slope: as high as it is there
     const q = [out, -el.z0, Math.abs(n - F.t / 2)], k = best ? [0, 1, 2].find((i) => Math.abs(q[i] - best.q[i]) > 1e-6) : 0;
@@ -159,7 +168,12 @@ export function wallAt(elements, p, { level = 0, reach = 0, hidden = null } = {}
 export function cutAt(el, p, { lines = [], reach = 100 } = {}) {
   const F = panelFrame(el), { u } = placeOn(el, p), to = [{ s: F.U / 2, snapped: 'mid' }, ...(el.tops?.length === 4 ? [{ s: el.tops[2], snapped: 'peak' }] : [])];
   for (const l of lines) {
-    const a = l.a || l[0], b = l.b || l[1], x = b[0] - a[0], y = b[1] - a[1], D = F.eu[0] * y - F.eu[1] * x;
+    const a = l.a || l[0], b = l.b || l[1], x = b[0] - a[0], y = b[1] - a[1];
+    if (F.arc) {   // up to two places
+      const { c, R } = F.arc, w = Math.hypot(x, y), m = ((c[0] - a[0]) * x + (c[1] - a[1]) * y) / w, far = ((c[0] - a[0]) * y - (c[1] - a[1]) * x) / w; if (!(w > 0) || Math.abs(far) >= R) continue;
+      for (const k of [-1, 1]) { const q = m + k * Math.sqrt(R * R - far * far), { s } = F.arc.of([a[0] + x / w * q, a[1] + y / w * q]); if (s > 0 && s < F.U) to.push({ s, snapped: 'line' }); } continue;
+    }
+    const D = F.eu[0] * y - F.eu[1] * x;
     if (Math.abs(D) < 1e-6 * Math.hypot(x, y) || !(Math.hypot(x, y) > 0)) continue;   // along the wall
     const s = ((a[0] - el.a[0]) * y - (a[1] - el.a[1]) * x) / D;
     if (s > 0 && s < F.U) to.push({ s, snapped: 'line' });
@@ -174,7 +188,7 @@ export function cutAt(el, p, { lines = [], reach = 100 } = {}) {
  *  Of a sloped wall or a slab by points it is the box round it: whether an opening is under the slope or inside the outline is said by the model (cleanElement). at: the middle of a slab's box from its x, y. */
 function roomOf(el) {
   if (el.kind === 'slab') { const { u0, v0 } = slabBox(el), c = el.outline ? Math.max(el.cover.bot, el.cover.top) : el.cover.bot; return { U: el.L, V: el.B, c, foot: c, at: [u0 + el.L / 2, v0 + el.B / 2] }; }
-  return { U: flat(el.a, el.b), V: el.z1 - el.z0, c: el.cover, foot: 0 };
+  return { U: lengthOf(el), V: el.z1 - el.z0, c: el.cover, foot: 0 };
 }
 const boxOf = (el, o) => { if (el.kind !== 'slab') return [o.at, o.sill, o.at + o.w, o.sill + o.h]; const { u0, v0 } = slabBox(el); return [-u0 + o.x - o.w / 2, -v0 + o.y - o.h / 2, -u0 + o.x + o.w / 2, -v0 + o.y + o.h / 2]; };
 const openOf = (el, u, v, w, h) => { if (el.kind !== 'slab') return { at: r3(u), sill: r3(v), w, h }; const { u0, v0 } = slabBox(el); return { x: r3(u + w / 2 + u0), y: r3(v + h / 2 + v0), w, h }; };
@@ -214,6 +228,10 @@ export function openingAt(el, p, { kind = 'hole', w, h, sill, inPlan = false } =
 
 export function openingRect(el, o, { plan = false } = {}) {
   const F = panelFrame(el), [u0, v0, u1, v1] = boxOf(el, o);
+  if (F.arc) {
+    const us = [u0, ...stations(el, 2, [u0, u1], F.arc).filter((u) => u > u0 + 1 && u < u1 - 1), u1], row = (v, n) => us.map((u) => onPanel(F, u, v, n));
+    return plan ? [...row(F.V, 0), ...row(F.V, F.t).reverse()] : [...row(v0, F.t / 2), ...row(v1, F.t / 2).reverse()];
+  }
   if (plan && el.kind === 'wall') return [[u0, 0], [u1, 0], [u1, F.t], [u0, F.t]].map(([u, n]) => onPanel(F, u, F.V, n));
   const n = el.kind === 'wall' ? F.t / 2 : F.t;
   return [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => onPanel(F, u, v, n));
@@ -226,7 +244,7 @@ export function gripsOf(el, { plan = false } = {}) {
     const [u0, v0, u1, v1] = boxOf(el, o), um = (u0 + u1) / 2, vm = (v0 + v1) / 2;
     // in plan a wall's stand at the opening's own middle height: dragged level, its sill stays as it is
     const at = wall && plan ? { mid: [um, vm], l: [u0, vm], r: [u1, vm] } : { mid: [um, vm], c0: [u0, v0], c1: [u1, v0], c2: [u1, v1], c3: [u0, v1] };
-    for (const [part, [u, v]] of Object.entries(at)) out.push({ rc: true, id: el.id, i, part, p: onPanel(F, u, v, wall ? F.t / 2 : F.t), n });
+    for (const [part, [u, v]] of Object.entries(at)) out.push({ rc: true, id: el.id, i, part, p: onPanel(F, u, v, wall ? F.t / 2 : F.t), n: F.arc && !plan ? [...F.arc.N(u).map((q) => -q), 0] : n });
   });
   return out;
 }
@@ -257,6 +275,7 @@ export function dragOpening(el, i, part, p) {
 export const levelOnly = (el) => el?.kind === 'wall' && !el.tops && (!!el.mesh || el.top === 'splice');
 export function topsPatch(el, tops) {
   if (el?.kind !== 'wall') return { why: 'what' };
+  if (isArc(el)) return { why: 'arc-top' };
   const most = topsMost(el, tops); if (most !== null) return { why: 'top-high', vars: { max: most } };
   const r = cleanTops(tops, flat(el.a, el.b)); if (r.why) return { why: r.why, vars: r.vars };
   if (el.bars === 'imported' && !el.tops && (r.tops || Math.abs(r.high - (el.z1 - el.z0)) > NEAR)) return { why: 'slope-imported' };   // level or not, they would stay as they are
@@ -266,7 +285,7 @@ export function topsPatch(el, tops) {
 }
 
 export function topGripsOf(el) {
-  if (el?.kind !== 'wall') return [];
+  if (el?.kind !== 'wall' || isArc(el)) return [];
   const F = panelFrame(el), [a, b, at, peak] = topsOf(el);
   return [['t0', 0, a], ['t1', F.U, b], ...(at === undefined ? [] : [['tp', at, peak]])].map(([part, u, v]) => ({ rc: true, id: el.id, part, p: onPanel(F, u, v, F.t / 2), n: F.en }));
 }
@@ -274,6 +293,7 @@ export function topGripsOf(el) {
 /** levels: heights in space that are caught, as the other end's is, within reach. */
 export function dragTop(el, part, p, { levels = [], reach = 0 } = {}) {
   if (el?.kind !== 'wall') return { why: 'gone' };
+  if (isArc(el)) return { why: 'arc-top' };
   const tops = [...topsOf(el)], i = { t0: 0, t1: 1, tp: 3 }[part], { u, v } = placeOn(el, p), U = flat(el.a, el.b);
   if (tops[i] === undefined) return { why: 'gone' };
   const to = (want, was, near) => {
@@ -340,6 +360,7 @@ function covers(pts, U, t) {
 
 export function trimTo(el, planes, gap = 0) {
   if (el?.kind !== 'wall') return { why: 'what' };
+  if (isArc(el)) return { why: 'arc-trim' };
   const F = panelFrame(el), U = flat(el.a, el.b), down = (v) => Math.floor(v * 1000 + 1e-3) / 1000 + 0, lines = [];   // down: never into the beam for the rounding
   for (const q of planes) {
     if (q.why) return q;
@@ -410,9 +431,10 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
   if (Math.abs(s - peak) <= AT_PEAK) s = peak;   // right at it, or the short part of its slope would be steeper than the rest
   if (!(s >= MIN_WALL - NEAR && F.U - s >= MIN_WALL - NEAR)) return short;
   if (s !== peak && Math.abs(s - peak) < PEAK_OFF - NEAR) return { why: 'peak', vars: { min: PEAK_OFF } };
-  let cut, L;
+  let cut, L, rises = null;
   for (const by of [0, s < F.U / 2 ? 0.002 : -0.002]) {   // on the limit, a slanting wall's piece can come out a hair under it
-    cut = [0, 1].map((i) => r6(el.a[i] + F.eu[i] * (s + by))); L = [flat(el.a, cut), flat(cut, el.b)];
+    cut = F.arc ? F.arc.at(s + by).map(r6) : [0, 1].map((i) => r6(el.a[i] + F.eu[i] * (s + by))); if (F.arc) { const two = [arcEnds(el, el.a, cut), arcEnds(el, cut, el.b)]; if (two.some((r) => !r.patch?.rise)) return { why: 'curve' }; rises = two.map((r) => r.patch.rise); }   // the radius stays, and a part is never straight instead
+    L = rises ? [{ a: el.a, b: cut, rise: rises[0] }, { a: cut, b: el.b, rise: rises[1] }].map((e) => geoOf(e).L) : [flat(el.a, cut), flat(cut, el.b)];
     if (L[0] >= MIN_WALL && L[1] >= MIN_WALL) break;
   }
   if (!(L[0] >= MIN_WALL && L[1] >= MIN_WALL)) return short;
@@ -421,6 +443,7 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
 
   const { id, phase, ...rest } = el, first = structuredClone(rest), second = structuredClone(rest), lost = { mesh: false, laps: false, filled: false };
   first.b = [...cut]; second.a = [...cut]; second.name = '';
+  if (rises) [first.rise, second.rise] = rises;
   if (el.tops) [first.tops, second.tops] = minusLine(el.tops, s, F.U);   // one that comes out level is saved level (cleanElement)
   first.open = first.open.filter((o) => o.at < s).map((o) => snug(o, L[0], c));
   second.open = second.open.filter((o) => o.at >= s).map((o) => snug({ ...o, at: o.at - s }, L[1], c));
@@ -440,7 +463,8 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
     if (F.V - 2 * c + over <= stock + 1e-6) { first.lapPlan = planPart(plan, 0, s); second.lapPlan = planPart(plan, s, F.U); }
     else if (plan.at.length || plan.free.length) lost.laps = true;
   }
-  const q = shareRule(el.v, F.U, L, c, db ?? BARS.get(el.v.bar)?.db ?? 60);
+  const dv = db ?? BARS.get(el.v.bar)?.db ?? 60, k = F.arc ? uprightK(el, F.arc, BARS.get(el.u.bar)?.db ?? 60, dv) : null, run = (l) => (k ? (l * k.lo - 2 * c - dv) / k.lo * k.hi + 2 * c + dv : l);   // on a curve the spacing is that of the outer layer
+  const q = shareRule(el.v, run(F.U), L.map(run), c, dv);
   [first.v, second.v] = q.v.map((v) => structuredClone(v));
   lost.filled = q.filled && !(el.mesh?.near && (el.mesh.far || el.faces === 1));   // with mesh at every face there are no such bars
   if (el.tops) {   // the level bars of a slope are set out from the foot, those of a level wall between its two edges
@@ -452,11 +476,12 @@ export function splitWall(el, s, { stock = 12000, splice = null, db = null } = {
 
 /** The line's points on both sides of the cut (1 mm and more), and where it goes through it inside the wall. */
 export function crossesCut(el, s, pts) {
-  const F = panelFrame(el), at = (p) => { const d = [0, 1, 2].map((i) => p[i] - F.O[i]); return [dot(d, F.eu), dot(d, F.ev), dot(d, F.en)]; };
+  const F = panelFrame(el), at = (p) => offPanel(F, p); if (F.arc) pts = alongBar(pts);   // a straight bar is none on the unrolled wall
+  const us = F.arc ? pts.map((p) => at(p)[0]) : [];
   return pts.some((p, i) => {
     if (!i) return false;
     const a = at(pts[i - 1]), b = at(p);
-    if (!(Math.min(a[0], b[0]) < s - 1 && Math.max(a[0], b[0]) > s + 1)) return false;
+    if (!(Math.min(a[0], b[0]) < s - (F.arc ? 0 : 1) && Math.max(a[0], b[0]) > s + (F.arc ? 0 : 1)) || (F.arc && !(Math.min(...us) < s - 1 && Math.max(...us) > s + 1))) return false;
     const f = (s - a[0]) / (b[0] - a[0]), v = a[1] + (b[1] - a[1]) * f, n = a[2] + (b[2] - a[2]) * f;
     return v > -1 && v < topAt(el, s) + 1 && n > -1 && n < F.t + 1;
   });
@@ -468,7 +493,7 @@ const BESIDE = 1, EVERY = 50, STEPS = 120;   // mm: this near a face or an edge 
 /** Of a wall or slab: is a point in its concrete (openings do not count), and is it over the top of the wall between its ends, or past the outline of the slab. */
 function bounds(el) {
   const F = panelFrame(el), wall = el.kind === 'wall', ring = F.ring || [[0, 0], [F.U, 0], [F.U, F.V], [0, F.V]];
-  const place = (p) => { const d = sub(p, F.O); return [dot(d, F.eu), dot(d, F.ev), dot(d, F.en)]; };
+  const place = (p) => offPanel(F, p);
   const over = (u, v) => v > topAt(el, Math.max(0, Math.min(F.U, u))) + BESIDE, along = (u) => u > -BESIDE && u < F.U + BESIDE;
   const within = wall ? (u, v) => along(u) && v > -BESIDE && !over(u, v) : (u, v) => along(u) && v > -BESIDE && v < F.V + BESIDE && [v, v - BESIDE, v + BESIDE].some((q) => ringSpans(ring, 'u', q).some(([a, b]) => u > a - BESIDE && u < b + BESIDE));
   return { holds: (p) => { const [u, v, n] = place(p); return n > -BESIDE && n < F.t + BESIDE && within(u, v); }, past: (p) => { const [u, v] = place(p); return wall ? along(u) && over(u, v) : !within(u, v); } };
