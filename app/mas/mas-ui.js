@@ -29,7 +29,7 @@ import { mountConfined, confWith } from './confined-ui.js';
 import { masonryProblems } from './mas-list.js';
 import { masName, pieceText, whyText } from './mas-words.js';
 
-const REACH = 8, CATCH = 10, NEAR_T = 15, NOTES = 5;   // pixels; mm between the thickness of a generic wall and that of the piece that is offered for it
+const REACH = 8, CATCH = 10, NEAR_T = 15, NOTES = 12;   // pixels; mm between the thickness of a generic wall and that of the piece that is offered for it
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0), ten = (v) => Math.round(v / 10) * 10 + 0, TYPED = 'other';
 
 export function mountMasonry(ctx) {
