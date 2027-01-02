@@ -477,7 +477,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   // them (IfcRelAggregates), each IfcReinforcingBar an IfcSweptDiskSolid along an IfcIndexedPolyCurve (lines + true arcs at the bends); the
   // element's DetailCraft definition in the "DetailCraft" property set (property Definition), so DetailCraft reads its own export back as the same element.
   // Bars read from another file (loose bars) go out as they came in, in their storey.
-  const rcb = built.rc;
+  const rcb = built.rc; let barDoor = null;   // barDoor: how a bar is written, for the walls of pieces
   if (rcb) {
     const decked = deckedSlabs(state, built);
     const barCurve = (pts, rc, st) => {
@@ -493,7 +493,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       }
       return w.add('IFCINDEXEDPOLYCURVE(' + w.add('IFCCARTESIANPOINTLIST3D((' + list.map((p) => '(' + rel(p).map(R).join(',') + ')').join(',') + '))') + ',(' + idx.join(',') + '),.F.)');
     };
-    const PRED_BAR = { stir: '.LIGATURE.', tie: '.LIGATURE.', cross: '.LIGATURE.', hoop: '.LIGATURE.', edge: '.EDGE.', 'edge-tie': '.LIGATURE.' };
+    const PRED_BAR = { stir: '.LIGATURE.', tie: '.LIGATURE.', cross: '.LIGATURE.', hoop: '.LIGATURE.', edge: '.EDGE.', 'edge-tie': '.LIGATURE.', 'mas-kt': '.LIGATURE.', 'mas-dt': '.LIGATURE.' };
     const writeBar = (g, pts, st, key, mark, desc) => {
       const b = rcBarOf(g.bar);
       const disk = w.add('IFCSWEPTDISKSOLID(' + barCurve(pts, g.rc, st) + ',' + R(b.db / 2) + ',$,$,$)');
@@ -501,6 +501,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const len = g.length;
       return w.add('IFCREINFORCINGBAR(' + S(seed(key)) + ',$,' + S((mark ? mark + ' ' : '') + g.bar) + ',' + S(desc) + ',' + S(g.shape) + ',' + blp + ',' + shape([disk], 'AdvancedSweptSolid') + ',' + S(mark) + ',$,' + R(b.db) + ',' + R(b.area) + ',' + R(len) + ',' + (PRED_BAR[g.role.replace(/:.*$/, '')] || '.MAIN.') + ',.TEXTURED.)');
     };
+    barDoor = writeBar;
     // MW.1656: an end fitting is an element of its own (IfcDiscreteAccessory) tied to its bar by IfcRelConnectsElements, with the typed
     // sizes as properties. Its body: a sleeve, a marked thread or a square plate, from the bar diameter where a size is not typed.
     const FIT_NAME = { threaded: 'THREADED_END', coupler: 'COUPLER', headed: 'HEADED_END' };
@@ -655,7 +656,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
 
   if (state.covers) writeCovers(state, built, { w, S, R, seed, storeyFor, place, body, DZ });   // after those, for the same reason (cover/cover-ifc.js)
 
-  if (state.masonry) writeMasonry(state, { w, S, R, seed, storeyFor, place, shape, loopCurve, DZ, DX });   // and after those (mas/mas-ifc.js)
+  if (state.masonry) writeMasonry(state, { w, S, R, seed, storeyFor, place, shape, loopCurve, DZ, DX, rcb, schedule, writeBar: barDoor, walls: built.whole?.state.masonry });   // and after those (mas/mas-ifc.js)
 
   const stamp = localStamp(now);
   const header = [

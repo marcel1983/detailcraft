@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: ad378bac
+from: 29f3cdce
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -50,7 +50,7 @@ Una regla puede ser para todo el acero o solo para sus elementos, chapas o escal
 
 Con [muros genéricos](topic:reinforced-concrete#generic-walls) en el proyecto hay seis más, para el grupo {{ui:Muros genéricos}}. Tres están activas: acero, tornillos y sitio para la llave. Tres están desactivadas: anclajes, zapatas y hormigón, que bien pueden estar dentro de un muro que ya existe. Un proyecto con reglas propias no las recibe automáticamente: pulse {{ui:Añadir las reglas de muros genéricos}}. {{ui:Causas y propuestas}} no comprueba los muros genéricos.
 
-Con [muros de bloque o ladrillo](topic:block-walls) hay tres más, para el grupo {{ui:Muros de bloque y ladrillo}}. Dos están activas: acero y modelos de referencia. La de hormigón está desactivada, porque un muro así se apoya en él y queda junto a él. Un proyecto con reglas propias las recibe con {{ui:Añadir las reglas de muros de bloque}}.
+Con [muros de bloque o ladrillo](topic:block-walls) hay tres más, para el grupo {{ui:Muros de bloque y ladrillo}}. Dos están activas: acero y modelos de referencia. La de hormigón está desactivada, porque un muro así se apoya en él y queda junto a él. Un proyecto con reglas propias las recibe con {{ui:Añadir las reglas de muros de bloque}}. Si un tubo va dentro de un pilar de atado de un muro confinado, se dice en la lista, el libro y el PDF: la NTC-Mampostería 2023 no lo permite.
 
 Con [chapas, canalones](topic:sheeting) o [chapa colaborante](topic:deck) en el proyecto hay once más. Siete están activas: chapas contra acero, hormigón y zapatas, canalones y bajantes contra los mismos tres, y todo ello, con los remates, contra los modelos de referencia. Cuatro están desactivadas: chapas contra tornillos y muros genéricos, y remates contra acero y tornillos. Donde una losa tiene [remates de borde](topic:deck#pour-stops) hay cuatro más: contra acero, hormigón y zapatas, activas, y contra tornillos, desactivada.
 

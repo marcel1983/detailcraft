@@ -3,6 +3,7 @@ import { readGrid } from './ifc-grid.js';
 import { genericOf } from './gwall-ifc.js';   // generic walls
 import { readMasonry } from './mas/mas-ifc.js';   // walls of block and brick
 import { whyText as masonryWhy } from './mas/mas-words.js';
+import { masonryChildren } from './mas/confined-ifc.js';   // their castillos and dalas
 import { codeText } from './codes/codes.js';
 import { definitionOf, readCover, bringCover, otherStops } from './cover/cover-ifc.js';   // surfaces of sheets
 import { coverWhy } from './cover/cover-words.js';
@@ -462,7 +463,7 @@ function convert(W, api, mid, fallbackName) {
   }
   const CONCRETE = /concrete|hormig|b[ée]ton|bet[ãa]o|calcestruzzo|^C\d{2}\/\d{2}|^HA-?\d/i;
   const isConcrete = (id) => hostIds.has(id) || CONCRETE.test(materialOf.get(id) || '');
-  const handledRc = new Set(rcDefs.keys());
+  const masKids = masonryChildren(masDefs, { ids, line, ref, clsName, W }), handledRc = new Set([...rcDefs.keys(), ...masKids]);
   const stopSaid = new Map(), stopsAt = new Map();   // what the file says of each pour stop of ours; the same by the surface it came in with
   const ownProps = new Map();   // our own export's weld and built-up sizes, phases, cold-formed sizes, cambers and shear studs
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
@@ -522,7 +523,7 @@ function convert(W, api, mid, fallbackName) {
       steelIds.add(id);
       const el = line(id);
       const cls = clsName(el);
-      if (rcDefs.has(id) || gwDefs.has(id) || masDefs.has(id) || coverOf.has(id)) continue;   // DetailCraft's own concrete element: below
+      if (handledRc.has(id) || gwDefs.has(id) || masDefs.has(id) || coverOf.has(id)) continue;   // DetailCraft's own concrete element: below
       if (isConcrete(id)) { skip(cls, t('ifcimp.why.concrete')); continue; }
       if (members.length >= MAX_MEMBERS) { skip(cls, t('ifcimp.why.too-many', { max: MAX_MEMBERS })); continue; }
       const b = bodySolid(el);
@@ -710,7 +711,7 @@ function convert(W, api, mid, fallbackName) {
     mapped: (M, src, it) => compose(compose(M, cartOp(ref(it.MappingTarget))), src ? axis3(ref(src.MappingOrigin)) : I4()),
     T: { REINFORCINGBAR: W.IFCREINFORCINGBAR, RELAGGREGATES: W.IFCRELAGGREGATES, RELNESTS: W.IFCRELNESTS },
   });
-  const ownGuids = new Set([...rcDefs.keys()].map((id) => String(val(line(id)?.GlobalId) || '')));
+  const ownGuids = new Set([...handledRc].map((id) => String(val(line(id)?.GlobalId) || '')));
   const looseIn = rebar.bars.filter((b) => !(b.host && ownGuids.has(b.host.guid)));
   const regenerated = rebar.bars.length - looseIn.length;
   for (const sk of rebar.skipped) for (let i = 0; i < sk.n; i++) skip('IfcReinforcingBar', t('ifcimp.why.bar-' + sk.code));
@@ -765,6 +766,7 @@ function convert(W, api, mid, fallbackName) {
     }
     for (const [id, w] of gwDefs) { const cls = clsName(line(id)); try { tx.addGeneric({ ...w, phase: Number(ownProps.get(id)?.Phase) || 1 }); converted[cls] = (converted[cls] || 0) + 1; } catch (e) { skip(cls, e.message); } }
     for (const [id, w] of masDefs) { const cls = clsName(line(id)); try { tx.addMasonry({ ...w, phase: Number(ownProps.get(id)?.Phase) || 1 }); converted[cls] = (converted[cls] || 0) + 1; } catch (e) { skip(cls, e.message); } }
+    for (const id of masKids) { const cls = clsName(line(id)); converted[cls] = (converted[cls] || 0) + 1; }
     if (coverSets.size) {   // after the slabs, in the order of the file, for what one of them is goes by those beside it
       const mine = new Map(), seen = new Set(); for (const [o, g] of coverOf) (mine.get(g) || mine.set(g, []).get(g)).push(o);
       for (const [g, c] of coverSets) {

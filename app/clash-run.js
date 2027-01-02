@@ -24,6 +24,7 @@ import { clashId, signOf } from './clash-book.js';
 import { isCloud, besideBars } from './clash-rules.js';
 import { membersOf } from './conn-kinds.js';
 import { meantToMeet, sheetMeets, edgePlates, ownEdge } from './cover/cover-clash.js';
+import { sameWork } from './mas/confined-clash.js';   // confined walls
 import { laidCloud } from './pc-geo.js';
 import { runCloud, boxLimit } from './pc-check.js';
 
@@ -47,7 +48,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   function put(rule, a, b, x) { if (items.length >= MAX_ITEMS) { cut = true; return; } const id = clashId(rule.id, a.key, b.key); if (had.has(rule.id + '|' + id)) return; had.set(rule.id + '|' + id, 1); had.set(pairKey(a, b), rule.kind); items.push({ id, rule: rule.id, kind: rule.kind, a, b, d: x.d, at: x.at, pa: x.pa || x.at, pb: x.pb || x.at, sig: signOf(a, b, x), ...(x.open ? { open: true } : {}), ...(x.own ? { own: x.own } : {}), ...(x.through ? { through: true } : {}), ...(x.n ? { n: x.n } : {}), ...(x.free !== undefined ? { free: x.free } : {}) }); }
   /** Two of ours that are meant to be together. */
   function together(a, b, kind) {
-    if (a.group === 'ref' || b.group === 'ref') return false; const G = [a.group, b.group]; if (meantToMeet(a, b, built) || ownEdge(edges ||= edgePlates(built), a, b)) return true;
+    if (a.group === 'ref' || b.group === 'ref') return false; const G = [a.group, b.group]; if (sameWork(a, b, built.whole?.state.masonry || state.masonry) || meantToMeet(a, b, built) || ownEdge(edges ||= edgePlates(built), a, b)) return true;
     if (G.includes('anchors') && G.some((g) => CAST.has(g))) { note('anchors'); return true; } if (G.includes('rebar') && G.some((g) => CAST.has(g))) { note('bars'); return true; } if (a.group === 'rebar' && b.group === 'rebar' && a.host === b.host) { note('bars'); return true; }
     if (a.group === 'concrete' && b.group === 'concrete' && a.host === b.host) return true;   // a corbel on its column
     if (beside && a.role && b.role) { if ([a, b].some((p) => p.role === 'tie')) { note('bar-ties'); return true; } if ([a, b].every((p) => p.role === 'post' || p.role === 'foot')) { note('bar-laps'); return true; } }

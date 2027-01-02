@@ -4,7 +4,7 @@
  *
  *   masonrySheets(kit, state, built, w, i) → [sheet] or null      kit: drawings.js KIT; kind 'masonry', ids 'mas:<id>', 'mas:<id>:2' …, numbers MW-01, MW-01.2 …: the number of the wall, a series of its own, so no other drawing's number moves
  *   sumOf(w, lay) → { whole, half, cuts: [{ key, letter, l, h, n }], pieces, m2 }      what the table says; the letters are those of the elevation
- *   sheetNo(w, list) → 'MW-01'
+ *   sheetNo(w, list) → 'MW-01'        letterOf, within, beside … wrap: lines, boxes and letters, for confined-sheet.js too
  *
  * The elevation is the wall seen from its right side, its start at the left; an arrow on the plan of course 1 says so. The joint between two pieces is one line. Pieces that are cut are hatched, with a letter that the table has too, and the
  * length of each size once, where there is room for it. Scale: the first of SCALES at which the wall fits and a course and a piece can still be told (LOW, SHORT); else the wall is on two or more sheets at 1:50, cut where a whole piece
@@ -29,7 +29,7 @@ const SIDE = 92, GAP = 6, LEFT = 8, RIGHT = 17, DIMS = 16, PLAN = 8, SMALL = 300
 const THIN = { w: 0.13 }, JOINT = { w: 0.13 }, EDGE = { w: 0.5 }, OPEN = { w: 0.3 }, CUT = { w: 0.09 }, MATCH = { w: 0.25, dash: [8, 1.5, 1, 1.5] }, H = 2.1, NUM = 1.8, E = 0.5;
 
 export const sheetNo = (w, list) => 'MW-' + String(numberOf(w, list)).replace(/^\d+/, (n) => n.padStart(2, '0')).replace(/ \((\d+)\)$/, '-$1');
-const letterOf = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(97 + (n - 1) % 26) + s; return s; };
+export const letterOf = (i) => { let s = ''; for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(97 + (n - 1) % 26) + s; return s; };
 const keyOf = (p) => Math.round(p.x1 - p.x0) + 'x' + Math.round(p.z1 - p.z0);
 
 export function sumOf(w, lay = layOf(w)) {
@@ -42,26 +42,26 @@ export function sumOf(w, lay = layOf(w)) {
 // ---------------------------------------------------------------- lines and boxes [paper mm]
 
 /** From where to where, of 0 … 1, the line a … b is in a box; null when it is not. */
-function within(a, b, B) {
+export function within(a, b, B) {
   let lo = 0, hi = 1;
   for (const [k, m, n] of [[0, B.x0, B.x1], [1, B.y0, B.y1]]) { const d = b[k] - a[k]; if (Math.abs(d) < 1e-9) { if (a[k] < m - 1e-6 || a[k] > n + 1e-6) return null; continue; } const s = (m - a[k]) / d, e = (n - a[k]) / d; lo = Math.max(lo, Math.min(s, e)); hi = Math.min(hi, Math.max(s, e)); }
   return hi - lo > 1e-9 ? [lo, hi] : null;
 }
-const on = (a, b, f) => (f === 0 ? a : f === 1 ? b : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+export const on = (a, b, f) => (f === 0 ? a : f === 1 ? b : [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
 /** What is left of a line beside these boxes. */
-function beside(a, b, boxes) {
+export function beside(a, b, boxes) {
   const long = Math.hypot(b[0] - a[0], b[1] - a[1]); let L = [[0, 1]];
   for (const q of boxes) { const c = within(a, b, q); if (c) L = L.flatMap(([s, e]) => [[s, Math.min(e, c[0])], [Math.max(s, c[1]), e]].filter(([x, y]) => (y - x) * long > 0.2)); }
   return L.map(([s, e]) => [on(a, b, s), on(a, b, e)]);
 }
 /** Do two lines a … b and c … d cross, or does one end on the other? */
-const crosses = (a, b, c, d) => { const s = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); const off = (p, q, r) => { const x = q[0] - p[0], y = q[1] - p[1], f = Math.max(0, Math.min(1, ((r[0] - p[0]) * x + (r[1] - p[1]) * y) / (x * x + y * y || 1))); return Math.hypot(r[0] - p[0] - f * x, r[1] - p[1] - f * y); };
+export const crosses = (a, b, c, d) => { const s = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); const off = (p, q, r) => { const x = q[0] - p[0], y = q[1] - p[1], f = Math.max(0, Math.min(1, ((r[0] - p[0]) * x + (r[1] - p[1]) * y) / (x * x + y * y || 1))); return Math.hypot(r[0] - p[0] - f * x, r[1] - p[1] - f * y); };
   return (s(a, b, c) * s(a, b, d) < 0 && s(c, d, a) * s(c, d, b) < 0) || Math.min(off(a, b, c), off(a, b, d), off(c, d, a), off(c, d, b)) < 0.4; };
-const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, holds = (B, b) => b.x0 >= B.x0 && b.x1 <= B.x1 && b.y0 >= B.y0 && b.y1 <= B.y1;
+export const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, holds = (B, b) => b.x0 >= B.x0 && b.x1 <= B.x1 && b.y0 >= B.y0 && b.y1 <= B.y1;
 /** kit.wrapped, with no break inside a figure such as 6'-10 11/16". */
-const wrap = (kit, s, room, size) => kit.wrapped(s.replace(/(\d) (?=\d+\/\d+")/g, '$1\u00a0'), room, size).map((q) => q.replace(/\u00a0/g, ' ').trim());
-const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > E);
-const steps = (to, by) => { const L = [0]; for (let v = by; v <= to; v += by) L.push(v, -v); return L; };
+export const wrap = (kit, s, room, size) => kit.wrapped(s.replace(/(\d) (?=\d+\/\d+")/g, '$1\u00a0'), room, size).map((q) => q.replace(/\u00a0/g, ' ').trim());
+export const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > E);
+export const steps = (to, by) => { const L = [0]; for (let v = by; v <= to; v += by) L.push(v, -v); return L; };
 
 export function masonrySheets(kit, state, built, w, i = 0) {
   const all = state.masonry || [], lay = layOf(w), { L, H: high } = lay; if (!lay.courses.some((c) => c.pieces.length)) return null;
@@ -76,7 +76,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   const said = [...new Set([...(sum.cuts.length ? [t('mas.dwg.cut')] : []), ...lay.fill.map((f) => ((f.over ?? f.under) === undefined ? t('mas.dwg.fill', { h: lenText(f.h), n: f.n }) : t('mas.dwg.fill.' + (f.over === undefined ? 'under' : 'over'), { h: lenText(f.h), i: (f.over ?? f.under) + 1 })))])];
 
   // ---- the scale, and the parts of a wall that is too long for one sheet
-  const used = small ? Math.max(0, kit.wrapped(facts.join(' '), wide - 4, H).length - 3) * 3 : 0;   // the notes of a small paper are over the view, in three lines that take nothing from it
+  const short = [t('mas.dwg.nobars'), t('mas.limits')], overOf = (list) => Math.max(0, kit.wrapped(list.join(' '), wide - 4, H).length - 3) * 3, used = small ? overOf(facts) : 0;   // the notes of a small paper are over the view, in three lines that take nothing from it
   const room = (n) => [wide - (small ? 0 : SIDE + GAP) - LEFT - RIGHT, A.y1 - A.y0 - used - DIMS - plans.length * (thick / n + PLAN)];
   const fits = (n) => { const [x, y] = room(n); return L / n <= x + 0.01 && high / n <= y + 0.01; }, plain = (n) => C / n >= LOW - 1e-6 && l / n >= SHORT - 1e-6;
   const n = sheetScale('views', SCALES.find((k) => fits(k) && plain(k)) || PARTS.find(plain) || PARTS.at(-1));
@@ -92,18 +92,18 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     if (!small) { const from = S.items.length, x = A.x1 - SIDE, notes = lines([...facts, ...said, ...[...tags].filter(([o]) => T.tags.has(o)).map(([, s]) => s), ...missing(lost)], SIDE); if (!k && high2(rest) + high2(notes) > A.y1 - 1 - A.y0) { const tight = table(3.3); if (high2(tight) + high2(notes) <= A.y1 - 1 - A.y0) rest = tight; } rest = flow(S, k ? [] : rest, notes, [[x, A.y1 - 1, SIDE, A.y0]], k > 0); S.says('mas.list', k ? [facts] : [facts, rowsSaid()], from); } else T.lost = lost;
     push(S, kit.ratio(n));
   });
-  if (small) rest = [...rest, null, ...lines([...facts, ...said, ...tags.values(), ...missing(tiles.flatMap((T) => T.lost))], SIDE)];
+  if (small) rest = [...rest, null, ...lines([...said, ...tags.values(), ...missing(tiles.flatMap((T) => T.lost))], SIDE)];   // what stands under the title of the first one is not said again
   for (let guard = 0; rest.length && guard < 40; guard++) {
-    const S = start(t('mas.dwg.title.list', { name }), true), from = S.items.length, cols = Math.max(1, Math.floor((wide + GAP) / (SIDE + GAP))); rest = flow(S, rest, [], Array.from({ length: cols }, (_, k) => [A.x0 + k * (SIDE + GAP), A.y1 - 1 - used, SIDE, A.y0]));
+    const S = start(t('mas.dwg.title.list', { name }), true), from = S.items.length, cols = Math.max(1, Math.floor((wide + GAP) / (SIDE + GAP))); rest = flow(S, rest, [], Array.from({ length: cols }, (_, k) => [A.x0 + k * (SIDE + GAP), A.y1 - 1 - overOf(short), SIDE, A.y0]));
     S.says('mas.list', [facts, rowsSaid()], from); push(S, '');
   }
   return out;
 
   function push(S, scale) { const k = out.length; S.toView(null); out.push({ id: 'mas:' + w.id + (k ? ':' + (k + 1) : ''), kind: 'masonry', number: numbered(k), title: t('mas.dwg.title', { name }), subtitle: t('mas.dwg.sub'), scale: scale || t('sheet.field.scales'), S, sortKey: i, masonry: w.id }); }
-  /** A sheet with its heading; over: with the notes that every sheet has under it, for it has no column for them. */
+  /** A sheet with its heading; over: with the notes under it, for it has no column for them: all of them on the first one, on the others only what every sheet says. */
   function start(title, over) {
     const S = kit.sheetBuilder(), y = A.y1 + (over ? 11.5 : 8); kit.frameOfSheet(S); S.T(title, A.x0 + 2, y, 3.5, { bold: true });
-    if (over) kit.wrapped(facts.join(' '), wide - 4, H).forEach((s, k) => S.T(s.trim(), A.x0 + 2, y - 4 - k * 3, H)); return S;
+    if (over) kit.wrapped((out.length ? short : facts).join(' '), wide - 4, H).forEach((s, k) => S.T(s.trim(), A.x0 + 2, y - 4 - k * 3, H)); return S;
   }
   function missing(lost) { return lost.length ? [t('cdwg.no-room', { list: [...new Set(lost)].join('; ') })] : []; }
   function rowsSaid() { return [sum.whole, sum.half, sum.cuts.map((q) => [q.l, q.h, q.n]), Math.round(sum.m2 * 1000), w.waste || null, w.mortar || null]; }
@@ -111,7 +111,8 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   // ---- the count and the notes, as rows with a height
 
   function high2(rows) { return rows.reduce((s, r) => s + (r?.h || 0), 0); }
-  function lines(list, room) { return list.flatMap((s) => wrap(kit, s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q, x, y - 2.3, H) }))); }
+  /** Each note is one row: it is never cut between two columns or two sheets. */
+  function lines(list, room) { return list.map((s) => { const l = wrap(kit, s, room, H); return { h: 3 * l.length + 1.2, draw: (S, x, y) => l.forEach((q, k) => S.T(q, x, y - 2.3 - 3 * k, H)) }; }); }
   /** tall: the height of a row, less where that saves a sheet. The total and what is under it stay together. */
   function table(tall = 3.9) {
     const row = (a, b, c, o = {}) => ({ h: tall, keep: o.keep, draw(S, x, y, room) { [[a, x, 'left'], [b, x + room * 0.42, 'left'], [c, x + room, 'right']].forEach(([s, at, align]) => { if (s) S.T(s, at, y - 2.8, 2.2, { align, bold: !!o.bold }); }); if (o.line) { const at = y - Math.max(tall - 0.2, 3.6); S.P([[x, at], [x + room, at]], THIN); } } });

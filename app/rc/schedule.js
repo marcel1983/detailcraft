@@ -12,7 +12,7 @@
  *   The row has the shape of rebar.js bendingSchedule's rows, so the app's schedule table, CSV, report and totals read both.
  *
  * Marks: identical bars (size, shape, schedule dimensions and cut length to the millimetre, and the bends of a bar read from a file) of the same kind of element share one
- * mark, numbered per size in the order the model lists them: <size><K><n> with K = B beam, C column, S slab, W wall (footings
+ * mark, numbered per size in the order the model lists them: <size><K><n> with K = B beam, C column, S slab, W wall, M wall of block or brick (footings
  * keep rebar.js's F). Closed ties at the edges of walls and slabs (role edge-tie) are numbered after all the others, so that no other bar has another mark because of them; and so are
  * the trimmers that another opening shortens (group.late). The form such a trimmer would have had (were: [{ at: its place among the groups, role, bar, shape, dims, length }]) keeps its number for a bar that still has it; where none has, a shortened one takes it. Loose bars read from a file keep the file's mark when it has one (and no other bar of a different shape
  * already took it), else get X. Bars placed by hand (handbars.js) get P, or the mark typed for them; the pieces of one that is lapped share it, with a letter each.
@@ -20,7 +20,7 @@
  * the mark its file gives it, where that one was sent for another bar.
  */
 
-export const KIND_LETTER = { beam: 'B', column: 'C', slab: 'S', wall: 'W', loose: 'X', placed: 'P' };
+export const KIND_LETTER = { beam: 'B', column: 'C', slab: 'S', wall: 'W', loose: 'X', placed: 'P', masonry: 'M' };
 
 export const steelName = (settings, fy = settings?.fy) => (settings?.grade && fy === settings.grade.fy ? settings.grade.name : Number.isFinite(fy) ? 'fy ' + fy : '');
 
@@ -48,10 +48,10 @@ export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) =
       const K = KIND_LETTER[el.kind] || 'X';
       const fileMark = (el.kind === 'loose' || el.kind === 'placed') && g.mark ? String(g.mark) : '';
       const part = g.part || '';   // MW.1514: the pieces of a lapped bar: one mark, a letter each
-      const key = [fileMark || K, g.bar, g.shape, dimKey, round(g.length), g.bends || '', ...(g.form ? [g.form] : []), ...(part ? [g.partSig, part] : [])].join('|');   // MW.1645: a radius or a turn out of plane tells pieces apart
+      const key = [fileMark || K, g.bar, g.shape, dimKey, round(g.length), g.bends || '', ...(g.form ? [g.form] : []), ...(part ? [g.partSig, part] : []), ...(g.fy ? ['fy' + g.fy] : [])].join('|');   // MW.1645: a radius or a turn out of plane tells pieces apart
       let row = byKey.get(key);
       if (!row) {
-        const grade = el.kind === 'loose' ? '' : steelName(settings), fy = el.kind === 'loose' ? undefined : settings?.fy;
+        const fy = el.kind === 'loose' ? undefined : g.fy ?? settings?.fy, grade = el.kind === 'loose' ? '' : steelName(settings, fy);   // g.fy: a group with a steel of its own (mas/confined-bars.js)
         const k = book?.print(K, g.form || part ? { ...g, bends: [g.bends, g.form, part].filter(Boolean).join(' ') } : g);
         const partKey = part ? [fileMark || K, g.partSig].join('|') : '', base = partMarks.get(partKey) || (taken.has(fileMark) ? '' : fileMark), own = base && !taken.has(base + part) ? base + part : '';
         let kept = held.get(key), mark = kept ? kept.mark : book ? book.claim(k, { fy, name: grade }, own, taken) : own; held.delete(key);
@@ -60,7 +60,7 @@ export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) =
         taken.set(mark, key);
         if (part) { const m = mark.slice(0, -part.length); if (!partMarks.has(partKey)) partMarks.set(partKey, m); taken.set(m, key); }
         row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, ...(g.form ? { radii: g.radii, space: g.space } : {}), ...(g.site ? { site: true } : {}), ...(g.form || (el.kind === 'placed' && g.shape === 'K') ? { curve: g.draw || { pts: g.centre?.pts || g.polys[0], rc: g.centre?.rc ?? g.rc } } : {}), ...(g.ends ? { ends: g.ends } : {}), ...(g.cranks ? { cranks: g.cranks } : {}), count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: el.kind, grade, sent: null };
-        if (book) Object.assign(row, { k, sent: book.no(mark), ...(fy !== undefined ? { fy } : {}), ...(fileMark && fileMark + part !== mark ? { fileMark } : {}) });
+        if (g.fy) row.fy = g.fy; if (book) Object.assign(row, { k, sent: book.no(mark), ...(fy !== undefined ? { fy } : {}), ...(fileMark && fileMark + part !== mark ? { fileMark } : {}) });
         byKey.set(key, row);
         if (kept) rows[kept.at] = row; else rows.push(row);
       }

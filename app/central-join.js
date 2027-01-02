@@ -132,7 +132,7 @@ const HANDS = [{ of: WALLS[0], list: (s) => s.rc?.placed || [], path: ['rc', 'pl
   { of: WALLS[2], list: (s) => (s.corbels || []).filter((c) => c.host?.el), path: ['corbels'], on: (x) => x.host.el, put: (x, id) => ({ ...x.host, el: id }), moved: (g) => g?.ops.some((o) => o.path[2] === 'h'),
     stays: (...l) => { const [p, ...rest] = l.filter(Boolean).map((x) => JSON.stringify([x.host.z, x.host.face])); return rest.every((q) => q === p); }, holder: (x, list) => list.find((w) => { const z = x.host.z - x.h / 2; return z > w.z0 - 1 && z < w.z1 + 1; }) }];
 /** The walls whose openings go along their line: what is said of their shape, and who reads it. */
-const BODIES = [['genericWalls', WALL_SHAPE, checkGeneric], ['masonry', MASONRY_SHAPE, checkMasonry]];
+const BODIES = [['genericWalls', WALL_SHAPE, checkGeneric], ['masonry', [...MASONRY_SHAPE, 'conf'], checkMasonry]];
 /** One side made such a wall shorter and the other moved a door of it: each is right by itself, and both together may be no wall. Then it is one question: the wall as the copy has it, whole, or as the project has it. */
 function fitting(mine, theirs, groups, clashes, list, shape, check) {
   const now = new Map((theirs[list] || []).map((w) => [w.id, w])), says = (o, id) => o.o === 'put' && o.path.length === 3 && o.path[0] === list && o.path[1] === '#' + id && shape.includes(o.path[2]);
@@ -140,7 +140,7 @@ function fitting(mine, theirs, groups, clashes, list, shape, check) {
     const t = now.get(w.id), at = list + '/#', own = groups.get(at + w.id)?.ops.filter((o) => says(o, w.id)) || [], asked = [...clashes.values()].filter((c) => c.ops && shape.some((k) => c.id === 'both:' + at + w.id + '/' + k)), first = own[0]; if (!t || (!own.length && !asked.length)) continue;
     const put = (x, ops) => { const q = { ...x }; for (const o of ops) if (o.x) delete q[o.path[2]]; else q[o.path[2]] = o.v; return q; }, one = put(t, own), both = put(one, asked.flatMap((c) => c.ops).filter((o) => says(o, w.id))); if (check(one).ok && check(both).ok) continue;
     if (!asked.length) { const k = first.path[2], id = 'both:' + first.path.join('/'); clashes.set(id, { id, why: 'both', what: whatIs(first.path, t), field: k, mine: w[k] ?? null, theirs: t[k] ?? null, ops: [] }); }
-    const c = oneAnswer(w.id, groups, clashes, { at, shape }); c.ops = [...c.ops.filter((o) => !says(o, w.id)), ...shape.map((k) => ({ o: 'put', path: [list, '#' + w.id, k], ...(w[k] === undefined ? { x: 1 } : { v: w[k] }) }))];
+    const c = oneAnswer(w.id, groups, clashes, { at, shape }); c.ops = [...c.ops.filter((o) => !says(o, w.id)), ...shape.filter((k) => k !== 'conf' || w.conf || t.conf).map((k) => ({ o: 'put', path: [list, '#' + w.id, k], ...(w[k] === undefined ? { x: 1 } : { v: w[k] }) }))];
   }
 }
 /** What is asked about the shape of a wall, as one question: the copy's wall with its parts, or the project's. Its group when nothing is asked. */

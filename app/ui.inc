@@ -24,6 +24,7 @@ $__groupMore = [
         ['tool:opening', Lang::t('rc.draw.opening'), Lang::t('rc.draw.opening.title')],
         ['tool:gwall', Lang::t('gwall.name'), Lang::t('gwall.tip'), Lang::t('gwall.sub')],   // only stands for something (gwall-ui.js): set apart, with a line under its name
         ['tool:mwall', Lang::t('mas.name'), Lang::t('mas.tip'), Lang::t('mas.sub')],   // laid by pieces (mas/mas-ui.js)
+        ['tool:mtie', Lang::t('mas.conf.tool'), Lang::t('mas.conf.tool.tip'), Lang::t('mas.conf.tool.sub')],   // a castillo or a dala in one of them (mas/confined-ui.js)
         ['rc:column', Lang::t('rc.kind.column'), Lang::t('page.tool.rcadd.title')],
         ['rc:beam', Lang::t('rc.kind.beam'), Lang::t('page.tool.rcadd.title')],
         ['grids', Lang::t('page.left.grids.title'), Lang::t('page.tool.grids.title')],

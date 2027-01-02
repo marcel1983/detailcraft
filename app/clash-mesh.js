@@ -24,6 +24,7 @@ import { rcBuild, barOf } from './rc-detail.js';
 import { bodyOf } from './rc/elements.js';
 import { bodyOf as wallOf } from './mas/mas-rec.js';   // walls of block and brick
 import { masName } from './mas/mas-words.js';
+import { confinedClash } from './mas/confined-clash.js';
 import { isArc } from './rc/wall-arc.js';
 import { tessellate } from './rc/bars.js';
 import { BARS, barPolyline } from './rebar.js';
@@ -92,7 +93,8 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
     for (const g of rb.hand) for (const pts of g.polys) { const i = no.get(g.recId) || 0, on = said.get(g.recId)?.host; no.set(g.recId, i + 1); if (keep(g.phase)) put({ key: 'hand' + g.recId + ':' + i, group: 'rebar', name: g.bar, mark: marksOf.get(g) || g.mark, sort: marksOf.get(g) || g.mark, ref: { kind: 'rchand', id: g.recId }, host: on ? 'rc' + on : 'hand' + g.recId, ...(beside ? { role: 'bar' } : {}) }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2)); }
   }
   for (const w of state.genericWalls || []) if (keep(w.phase)) put({ key: 'gwall' + w.id, group: 'generic', name: nameOf(w, t, state.genericWalls), ref: { kind: 'gwall', id: w.id }, host: 'gwall' + w.id }, () => meshOf(w));   // generic walls (gwall.js)
-  for (const w of state.masonry || []) if (keep(w.phase)) put({ key: 'masonry' + w.id, group: 'masonry', name: masName(w, state.masonry), ref: { kind: 'masonry', id: w.id }, host: 'masonry' + w.id }, () => meshOf(wallOf(w)));
+  const confined = state.masonry?.some((w) => w.way === 'confined') ? (built.rc?.masonry ? built.rc : rcBuild(state)) : null, barMark = confined && new Map([...confined.schedule.byElement.values()].flat().map((q) => [q.group, q.mark]));
+  for (const w of state.masonry || []) if (keep(w.phase)) if (w.way === 'confined') confinedClash(w, built.whole?.state.masonry || state.masonry, (confined.masonry || []).find((q) => q.el.id === w.id), { beside: besideBars(state), tube, barOf, markOf: (g) => barMark.get(g) }).forEach((q) => put(...q)); else put({ key: 'masonry' + w.id, group: 'masonry', name: masName(w, state.masonry), ref: { kind: 'masonry', id: w.id }, host: 'masonry' + w.id }, () => meshOf(wallOf(w)));
   coverPieces(state, built, { keep, put, marks: !!marks });
   const boxes = new Float64Array(6 * list.length); list.forEach((p, i) => { boxes.set(p.box.lo, 6 * i); boxes.set(p.box.hi, 6 * i + 3); });
   return { n: list.length, boxes, get: (i) => list[i], is: (i, g) => list[i].group === g || (g === 'steel' && ['members', 'plates', 'stairs'].includes(list[i].group)) || (g === 'sheeting' && ['sheets', 'trims', 'gutters', 'stops'].includes(list[i].group)), list };

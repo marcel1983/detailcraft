@@ -26,10 +26,10 @@ const straight = () => { const { rise, ...w } = WALL({ b: [6000, 0] }); return w
 
 await part('versions', () => {
   const A = modelOf(WALL()), S = modelOf(straight()), ver = (m) => JSON.parse(m.toJSON()).version, clip = (X) => Cl.copyClip(X.m.state, [{ kind: 'rc', id: X.ids[0] }]).clip;
-  eq([ver(A.m), Lv.SCHEMA, clip(A).version], [77, 74, 14], 'the file, the session and the clipboard say a new number'); ok(ver(S.m) < 76, 'a file without one keeps its number', ver(S.m)); ok(clip(S).version < 12, 'and so does what is copied', clip(S).version);
+  eq([ver(A.m), Lv.SCHEMA, clip(A).version], [77, 75, 14], 'the file, the session and the clipboard say a new number'); ok(ver(S.m) < 76, 'a file without one keeps its number', ver(S.m)); ok(clip(S).version < 12, 'and so does what is copied', clip(S).version);
   A.m.change('s', (tx) => tx.updateRc(A.ids[0], { rise: 0 })); eq([ver(A.m), 'rise' in A.el()], [ver(S.m), false], 'made straight again the file is as before it');
   const back = Md.Model.fromJSON ? Md.Model.fromJSON(modelOf(WALL()).m.toJSON()) : null; if (back) near((back.model || back).state.rc.elements[0].rise, H, 'read back from its file', 1e-5);
-  const read = (v) => { try { const r = Cl.readClip({ ...clip(modelOf(WALL())), version: v }); return !!r && !r.why && !r.error; } catch { return false; } }; eq([read(14), read(13), read(15)], [true, true, false], 'what is copied elsewhere is read (13 is that of the walls of block), a number this build does not have is not');
+  const read = (v) => { try { const r = Cl.readClip({ ...clip(modelOf(WALL())), version: v }); return !!r && !r.why && !r.error; } catch { return false; } }; eq([read(14), read(13), read(15), read(16)], [true, true, true, false], 'what is copied elsewhere is read (13 is that of the walls of block, 15 of the confined ones), a number this build does not have is not');
 });
 
 await part('undo, paste, cut', () => {

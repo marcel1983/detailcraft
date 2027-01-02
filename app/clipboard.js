@@ -53,7 +53,7 @@ import { carryHeld, bringHeld } from './analysis-held.js';   // the supports of 
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { shaped } from './rc/outline.js';
 import { rcSpot } from './rc-move.js';
-import { usesMasonry, moveMasonry, bodyOf, LIMITS as MASONRY } from './mas/mas-rec.js';
+import { usesMasonry, moveMasonry, numbersFor, bodyOf, LIMITS as MASONRY } from './mas/mas-rec.js';
 import { moveGeneric, edgesOf, footprint, LIMITS as GWALL } from './gwall.js';
 import { usesSkylights, moveCover, movedDeck, cornersOf as coverCorners, linesOf as coverLines, letGo, placeOf, shapesUsed, LIMITS as COVER } from './cover/cover-rec.js';
 import { trimShapesUsed, TRIM } from './cover/trims.js';
@@ -83,7 +83,8 @@ export const CLIP_EDGE = 11;   // … with studs in the ribs of a deck, or with 
 export const CLIP_LAY = 12;   // … with a slab by points whose mesh is laid (rc/mesh-ring.js usesMeshPoints), which a build before it would paste with bars, the same
 export const CLIP_MASONRY = 13;   // with walls of block or brick (mas/mas-rec.js), which a build before it would leave out without a word
 export const CLIP_ARC = 14;   // … with a curved concrete wall (rc/wall-arc.js usesArc), which a build before it would paste straight
-const versionOf = (rc, walls, covers, shapes, gens, members, masonry) => (usesArc({ rc: { elements: rc } }) ? CLIP_ARC : masonry?.length ? CLIP_MASONRY : usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
+export const CLIP_CONFINED = 15;   // … that are confined (mas/confined-rec.js), which a build before it would refuse
+const versionOf = (rc, walls, covers, shapes, gens, members, masonry) => (masonry?.some((w) => w.way === 'confined') ? CLIP_CONFINED : usesArc({ rc: { elements: rc } }) ? CLIP_ARC : masonry?.length ? CLIP_MASONRY : usesMeshPoints({ rc: { elements: rc } }) ? CLIP_LAY : usesRibStuds({ members }) || usesStops({ covers }) ? CLIP_EDGE : usesDecks({ covers, rc: { elements: rc } }) ? CLIP_DECK : usesDrains({ covers }) ? CLIP_DRAIN : usesSkylights({ covers }) || usesWindows({ gens }) ? CLIP_SKY : covers?.some((w) => w.trims?.length) ? CLIP_TRIM : covers?.length && shapes?.some(isSeamed) ? CLIP_SEAM : covers?.length && shapes?.some(isProfile) ? CLIP_PROFILE : covers?.length ? CLIP_COVER : walls?.length ? CLIP_GENERIC : rc.some(shaped) ? CLIP_SHAPED : CLIP_VERSION);
 export const CLIP_KEY = 'detailcraft.clipboard';
 const PLACED_MOST = 50;   // corbels, and dapped ends, that a project holds: their readers take no more
 const MAX = { loose: MAX_LOOSE, rc: 5000, hand: 20000, dappedEnds: 50, corbels: 50, edgeWelds: MAX_EDGE_WELDS, spotWelds: MAX_SPOTS, supports: 5000, leave: 20000, gens: 500, groups: MAX_GROUPS, genericWalls: GWALL.walls, masonry: MASONRY.walls, covers: COVER.covers, coverShapes: OWN_SHAPES.most, trimShapes: TRIM.most, bolts: 200000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
@@ -156,7 +157,7 @@ export function readClip(obj) {
   if (typeof j === 'string') { try { j = JSON.parse(j); } catch { throw new Error(t('clip.err.not-parts')); } }
   if (!j || typeof j !== 'object' || j.format !== CLIP_FORMAT) throw new Error(t('clip.err.not-parts'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('clip.err.no-version'));
-  if (j.version > CLIP_ARC) throw new Error(t('clip.err.newer'));
+  if (j.version > CLIP_CONFINED) throw new Error(t('clip.err.newer'));
   if (!Array.isArray(j.base) || j.base.length !== 3) throw new Error(t('clip.err.no-base'));
   const base = j.base.map(Number);
   if (base.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('clip.err.base'));
@@ -370,7 +371,8 @@ export function pasteInto(tx, clip, offset = [0, 0, 0], { back = false, home = n
     for (const { id: old, host, ...b } of clip.loose) { keep(old); const [id] = tx.addLoose([{ ...b, ...(back && host ? { host } : {}), pts: b.pts.map((p) => add(p, off)) }]); bars.set(old, id); refs.push({ kind: 'rcbar', id }); }
   }
   for (const w of clip.genericWalls || []) { const { id: old, ...rest } = w; keep(old); const id = tx.addGeneric(moveGeneric(rest, (p) => add(p, off))); bars.set(old, id); refs.push({ kind: 'gwall', id }); }
-  for (const w of clip.masonry || []) { const { id: old, ...rest } = w; keep(old); const id = tx.addMasonry(moveMasonry(rest, (p) => add(p, off))); bars.set(old, id); refs.push({ kind: 'masonry', id }); }
+  const nos = numbersFor(clip.masonry, tx.s.masonry);
+  for (const w of clip.masonry || []) { const { id: old, ...rest } = w; keep(old); const id = tx.addMasonry(moveMasonry(nos.has(w) ? { ...rest, no: nos.get(w) } : rest, (p) => add(p, off))); bars.set(old, id); refs.push({ kind: 'masonry', id }); }
   // surfaces of sheets: on the copy of what they stand on; on the same thing when they come back to their place; else by points. A shape that this project has already is used
   const typed = new Map(), same2 = ({ id: a, ...p }, { id: b, ...q }) => alike(p, q);
   for (const q of clip.covers?.length ? clip.coverShapes || [] : []) { const has = (tx.s.coverShapes || []).find((x) => same2(x, q)); if (has) typed.set(q.id, has.id); else { keep(q.id); typed.set(q.id, tx.addCoverShape(q)); } }

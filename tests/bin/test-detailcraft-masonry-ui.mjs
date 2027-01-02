@@ -42,6 +42,11 @@ await part('drawn by clicks', () => {
   H.click(0, 0); H.press('[data-mas-back]'); eq(H.last(), t('app.place.cancelled'), 'a button lets go of the first point'); H.click(0, 0); H.click(2000, 0); H.press('[data-mas-end]'); eq(H.last(), t('rc.draw.chain-end'), 'and one ends the chain'); H.click(0, 0); H.click(5, 0); eq(H.walls().length, 1, 'a wall with no length is refused'); ok(H.last() && H.last() !== t('gwall.first'), 'with the reason', H.last());
 });
 
+await part('the panel of a confined wall says nothing that is not so', () => {
+  const H = one(6000, { z1: 2700, way: 'confined', conf: { class: 'small' }, open: [{ kind: 'hole', at: 1000, sill: 930, w: 300, h: 300 }] }), s = H.text('[data-mas-said]'); ok(s.includes('12') && !s.includes('14'), 'its courses are those between its dalas', s); ok(!H.panel.textContent.includes(t('mas.nobars')), 'not that it has no bars'); eq([H.all('[data-mas-len]').map((q) => q.dataset.masLen), H.all('[data-mas-sill]').length], [['5630', '6030'], 0], 'the lengths at which no piece is cut are those with its castillos: 2 runs of 2590 or 2790, and 3 x 150');
+  H.set('dc-mwp-name', 'Store'); eq([H.w().name, H.w().way, H.w().conf.class], ['Store', 'confined', 'small'], 'and it stays confined when it is edited');
+});
+
 await part('what is typed before', () => {
   const H = place(); H.ctx.setTool('mwall'); H.set('dc-mw-joint', 12); H.set('dc-mw-piece', 'other'); ok(H.by('dc-mw-l') && H.by('dc-mw-from'), 'another size is typed'); eq(H.by('dc-mw-t').value, 143, 'from the one that was chosen'); H.set('dc-mw-l', 300); H.set('dc-mw-h', 200); H.set('dc-mw-t', 200); H.set('dc-mw-from', 'Example maker'); ok(!H.panel.querySelector('[data-mas-proposal]'), 'what was typed is not a proposal');
   H.set('dc-mw-height', 2500); H.set('dc-mw-bond', 'stack'); H.set('dc-mw-name', 'Yard'); H.set('dc-mw-start', 'at'); H.set('dc-mw-at', 100); H.set('dc-mw-waste', 5); H.click(0, 0); H.click(4000, 0); const w = H.walls()[0];

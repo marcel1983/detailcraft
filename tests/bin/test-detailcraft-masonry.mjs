@@ -105,6 +105,6 @@ await part('the notes of the Problems panel', () => {
 
 await part('bars for such walls', async () => {
   const q = Ba.MASONRY_BARS.get('1/4'); ok(q && Math.abs(q.area - 31.67) < 0.01 && Math.abs(q.kg - 0.249) < 0.001, '1/4 in.: 31.67 mm2, 0.249 kg/m', Ba.MASONRY_BARS);
-  const B = await load('rebar.js'), S = await load('rc/schedule.js'); ok(B.BARS.size > 5 && !B.BARS.has('1/4'), 'not among the bars of concrete'); ok(S.KIND_LETTER && !Object.values(S.KIND_LETTER).includes(Re.MASONRY_LETTER), 'their letter is nobody else\'s');
+  const B = await load('rebar.js'), S = await load('rc/schedule.js'); ok(B.BARS.size > 5 && !B.BARS.has('1/4'), 'not among the bars of concrete'); ok(S.KIND_LETTER && Object.entries(S.KIND_LETTER).filter(([, v]) => v === Re.MASONRY_LETTER).every(([k]) => k === 'masonry'), 'their letter is nobody else\'s');
 });
 console.log(`masonry: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

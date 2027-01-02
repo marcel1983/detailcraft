@@ -51,7 +51,7 @@ A rule can be for all the steel or only its members, plates or stairs; for bolts
 
 With [generic walls](topic:reinforced-concrete#generic-walls) in the project there are six more, for the group {{ui:Generic walls}}. Three are on: steel, bolts, and room for a wrench. Three are off: anchor rods, footings and concrete, which may well stand in a wall that is there. A project with rules of its own does not get them by itself: press {{ui:Add the generic wall rules}}. {{ui:Causes and proposals}} does not look at generic walls.
 
-With [walls of block or brick](topic:block-walls) there are three more, for the group {{ui:Block and brick walls}}. Two are on: steel, and reference models. Concrete is off, for such a wall stands on it and beside it. A project with rules of its own gets them with {{ui:Add the block wall rules}}.
+With [walls of block or brick](topic:block-walls) there are three more, for the group {{ui:Block and brick walls}}. Two are on: steel, and reference models. Concrete is off, for such a wall stands on it and beside it. A project with rules of its own gets them with {{ui:Add the block wall rules}}. A pipe that runs in a tie-column of a confined wall is said so, in the list, the workbook and the PDF: NTC-Mampostería 2023 does not let one in.
 
 With [sheets, gutters](topic:sheeting) or [steel deck](topic:deck) in the project there are eleven more. Seven are on: sheets against steel, concrete and footings, gutters and downspouts against the same three, and all of them, with the trims, against reference models. Four are off: sheets against bolts and generic walls, and trims against steel and bolts. Where a slab has [pour stops](topic:deck#pour-stops) there are four more: against steel, concrete and footings, on, and against bolts, off.
 

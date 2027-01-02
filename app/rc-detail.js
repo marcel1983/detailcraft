@@ -5,7 +5,7 @@
  * Problems (source `detailcraft.rebar`), and the bending schedule over the whole structure. No DOM: tools/rc/test.mjs runs it in Node.
  *
  *   cleanRc(j, uid)           → state.rc | null      the file's `rc` (untrusted): { settings, elements: [{ id, phase, …element }], loose: [{ id, …bar }] }
- *   rcBuild(state)            → { items: [{ el, res, checks }], loose: { groups, byGroup }, schedule: { rows, byElement }, byId, labels }
+ *   rcBuild(state)            → { items: [{ el, res, checks }], loose: { groups, byGroup }, schedule: { rows, byElement }, byId, labels, masonry? }        masonry: [{ el: { id, kind: 'masonry', phase, name }, res: { groups } }] of confined walls (mas/confined-bars.js), only when there is one
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
  *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns; and of a column whose bars bend into the lap above
@@ -34,6 +34,8 @@ import { barsWords } from './rc-ties.js';
 import { hookWords } from './rc-hooks.js';
 import { bookOf } from './bar-sent.js';
 import { wordsOf } from './msg-words.js';
+import { MASONRY_BARS } from './mas/mas-bars.js';
+import { masonryItems } from './mas/confined-bars.js';   // the bars of confined walls
 import { t } from './i18n.js';
 
 export { SETTINGS_DEFAULTS, DEFAULTS, KINDS, cleanSettings as cleanSettingsRc };
@@ -43,6 +45,7 @@ const custom = new Map();
 /** A bar of the table, or one read from a file at a size the table does not have (named by its diameter). */
 export function barOf(name) {
   if (BARS.has(name)) return BARS.get(name);
+  if (MASONRY_BARS.has(name)) return MASONRY_BARS.get(name);
   const m = /^Ø(\d+(?:\.\d+)?)$/.exec(String(name || ''));
   if (!m) return null;
   if (!custom.has(name)) {
@@ -219,8 +222,9 @@ export function rcBuild(state) {
   const meshLaids = items.flatMap((i) => i.res.info?.mesh || []);
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
-  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups, were: i.res.info?.were })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
-  return { items, loose, hand, schedule, byId, settings, mesh, placed, seats, labels };
+  const masonry = masonryItems(state, barOf);
+  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups, were: i.res.info?.were })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : []), ...masonry.map((i) => ({ el: i.el, groups: i.res.groups }))], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
+  return { items, loose, hand, schedule, byId, settings, mesh, placed, seats, labels, ...(masonry.length ? { masonry } : {}) };
 }
 
 /** The mesh list as a table (header, rows, total) for the tab and the CSV: sizes in mm, areas in m², weight in kg. */

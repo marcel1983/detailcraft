@@ -24,6 +24,7 @@ import { pedSeat, concreteOf } from './foot-rec.js';
 import { build2 } from './steelstair/stair-make.js';
 import { decksUnder, slabPieces } from './cover/deck-volume.js';
 import { getProfile } from './profiles.js';
+import { confinedSaid } from './mas/confined.js';
 
 const ORDER = ['footing', 'column', 'wall', 'beam', 'slab'], YD3 = 0.764554857984;
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -67,11 +68,11 @@ export function concreteVolumes(state, built, marks) {
   if (built.whole) {   // some of the job (scope.js): what each element shares with the others, and its name, are those of all of it
     const W = concreteVolumes(built.whole.state, built.whole.built, built.whole.marks); if (!W) return null;
     const own = new Set([...state.footings, ...(state.rc?.elements || [])].map((x) => x.id)), rows = W.rows.map((r) => { const ids = r.ids.filter((id) => own.has(id)); return { ...r, ids, count: ids.length }; }).filter((r) => r.count), names = new Set(rows.map((r) => r.name));
-    const left = leftOut(state, rcLabels(built.whole.state.rc)), pans = panFill(state);
+    const left = leftOut(state, rcLabels(built.whole.state.rc), built.whole.state.masonry), pans = panFill(state);
     return rows.length || left.length || pans ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside: W.inside.filter((n) => names.has(n)), left, pans } : null;
   }
   const feet = built.footings || [], els = state.rc?.elements || [], loose = state.rc?.loose || [], was = made.get(built);
-  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.rc?.placed, state.dappedEnds, state.corbels, state.stairs, marks?.footingMark, state.covers, state.coverShapes, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
+  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.rc?.placed, state.dappedEnds, state.corbels, state.stairs, marks?.footingMark, state.covers, state.coverShapes, state.masonry, dimStyle().units, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
   if (was && was.from.every((x, i) => x === from[i])) return was.v;
   const own = els.filter((e) => e.bars !== 'imported'), placed = placedOf(state), labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
   const piecesOf = (el) => { const d = state.covers ? decksUnder(state, el) : []; if (!d.length) return { pieces: elementPieces(el, placed.get(el.id)) }; const { pieces, ribs, unknown, deep } = slabPieces(el, d); return { pieces, ribs: r3(ribs / 1e9), ...(unknown.length || deep.length ? { solid: true } : {}) }; };
@@ -92,11 +93,12 @@ export function concreteVolumes(state, built, marks) {
   made.set(built, { from, v });
   return v;
 }
-/** What the volumes do not hold: concrete whose bars were read from a file, and bars whose element is not in the model. */
-function leftOut(state, labels) {
+/** What the volumes do not hold: concrete whose bars were read from a file, bars whose element is not in the model, and what is in the lists of masonry (walls: those of the whole job). */
+function leftOut(state, labels, walls = state.masonry) {
   const loose = state.rc?.loose || [], read = (state.rc?.elements || []).filter((e) => e.bars === 'imported'), left = [];
   if (read.length) left.push(t('bar2.vol.left.read', { n: read.length, list: few(read.map((e) => labels.get(e.id))) }));
   if (loose.length) { const hosts = [...new Set(loose.map((b) => b.host?.name || b.host?.guid || '').filter(Boolean))]; left.push(hosts.length ? t('bar2.vol.left.hosts', { n: loose.length, list: few(hosts) }) : t('bar2.vol.left.loose', { n: loose.length })); }
+  const conf = new Map(); for (const w of state.masonry || []) if (w.way === 'confined') (conf.get(w.conf.fc) || conf.set(w.conf.fc, []).get(w.conf.fc)).push(w); for (const [fc, l] of conf) left.push(t('bar2.vol.left.masonry', { v: confinedSaid(l, walls).m3 + unit(), fc }));   // the total of their own list
   return left;
 }
 const few = (l) => l.slice(0, 8).join(', ') + (l.length > 8 ? ' …' : '');
@@ -110,7 +112,7 @@ function panFill(state) {
 const inFeet = () => dimStyle().units === 'ftin';
 const own = (v) => (inFeet() ? v / YD3 : v);
 const num = (v) => own(v).toFixed(3);
-const say = (v) => num(v) + (inFeet() ? ' yd³' : ' m³');
+const unit = () => (inFeet() ? ' yd³' : ' m³'), say = (v) => num(v) + unit();
 const head = (keys) => keys.map((k) => { const s = t('bar2.vol.col.' + k); return inFeet() ? s.replace('m³', 'yd³') : s; });
 
 export function volumeTables(v, phases, phaseTitle) {

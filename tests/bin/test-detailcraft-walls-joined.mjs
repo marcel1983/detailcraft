@@ -4,6 +4,7 @@
  * test-detailcraft-walls-joined.mjs — a curved concrete wall (rc/wall-arc.js) and walls of block (mas/) in one project: the versions of the file, the session and the clipboard, undo, copying, two windows at once, a copy
  * brought back, comparing, the lists, what the pointer, a window and a zone find, the clash check, the IFC file and back, the older copy, and a concrete code that is not known. Invented examples only.
  *   node bin/test-detailcraft-walls-joined.mjs [--build dev]
+ * And confined walls (mas/confined.js) with both: the highest number, and one that is made confined in a copy.
  * The curved one: R 4000 at the center line, a quarter of a circle, 250 thick, 3000 high, a door of 900 x 2100. The one of block: 5990 long, 9000 to the north of it.
  */
 import path from 'node:path';
@@ -28,7 +29,7 @@ const site = (arcs = [ARC()], blocks = [BLOCK()]) => { const m = new Md.Model({ 
 const ver = (m) => JSON.parse(m.toJSON()).version, full = (state) => { const built = build(state); built.rc = Rd.rcBuild(state); const marks = Mk.markParts(built); marks.footingMark = Mk.markFootings(state.footings || []); return { state, built, marks, schedule: Rd.mergeSchedule(Rb.bendingSchedule([]), built.rc) }; }, refs = (S) => [{ kind: 'rc', id: S.a[0] }, { kind: 'masonry', id: S.w[0] }];
 
 await part('the file', () => {
-  const none = site([], []), A = site([ARC()], []), B = site([], [BLOCK()]), S = site(); ok(ver(none.m) < 76, 'without them as before', ver(none.m)); eq([ver(B.m), ver(A.m), ver(S.m), Md.VERSION_LAST], [76, 77, 77, 77], 'block 76, curved 77, both the higher');
+  const none = site([], []), A = site([ARC()], []), B = site([], [BLOCK()]), S = site(); ok(ver(none.m) < 76, 'without them as before', ver(none.m)); eq([ver(B.m), ver(A.m), ver(S.m), Md.VERSION_LAST], [76, 77, 77, 78], 'block 76, curved 77, both the higher; 78 is that of confined ones');
   const r = new Md.Model(), said = r.load(S.m.toJSON()).warnings; eq(said, [], 'opens without a word'); eq(r.toJSON(), S.m.toJSON(), 'and is saved the same'); eq([r.state.rc.elements, r.state.masonry], [S.m.state.rc.elements, S.m.state.masonry], 'with both walls');
   for (const v of [Md.VERSION_LAST + 1, ...Md.NOT_HERE]) ok(thrown(() => Md.readModel({ ...JSON.parse(S.m.toJSON()), version: v })), 'version ' + v + ' is refused'); ok(!Md.NOT_HERE.some((v) => v === 76 || v === 77), 'neither of the two is');
   const both = S.m.toJSON(); S.m.change('d', (tx) => tx.removeMasonry([S.w[0]])); eq([ver(S.m), S.m.toJSON().includes('"masonry"')], [77, false], 'without the block the curved one still says so'); S.m.undo(); eq(S.m.toJSON(), both, 'undone'); S.m.change('d', (tx) => tx.updateRc(S.a[0], { rise: 0 })); eq(ver(S.m), 76, 'and made straight, the block does');
@@ -42,13 +43,13 @@ await part('undo and redo', () => {
 
 await part('copied and pasted', () => {
   const S = site(), clip = (r) => Cl.copyClip(S.m.state, r), v = (r) => clip(r).clip.version, [ra, rw] = refs(S); eq([v([rw]), v([ra]), v([ra, rw])], [13, 14, 14], 'block 13, curved 14, both the higher'); const made = clip([ra, rw]), read = Cl.readClip(JSON.stringify(made.clip)); eq([...Cl.notHeld(made.clip, read)], [], 'nothing of it is lost on the way');
-  eq([13, 14, 15].map((n) => thrown(() => Cl.readClip(JSON.stringify({ ...clip([rw]).clip, version: n }))) === null), [true, true, false], 'a newer one is refused'); let out; S.m.change('p', (tx) => { out = Cl.pasteInto(tx, read, [0, 20000, 0]); }); eq(out.refs.map((r) => r.kind).sort(), ['masonry', 'rc'], 'both are pasted');
+  eq([13, 15, 16].map((n) => thrown(() => Cl.readClip(JSON.stringify({ ...clip([rw]).clip, version: n }))) === null), [true, true, false], 'a newer one is refused'); let out; S.m.change('p', (tx) => { out = Cl.pasteInto(tx, read, [0, 20000, 0]); }); eq(out.refs.map((r) => r.kind).sort(), ['masonry', 'rc'], 'both are pasted');
   const a = S.m.state.rc.elements.at(-1), w = S.m.state.masonry.at(-1); near(a.rise, H, 'with its curve', 1e-5); eq([a.a[1], w.a[1], w.open, w.piece], [20000, 29000, S.block().open, S.block().piece], 'at their places, with their openings'); ok(Cl.clipSegments(read).length > 14, 'and seen while they are placed');
   const before = S.m.toJSON(); S.m.change('cut', (tx) => Cl.removeRefs(tx, [ra, rw])); eq([S.m.state.rc.elements.length, S.m.state.masonry.length], [1, 1], 'cut'); S.m.undo(); eq(S.m.toJSON(), before, 'and back');
 });
 
 await part('two windows at once', () => {
-  eq(Lv.SCHEMA, 74, 'one number for both'); const S = site(), open = () => new Md.Model(copy(S.m.state)), steps = (fn) => { const m = open(); m.change('x', fn); return Lv.stepsBetween(S.m.state, m.state); }, rc = (p) => (tx) => tx.updateRc(S.a[0], p), mas = (p) => (tx) => tx.updateMasonry(S.w[0], p);
+  eq(Lv.SCHEMA, 75, 'one number for all'); const S = site(), open = () => new Md.Model(copy(S.m.state)), steps = (fn) => { const m = open(); m.change('x', fn); return Lv.stepsBetween(S.m.state, m.state); }, rc = (p) => (tx) => tx.updateRc(S.a[0], p), mas = (p) => (tx) => tx.updateMasonry(S.w[0], p);
   const go = (...sets) => { const m = open(), L = Lv.createLive(() => m), no = sets.map((ops) => { const why = L.validate(copy(ops)); if (!why) L.apply(copy(ops), 'remote'); return why; }); return { no, m, L, arc: m.state.rc.elements[0], block: m.state.masonry[0] }; };
   const one = go(steps(rc({ rise: 900 })), steps(mas({ z1: 3000 }))); eq([one.no, one.arc.rise, one.block.z1], [[null, null], 900, 3000], 'one bends the curved wall, the other raises the block: both are in'); eq(go(steps(mas({ z1: 3000 })), steps(rc({ rise: 900 }))).m.toJSON(), one.m.toJSON(), 'in the other order too');
   eq(go(steps(rc({ b: [C + 500, 0] })), steps(rc({ rise: 900 }))).no, [null, 'invalid'], 'two about one curve: the second is asked again'); eq(go(steps(mas({ z1: 3000 })), steps(mas({ name: 'N' }))).no, [null, null], 'a height and a name of the block: both');
@@ -103,5 +104,16 @@ await part('an older program, and a code that is not known', () => {
   const older = (S) => { const F = full(S.m.state); return Ol.olderModel(S.m, { built: F.built, marks: F.marks }); }; eq(older(site()).why, t('file.older.arcs', { n: 1 }), 'the curved one is why there is no copy'); const B = older(site([], [BLOCK()])); ok(B.model && !B.model.state.masonry, 'the block alone stays behind', B.why);
   const S = site(), j = JSON.parse(S.m.toJSON()); j.rc.settings = { ...j.rc.settings, code: 'xyz' }; const r = new Md.Model(); r.load(JSON.stringify(j)); eq([ver(r), JSON.parse(r.toJSON()).rc.settings.code, r.toJSON().includes('"masonry"')], [77, 'xyz', true], 'with both walls it is kept, in the higher number'); near(r.state.rc.elements[0].rise, H, 'and so is the curve', 1e-5);
   const A = site([ARC({ rise: 0 })], []), k = JSON.parse(A.m.toJSON()); k.rc.settings = { ...k.rc.settings, code: 'xyz' }; eq((() => { const q = new Md.Model(); q.load(JSON.stringify(k)); return ver(q); })(), 76, 'with neither, 76');
+});
+await part('with a confined one', async () => {
+  const CONF = (o = {}) => BLOCK({ way: 'confined', conf: { class: 'small' }, open: [], ...o }), S = site([ARC()], [BLOCK(), CONF({ a: [0, 20000], b: [6000, 20000] })]), [ra, rw] = refs(S), rc = { kind: 'masonry', id: S.w[1] }, v = (r) => Cl.copyClip(S.m.state, r).clip.version; eq([ver(S.m), v([ra, rw, rc]), v([ra, rw]), v([ra, rc])], [78, 15, 14, 15], 'the file and what is copied have the highest number of what is in them');
+  const r = new Md.Model(); eq(r.load(S.m.toJSON()).warnings, [], 'opens without a word'); eq(r.toJSON(), S.m.toJSON(), 'and is saved the same'); S.m.change('d', (tx) => tx.removeMasonry([S.w[1]])); eq(ver(S.m), 77, 'without it, that of the curved one'); S.m.undo();
+  const F = full(S.m.state), A = full(site([ARC()], []).m.state), rows = F.schedule.rows, own = (q) => /M\d/.test(q.mark); ok(rows.some(own) && plain(rows.filter((q) => !own(q))) === plain(A.schedule.rows), 'its bars stand after those of the curved one, which keep their marks', rows.map((q) => q.mark));
+  const T = Li.masonryTables(F)[0], { listSheets } = await load('lists-xlsx.js'), Ns = await load('nest.js'), rowsOf = listSheets({ ...F, nest: Ns.nestBars(Ns.piecesFromMarks(F.marks, F.built)), plates: {} }).flatMap((q) => q.rows).map((q) => plain(q)); ok(T.concrete.length > 2 && T.walls.length === 4, 'one list for both kinds, with the concrete of the confined one', T.walls.length); ok(rowsOf.includes(plain([t('mas.list.concrete')])) && rowsOf.some((q) => q.includes(plain(T.concrete[1][0]))), 'in the workbook too', rowsOf.slice(-6));
+  // a copy that is brought back
+  const base = copy(S.m.state), with_ = (fn) => { const m = new Md.Model(copy(base)); m.change('x', fn); return m.state; }, mas = (i, p) => (tx) => tx.updateMasonry(S.w[i], p), join = (a, b) => { const P = Cj.joinPlan(copy(base), with_(a), with_(b)); return { P, ops: P.groups.flatMap((g) => g.ops) }; }, conf = { way: 'confined', conf: { d: { h: 200 } } };
+  const one = join(mas(0, conf), mas(1, { name: 'N' })); eq(one.P.clashes, [], 'made confined in the copy: nothing is asked'); ok(one.ops.some((o) => o.path[2] === 'conf') && one.ops.some((o) => o.path[2] === 'way'), 'and all of it comes in', one.ops);
+  eq(join(mas(0, conf), mas(0, { name: 'N' })).P.clashes, [], 'nor when the project gave it a name'); const both = join(mas(1, { conf: { ...base.masonry[1].conf, fc: 25 } }), mas(1, { conf: { ...base.masonry[1].conf, fc: 30 } })); eq(both.P.clashes.length, 1, 'both said how it is confined: one question', both.P.clashes);
+  const door = (at) => ({ open: [{ kind: 'door', at, sill: 0, w: 900, h: 2100 }] }), short = join(mas(0, { b: [4000, 9000], open: null }), mas(0, door(4800))); ok(!short.P.clashes.flatMap((c) => c.ops).some((o) => o.path[2] === 'conf'), 'nothing of it is said of a wall that has none');
 });
 console.log(`walls-joined: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -11,7 +11,7 @@
  *     joint   lies under each course; head stands between two pieces
  *     start   the end at which course 1 begins with a whole piece; a number: how far from a one of its whole pieces begins
  *     waste   percent, of the pieces and of the mortar. Not there: nothing is added        mortar   litres for 1 m²; only when somebody typed it
- *     way     what the wall is detailed by besides its pieces. WAYS has who reads each: a wall with another is refused, and the file with it (model.js)
+ *     way     what the wall is detailed by besides its pieces: 'confined', with conf (confined-rec.js). WAYS has who reads each: a wall with another is refused, and the file with it (model.js)
  *
  *   checkMasonry(x) → { ok, w } | { why, vars }     untrusted; w without id and phase        cleanMasonry(x) → w | null        patchMasonry(w, patch) → as checkMasonry; null takes a field away
  *   mostOf(w) → how many pieces it has at most; all walls of a project together: LIMITS.total        roomFor(list, w, but) → is there room for it beside those, without the one with the id `but`
@@ -19,15 +19,17 @@
  *   bodyOf(w)                   for gwall.js and gwall-edit.js        moveMasonry(w, f, flipped) → w somewhere else; flipped: f is a mirror. Start and openings are counted from a, so they stay
  *   fromGeneric(g, piece, o) → { ok, w, was: its thickness } | { why, vars }        of a generic wall, without its number. o: other fields of the record
  *   numberedMasonry(w, list) → w with a number that none of the list has
+ *   numbersFor(got, list) → Map(wall of got → its number beside those of the list), rising as their own did; empty when none is confined: of two that cross the lower number has the castillo (confined-place.js), so a copy keeps who that is
  */
 import { checkGeneric, moveGeneric, numberedGeneric } from '../gwall.js';
 import { sameSizes, jointOf } from './mas-pieces.js';
+import { checkConfined } from './confined-rec.js';   // castillos and dalas
 
 export const LIMITS = Object.freeze({ walls: 1000, pieces: 200000, total: 1000000, l0: 50, l1: 1000, h0: 30, h1: 500, t0: 50, t1: 600, joint0: 3, joint1: 30, cells: 4, waste: 50, mortar: 200, from: 120 });
-/** The letter of the marks of bars in such a wall: none of KIND_LETTER (rc/schedule.js), nor that of the footings. */
+/** The letter of the marks of bars in such a wall: that of no other kind in KIND_LETTER (rc/schedule.js), nor that of the footings. */
 export const MASONRY_LETTER = 'M';
-/** way → { check(x) → { ok, more: fields of the record } | { why, vars } }. Empty: this build reads none. */
-export const WAYS = {};
+/** way → { check(x) → { ok, more: fields of the record } | { why, vars } }. Bars in the cells ('cells') are not read yet. */
+export const WAYS = { confined: { check: checkConfined } };
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, no = (why, vars = {}) => ({ why, vars }), isNum = (v) => typeof v === 'number' && Number.isFinite(v), within = (v, lo, hi) => isNum(v) && v >= lo - 1e-9 && v <= hi + 1e-9, given = (v) => v !== undefined && v !== null;
 
 function cleanPiece(p) {
@@ -68,3 +70,9 @@ export function fromGeneric(g, piece, o = {}) {
   return r.ok ? { ...r, was: g.t } : r;
 }
 export const numberedMasonry = (w, list = []) => numberedGeneric(w, list);
+export function numbersFor(got = [], list = []) {
+  const out = new Map(); if (!got.some((w) => w.way === 'confined')) return out;
+  const taken = new Set(list.map((w) => w.no)); let most = Math.max(0, ...list.map((w) => w.no || 0)), last = 0;
+  for (const w of [...got].sort((a, b) => (a.no || 0) - (b.no || 0))) { const n = w.no > last && !taken.has(w.no) ? w.no : Math.max(most, last) + 1; out.set(w, n); last = n; most = Math.max(most, n); }
+  return out;
+}

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * codes/codes-change.js — another code for the steel or for the concrete of a project (codes.js), and what would be judged differently with it. No DOM.
+ * codes/codes-change.js — another code for the steel, the concrete or the masonry of a project (codes.js), and what would be judged differently with it. No DOM.
  *
- *   setCode(state or tx, material, id) → was something written        only another one than the one chosen, and only one of CODES. Steel: what the list of Analysis writes, with the usual grade of that code
+ *   setCode(state or tx, material, id) → was something written        only another one than the one chosen, and only one of CODES; of the masonry also '' (none chosen). Steel: what the list of Analysis writes, with the usual grade of that code
  *   withCode(state, material, id) → a copy of the state with that code; the state itself is not changed
  *   gradeWith(id) → the grade that goes with a steel code, or ''
  *   differ(state, material, id, { problems }) → worked out on such a copy
@@ -24,8 +24,9 @@ export const gradeWith = (id) => DEFAULT_GRADE[id] || '';
 const steelWith = (state, id) => { const A = state.analysis || ANALYSIS_DEFAULTS(); return bindPoints(state, cleanAnalysis({ ...A, design: { ...A.design, code: id, grade: gradeWith(id) } })); };
 
 export function setCode(to, material, id) {
-  const tx = typeof to.setRcSettings === 'function' ? to : null, s = tx ? tx.s : to; if (!codesOf(material).some((c) => c.id === id) || codeFor(s, material).id === id) return false;
+  const tx = typeof to.setRcSettings === 'function' ? to : null, s = tx ? tx.s : to; if ((!codesOf(material).some((c) => c.id === id) && !(material === 'masonry' && id === '')) || (codeFor(s, material).id ?? '') === id) return false;
   if (material === 'steel') s.analysis = steelWith(s, id);
+  else if (material === 'masonry') { if (tx) tx.setMasonryCode(id || null); else if (id) s.codes = { ...s.codes, masonry: id }; else delete s.codes; }
   else if (tx) tx.setRcSettings({ code: id });
   else s.rc = { ...(s.rc || {}), settings: { ...(s.rc?.settings || {}), code: id } };
   return true;
@@ -47,6 +48,7 @@ export function differ(state, material, id, { problems = null } = {}) {
     const a = rcBuild(state), b = rcBuild(then), bars = a.items.filter((it, i) => orderOf(it) !== orderOf(b.items[i])).map((it) => ({ id: it.el.id, name: a.labels.get(it.el.id) || it.el.id })), fails = { a: failsOf(a), b: failsOf(b) }, put = handOf(b), hand = [...handOf(a)].filter(([k, s]) => put.get(k) !== s).length;
     return { material, bars, hand, fails, kept: read, same: !bars.length && !hand && fails.a === fails.b };
   }
+  if (material === 'masonry') return { material, same: true };   // there is one, and confined walls are compared with it in any case
   const own = new Map((state.ownConns || []).map((d) => [d.id, d])), bolted = (c) => (c.extra?.own ? own.get(c.extra.own)?.bolts?.length : c.params?.grade);
   const conns = (state.connections || []).filter((c) => bolted(c) && connCode(state, c) !== connCode(then, c)).length + (state.bolts || []).filter((q) => boltCode(state, q.grade) !== boltCode(then, q.grade)).length;
   const count = problems && { a: problems(state), b: problems(then) }, results = !!state.analysis; return { material, conns, problems: count, results, same: !conns && !results && (!count || count.a === count.b) };

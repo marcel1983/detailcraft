@@ -1,15 +1,16 @@
 ---
 title: Codes of a project
-summary: One screen shows the steel code and the concrete code of a project, what each one is used for, and what would be judged differently before you change it.
+summary: One screen shows the steel, concrete and masonry codes of a project, what each one is used for, and what would be judged differently before you change it.
 section: tasks
 order: 40
-keywords: code, codes, design code, standard, steel code, concrete code, AISC, Eurocode, EN 1993, EN 1992, ACI 318, change the code, unknown code, CODES, CODIGOS
+keywords: code, codes, design code, standard, steel code, concrete code, AISC, Eurocode, EN 1993, EN 1992, ACI 318, NTC, masonry code, change the code, unknown code, CODES, CODIGOS
 ---
 
 Press {{ui:Codes of this project}} under the name of the model. In the {{ui:Drafting classic}} menus you can type `CODES`.
 
 - {{ui:Steel}}: the strength of members and bolted connections, and the distances between bolts. It is the same choice as in the {{ui:Analysis}} tab. With none chosen, each bolt is judged by its own grade.
 - {{ui:Concrete}}: laps, anchorage and hooks of bars, and the checks of reinforced concrete. It is the same choice as in {{ui:Design code and materials}} of the {{ui:Concrete}} tab.
+- {{ui:Masonry}}: where the tie-columns and bond beams of [confined walls](topic:block-walls#tie-columns-and-bond-beams) go and how they are detailed, not their strength. With none chosen they are compared with NTC-Mampostería 2023 too, and their sheets say that none is chosen. The text that was read is not the official copy.
 
 ## Change a code
 

@@ -30,6 +30,7 @@ const I = {
   opening: ['<path class="g" d="M2.500 4h19v17H16V8.500H8V21H2.500z"/><path d="M8 21H2.500V4h19v17H16"/>', '<path d="M8 21V8.500h8V21"/><circle class="f" cx="13.200" cy="15" r="1.200"/>'],
   gwall: ['<path class="d" d="M3 9h12.500v12H3zM3 9l5.500-5H21L15.500 9M21 4v11.500L15.500 21"/>', '<path d="M6.500 21v-7h4v7"/>'],
   mwall: ['<path class="g" d="M2.500 4h19v16h-19z"/><path d="M2.500 4h19v16h-19zM2.500 9.330h19M2.500 14.670h19"/>', '<path d="M12 4v5.330M7.250 9.330v5.340M16.750 9.330v5.340M12 14.670V20"/>'],
+  mtie: ['<path class="h" d="M8 9.500h13.500M8 15h13.500M14.500 4v5.500M18 9.500V15M14.500 15v5"/><path d="M8 4h13.500v16H8"/>', '<path d="M2.500 2.500H8v19H2.500zM2.500 7H8M2.500 12H8M2.500 17H8"/>'],
   gwallsee: ['<path class="d" d="M3 9V7l5-4h13v9M3 9V7h13v2M16 7l5-4"/>', '<path d="M3 17c4-5 14-5 18 0c-4 5-14 5-18 0zM12 15.200a1.800 1.800 0 1 0 0 3.600a1.800 1.800 0 0 0 0-3.600z"/>'],
   bar: ['<path class="g" d="M2 4h20v16H2z"/><path class="h" d="M2 4h20v16H2z"/>', '<path d="M8 8.500H5.500V16h13V8.500H16"/>'],
   concrete: ['<path class="g" d="M4 3h16v18H4z"/><path d="M4 3h16v18H4z"/>', '<path d="M7 6h10v12H7z"/><circle class="f" cx="8.500" cy="7.500" r="1.200"/><circle class="f" cx="15.500" cy="7.500" r="1.200"/><circle class="f" cx="8.500" cy="16.500" r="1.200"/><circle class="f" cx="15.500" cy="16.500" r="1.200"/><circle class="f" cx="12" cy="16.500" r="1.200"/>'],

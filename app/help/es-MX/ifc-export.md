@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 3e02ff55
+from: fb9ff57a
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -32,7 +32,7 @@ Si el modelo no tiene piezas, zapatas ni varillas, la barra de estado dice «Tod
 | Zapatas | IfcFooting (zapata aislada), con la descripción del concreto como material |
 | Cada varilla | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida sobre su eje real, con curvas verdaderas en los dobleces |
 | [Muros genéricos](topic:reinforced-concrete#generic-walls) | IfcWall con sus aberturas y su tipo, marcado como no portante, sin material ni cantidades |
-| [Muros de block y tabique](topic:block-walls) | IfcWall con sus aberturas, la medida de su pieza como material y su área neta; las piezas no están en el archivo |
+| [Muros de block y tabique](topic:block-walls) | IfcWall con sus aberturas, la medida de su pieza como material y su área neta; las piezas no están en el archivo. De un muro confinado también sus castillos, sus dalas y las varillas de ambos |
 | [Láminas de techos y muros](topic:sheeting), remates | IfcCovering, uno por lámina y por tramo de remate |
 | Canalones y bajadas | IfcPipeSegment, uno por parte de canalón y por tramo de bajada |
 | [Losacero](topic:deck) | IfcPlate, uno por lámina |
