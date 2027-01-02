@@ -698,7 +698,7 @@ export class View3D {
       for (const [m, mat] of [[m0, 'masonry'], ...parts.map((p) => [p.mesh, 'concrete'])]) {
         if (!m.idx.length) continue; const geo = new THREE.BufferGeometry(), body = new THREE.Mesh(geo, this.mats[mat]); if (mat === 'concrete') body.renderOrder = 2;
         geo.setAttribute('position', new THREE.Float32BufferAttribute(m.idx.flatMap((i) => m.pos.slice(3 * i, 3 * i + 3)), 3)); geo.computeVertexNormals(); geo.computeBoundingBox(); this.box.union(geo.boundingBox);
-        addPick(body, { kind: 'masonry', id: w.id }, mat);
+        addPick(body, { kind: 'masonry', id: w.id }, mat); body.updateMatrixWorld();   // the pointer may ask for what is under it before the next frame is drawn
       }
       for (const p of parts) for (const q of p.edges) edges.push(q);
       for (const q of e) edges.push(q); for (const q of l) lines.push(q);

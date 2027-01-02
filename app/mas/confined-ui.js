@@ -19,7 +19,7 @@ import { confinedOf } from './confined.js';
 import { lineOf } from './confined-place.js';
 import { FIRST, RANGE, LONG_BARS, TIE_BARS } from './confined-rec.js';
 import { checkText, codeNotes } from './confined-words.js';
-import { at, takenAt, onCourse, canMove, canTake, putIn, takeOut, moveTo } from './confined-edit.js';
+import { at, bring, takenAt, takenOf, onCourse, canMove, canTake, putIn, takeOut, moveTo } from './confined-edit.js';
 import { masName, whyText } from './mas-words.js';
 
 const REACH = 10, r1 = (v) => String(Math.round(v * 10) / 10 + 0), ten = (v) => Math.round(v / 10) * 10 + 0, barText = (b) => (b === '1/4' ? '1/4"' : b), some = (l) => (l.length ? l : undefined);   // pixels beside a castillo that still are it
@@ -29,7 +29,7 @@ export function confWith(conf, path, v) {
 }
 
 export function mountConfined(ctx, K) {
-  const { ST, opts, print, edit } = ctx, { rec, list, plan, note, button, then } = K, o = opts.mtie = { what: 'k' }, folds = new Set(), had = new Map(), typed = { k: NaN, d: NaN, of: null };   // had: what a wall said before it was turned back, by its id
+  const { ST, opts, print, edit } = ctx, { rec, list, plan, note, button, then } = K, o = opts.mtie = { what: 'k' }, folds = new Set(), had = new WeakMap(), typed = { k: NaN, d: NaN, of: null, in: null };   // had: what the walls of a model said before they were turned back, by their id; another project has the same ids
   const of = (w) => confinedOf(w, list()), word = (kind) => tr('mas.conf.one.' + kind), field = (label, input) => ctx.field(label, input), values = (key, l) => l.map((v) => [v, tr(key + v)]), inMm = (p) => tr('mas.mm', { what: tr('mas.f.conf.' + p) }), keyOf = (id, p) => id + p.replace(/\./g, '-');
 
   // ---------------------------------------------------------------- the boxes
@@ -52,7 +52,7 @@ export function mountConfined(ctx, K) {
       ...(f ? field(tr('mas.f.conf.foot.hook'), ctx.selectIn([['', tr('mas.conf.hook.none')], ['90', '90°'], ['180', '180°']], String(f.hook || ''), (q) => set('foot', { into: f.into, ...(q ? { hook: Number(q) } : {}) }), { id: keyOf(id, 'foot.hook') })) : []),
       ...field(tr('mas.f.conf.fc'), num('fc', '', conf.fc ?? FIRST.fc, (q) => set('fc', q), R.fc, { plain: true })), ...field(tr('mas.f.conf.fy'), num('fy', '', conf.fy ?? FIRST.fy, (q) => set('fy', q), R.fy, { plain: true })))], 'masConfMore');
   }
-  function turned(w) { if (w.way === 'confined') { had.set(w.id, w.conf); return { way: null, conf: null }; } return { way: 'confined', conf: had.get(w.id) || {} }; }
+  function turned(w) { const mine = had.get(ST.model) || new Map(); had.set(ST.model, mine); if (w.way === 'confined') { mine.set(w.id, w.conf); return { way: null, conf: null }; } return { way: 'confined', conf: mine.get(w.id) || {} }; }
 
   // ---------------------------------------------------------------- one by one
   const names = (ids) => [...new Set(ids)].map(rec).filter(Boolean).map((v) => masName(v, list())).join(', '), whereOf = (kind, p) => (kind === 'k' ? p.x : p.z0);
@@ -61,24 +61,31 @@ export function mountConfined(ctx, K) {
   function change(w, kind, r, key, v) {
     if (r.why) { print(refused(r)); return false; } const wall = r.wall || w, both = r.both?.length ? [wall.id, ...r.both] : [];
     if (edit(tr('mas.conf.undo.' + key), (tx) => tx.updateMasonry(wall.id, r.patch)) === null) return false;
-    K.tell(tr('mas.conf.done.' + (r.back ? 'back' : key), { what: word(kind), at: r1(v) }) + (both.length ? ' ' + tr('mas.conf.both', { names: names(both) }) : '')); return true;
+    K.tell(tr('mas.conf.done.' + (r.back ? 'back' : key), { what: word(kind), at: r1(r.at ?? v) }) + (both.length ? ' ' + tr('mas.conf.both', { names: names(both) }) : '')); return true;
   }
   const add = (w, kind, v) => change(w, kind, putIn(w, list(), kind, v), 'in', v), out = (w, kind, p) => change(w, kind, takeOut(w, list(), kind, p.id), 'out', whereOf(kind, p)), move = (w, kind, p, v) => change(w, kind, moveTo(w, list(), kind, p.id, v), 'move', v);
 
   function panel(w, save) {
-    if (typed.of !== w.id) Object.assign(typed, { k: NaN, d: NaN, of: w.id });   // a number that was typed is for that wall
-    const C = of(w), id = 'dc-mwp-', small = (text, data, fn, title) => button(text, data, fn, 'dc-linkbtn', title), box = (kind) => 'add-' + kind, without = (key, v) => ({ conf: confWith(w.conf, key, some((w.conf[key] || []).filter((q) => q !== v))) });
-    const line = (kind, p, n) => {
-      const where = r1(whereOf(kind, p)), own = p.of ? rec(p.of) : null, what = p.type || (own && of(own).ks.find((k) => k.id === p.k)?.type) || word(kind), put = canMove(p) && ctx.numIn(whereOf(kind, p), (v) => { if (!move(w, kind, p, v)) ctx.renderProps(); }, { id: id + 'at-' + kind + n }); if (put) put.setAttribute('aria-label', tr('mas.conf.place', { what }));
-      return el('li', { dataset: { [kind === 'k' ? 'masK' : 'masD']: p.id } }, el('strong', {}, what), ' ', put || where + ' mm', ' ', el('span', { className: 'dc-note' }, own ? tr('mas.conf.of', { name: masName(own, list()) }) : tr('mas.conf.at.' + p.why)), ...(canTake(p) ? [' ', small(tr('mas.conf.take'), { masTake: p.id }, then(() => out(w, kind, p), box(kind)), tr('mas.conf.take.title', { what, at: where }))] : []));
+    if (typed.of !== w.id || typed.in !== ST.model) Object.assign(typed, { k: NaN, d: NaN, of: w.id, in: ST.model });   // a number that was typed is for that wall
+    const C = of(w), id = 'dc-mwp-', small = (text, data, fn, title) => button(text, data, fn, 'dc-linkbtn', title), box = (kind) => 'add-' + kind, without = (key, v) => ({ conf: confWith(w.conf, key, some((w.conf[key] || []).filter((q) => q !== v))) }), idOf = (pid) => id + 'at-' + pid.replace(/\W/g, '-'), named = (b, v) => { b.setAttribute('id', v); return b; };   // the boxes are called by the place, so that the one that has the focus is never another one after a change
+    const line = (kind, p) => {
+      const where = r1(whereOf(kind, p)), own = p.of ? rec(p.of) : null, what = p.type || (own && of(own).ks.find((k) => k.id === p.k)?.type) || word(kind), own1 = idOf(p.id), put = canMove(p) && ctx.numIn(whereOf(kind, p), (v) => {
+        const now = idOf(kind + '@' + Math.round(v)), doc = put.ownerDocument || document; named(put, now); if (off1) named(off1, now + '-out');   // it is drawn again after the focus went on: by then this line has the name of its new place
+        if (!move(w, kind, p, v)) { named(put, own1); if (off1) named(off1, own1 + '-out'); ctx.renderProps(); return; } const back = () => { const a = doc.activeElement; if (!a || a === doc.body) (doc.getElementById?.(now) || doc.getElementById?.(id + box(kind)))?.focus(); }; back(); setTimeout(back, 0);
+      }, { id: own1 }), off1 = canTake(p) ? named(small(tr('mas.conf.take'), { masTake: p.id }, then(() => out(w, kind, p), box(kind)), tr('mas.conf.take.title', { what, at: where })), own1 + '-out') : null; if (put) put.setAttribute('aria-label', tr('mas.conf.place', { what }));
+      return el('li', { dataset: { [kind === 'k' ? 'masK' : 'masD']: p.id } }, el('strong', {}, what), ' ', put || where + ' mm', ' ', el('span', { className: 'dc-note' }, own ? tr('mas.conf.of', { name: masName(own, list()) }) : tr('mas.conf.at.' + p.why)), ...(off1 ? [' ', off1] : []));
     };
-    const gone = (w.conf.off || []).map((x) => el('li', { className: 'is-note', dataset: { masOff: r1(x) } }, tr('mas.conf.out.row', { at: r1(x) }), ' ', small(tr('mas.conf.back'), { masBring: r1(x) }, then(() => save(without('off', x), () => tr('mas.conf.done.back', { what: word('k'), at: r1(x) }), 'mas.conf.undo.in'), box('k')))));
+    const gone = takenOf(w, list()).map((q) => el('li', { className: 'is-note', dataset: { masOff: r1(q.x) } }, q.wall.id === w.id ? tr('mas.conf.out.row', { at: r1(q.x) }) : tr('mas.conf.out.row.of', { at: r1(q.x), name: masName(q.wall, list()) }), ' ', small(tr('mas.conf.back'), { masBring: r1(q.x) }, then(() => { change(w, 'k', bring(q, list()), 'in', q.x); }, box('k')))));
     const dead = (key, kind, l) => l.map((v) => el('li', { className: 'is-note' }, tr('mas.conf.dead', { what: word(kind), at: r1(v) }), ' ', small(tr('mas.conf.drop'), { masDrop: r1(v) }, then(() => save(without(key, v), undefined, 'mas.conf.undo.out'), box(kind)))));   // asked for, and without room now
-    const adds = (kind) => el('div', { className: 'dc-props' }, ...field(tr('mas.conf.add.' + kind), ctx.numIn(typed[kind], (v) => { typed[kind] = v; }, { id: id + box(kind), empty: true })), el('span', {}), button(tr('mas.conf.add'), { masAdd: kind }, then(() => { const v = typed[kind]; if (!Number.isFinite(v)) { print(tr('mas.conf.add.none')); return; } typed[kind] = NaN; if (!add(w, kind, v)) typed[kind] = v; }, box(kind))));
+    const adds = (kind) => {
+      const b = ctx.numIn(typed[kind], (v) => { typed[kind] = v; }, { id: id + box(kind), empty: true }), go = then(() => { if (b.getAttribute('aria-invalid') === 'true') return; const v = typed[kind]; if (!Number.isFinite(v)) { print(tr('mas.conf.add.none')); return; } typed[kind] = NaN; if (!add(w, kind, v)) typed[kind] = v; }, box(kind));
+      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) setTimeout(() => { if (rec(w.id) === w) go(e); }, 0); });   // a moment later: what was typed is read first
+      return el('div', { className: 'dc-props' }, ...field(tr('mas.conf.add.' + kind), b), el('span', {}), button(tr('mas.conf.add'), { masAdd: kind }, go));
+    };
     const ks = [...C.ks, ...C.shared].sort((a, b) => a.x - b.x), ds = C.ds.filter((d) => d.opening === undefined), rim = C.ds.length - ds.length, near = (l, k, v) => l.some((p) => p.why === 'hand' && Math.abs(p[k] - v) < 1);
     const meets = [...new Map(C.checks.filter((c) => c.status === 'meets').map((c) => [c.id, c])).values()], said = K.inUnits(() => meets.map((c) => checkText(c, list())));
-    return [folded('places', tr('mas.conf.places', { k: ks.length, d: C.ds.length }), [el('h4', { className: 'dc-sub' }, tr('mas.conf.list.k')), el('ul', { className: 'dc-msgs', dataset: { masKs: '' } }, ...ks.map((k, n) => line('k', k, n)), ...gone, ...dead('at', 'k', (w.conf.at || []).filter((x) => !near(C.ks, 'x', x)))), adds('k'),
-      el('h4', { className: 'dc-sub' }, tr('mas.conf.list.d')), el('ul', { className: 'dc-msgs', dataset: { masDs: '' } }, ...ds.map((d, n) => line('d', d, n)), ...(rim ? [el('li', { className: 'is-note' }, tr('mas.conf.rim', { n: rim }))] : []), ...dead('levels', 'd', (w.conf.levels || []).filter((z) => !near(C.ds, 'z0', z)))), adds('d'),
+    return [folded('places', tr('mas.conf.places', { k: ks.length, d: C.ds.length }), [el('h4', { className: 'dc-sub' }, tr('mas.conf.list.k')), el('ul', { className: 'dc-msgs', dataset: { masKs: '' } }, ...ks.map((k) => line('k', k)), ...gone, ...dead('at', 'k', (w.conf.at || []).filter((x) => !near(C.ks, 'x', x)))), adds('k'),
+      el('h4', { className: 'dc-sub' }, tr('mas.conf.list.d')), el('ul', { className: 'dc-msgs', dataset: { masDs: '' } }, ...ds.map((d) => line('d', d)), ...(rim ? [el('li', { className: 'is-note' }, tr('mas.conf.rim', { n: rim }))] : []), ...dead('levels', 'd', (w.conf.levels || []).filter((z) => !near(C.ds, 'z0', z)))), adds('d'),
       el('div', { className: 'dc-actions' }, button(tr('mas.conf.click'), { masTie: '' }, () => ctx.setTool('mtie')))], 'masPlaces'),
     folded('checks', tr('mas.conf.checks', { n: meets.length }), [el('ul', { className: 'dc-msgs', dataset: { masMeets: '' } }, ...said.map((s) => el('li', { className: 'is-note' }, s))), note(codeNotes(ST.model.state).join(' '), { masCode: '' })], 'masChecks')];
   }
@@ -88,7 +95,7 @@ export function mountConfined(ctx, K) {
   function found(l) {
     const g = l && K.over(l, null), w = g && rec(g.w.id); if (!w) return null; if (w.way !== 'confined') return { w, no: 'plain' }; if (o.what === 'd' && plan()) return { w, no: 'flat' };
     const C = of(w); if (o.what === 'd') { const z = g.p[2] - w.z0, d = at(C, 'd', z); return { w, kind: 'd', p: d, v: d ? d.z0 : onCourse(C, z) }; }
-    const x = lineOf(w).of(g.p)[0], k = at(C, 'k', x, Math.min(60, REACH * (K.px(g.p) || 1))); return { w, kind: 'k', p: k, v: k ? k.x : takenAt(w, x) ?? ten(x) };
+    const x = lineOf(w).of(g.p)[0], k = at(C, 'k', x, Math.min(60, REACH * (K.px(g.p) || 1))); return { w, kind: 'k', p: k, v: k ? k.x : takenAt(w, list(), x)?.x ?? ten(x) };
   }
   const shape = (w, p) => { const X = lineOf(w), h = X.across / 2, high = w.z1 - w.z0, row = (off, z) => [p.x0, p.x1].map((x) => [...X.P(x, off), w.z0 + z]); return plan() ? strip(row(-h, high), row(h, high)) : strip(row(0, p.z0 ?? 0), row(0, p.z1 ?? high)); };
   const sized = (w, kind, v) => (kind === 'k' ? { x0: v - w.conf.k.along / 2, x1: v + w.conf.k.along / 2 } : { x0: 0, x1: lineOf(w).L, z0: v, z1: v + w.conf.d.h });
@@ -98,6 +105,7 @@ export function mountConfined(ctx, K) {
     if (!f.p) add(f.w, f.kind, f.v); else if (canTake(f.p)) out(f.w, f.kind, f.p); else print(refused({ why: 'fixed', vars: { by: f.p.why } })); hover(l);
   }
   function toolStarted(t) { if (t === 'mtie' && ST.view) ST.view.partPick = { click: (hit, l) => click(l), move: hover }; }
+  window.addEventListener('cc-input-run', (e) => { const k = { 'place.mtie': 'k', 'place.mdala': 'd' }[e.detail?.id]; if (!k || ST.tool !== 'mtie' || o.what === k) return; o.what = k; K.show(null); ctx.renderProps(); K.tell(how()); });   // CASTILLO or DALA was typed: both open this tool
   const options = () => [el('div', { className: 'dc-props' }, ...field(tr('mas.conf.what-one'), ctx.selectIn([['k', word('k')], ['d', word('d')]], o.what, (v) => { o.what = v; K.show(null); ctx.renderProps(); K.tell(how()); }, { id: 'dc-mt-what' }))), note(tr('mas.conf.click.note'))];
 
   // ---------------------------------------------------------------- grips

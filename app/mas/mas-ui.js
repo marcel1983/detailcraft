@@ -206,7 +206,8 @@ export function mountMasonry(ctx) {
   function over(l, at) {
     const v = ST.view, walls = v ? seen() : []; if (!walls.length) return null;
     if (plan()) { const z = levelZ(), p = v.rayPlane(l, [0, 0, 1], [0, 0, z]), w = p && wallOn(walls, p, { level: z, reach: at?.gw ? 0 : REACH * px(p), beside: at?.e?.kind === 'wall' ? at.e : null }); return w ? { w, p, mas: true } : null; }
-    const hit = v.pickRef(l, (r) => r?.kind === 'masonry', (m) => m === 'masonry'), w = hit.ref && walls.find((x) => x.id === hit.ref.id); return !w || (at && v.depthOf(at.p) <= v.depthOf(hit.point) + 0.5) ? null : { w, p: hit.point, mas: true };
+    const under = (mat) => v.pickRef(l, (r) => r?.kind === 'masonry', (m) => m === mat), pieces = under('masonry'), cast = list().some((x) => x.way === 'confined') ? under('concrete') : pieces;   // asked one by one: together the concrete would be taken also behind the pieces
+    const hit = !pieces.ref || (cast.ref && v.depthOf(cast.point) < v.depthOf(pieces.point)) ? cast : pieces, w = hit.ref && walls.find((x) => x.id === hit.ref.id); return !w || (at && v.depthOf(at.p) <= v.depthOf(hit.point) + 0.5) ? null : { w, p: hit.point, mas: true };
   }
   const openAt = (g) => openingOn(g.w, g.p, { ...opts.opening, inPlan: plan() }), openShown = (g) => { const r = openAt(g); return r.ok ? gapShape(g.w, r.open, plan()) : null; };
   function openDo(g) { const r = openAt(g); if (r.why) { print(whyText(r)); return; } if (edit(tr('rc.undo.opening'), (tx) => tx.updateMasonry(g.w.id, kept(rec(g.w.id), r.patch))) !== null) print((r.pushed ? tr('gwall.pushed') + ' ' : '') + tr('mas.open.done')); }

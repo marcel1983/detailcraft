@@ -48,10 +48,10 @@ Mark {{ui:With tie-columns and bond beams}} in the form or in the panel, and the
 
 The program puts a tie-column at each end, at crossings, at the sides of openings that need them, and between where the distance asks for it. Bond beams go at the foot, at the top, and where an opening or the height asks for one.
 
-- **By a click.** {{ui:Tie-column or bond beam}} is in {{ui:Place}} › {{ui:More}}, or type `TIECOLUMN`. Click a wall to add one and click one to take it out. A tie-column that was taken out comes back with a click at its place. Bond beams need an elevation or the 3D view.
+- **By a click.** {{ui:Tie-column or bond beam}} is in {{ui:Place}} › {{ui:More}}, or type `TIECOLUMN`, or `BONDBEAM` to begin with bond beams. Click a wall to add one and click one to take it out. A tie-column that was taken out comes back with a click at its place. Bond beams need an elevation or the 3D view.
 - **By number.** The list of places in the panel says where each one is and why. Type a number to add or move one, or press {{ui:Take out}}.
 
-A tie-column at an end, a crossing or an opening is not moved: it goes with it. Where two confined walls cross there is one tie-column for both, and taking it out changes both.
+A tie-column at an end, a crossing or an opening is not moved: it goes with it. Where two confined walls cross there is one tie-column for both, and taking it out changes both. The panel of either wall puts it back.
 
 The wall is compared with the detailing minimums of **NTC-Mampostería 2023** (Mexico City). {{ui:Problems}} gives the clause of what does not meet them and what to do. Values marked as a proposal or as from one source are to be confirmed. The text that was read is not the official copy, and no comparison says that the wall is strong enough. The responsible engineer gives the class of building and how the bars go into the foundation.
 

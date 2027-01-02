@@ -72,7 +72,7 @@ export function placeOf(w, A, memo = new Map()) {
   const X = lineOf(w), cf = w.conf, al = cf.k.along, free = Math.max(0, X.H - cf.d.h - (cf.d.top ?? cf.d.h)), small = cf.class === 'small', limit = free > 0 ? spacing(free) : spacing(Infinity), side = frameOver(small), open = w.open || [], near = A.near.get(w) || [];
   const framed = new Set(open.flatMap((o, i) => (o.w > side || o.h > side ? [i] : []))), given = new Map(), shared = [], lost = [];
   for (const { v, m, own } of near) {
-    if (own || !m.ok) continue; const V0 = placeOf(v, A, memo), got = V0.at.get(w) || null, k = got?.of || got; if (!k) { given.set(v, null); if (V0.taken.has(w)) lost.push({ v, x: m.x2 }); continue; }
+    if (own || !m.ok) continue; const V0 = placeOf(v, A, memo), got = V0.at.get(w) || null, k = got?.of || got; if (!k) { given.set(v, null); if (V0.taken.has(w)) lost.push({ v, x: m.x2, x0: m.x2 - lineOf(v).across / 2, x1: m.x2 + lineOf(v).across / 2 }); continue; }
     const V = lineOf(k.wall), xs = [k.x0, k.x1].flatMap((x) => [-1, 1].map((s) => X.of(V.P(x, s * V.across / 2))[0])), x0 = Math.min(...xs), x1 = Math.max(...xs), q = { x0, x1, x: (x0 + x1) / 2, why: 'cross', with: [v.id], wall: k.wall, of: k }, over = shared.find((s) => s.of === k || hits(s, q));
     if (!over) shared.push(q); given.set(v, over || q);
   }
@@ -96,7 +96,8 @@ export function placeOf(w, A, memo = new Map()) {
     for (const i of [...framed].sort((p, q) => open[p].at - open[q].at)) { const o = open[i], e = o.at + o.w; for (const [x0, x1, jamb] of [[o.at - al, o.at, (k) => Math.abs(k.x1 - o.at) <= 1], [e, e + al, (k) => Math.abs(k.x0 - e) <= 1]]) { if (all().some(jamb)) continue; if (inside({ x0, x1 }) && free4({ x0, x1 })) make(x0, x1, 'open'); else miss.push({ why: 'jamb', i, x: (x0 + x1) / 2 }); } }
     for (const c of cf.at || []) { const q = { x0: c - al / 2, x1: c + al / 2 }, i = open.findIndex((o) => hits(q, { x0: o.at, x1: o.at + o.w })), by = !inside(q) ? 'end' : i >= 0 ? 'open' : !free4(q) ? 'k' : null; if (by) miss.push({ why: 'hand', x: c, by, ...(by === 'open' ? { i } : {}) }); else make(q.x0, q.x1, 'hand'); }
     const gone = (x, fits) => { const k = K.filter((q) => fits(q) && Math.abs(q.x - x) <= al).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0]; if (!k) return false; K.splice(K.indexOf(k), 1); for (const [v, q] of at) if (q === k) { at.set(v, null); taken.add(v); } miss.push({ why: 'off', x: k.x, was: k.why }); return true; };
-    const S = all().sort((p, q) => p.x0 - q.x0); for (let i = 1; i < S.length; i++) between(S[i - 1], S[i]);
+    const S = [...all(), ...lost.filter((q) => !all().some((k) => hits(k, q)))].sort((p, q) => p.x0 - q.x0);   // the place of one that another wall took out counts too: the rest stays where it was, and none comes there
+    for (let i = 1; i < S.length; i++) between(S[i - 1], S[i]);
     const later = (cf.off || []).filter((x) => !gone(x, (k) => k.why !== 'hand' && k.why !== 'between'));   // after the division, so that none comes back in its place
     for (const q of lost) if (!all().some((k) => k.x0 < q.x + 1 && q.x - 1 < k.x1)) miss.push({ why: 'off', x: q.x, was: 'cross' });
     for (const x of later) if (!gone(x, (k) => k.why === 'between')) miss.push({ why: 'none', x });
@@ -110,7 +111,7 @@ export function placeOf(w, A, memo = new Map()) {
         const over = (x) => open.find((v) => hits({ x0: x, x1: x + al }, { x0: v.at, x1: v.at + v.w })); for (const x of xs) if (!over(x)) make(x, x + al, 'between');   // those that are moved look for room when the others stand
         for (const x of xs) {
           const o = over(x); if (!o) continue;
-          const to = [o.at - al, o.at + o.w].sort((a, b) => Math.abs(a - x) - Math.abs(b - x)).find((v) => { const s = { x0: v, x1: v + al }; return s.x0 >= p.x1 - E && s.x1 <= q.x0 + E && free4(s) && !open.some((z) => hits(s, { x0: z.at, x1: z.at + z.w })); });   // to the nearest jamb
+          const to = [o.at - al, o.at + o.w].sort((a, b) => Math.abs(a - x) - Math.abs(b - x)).find((v) => { const s = { x0: v, x1: v + al }; return s.x0 >= p.x1 - E && s.x1 <= q.x0 + E && free4(s) && !nobody(s.x0, s.x1) && !open.some((z) => hits(s, { x0: z.at, x1: z.at + z.w })); });   // to the nearest jamb
           if (to === undefined) miss.push({ why: 'between', x: x + al / 2 }); else make(to, to + al, 'between');
         }
         return;

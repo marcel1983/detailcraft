@@ -3,7 +3,7 @@
  * mas/confined-ifc.js — a confined wall (confined.js) in an IFC4 file, and what of it is not read a second time on the way back. No DOM.
  *
  *   writeConfined(x, kit)        kit: what writeMasonry (mas-ifc.js) writes with, and its own helpers
- *     The wall: a body for each panel of pieces, the openings that no castillo frames as voids, the record in the "DetailCraft" set as for every wall of pieces. Where an opening is framed there is no panel and so no void.
+ *     The wall: a body for each panel of pieces, an opening that a panel goes across as a void, the record in the "DetailCraft" set as for every wall of pieces. Where the castillos of an opening stand there is no panel and so no void; with one of them missing there is.
  *     In it (IfcRelAggregates) an IfcColumn for each castillo and an IfcBeam for each dala, and in those their bars. A castillo that two walls share is only in the one that owns it.
  *   masonryChildren(walls, { ids, line, ref, clsName, W }) → Set of ids        the columns and beams of the walls that came back from their record (walls: by id): they and their bars are made again from it
  */
@@ -11,9 +11,9 @@ import { confinedOf, confinedCount, frameOf } from './confined.js';
 import { confinedPieces, homeBars } from './confined-body.js';
 
 export function writeConfined(x, { w, S, R, seed, storeyFor, place, shape, DZ, through, rect, belongs, value, into, inside, made, wallOf, voidOf, rcb, writeBar, schedule, walls }) {
-  const C = confinedOf(x, walls), { at } = frameOf(x), key = 'masonry' + x.id, st = storeyFor(x.z0), o = at(0, 0, 0), way = (p) => p.map((v, k) => v - o[k]), T = way(at(1, 0, 0)), N = way(at(0, 1, 0)), h = C.t / 2, framed = new Set(C.openings.filter((q) => q.framed).map((q) => q.i));
+  const C = confinedOf(x, walls), { at } = frameOf(x), key = 'masonry' + x.id, st = storeyFor(x.z0), o = at(0, 0, 0), way = (p) => p.map((v, k) => v - o[k]), T = way(at(1, 0, 0)), N = way(at(0, 1, 0)), h = C.t / 2, held = new Set(C.panels.flatMap((P) => P.open));
   const lp = place(st, o, [0, 0, 1], T), id = wallOf(x, lp, C.panels.length ? shape(C.panels.map((P) => through(rect(P.x0, P.z0, P.x1, P.z1), h))) : '$'); into(inside, st, id);
-  (x.open || []).forEach((q, i) => { if (!framed.has(i)) voidOf(q, i, id, lp, key, h); });
+  (x.open || []).forEach((q, i) => { if (held.has(i)) voidOf(q, i, id, lp, key, h); });
   const qto = (of, k, set, kind, n, v) => belongs(of, k + ':qto', w.add('IFCELEMENTQUANTITY(' + S(seed(k + ':qto')) + ',$,' + S(set) + ',$,$,(' + w.add(kind + '(' + S(n) + ',$,$,' + R(v) + ',$)') + '))'));
   qto(id, key, 'Qto_WallBaseQuantities', 'IFCQUANTITYAREA', 'NetSideArea', confinedCount(x, walls).m2);
   const concrete = 'Concrete ' + x.conf.fc + ' MPa', box = (a, b, cy, up, long) => w.add('IFCEXTRUDEDAREASOLID(' + w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + w.add('IFCAXIS2PLACEMENT2D(' + w.pt([0, cy]) + ',$)') + ',' + R(a) + ',' + R(b) + ')') + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, 0, up]) + ',$,$)') + ',' + DZ + ',' + R(long) + ')');   // i18n-ignore (a material in the IFC file)

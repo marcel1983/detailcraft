@@ -2,7 +2,7 @@
 title: Muros de block y tabique
 summary: Dibuje un muro con dos clics y queda detallado por piezas: hiladas, piezas enteras, medias y cortadas, puertas y ventanas, los largos que no obligan a cortar, un plano con su elevación y una lista para comprar; con castillos y dalas si los elige. Sin resistencia.
 keywords: muro de block, muro de tabique, mampostería, block de concreto, tabique, tabicón, hilada, hiladas, cuatrapeado, juntas alineadas, junta corrida, mortero, junta, medio block, corte, desperdicio, largo modular, dintel, puerta, ventana, mampostería confinada, muro confinado, castillo, dala, NTC, CASTILLO, DALA, BLOCKWALL, BRICKWALL, MURODEBLOCK, LISTABLOCKS
-from: 2a5e599b
+from: 56bd1e33
 ---
 
 {{ui:Muro de block o tabique}} está en {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Dibujo clásico}} puede escribir `MURODEBLOCK`, y `LISTABLOCKS` para las listas.
@@ -47,10 +47,10 @@ Marque {{ui:Con castillos y dalas}} en el formulario o en el panel, y el muro pa
 
 El programa pone un castillo en cada extremo, en los cruces, a los lados de las aberturas que lo necesitan, y entre ellos donde la distancia lo pide. Las dalas van al pie, arriba, y donde lo pide una abertura o la altura.
 
-- **Con un clic.** {{ui:Castillo o dala}} está en {{ui:Colocar}} › {{ui:Más}}, o escriba `CASTILLO`. Haga clic en un muro para agregar uno, y en uno para quitarlo. El castillo que se quitó vuelve con un clic en su lugar. Las dalas necesitan una elevación o la vista 3D.
+- **Con un clic.** {{ui:Castillo o dala}} está en {{ui:Colocar}} › {{ui:Más}}, o escriba `CASTILLO`, o `DALA` para empezar con las dalas. Haga clic en un muro para agregar uno, y en uno para quitarlo. El castillo que se quitó vuelve con un clic en su lugar. Las dalas necesitan una elevación o la vista 3D.
 - **Por número.** La lista de lugares del panel dice dónde está cada uno y por qué. Escriba un número para agregar o mover, o presione {{ui:Quitar}}.
 
-Un castillo de un extremo, de un cruce o de una abertura no se mueve: va con él. Donde se cruzan dos muros confinados hay un solo castillo para los dos, y quitarlo cambia los dos.
+Un castillo de un extremo, de un cruce o de una abertura no se mueve: va con él. Donde se cruzan dos muros confinados hay un solo castillo para los dos, y quitarlo cambia los dos. Desde el panel de cualquiera de los dos se vuelve a poner.
 
 El muro se compara con los mínimos de detallado de la **NTC-Mampostería 2023** (Ciudad de México). {{ui:Problemas}} da el inciso de lo que no cumple y qué hacer. Los valores marcados como propuesta o de una sola fuente hay que confirmarlos. El texto leído no es la copia oficial, y ninguna comparación dice que el muro resista. El ingeniero responsable da la clase de edificación y cómo entran las varillas en la cimentación.
 

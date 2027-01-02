@@ -8,14 +8,14 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { Node } from './small-page.mjs';
+import { Node, tick } from './small-page.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft', arg('--build') || 'dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href), I = await load('i18n.js'), t = I.t;
 const LANG = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')); I.init({ strings: LANG('en') });
 let pass = 0, fail = 0;
 const say = (v) => String(typeof v === 'string' ? v : JSON.stringify(v)).slice(0, 600), ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x === '' ? '' : ' — ' + say(x))); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, say(a) + ' vs ' + say(b));
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 5).join(' | ')); } };
-const Md = await load('model.js'), Ui = await load('mas/mas-ui.js'), Ed = await load('mas/confined-edit.js'), Co = await load('mas/confined.js'), Cw = await load('mas/confined-words.js'), Ml = await load('mas/mas-list.js'), { confWith } = await load('mas/confined-ui.js');
+const Md = await load('model.js'), Ui = await load('mas/mas-ui.js'), Ed = await load('mas/confined-edit.js'), Co = await load('mas/confined.js'), Cw = await load('mas/confined-words.js'), Ml = await load('mas/mas-list.js'), { confWith } = await load('mas/confined-ui.js'), In = await load('input-detailcraft.js');
 
 /** As in test-detailcraft-masonry-ui.mjs: a plan at 10 mm a pixel, boxes that hold a value, one step of undo for each edit. In 3D a place of the view is a place of the model. */
 function place() {
@@ -49,12 +49,12 @@ await part('a plain wall made confined, and back', () => {
 });
 
 await part('by number', () => {
-  const H = one(); eq(H.all('[data-mas-k]').length, 3, 'its three castillos'); eq(H.all('[data-mas-d]').length, 2, 'its two dalas'); ok(H.text('[data-mas-ks]').includes(t('mas.conf.at.end')) && H.text('[data-mas-ks]').includes(t('mas.conf.at.between')), 'and why each is there'); ok(!H.by('dc-mwp-at-k0') && H.by('dc-mwp-at-k1'), 'only the one between has a box for its place');
+  const H = one(); eq(H.all('[data-mas-k]').length, 3, 'its three castillos'); eq(H.all('[data-mas-d]').length, 2, 'its two dalas'); ok(H.text('[data-mas-ks]').includes(t('mas.conf.at.end')) && H.text('[data-mas-ks]').includes(t('mas.conf.at.between')), 'and why each is there'); ok(!H.by('dc-mwp-at-k-75') && H.by('dc-mwp-at-k-3000'), 'only the one between has a box for its place');
   H.press('[data-mas-add="k"]'); eq(H.last(), t('mas.conf.add.none'), 'no number, no castillo'); H.by('dc-mwp-add-k').type(2000); H.press('[data-mas-add="k"]'); eq([H.w().conf.at, H.last(), H.edits.at(-1)], [[2000], t('mas.conf.done.in', { what: t('mas.conf.one.k'), at: '2000' }), t('mas.conf.undo.in')], 'added'); ok(H.why().includes('hand'), 'by hand', H.why());
   const n = H.edits.length; for (const [x, by] of [[20, 'end'], [5990, 'end'], [2050, 'k']]) { H.by('dc-mwp-add-k').type(x); H.press('[data-mas-add="k"]'); eq(H.edits.length, n, x + ': there is no room, nothing is stored'); ok(H.last().includes(t('mas.conf.by.' + by)), 'and why', H.last()); }
-  const i = H.C().ks.findIndex((k) => k.why === 'hand'); H.set('dc-mwp-at-k' + i, 1800); eq([H.w().conf.at, H.last()], [[1800], t('mas.conf.done.move', { what: t('mas.conf.one.k'), at: '1800' })], 'moved'); H.press('[data-mas-take="k@1800"]'); eq([H.w().conf.at, H.ks()], [undefined, [75, 3000, 5925]], 'taken out: nothing of it stays');
+  H.set('dc-mwp-at-k-2000', 1800); eq([H.w().conf.at, H.last()], [[1800], t('mas.conf.done.move', { what: t('mas.conf.one.k'), at: '1800' })], 'moved'); H.press('[data-mas-take="k@1800"]'); eq([H.w().conf.at, H.ks()], [undefined, [75, 3000, 5925]], 'taken out: nothing of it stays');
   H.press('[data-mas-take="k@3000"]'); eq([H.w().conf.off, H.ks()], [[3000], [75, 5925]], 'the one between too'); ok(H.panel.textContent.includes('6.2.1.1.a'), 'what does not meet the norm is said with its clause'); ok(H.text('[data-mas-notes]').includes(t('mas.conf.do.removed')) && H.text('[data-mas-notes]').includes(t('mas.conf.do.k-space')), 'and what to do', H.text('[data-mas-notes]')); H.press('[data-mas-bring="3000"]'); eq([H.w().conf.off, H.ks()], [undefined, [75, 3000, 5925]], 'and it comes back');
-  H.by('dc-mwp-at-k1').type(2600); eq([H.w().conf.at, H.ks()], [[2600], [75, 2600, 5925]], 'the one between moved: it is one by hand, and no other is needed');
+  H.by('dc-mwp-at-k-3000').type(2600); eq([H.w().conf.at, H.ks()], [[2600], [75, 2600, 5925]], 'the one between moved: it is one by hand, and no other is needed');
   H.by('dc-mwp-add-d').type(1400); H.press('[data-mas-add="d"]'); eq([H.w().conf.levels, H.C().ds.map((d) => d.why)], [[1400], ['floor', 'hand', 'roof']], 'a dala'); H.by('dc-mwp-add-d').type(2600); H.press('[data-mas-add="d"]'); eq(H.w().conf.levels, [1400], 'none where there is no room'); ok(H.last().includes(t('mas.conf.by.top')) || H.last().includes(t('mas.conf.by.d')), 'and why', H.last()); H.press('[data-mas-take="d@1400"]'); eq(H.w().conf.levels, undefined, 'taken out'); eq(H.all('[data-mas-take]').filter((b) => b.dataset.masTake[0] === 'd').length, 0, 'those at foot and top cannot be');
   const met = H.panel.querySelector('[data-mas-meets]').querySelectorAll('li'); ok(met.length > 5 && met.every((l) => /NTC-M 2023/.test(l.textContent)), 'what meets, each with the norm'); ok(H.text('[data-mas-code]').includes(t('mas.conf.dwg.code.copy')), 'and once that the text is not the official copy'); ok(!/strong enough|safe/i.test(H.panel.textContent), 'nothing says that it is strong enough');
 });
@@ -85,6 +85,52 @@ await part('grips', () => {
 await part('two walls that cross', () => {
   const H = one(); let id2; H.m.change('w', (tx) => { id2 = tx.addMasonry({ a: [3000, -2000], b: [3000, 2000], z0: 0, z1: 2700, piece: P, way: 'confined', conf: {} }); }); H.ctx.renderProps(); eq(H.why()[1], 'cross', 'one castillo of both'); H.press('[data-mas-take="k@3000"]'); ok(H.last().includes(t('mas.conf.both', { names: H.walls().map((w) => t('mas.name.n', { n: w.no })).join(', ') })), 'taken out, it says of which walls it was', H.last()); const V = () => Co.confinedOf(H.walls()[1], H.walls()); eq([H.w().conf.off, V().shared.length], [[3000], 0], 'neither has it'); H.undo(); eq(V().shared.length, 1, 'undone, both have it');
   H.by('dc-mwp-add-k').type(1500); H.pick(id2); ok(!(H.by('dc-mwp-add-k').value > 0), 'a number typed for a wall is not kept for the next one'); ok(H.text('[data-mas-ks]').includes(H.C().ks[1].type), 'its type too', H.text('[data-mas-ks]')); ok(H.text('[data-mas-ks]').includes(t('mas.conf.of', { name: t('mas.name.n', { n: 1 }) })), 'in the other wall it says whose it is', H.text('[data-mas-ks]')); H.press(`[data-mas-take="${V().shared[0].id}"]`); eq([H.walls()[0].conf.off, H.walls()[1].conf.off], [[3000], undefined], 'taken out there, the one that has it says so');
+});
+
+await part('the castillo of a corner taken out, seen from the other wall', () => {
+  for (const [what, a, b, x] of [['a corner', [0, 0], [0, 4000], 0], ['a crossing', [3000, -2000], [3000, 2000], 2000]]) {
+    const H = one(); let id2; H.m.change('w', (tx) => { id2 = tx.addMasonry({ a, b, z0: 0, z1: 2700, piece: P, way: 'confined', conf: {} }); }); const two = () => H.walls()[1], V = () => Co.confinedOf(two(), H.walls()), both = t('mas.conf.both', { names: H.walls().map((w) => t('mas.name.n', { n: w.no })).join(', ') }); H.pick(id2); const s = V().shared[0], off = () => H.w().conf.off; H.press(`[data-mas-take="${s.id}"]`); ok(off()?.length === 1 && !V().shared.length, what + ': out of both');
+    ok(!V().ks.some((k) => Math.abs(k.x - x) < 150), what + ': the second wall makes none there', V().ks.map((k) => k.x)); ok(H.text('[data-mas-ks]').includes(t('mas.conf.out.row.of', { at: String(x), name: t('mas.name.n', { n: 1 }) })), what + ': the list says so, and whose it is', H.text('[data-mas-ks]')); const n = H.edits.length; H.press(`[data-mas-bring="${x}"]`); eq([off(), two().conf.at, V().shared.length, H.edits.length], [undefined, undefined, 1, n + 1], what + ': put back from the panel of the second wall, in one step'); ok(H.last().includes(both) && H.last().includes(t('mas.conf.done.back', { what: t('mas.conf.one.k'), at: String(x) })), what + ': and it says of which walls', H.last()); H.undo();
+    H.by('dc-mwp-add-k').type(x + 100); H.press('[data-mas-add="k"]'); eq([off(), two().conf.at, V().crossings[0].done], [undefined, undefined, true], what + ': a typed place where it would stand brings it back, and no other one'); H.undo();
+    H.ctx.setTool('mtie'); H.ST.view.pickRef = (l) => ({ ref: { kind: 'masonry', id: id2 }, point: l }); H.ST.view.mode = '3d'; H.tie(what === 'a corner' ? [0, 60, 1000] : [3000, 60, 1000]); eq([off(), two().conf.at, V().crossings[0].done], [undefined, undefined, true], what + ': and a click'); H.undo(); H.tie(what === 'a corner' ? [0, 1000, 1000] : [3000, 800, 1000]); eq([off()?.length, two().conf.at], [1, [what === 'a corner' ? 1000 : 2800]], what + ': elsewhere a new one goes in');
+  }
+});
+
+await part('another project', () => {
+  const H = one({}, { k: { along: 200 }, at: [2000], off: [75] }); H.tick('dc-mwp-conf', false); const m2 = new Md.Model(Md.emptyState('Other')); let id; m2.change('w', (tx) => { id = tx.addMasonry({ a: [0, 0], b: [6000, 0], z0: 0, z1: 2700, piece: P }); }); eq(id, H.id, 'its first wall has the same id'); H.ST.model = m2; H.ui.refreshed(); const box = new Node('div'); box.replaceChildren(...H.ui.props(m2.state.masonry[0])); const b = [...box.walk()].find((q) => q.getAttribute('id') === 'dc-mwp-conf'); b.checked = true; b.dispatchEvent({ type: 'change', target: b }); eq([H.w().conf.k.along, H.w().conf.at, H.w().conf.off], [150, undefined, undefined], 'a wall of another project begins with the first values');
+});
+
+await part('the keys, and the box that has the focus', async () => {
+  const H = one(), b = H.by('dc-mwp-add-k'); document.body.append(H.panel); document.getElementById = (i) => [...document.body.walk()].find((q) => q.getAttribute('id') === i) || null; b.focus(); b.type(1500); b.dispatchEvent({ type: 'keydown', key: 'Enter', target: b }); await tick(); await tick(); eq(H.w().conf.at, [1500], 'Enter adds it'); ok(H.ks().includes(1500), 'it stands'); H.undo();
+  H.by('dc-mwp-add-k').type(2000); H.press('[data-mas-add="k"]'); const moved = H.by('dc-mwp-at-k-2000'); moved.focus(); moved.type(5000); await tick(); await tick(); eq([H.w().conf.at, document.activeElement?.getAttribute('id'), document.activeElement?.value], [[5000], 'dc-mwp-at-k-5000', 5000], 'after a move the focus is in the box of the one that moved'); const ids = H.all('[data-mas-k]').map((l) => l.querySelector('input')?.getAttribute('id')).filter(Boolean); eq(ids, H.C().ks.filter((k) => k.why !== 'end').map((k) => 'dc-mwp-at-k-' + Math.round(k.x)), 'each box is called by its place'); ok(H.all('[data-mas-take]').every((q) => q.getAttribute('id')), 'and each button has a name to come back to'); document.body.replaceChildren(); delete document.getElementById;
+});
+
+await part('one where there is one already', () => {
+  const H = one({}, { at: [1500] }), file = H.m.toJSON(), no = (x, by, m) => { const n = H.edits.length; H.by('dc-mwp-add-k').type(x); H.press('[data-mas-add="k"]'); eq([H.edits.length, H.m.toJSON() === file], [n, true], m + ': nothing is stored'); ok(H.last().includes(t('mas.conf.by.' + by)) && !H.last().includes(t('mas.conf.done.in', { what: t('mas.conf.one.k'), at: String(x) })), m + ': it is said why', H.last()); }; no(1500, 'k', 'the same place'); no(1501, 'k', 'one millimetre beside'); no(Math.round(H.C().ks.find((k) => k.why === 'between').x), 'k', 'one of the rule'); H.by('dc-mwp-add-d').type(2550); const n = H.edits.length; H.press('[data-mas-add="d"]'); eq(H.edits.length, n, 'a dala on the one at the top');
+  const G = one({}, { at: [1500, 4500] }); G.set('dc-mwp-at-k-1500', 4500); eq([G.w().conf.at, G.edits.length], [[1500, 4500], 0], 'nor moved onto another one: it would be lost');
+});
+
+await part('moved to where one was taken out', () => {
+  const H = one({}, { at: [2000], off: [3000] }); H.set('dc-mwp-at-k-2000', 3000); eq([H.w().conf.at, H.w().conf.off, H.edits.length], [[3000], undefined, 1], 'it stands there, and nothing is taken out'); ok(!H.panel.querySelector('[data-mas-off]') && !H.C().checks.some((c) => c.id === 'off-none' || c.id === 'removed'), 'the list says one thing');
+  const E = one({}, { at: [2000], off: [75] }); E.set('dc-mwp-at-k-2000', 80); eq([E.w().conf.at, E.w().conf.off, E.why()[0]], [undefined, undefined, 'end'], 'at an end the one of the end stands again'); ok(E.last().includes(t('mas.conf.done.back', { what: t('mas.conf.one.k'), at: '75' })), 'and that is said, with its place', E.last());
+  const F = one({}, { off: [3000] }); F.by('dc-mwp-add-k').type(2950); F.press('[data-mas-add="k"]'); ok(F.last().includes('3000') && !F.w().conf.off, 'one that comes back is said at its own place', F.last());
+});
+
+await part('an opening that goes', () => {
+  const D = { kind: 'door', at: 1000, sill: 0, w: 900, h: 2100 }, N = { kind: 'window', at: 3600, sill: 900, w: 1200, h: 1200 }, H = one({ open: [D, N] }, { off: [1975, 3525] }), C0 = H.C(); eq(C0.ks.filter((k) => k.why === 'open').length, 2, 'two of four taken out'); const r = Ed.kept(H.w(), { open: [N] }); eq(r.conf?.off, [3525], 'with the door goes what was said beside it; the window keeps its own'); eq(Ed.kept(H.w(), { open: [D, { ...N, w: 300, h: 300 }] }).conf?.off, [1975], 'so small that it has no castillos: the same');
+  eq(Ed.kept(H.w(), { open: [] }).conf?.off, undefined, 'both gone'); eq(Ed.kept({ ...H.w(), conf: { ...H.w().conf, off: [5925] } }, { open: [N] }).conf?.off ?? [5925], [5925], 'what is elsewhere stays'); const Q = one({ open: [D, { ...N, at: 2050 }] }, { off: [1975] }); eq(Ed.kept(Q.w(), { open: [{ ...N, at: 2050 }] }).conf?.off ?? [1975], [1975], 'one between two openings is still beside the other');
+});
+
+await part('a click on the concrete of one, in 3D', () => {
+  const H = one(), id = H.w().id; let two; H.m.change('w', (tx) => { tx.updateMasonry(id, { conf: { ...H.w().conf, at: [1500] } }); two = tx.addMasonry({ a: [0, 2000], b: [6000, 2000], z0: 0, z1: 2700, piece: P, way: 'confined', conf: {} }); }); const v = H.ST.view, of2 = (i) => H.walls().find((w) => w.id === i).conf; v.mode = '3d'; H.ctx.setTool('mtie'); let seen; v.depthOf = (p) => p[1]; v.pickRef = (l, only, mat) => { const h = seen.find((q) => mat(q.mat) && only({ kind: 'masonry', id: q.id })); return h ? { ref: { kind: 'masonry', id: h.id }, point: h.p } : { ref: null, point: null }; };
+  seen = [{ mat: 'concrete', id, p: [1500, 60, 1000] }]; H.tie([1500, 60, 1000]); eq(of2(id).at, undefined, 'the castillo is concrete and the click finds it'); H.undo();
+  seen = [{ mat: 'masonry', id: two, p: [1000, 2060, 1000] }, { mat: 'concrete', id, p: [1500, 60, 1000] }]; H.tie([1500, 60, 1000]); eq([of2(id).at, of2(two).at], [undefined, undefined], 'before the pieces of a wall behind it'); H.undo();
+  seen = [{ mat: 'masonry', id, p: [1000, 60, 1000] }, { mat: 'concrete', id: two, p: [3000, 2060, 1000] }]; H.tie([1000, 60, 1000]); eq([of2(id).at?.length, of2(two).off], [2, undefined], 'and not one that stands behind the pieces');
+});
+
+await part('CASTILLO and DALA', () => {
+  const heard = [], was = window.addEventListener; window.addEventListener = (k, f) => { if (k === 'cc-input-run') heard.push(f); }; const H = one(); window.addEventListener = was; const word = (id) => { H.ctx.setTool('mtie'); heard.forEach((f) => f({ detail: { id } })); return [H.by('dc-mt-what').value, H.last()]; }; eq(word('place.mdala'), ['d', t('mas.conf.how.d')], 'DALA: a click puts a dala'); eq(word('place.mtie'), ['k', t('app.tool.how.mtie')], 'CASTILLO: a castillo'); H.ctx.setTool('select'); heard.forEach((f) => f({ detail: { id: 'place.mdala' } })); eq(H.ST.tool, 'select', 'nothing when the tool is not there');
+  eq([In.STYLES.drafting.typed['place.mtie'].includes('CASTILLO'), In.STYLES.drafting.typed['place.mdala'].includes('DALA'), In.COMMANDS.find((c) => c.id === 'place.mdala').sel], [true, true, In.COMMANDS.find((c) => c.id === 'place.mtie').sel], 'two words, one button');
 });
 
 await part('Problems', () => {

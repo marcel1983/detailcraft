@@ -48,6 +48,11 @@ await part('sections, details and tables', () => {
   const f = allSaid(sheets(FULL, 'A1')); for (const k of ['corner', 'edge', 'types']) ok(f.includes(t('mas.conf.dwg.' + k)), k); ok(f.includes(t('mas.conf.dwg.foot', { into: '400' })) && !f.includes(t('mas.conf.dwg.foot.none')), 'the foot as it was given'); ok(f.includes(t('mas.conf.dwg.door')), 'a door that cuts the dala');
 });
 
+await part('a foot that goes deep', () => {
+  for (const [into, hook] of [[900, 180], [1500, 90], [2000, undefined]]) { const l = sheets(wall({}, { foot: { into, ...(hook ? { hook } : {}) } }), 'A1'), d = l.flatMap((s) => s.S.dims).filter((q) => q.view === 'fig' && q.value === into), paths = l.flatMap((s) => s.S.items).filter((i) => i.k === 'path' && i.vw === 'fig'); ok(d.length === 1, into + ': its depth is measured'); ok(paths.filter((i) => i.pts.length === 2).length > 20, 'drawn'); const zig = (w) => { const q = sheets(w, 'A1').flatMap((s) => s.S.items).filter((i) => i.k === 'path' && i.vw === 'fig' && i.w === 0.13 && i.pts.length === 2 && Math.abs(Math.abs(i.pts[0][1] - i.pts[1][1]) - 3) < 1e-6 && Math.abs(Math.abs(i.pts[0][0] - i.pts[1][0]) - 1) < 1e-6); return q.length; }; eq([zig(wall({}, { foot: { into, ...(hook ? { hook } : {}) } })), zig(wall({}, { foot: { into: 400 } }))], [2, 0], into + ': two break lines; none when it is drawn whole'); }
+  const turned = (hook) => { const w = wall({}, { foot: { into: 900, ...(hook ? { hook } : {}) } }); return sheets(w, 'A1').flatMap((s) => s.S.items).filter((i) => i.k === 'path' && i.vw === 'fig' && i.w === 0.35).length; }; ok(turned(90) > turned() && turned(180) > turned(), 'and the hook is seen', [turned(), turned(90), turned(180)]);
+});
+
 /** Words on words, off the sheet, or with a line through them. Leaders and lines that end at a word are made so that they stop before it. */
 function faults(s, paper) {
   return D.withSheet({ paper, scale: null }, () => {

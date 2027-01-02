@@ -19,6 +19,7 @@
  *   bodyOf(w)                   for gwall.js and gwall-edit.js        moveMasonry(w, f, flipped) → w somewhere else; flipped: f is a mirror. Start and openings are counted from a, so they stay
  *   fromGeneric(g, piece, o) → { ok, w, was: its thickness } | { why, vars }        of a generic wall, without its number. o: other fields of the record
  *   numberedMasonry(w, list) → w with a number that none of the list has
+ *   numbersFor(got, list) → Map(wall of got → its number beside those of the list), rising as their own did; empty when none is confined: of two that cross the lower number has the castillo (confined-place.js), so a copy keeps who that is
  */
 import { checkGeneric, moveGeneric, numberedGeneric } from '../gwall.js';
 import { sameSizes, jointOf } from './mas-pieces.js';
@@ -69,3 +70,9 @@ export function fromGeneric(g, piece, o = {}) {
   return r.ok ? { ...r, was: g.t } : r;
 }
 export const numberedMasonry = (w, list = []) => numberedGeneric(w, list);
+export function numbersFor(got = [], list = []) {
+  const out = new Map(); if (!got.some((w) => w.way === 'confined')) return out;
+  const taken = new Set(list.map((w) => w.no)); let most = Math.max(0, ...list.map((w) => w.no || 0)), last = 0;
+  for (const w of [...got].sort((a, b) => (a.no || 0) - (b.no || 0))) { const n = w.no > last && !taken.has(w.no) ? w.no : Math.max(most, last) + 1; out.set(w, n); last = n; most = Math.max(most, n); }
+  return out;
+}

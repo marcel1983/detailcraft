@@ -357,11 +357,12 @@ export function confinedSheets(kit, state, built, w, i = 0) {
     });
   }
   function footing(k) {
-    const f = k.foot, deep = f ? f.into : 0, shown = deep > 800 ? 400 : deep, win = [k.x0 - 120, k.x1 + 250, -shown - 60, 420], to = ([x, z]) => [(x - k.x0) / FIG, z / FIG], d = C.ds.find((q) => q.why === 'floor');
+    const f = k.foot, deep = f ? f.into : 0, long = deep > 800, shown = long ? 200 : deep, win = [k.x0 - 120, k.x1 + 250, long ? -shown : -shown - 60, 420], to = ([x, z]) => [(x - k.x0) / FIG, z / FIG], under = [win[0], win[1], -deep - 60, -deep + 240], up = deep - shown - 240 - 40, low1 = ([x, z]) => to([x, z + up]),   // long: a piece of it is left out between two break lines, and the end is drawn
+      d = C.ds.find((q) => q.why === 'floor');
     return figure(fact('detail.foot', { type: k.type }), [k.type, f, Math.round(k.x1 - k.x0)], (G) => {
-      const l2 = clip(G, win, to), words = kit.wrapped(f ? fact('foot', { into: lenText(f.into) }) + (f.hook ? ' ' + fact('foot.hook', { a: f.hook }) : '') : fact('foot.none'), 48, H), low = to([0, win[2]])[1];
-      words.forEach((s, j) => G.T(s.trim(), 0, low - 3.5 - j * 3, H)); G.T(k.type, to([(k.x0 + k.x1) / 2, 0])[0], 43.5, H, { align: 'center' }); front(G, [k, ...(d ? [d] : [])], win, to); l2(k.x0, 0, k.x0, high, BODY); l2(k.x1, 0, k.x1, high, BODY); G.P([to([win[0], 0]), to([win[1], 0])], EDGE);
-      for (const s of d?.spans || []) l2(s.x0, d.z1, s.x1, d.z1, BODY); if (shown && shown === deep) G.Y(-deep / FIG, 0, to([win[0], 0])[0] - 3, to([win[0], 0])[0], deep);
+      const l2 = clip(G, win, to), words = kit.wrapped(f ? fact('foot', { into: lenText(f.into) }) + (f.hook ? ' ' + fact('foot.hook', { a: f.hook }) : '') : fact('foot.none'), 48, H), low = long ? low1([0, under[2]])[1] : to([0, win[2]])[1];
+      words.forEach((s, j) => G.T(s.trim(), 0, low - 3.5 - j * 3, H)); G.T(k.type, to([(k.x0 + k.x1) / 2, 0])[0], 43.5, H, { align: 'center' }); front(G, [k, ...(d ? [d] : [])], win, to); if (long) { front(G, [k], under, low1); for (const y of [to([0, win[2]])[1], low1([0, under[3]])[1]]) { const a = to([k.x0, 0])[0] - 3, b = to([k.x1, 0])[0] + 3, m = (a + b) / 2; G.P([[a, y], [m - 1, y], [m - 0.5, y + 1.5], [m + 0.5, y - 1.5], [m + 1, y], [b, y]], THIN); } } l2(k.x0, 0, k.x0, high, BODY); l2(k.x1, 0, k.x1, high, BODY); G.P([to([win[0], 0]), to([win[1], 0])], EDGE);
+      for (const s of d?.spans || []) l2(s.x0, d.z1, s.x1, d.z1, BODY); if (deep) G.Y(long ? low1([0, -deep])[1] : -deep / FIG, 0, to([win[0], 0])[0] - 3, to([win[0], 0])[0], deep);
     });
   }
   /** The table of types, in as many parts as the height of a sheet asks for. What is of one type and has other bars, ties or laps has a row of its own, with its place. */

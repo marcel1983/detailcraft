@@ -2,7 +2,7 @@
 title: Muros de bloque y ladrillo
 summary: Dibuje un muro con dos clics y queda detallado por piezas: hiladas, piezas enteras, medias y cortadas, puertas y ventanas, las longitudes que no obligan a cortar, un plano con su alzado y una lista para comprar; con pilares de atado y zunchos si los elige. Sin resistencia.
 keywords: muro de bloque, muro de ladrillo, fábrica, albañilería, bloque de hormigón, ladrillo, hilada, hiladas, a matajunta, junta corrida, mortero, junta, medio bloque, corte, mermas, longitud modular, dintel, puerta, ventana, fábrica confinada, muro confinado, pilar de atado, zuncho, castillo, dala, NTC, CASTILLO, DALA, BLOCKWALL, BRICKWALL, MURODEBLOCK, LISTABLOCKS
-from: 2a5e599b
+from: 56bd1e33
 ---
 
 {{ui:Muro de bloque o ladrillo}} está en {{ui:Colocar}} › {{ui:Más}}. En los menús de {{ui:Clásico de delineación}} puede escribir `MURODEBLOCK`, y `LISTABLOCKS` para las listas.
@@ -47,10 +47,10 @@ Marque {{ui:Con pilares de atado y zunchos}} en el formulario o en el panel, y e
 
 El programa pone un pilar de atado en cada extremo, en los cruces, a los lados de los huecos que lo necesitan, y entre ellos donde la distancia lo pide. Los zunchos van al pie, arriba, y donde lo pide un hueco o la altura.
 
-- **Con un clic.** {{ui:Pilar de atado o zuncho}} está en {{ui:Colocar}} › {{ui:Más}}, o escriba `CASTILLO`. Haga clic en un muro para añadir uno, y en uno para quitarlo. El pilar que se quitó vuelve con un clic en su sitio. Los zunchos necesitan un alzado o la vista 3D.
+- **Con un clic.** {{ui:Pilar de atado o zuncho}} está en {{ui:Colocar}} › {{ui:Más}}, o escriba `CASTILLO`, o `DALA` para empezar con los zunchos. Haga clic en un muro para añadir uno, y en uno para quitarlo. El pilar que se quitó vuelve con un clic en su sitio. Los zunchos necesitan un alzado o la vista 3D.
 - **Por número.** La lista de lugares del panel dice dónde está cada uno y por qué. Escriba un número para añadir o mover, o pulse {{ui:Quitar}}.
 
-Un pilar de un extremo, de un cruce o de un hueco no se mueve: va con él. Donde se cruzan dos muros confinados hay un solo pilar para los dos, y quitarlo cambia los dos.
+Un pilar de un extremo, de un cruce o de un hueco no se mueve: va con él. Donde se cruzan dos muros confinados hay un solo pilar para los dos, y quitarlo cambia los dos. Desde el panel de cualquiera de los dos se vuelve a poner.
 
 El muro se compara con los mínimos de armado de la **NTC-Mampostería 2023** (Ciudad de México). {{ui:Problemas}} da el apartado de lo que no cumple y qué hacer. Los valores marcados como propuesta o de una sola fuente hay que confirmarlos. El texto leído no es la copia oficial, y ninguna comparación dice que el muro resista. El técnico responsable da la clase de edificación y cómo entran las barras en la cimentación.
 

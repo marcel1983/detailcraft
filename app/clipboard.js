@@ -53,7 +53,7 @@ import { carryHeld, bringHeld } from './analysis-held.js';   // the supports of 
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { shaped } from './rc/outline.js';
 import { rcSpot } from './rc-move.js';
-import { usesMasonry, moveMasonry, bodyOf, LIMITS as MASONRY } from './mas/mas-rec.js';
+import { usesMasonry, moveMasonry, numbersFor, bodyOf, LIMITS as MASONRY } from './mas/mas-rec.js';
 import { moveGeneric, edgesOf, footprint, LIMITS as GWALL } from './gwall.js';
 import { usesSkylights, moveCover, movedDeck, cornersOf as coverCorners, linesOf as coverLines, letGo, placeOf, shapesUsed, LIMITS as COVER } from './cover/cover-rec.js';
 import { trimShapesUsed, TRIM } from './cover/trims.js';
@@ -371,7 +371,8 @@ export function pasteInto(tx, clip, offset = [0, 0, 0], { back = false, home = n
     for (const { id: old, host, ...b } of clip.loose) { keep(old); const [id] = tx.addLoose([{ ...b, ...(back && host ? { host } : {}), pts: b.pts.map((p) => add(p, off)) }]); bars.set(old, id); refs.push({ kind: 'rcbar', id }); }
   }
   for (const w of clip.genericWalls || []) { const { id: old, ...rest } = w; keep(old); const id = tx.addGeneric(moveGeneric(rest, (p) => add(p, off))); bars.set(old, id); refs.push({ kind: 'gwall', id }); }
-  for (const w of clip.masonry || []) { const { id: old, ...rest } = w; keep(old); const id = tx.addMasonry(moveMasonry(rest, (p) => add(p, off))); bars.set(old, id); refs.push({ kind: 'masonry', id }); }
+  const nos = numbersFor(clip.masonry, tx.s.masonry);
+  for (const w of clip.masonry || []) { const { id: old, ...rest } = w; keep(old); const id = tx.addMasonry(moveMasonry(nos.has(w) ? { ...rest, no: nos.get(w) } : rest, (p) => add(p, off))); bars.set(old, id); refs.push({ kind: 'masonry', id }); }
   // surfaces of sheets: on the copy of what they stand on; on the same thing when they come back to their place; else by points. A shape that this project has already is used
   const typed = new Map(), same2 = ({ id: a, ...p }, { id: b, ...q }) => alike(p, q);
   for (const q of clip.covers?.length ? clip.coverShapes || [] : []) { const has = (tx.s.coverShapes || []).find((x) => same2(x, q)); if (has) typed.set(q.id, has.id); else { keep(q.id); typed.set(q.id, tx.addCoverShape(q)); } }
