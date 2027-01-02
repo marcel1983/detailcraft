@@ -18,7 +18,7 @@
  *   confinedCount(w, walls) as countOf        confinedSmall(w, walls) as smallOf        confinedFill(w, walls) → [{ n, h, over?, under? }], the strips to fill, over and under by their number in w.open
  *   confinedQty(w, walls) → { fc, castillos: { n, m3, form }, dalas: { n, m, m3, form }, m3, form, rows: [{ type, n, size: [a, b], len, m3, form }] }        m³, m², m of dala; len in mm, of all
  *   typesOf(walls) → Map key → 'K-1' | 'D-1' …        neighbours(w, walls) → [wall] its layout hangs on        solved(a, b, walls) → is their crossing worked out
- *   confinedProblems(walls) → [{ code: 'mas-conf' (does not meet) | 'mas-conf-note' (somebody has to say something), ids, text }]        each kind once for a wall, a crossing once for its two walls
+ *   confinedProblems(walls) → [{ code: 'mas-conf' (does not meet) | 'mas-conf-note' (somebody has to say something), ids, text }]        with its clause and what to do        each kind once for a wall, a crossing once for its two walls
  *   frameOf(w) → { at(x, off, z) → [X, Y, Z] }        splitConf(conf, s) → [conf, conf]        insetOf(conf) → how far bars end inside a face        barFor(name)        tieFy(conf, tie)
  *   hookOf(bar) → { rc, tail, add }: a hook of 90°: its bend, its end from the middle of the bar it turns from, what it adds to the bar's length        tieFits(bar, a, b) → can one of these outer sides be bent        lapsAlong(A, lap, add)
  *
@@ -32,7 +32,7 @@ import { layOf, countOf, smallOf, advise } from './mas-lay.js';
 import { lineOf, lookAt, depsOf, placeOf } from './confined-place.js';
 import { PLAIN_FY } from './confined-rec.js';
 import { masName } from './mas-words.js';
-import { checkText } from './confined-words.js';
+import { checkText, checkDo } from './confined-words.js';
 import { t as tr } from '../i18n.js';
 import * as N from '../codes/ntcm-2023.js';
 
@@ -227,7 +227,7 @@ export function splitConf(conf, s) { const half = (f, by) => { const { at, off, 
 
 const ASKED = new Set(['foot', 'no-class', 'cross', 'door-dala', 'off-none', 'hand-room', 'level-room', 'hook-room']);
 export function confinedProblems(walls) {
-  const out = [], put = (code, ids, w, c, more = 0) => out.push({ code, ids, text: masName(w, walls) + ': ' + checkText(c, walls) + (more ? ' ' + tr('mas.conf.also', { n: more }) : '') });
+  const out = [], put = (code, ids, w, c, more = 0) => out.push({ code, ids, text: masName(w, walls) + ': ' + [checkText(c, walls), checkDo(c)].filter(Boolean).join(' ') + (more ? ' ' + tr('mas.conf.also', { n: more }) : '') });
   for (const w of walls) {
     if (w.way !== 'confined') continue; const C = confinedOf(w, walls), by = new Map(); for (const c of C.checks) { const k = c.id + '|' + c.status; if (c.status !== 'meets' && c.id !== 'cross') (by.get(k) || by.set(k, []).get(k)).push(c); }
     for (const l of by.values()) if (l[0].status === 'not' || ASKED.has(l[0].id)) put(l[0].status === 'not' ? 'mas-conf' : 'mas-conf-note', [w.id], w, l[0], l.length - 1);

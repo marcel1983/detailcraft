@@ -40,7 +40,7 @@ export function mountToolOptions(ctx) {
     if (ST.tool === 'stair') return ctx.stairForm(opts.stair, (patch) => { deepAssign(opts.stair, patch); renderProps(); }, true);
     if (['wall', 'slab', 'opening', 'wallcut', 'walltrim'].includes(ST.tool)) return ctx.rcPlace.options();   // rc-place-ui.js
     if (ST.tool === 'gwall' || ST.tool === 'gwallcut') return ctx.gwall.options();   // gwall-ui.js
-    if (ST.tool === 'mwall') return ctx.masonry.options();   // mas/mas-ui.js
+    if (ST.tool === 'mwall' || ST.tool === 'mtie') return ctx.masonry.options();   // mas/mas-ui.js
     if (['cover', 'coverdeck', 'coveropen', 'covercut', 'coverdrain'].includes(ST.tool)) return ctx.cover.options();   // cover/cover-ui.js
     const o = opts[ST.tool];
     const p = el('div', { className: 'dc-props' });

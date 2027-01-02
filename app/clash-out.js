@@ -8,6 +8,7 @@
  */
 import { t, has } from './i18n.js';
 import { clashItems, nearOf } from './clash-items.js';
+import { noteOf } from './mas/confined-clash.js';
 import { rulesOf, sayRule, sayGroup } from './clash-rules.js';
 import { textWidth } from './pdf.js';
 
@@ -17,7 +18,7 @@ export function ruleRows(res, state) { const by = new Map(res.checked.map((c) =>
 export function clashSheets(res, state, { items = res.items } = {}) {
   const L = clashItems({ ...res, items }, state), src = new Map(items.map((x) => [x.id, x]));
   const rows = [['no', 'state', 'rule', 'a', 'b', 'd', 'near', 'x', 'y', 'z', 'since', 'note', 'by', 'when', 'ga', 'gb'].map((k) => t('clash.x.' + k))];
-  L.forEach((c, i) => { const x = src.get(c.id), say = (p) => [p.group, p.mark, p.name, p.model].filter(Boolean).join(' · '); rows.push([i + 1, sayState(x), c.ruleName, say(c.pieces[0]), say(c.pieces[1]), c.kind === 'twice' ? 0 : x.through ? '' : c.distance, nearOf(state, c.point), ...c.point.map(Math.round), c.since, c.note, c.by, c.when, c.pieces[0].guid, c.pieces[1].guid]); });
+  L.forEach((c, i) => { const x = src.get(c.id), say = (p) => [p.group, p.mark, p.name, p.model].filter(Boolean).join(' · '); rows.push([i + 1, sayState(x), [c.ruleName, noteOf(x)].filter(Boolean).join('. '), say(c.pieces[0]), say(c.pieces[1]), c.kind === 'twice' ? 0 : x.through ? '' : c.distance, nearOf(state, c.point), ...c.point.map(Math.round), c.since, c.note, c.by, c.when, c.pieces[0].guid, c.pieces[1].guid]); });
   return [{ name: t('clash.x.sheet'), rows, head: 1 }, { name: t('clash.x.checked'), rows: [[t('clash.x.rule'), t('clash.x.compared'), t('clash.x.found')], ...ruleRows(res, state), [], [t('clash.not.title')], ...notChecked(res, state).map((s) => [s])], head: 1 }];
 }
 /** A text in lines no wider than w mm; a word that is too long is cut. */
@@ -40,7 +41,7 @@ export function clashPages(res, state, { items = res.items, pictures = new Map()
     if (y - PH - 6 < M) page(); const top = y, x = items[i], pic = pictures.get(c.id); if (pic) { const k = Math.min(PW / pic.pw, PH / pic.ph), w = pic.pw * k, h = pic.ph * k; pg.items.push({ k: 'image', x: M + (PW - w) / 2, y: top - PH + (PH - h) / 2 + 3, w, h, data: pic.data, pw: pic.pw, ph: pic.ph, alt: c.title }); } pg.items.push({ k: 'path', pts: [[M, top + 3], [M + PW, top + 3], [M + PW, top + 3 - PH], [M, top + 3 - PH]], closed: true, w: 0.18, dash: null, fill: false });
     if (!pic) { y = top - PH / 2; text(t('clash.rep.no-picture'), M + PW / 2, 2.6, { align: 'center' }); y = top; }
     const X = M + PW + 5, w = W - M - X, low = top - PH + 3, line = (s, h, o) => { for (const l of wrap(s, o?.bold ? w * 0.94 : w, h)) { if (y < low) return; text(l, X, h, o); y -= h * 1.4; } };
-    y = top; line(`${i + 1}. ${sayState(x)}`, 3.3, { bold: true }); line(c.title, 3); line(c.ruleName, 2.6); line(nearOf(state, c.point) + ' (' + c.point.map(Math.round).join(', ') + ')', 2.6); if (c.note) line(c.note, 2.8); if (c.by) line([c.by, c.when].filter(Boolean).join(', '), 2.6); for (const p of c.pieces) if (p.guid) line('GlobalId ' + p.guid, 2.2);   // i18n-ignore: the name IFC gives it
+    y = top; line(`${i + 1}. ${sayState(x)}`, 3.3, { bold: true }); line(c.title, 3); line(c.ruleName, 2.6); if (noteOf(x)) line(noteOf(x), 2.6); line(nearOf(state, c.point) + ' (' + c.point.map(Math.round).join(', ') + ')', 2.6); if (c.note) line(c.note, 2.8); if (c.by) line([c.by, c.when].filter(Boolean).join(', '), 2.6); for (const p of c.pieces) if (p.guid) line('GlobalId ' + p.guid, 2.2);   // i18n-ignore: the name IFC gives it
     y = top - PH - 6;
   });
   if (!L.length) para(t('clash.rep.none'), 3);

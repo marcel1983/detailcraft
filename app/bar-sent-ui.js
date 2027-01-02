@@ -15,7 +15,7 @@ import { barOf } from './rc-detail.js';
 import { listFrame, frameRows } from './rc-frame.js';
 import { bendingSheets, bendNotes } from './rc/sheets.js';
 import { paperOf } from './paper.js';
-import { modelRef } from './drawings.js';
+import { barsRef as modelRef } from './drawings.js';
 import { textWidth } from './pdf.js';
 import { toCsv } from './csv.js';
 import { localDay } from './numtext.js';

@@ -43,7 +43,7 @@ await part('drawn by clicks', () => {
 });
 
 await part('the panel of a confined wall says nothing that is not so', () => {
-  const H = one(6000, { z1: 2700, way: 'confined', conf: { class: 'small' }, open: [{ kind: 'hole', at: 1000, sill: 930, w: 300, h: 300 }] }), s = H.text('[data-mas-said]'); ok(s.includes('12') && !s.includes('14'), 'its courses are those between its dalas', s); ok(!H.panel.textContent.includes(t('mas.nobars')), 'not that it has no bars'); eq([H.all('[data-mas-len]').length, H.all('[data-mas-sill]').length], [0, 0], 'no length that only a wall of pieces alone would want');
+  const H = one(6000, { z1: 2700, way: 'confined', conf: { class: 'small' }, open: [{ kind: 'hole', at: 1000, sill: 930, w: 300, h: 300 }] }), s = H.text('[data-mas-said]'); ok(s.includes('12') && !s.includes('14'), 'its courses are those between its dalas', s); ok(!H.panel.textContent.includes(t('mas.nobars')), 'not that it has no bars'); eq([H.all('[data-mas-len]').map((q) => q.dataset.masLen), H.all('[data-mas-sill]').length], [['5630', '6030'], 0], 'the lengths at which no piece is cut are those with its castillos: 2 runs of 2590 or 2790, and 3 x 150');
   H.set('dc-mwp-name', 'Store'); eq([H.w().name, H.w().way, H.w().conf.class], ['Store', 'confined', 'small'], 'and it stays confined when it is edited');
 });
 

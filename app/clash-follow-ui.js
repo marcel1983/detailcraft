@@ -13,6 +13,7 @@ import { rulesOf, setRules, newRuleId, sayRule, sayGroup, sayKind, RULE_KINDS, G
 import { judge, setBook, setState, STATES } from './clash-book.js';
 import { sayPiece, sayWhat, nearOf, spanOf, cameraAt, clashItems, pairOf } from './clash-items.js';
 import { clashSheets, clashPages, notChecked, ruleRows, sayState } from './clash-out.js';
+import { noteOf as pipeIn } from './mas/confined-clash.js';   // a pipe in a castillo
 import { writeXlsx } from './xlsx.js';
 import { toPdf } from './pdf.js';
 import { localDay } from './numtext.js';
@@ -113,7 +114,7 @@ export function mountClashFollow(ctx) {
   function table(L, key) {
     const rows = open.has(key) ? L.slice(0, 500) : L.slice(0, ROWS);
     return [el('div', { className: 'dc-cl-scroll' }, el('table', { className: 'dc-table dc-cl-table' }, el('tbody', {}, ...rows.map((x) => { const c = el('input', { type: 'checkbox', checked: marked.has(x.id), 'aria-label': tr('clash.mark', { a: sayPiece(x.a), b: sayPiece(x.b) }), dataset: { clashMark: x.id } }); c.addEventListener('change', () => { if (c.checked) marked.add(x.id); else marked.delete(x.id); again(); });
-      return el('tr', { className: at === x.id ? 'is-at' : '', dataset: { clashItem: x.id, clashState: x.state } }, el('td', {}, c), el('td', {}, el('span', { className: 'dc-cl-state is-' + x.state }, sayState(x))), el('td', {}, sayPiece(x.a)), el('td', {}, sayPiece(x.b) + (x.b.model ? ' (' + x.b.model + ')' : '')), el('td', {}, sayWhat(x)), el('td', {}, nearOf(S(), x.at)), el('td', {}, x.note ? x.note + (x.by ? ' – ' + x.by : '') : '', ...issueCell(x)), el('td', {}, btn(tr('clash.show'), () => go(x), { link: true, data: { clashGo: x.id } }), ' ', btn(tr('clash.picture'), () => void picture(x), { link: true, off: !ST.view }))); })))),
+      return el('tr', { className: at === x.id ? 'is-at' : '', dataset: { clashItem: x.id, clashState: x.state } }, el('td', {}, c), el('td', {}, el('span', { className: 'dc-cl-state is-' + x.state }, sayState(x))), el('td', {}, sayPiece(x.a)), el('td', {}, sayPiece(x.b) + (x.b.model ? ' (' + x.b.model + ')' : '')), el('td', {}, sayWhat(x), ...(pipeIn(x) ? [el('div', { className: 'dc-note', dataset: { clashPipe: '' } }, pipeIn(x))] : [])), el('td', {}, nearOf(S(), x.at)), el('td', {}, x.note ? x.note + (x.by ? ' – ' + x.by : '') : '', ...issueCell(x)), el('td', {}, btn(tr('clash.show'), () => go(x), { link: true, data: { clashGo: x.id } }), ' ', btn(tr('clash.picture'), () => void picture(x), { link: true, off: !ST.view }))); })))),
       ...(L.length > ROWS ? [btn(tr(open.has(key) ? 'clash.less' : 'clash.more', { n: Math.min(500, L.length) }), () => { if (open.has(key)) open.delete(key); else open.add(key); again(); }, { link: true })] : [])];
   }
   function panel() {

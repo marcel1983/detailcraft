@@ -41,7 +41,7 @@ import { volumeNote } from './concrete-volume.js';
 import { innerField } from './inner-ties-ui.js';
 import { paperOf, paperName } from './paper.js';
 import { localDay } from './local-date.js';
-import { modelRef } from './drawings.js';
+import { barsRef as modelRef } from './drawings.js';
 import { footingKinds, footingSheet, footingTables } from './foot-sheet.js';
 import { fromText } from './foundation-from.js';
 import { sheetDxf } from './dwgout.js';

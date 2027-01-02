@@ -2908,6 +2908,8 @@ function withoutGeneric(s) {
   return rest;
 }
 /** The model ref printed in title blocks: CRC-32 of the model text, 8 hex digits. */
+/** That of the sheets of bars: theirs depends on the confined walls too. */
+export const barsRef = (state) => { const ref = modelRef(state), l = (state.masonry || []).filter((w) => w.way === 'confined'); return l.length ? crc32(new TextEncoder().encode(ref + JSON.stringify(l))).toString(16).toUpperCase().padStart(8, '0') : ref; };
 export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;

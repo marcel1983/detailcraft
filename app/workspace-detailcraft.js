@@ -39,7 +39,7 @@ const TOOLBOX = { work: [   // ORS4 menu (owner 2026-11-27): File, Edit and View
   ['file', ['file.new', 'file.open', 'file.import', 'file.save']],
   ['edit', ['edit.undo', 'edit.redo', 'edit.move', 'edit.duplicate', 'edit.copy', 'edit.paste', 'edit.trim', 'edit.split', 'edit.profile', 'edit.delete']],
   ['view', ['view.fit', 'view.selection', 'view.3d', 'view.plan', 'view.elevation']],
-  ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.mwall', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
+  ['place', ['place.select', 'place.column', 'place.beam', 'place.brace', 'place.plate', 'place.bolt', 'place.footing', 'place.wall', 'place.slab', 'place.opening', 'place.gwall', 'place.mwall', 'place.mtie', 'place.grids', 'place.rccolumn', 'place.rcbeam', 'place.shape', 'place.taper', 'place.weld', 'place.handweld']],
   ['assist', ['assist.portal', 'place.stair', 'assist.truss', 'assist.purlins', 'assist.sheets', 'assist.deck', 'assist.studribs', 'assist.pourstop', 'assist.gutter', 'assist.profile', 'assist.platform', 'assist.spiral', 'assist.rack', 'assist.tank', 'assist.shell', 'place.gen', 'place.plant']],
   ['connect', ['connect.node', ...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.autopilot', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
   ['rebar', ['rebar.bar', 'place.concrete', 'rebar.dapped', 'rebar.corbel', 'rebar.congestion']],
@@ -294,7 +294,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     endTool() { if (dc.tool && dc.tool !== 'select') dc.setTool('select'); },
     options(s) {
       const running = s.tool && s.tool !== 'select';
-      const how = ['refmodel', 'slab', 'walltrim', 'gwall', 'mwall', 'cover', 'coverdeck', 'coveropen', 'covercut', 'coverdrain'].includes(s.tool) && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
+      const how = ['refmodel', 'slab', 'walltrim', 'gwall', 'mwall', 'mtie', 'cover', 'coverdeck', 'coveropen', 'covercut', 'coverdrain'].includes(s.tool) && dc.clicking?.text || (running ? tr('app.tool.how.' + s.tool) : '');
       return { title: running ? s.toolLabel : tr('ws.opt.title'),
         text: running ? (how && how !== 'app.tool.how.' + s.tool ? how : tr('ws.opt.tool')) : s.selection.length ? tr('ws.opt.sel', { n: s.selection.length }) : tr('tool.select.how') };
     },
