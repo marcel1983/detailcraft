@@ -15,7 +15,7 @@ import { lenText, tenthText, areaText, unitText, dimStyle } from '../dim-style.j
 import { sheetScale } from '../sheet-context.js';
 import { tessellate } from '../rc/bars.js';
 import { NTCM, RULES, TOOTH } from '../codes/ntcm-2023.js';
-import { confinedOf, confinedCount, confinedFill, confinedQty, neighbours, frameOf, barFor, FIRST_TIE } from './confined.js';
+import { confinedOf, confinedCount, confinedFill, confinedSaid, neighbours, frameOf, barFor, FIRST_TIE } from './confined.js';
 import { PLAIN_FY } from './confined-rec.js';
 import { checkText, codeNotes } from './confined-words.js';
 import { homeBars } from './confined-body.js';
@@ -26,7 +26,7 @@ import { sheetNo, letterOf, within, on, beside, crosses, meets, holds, wrap, uni
 
 const SCALES = [20, 25, 50], LOW = 1.2, SHORT = 2, TIES = 0.8, FIG = 10;   // mm on paper: the least pitch of the courses, the least piece and the least pitch of ties that are drawn
 const SIDE = 92, GAP = 6, LEFT = 8, RIGHT = 17, DIMS = 16, PLAN = 34.7, SMALL = 300;   // as in mas-sheet.js; PLAN: what the plan over the elevation takes besides the thickness of the wall
-const THIN = { w: 0.13 }, JOINT = { w: 0.13 }, EDGE = { w: 0.5 }, OPEN = { w: 0.3 }, BODY = { w: 0.3 }, OTHER = { w: 0.25, dash: [2, 1] }, CUT = { w: 0.09 }, TIE = { w: 0.1 }, BAR = { w: 0.35 }, MATCH = { w: 0.25, dash: [8, 1.5, 1, 1.5] }, H = 2.1, NUM = 1.8, STROKES = 2.6, E = 0.5, YD3 = 0.764554857984;
+const THIN = { w: 0.13 }, JOINT = { w: 0.13 }, EDGE = { w: 0.5 }, OPEN = { w: 0.3 }, BODY = { w: 0.3 }, OTHER = { w: 0.25, dash: [2, 1] }, CUT = { w: 0.09 }, TIE = { w: 0.1 }, BAR = { w: 0.35 }, MATCH = { w: 0.25, dash: [8, 1.5, 1, 1.5] }, H = 2.1, NUM = 1.8, STROKES = 2.6, E = 0.5;
 
 const OWN = new Set(['foot', 'no-class', 'no-code', 'cross', 'door-dala', 'sill', 'lintel']);   // notes of confined.js that the sheet has in words of its own
 const keyOf = (l, h) => Math.round(l) + 'x' + Math.round(h);
@@ -63,11 +63,11 @@ export function confinedSheets(kit, state, built, w, i = 0) {
   const facts = [
     t('mas.dwg.size', { l: lenText(L), h: lenText(high), t: lenText(thick) }) + (X1 - X0 > L + 1 ? ' ' + fact('ends', { l: lenText(X1 - X0) }) : ''),
     t('mas.dwg.piece', { piece: [thick, h, l].map(tenthText).join(' x '), joint: tenthText(w.joint), head: tenthText(w.head), bond: t(w.bond === 'stack' ? 'mas.dwg.bond.stack' : 'mas.dwg.bond.running') }), ...(toVerify(w.piece) ? [t('mas.verify')] : []),
-    codeSaid, cls, fact('steel', { fc: conf.fc, fy: conf.fy }) + ([conf.k.tie, conf.d.tie].includes('1/4') ? ' ' + fact('steel.plain', { fy: PLAIN_FY }) : ''), fact('cover.note', { c: tenthText(conf.k.cover) }), fact('hooks', { d: unitText(tenthText(35) + ' mm') }) + (conf.foot?.hook === 180 ? ' ' + fact('hooks.180') : ''), fact('first', { d: lenText(FIRST_TIE) }),
+    codeSaid, cls, fact('steel', { fc: conf.fc, fy: conf.fy }) + ([conf.k.tie, conf.d.tie].includes('1/4') ? ' ' + fact('steel.plain', { fy: PLAIN_FY }) : ''), fact('cover.note', { c: tenthText(conf.k.cover) }), fact('hooks', { d: unitText(tenthText(35) + ' mm') }) + (C.foot?.hook === 180 ? ' ' + fact('hooks.180') : ''), fact('first', { d: lenText(FIRST_TIE) }),
     laps.length ? fact('lap.k', { l: lengths(laps) }) + (conf.k.lap ? '' : ' ' + fact('lap.rule')) : fact('lap.none'), ...(lapsD.length ? [fact('lap.d', { l: lengths(lapsD) }) + (conf.d.lap ? '' : ' ' + fact('lap.rule'))] : []),
     fact('order'), fact('inside'), fact(conf.edge ? 'edge.' + conf.edge : 'edge.none', { d: tenthText(TOOTH), clause: RULES.toothed.clause }), fact('pipes', { clause: NTCM.name + ', ' + RULES.pipes.clause }),
     ...(C.openings.some((q) => q.framed) ? [fact('lintel', { clause: NTCM.name + ', ' + RULES.sill.clause })] : []), ...(notes0.has('door-dala') ? [fact('door')] : []),
-    conf.foot ? fact('foot', { into: lenText(conf.foot.into) }) + (conf.foot.hook ? ' ' + fact('foot.hook', { a: conf.foot.hook }) : '') : fact('foot.none'),
+    C.foot ? fact('foot', { into: lenText(C.foot.into) }) + (C.foot.hook ? ' ' + fact('foot.hook', { a: C.foot.hook }) : '') : fact('foot.none'),
     ...(shared.length ? [fact('shared', { names: [...new Set(shared.map((s) => all.find((x) => x.id === s.of)).filter(Boolean).map((v) => masName(v, all)))].join(', ') })] : []), ...(unsolved.length ? [fact('cross', { names: unsolved.join(', ') })] : []),
     ...(cutRows.length ? [t('mas.dwg.cut')] : []), ...(onTop.length ? [fact('fill', { h: lengths(onTop) })] : []), ...fillOf('under'), ...fillOf('over'), ...problems, t('mas.limits'),
   ];   // always in this order
@@ -104,7 +104,6 @@ export function confinedSheets(kit, state, built, w, i = 0) {
   function lines(list, room) { return list.map((s) => { const l = wrap(kit, s, room, H); return { h: 3 * l.length + 1.2, draw: (S, x, y) => l.forEach((q, k) => S.T(q, x, y - 2.3 - 3 * k, H)) }; }); }
   /** keep: how many rows have to stay with it, itself too. */
   function row(cells, o = {}) { const h = o.h || 3.9; return { h, keep: o.keep && o.keep * h, draw(S, x, y) { for (const [s, at, align = 'left'] of cells) if (s) S.T(s, x + at, y - 2.8, 2.2, { align, bold: !!o.bold }); if (o.line) { const z = y - Math.max(h - 0.2, 3.6); S.P([[x, z], [x + SIDE, z]], THIN); } } }; }
-  function volume(m3) { return dimStyle().units === 'ftin' ? (m3 / YD3).toFixed(3) : m3.toFixed(3); }
   function table(high) {
     const of = (a, b, c, o) => row([[a, 0], [b, SIDE * 0.42], [c, SIDE, 'right']], { ...o, h: high }), size = (a, b) => tenthText(a) + ' x ' + tenthText(b), W = w.waste || {}, us = dimStyle().units === 'ftin';
     return [of(t('mas.dwg.count'), '', '', { bold: true, keep: 3 }), of(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
@@ -113,9 +112,9 @@ export function confinedSheets(kit, state, built, w, i = 0) {
       ...(W.pieces > 0 ? [of(t('mas.dwg.waste', { p: W.pieces }), '', String(Math.ceil(count.pieces * (1 + W.pieces / 100) - 1e-9)))] : []), ...(w.mortar ? [of(W.mortar > 0 ? t('mas.dwg.mortar.waste', { p: W.mortar }) : t('mas.dwg.mortar'), '', mortarText(count.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)))] : []), { h: 3, draw() {} }];
   }
   function concrete(high) {
-    const Q = confinedQty(w, all), us = dimStyle().units === 'ftin', of = (a, b, c, d, e, o) => row([[a, 0], [b, 14], [c, 50, 'right'], [d, 70, 'right'], [e, SIDE, 'right']], { ...o, h: high });
-    return [of(fact('concrete', { fc: Q.fc }), '', '', '', '', { bold: true, keep: 3 }), of(fact('h.type'), fact('h.size'), t('cdwg.h.n'), us ? 'yd³' : 'm³', fact('h.form') + (us ? ' ft²' : ' m²'), { bold: true, line: true }),
-      ...Q.rows.map((r) => of(r.type, r.size.map(tenthText).join(' x '), String(r.n), volume(r.m3), areaText(r.form))), of(t('rep.total'), '', '', volume(Q.m3), areaText(Q.form), { bold: true }), { h: 3, draw() {} }];
+    const Q = confinedSaid([w], all), us = dimStyle().units === 'ftin', of = (a, b, c, d, e, o) => row([[a, 0], [b, 14], [c, 50, 'right'], [d, 70, 'right'], [e, SIDE, 'right']], { ...o, h: high });
+    return [of(fact('concrete', { fc: conf.fc }), '', '', '', '', { bold: true, keep: 3 }), of(fact('h.type'), fact('h.size'), t('cdwg.h.n'), us ? 'yd³' : 'm³', fact('h.form') + (us ? ' ft²' : ' m²'), { bold: true, line: true }),
+      ...Q.rows.map((r) => of(r.type, r.size.map(tenthText).join(' x '), String(r.n), r.m3, r.form)), of(t('rep.total'), '', '', Q.m3, Q.form, { bold: true }), { h: 3, draw() {} }];
   }
   /** Rows one under the other. → those that have no room */
   function column(S, rows, x, top, floor) { const from = S.items.length; let y = top, k = 0; for (; k < rows.length && y - (rows[k].keep || rows[k].h) >= floor; k++) { rows[k].draw(S, x, y); y -= rows[k].h; } S.says('mas.list', listSaid(), from); return rows.slice(k); }

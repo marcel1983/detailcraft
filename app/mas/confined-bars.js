@@ -14,8 +14,8 @@
  * The bend of a long bar is that of the program (rc/bars.js bend). Straight ends: codes/ntcm-2023.js hook and tieTail. Each next piece of a lapped bar stands one diameter further in.
  */
 import { bend, outDims, cutLength, closedTie } from '../rc/bars.js';
-import { confinedOf, frameOf, insetOf, lapsAlong, tieFy, hookOf, tieFits } from './confined.js';
-import { hook, tieTail } from '../codes/ntcm-2023.js';
+import { confinedOf, frameOf, insetOf, lapsAlong, tieFy, hookOf, tieFits, tieEnd } from './confined.js';
+import { hook } from '../codes/ntcm-2023.js';
 
 const r6 = (v) => Math.round(v * 1e6) / 1e6 + 0;
 /** The places of n bars in a section, round it: the corners, and the rest on its two long sides; so every other one is half of them. a, b: its sides; c: from a face to the middle of a bar. */
@@ -52,11 +52,11 @@ export function masonryBars(w, walls, barOf) {
     const b = barOf(cd.bar), { rc, tail, add } = hookOf(cd.bar), h = b.db / 2, c = ck.cover + barOf(cd.tie).db + h;
     for (const d of C.ds) for (const r of d.runs) {
       const x0 = r.x0 + E, A = r.x1 - r.x0 - 2 * E, up = d.turn, lap = d.laps.length ? d.laps[0].x1 - d.laps[0].x0 : 0, cuts = lapsAlong(A, lap, up ? add : 0), zm = (d.z0 + d.z1) / 2; if (A <= 0) continue;
-      const bends = up && A > 2 * (rc + h);   // a run too short for two bends has straight bars: what it ends in was taken out
+      const turns = [0, 1].map((k) => !!up && !r.bare?.[k]), bends = A > turns.filter(Boolean).length * (rc + h);   // no hook where it ends in no castillo
       round(d.h, d.across, cd.n, c).forEach(([p, q], i) => {
         const ends = [...(cuts[i % 2] || []), A]; let from = 0;
         ends.forEach((to, j) => {
-          const off = j % 2 ? inward(q, b.db) : q, P = (x, z = 0) => at(x0 + x, off, zm + p + z * up), one = j === 0 && bends, two = j === ends.length - 1 && bends, a = from + (one ? h : 0), e = to - (two ? h : 0), pts = [...(one ? [P(a, tail)] : []), P(a), P(e), ...(two ? [P(e, tail)] : [])];
+          const off = j % 2 ? inward(q, b.db) : q, P = (x, z = 0) => at(x0 + x, off, zm + p + z * up), one = j === 0 && bends && turns[0], two = j === ends.length - 1 && bends && turns[1], a = from + (one ? h : 0), e = to - (two ? h : 0), pts = [...(one ? [P(a, tail)] : []), P(a), P(e), ...(two ? [P(e, tail)] : [])];
           put('mas-d', cd.bar, one && two ? 'U' : one || two ? 'L' : 'S', one && !two ? pts.reverse() : pts, rc, fy, d.id); from = to - lap;
         });
       });
@@ -64,8 +64,8 @@ export function masonryBars(w, walls, barOf) {
   }
   // ties: the longer side first, so that the same one in a castillo and in a dala is one bar
   const tie = (role, name, home, o, n, sides) => {
-    const b = barOf(name), { rc } = bend(b, 'tie'), [[e1, a], [e2, c]] = sides[0][1] >= sides[1][1] ? sides : [sides[1], sides[0]]; if (!tieFits(name, a, c)) return;   // confined.js gives none then, and says so
-    put(role, name, 'T', closedTie(o, n, e1, e2, a - b.db, c - b.db, tieTail(b.db) + rc * Math.tan(67.5 * Math.PI / 180), b.db, 135, rc), rc, tieFy(w.conf, name), home);
+    const b = barOf(name), { rc } = bend(b, 'tie'), [[e1, a], [e2, c]] = sides[0][1] >= sides[1][1] ? sides : [sides[1], sides[0]]; if (!tieFits(name, a, c, ck.cover)) return;   // confined.js gives none then, and says so
+    put(role, name, 'T', closedTie(o, n, e1, e2, a - b.db, c - b.db, tieEnd(name), b.db, 135, rc), rc, tieFy(w.conf, name), home);
   };
   for (const k of C.ks) for (const z of k.ties) tie('mas-kt', ck.tie, k.id, at(k.x, 0, z), ez, [[ex, k.along - 2 * ck.cover], [ey, k.across - 2 * ck.cover]]);
   for (const d of C.ds) for (const x of d.ties) tie('mas-dt', cd.tie, d.id, at(x, 0, (d.z0 + d.z1) / 2), ex, [[ez, d.h - 2 * ck.cover], [ey, d.across - 2 * ck.cover]]);

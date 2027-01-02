@@ -25,11 +25,11 @@ import { bodyOf } from './mas-rec.js';
 import { countOf, layOf, smallOf } from './mas-lay.js';
 import { toVerify } from './mas-pieces.js';
 import { masName, pieceText, mortarText } from './mas-words.js';
-import { confinedCount, confinedSmall, confinedFill, confinedQty, confinedProblems, solved } from './confined.js';   // with castillos and dalas
+import { confinedCount, confinedSmall, confinedFill, confinedSaid, confinedProblems, solved } from './confined.js';   // with castillos and dalas
 import { codeNotes } from './confined-words.js';
 
 export const BY = Object.freeze(['all', 'wall', 'phase']), NUMERIC = Object.freeze({ walls: [2, 3, 4, 5], cuts: [1, 2, 3], buy: [1, 2, 3, 4, 6], concrete: [1, 3, 4, 5, 6] }), NEAR = 20;
-const all = (X) => (X.built?.whole?.state || X.state).masonry || [], YD3 = 0.764554857984, isConf = (w) => w.way === 'confined', open = (walls) => cornersIn(walls).filter(([a, b]) => !solved(a, b, walls));
+const all = (X) => (X.built?.whole?.state || X.state).masonry || [], isConf = (w) => w.way === 'confined', open = (walls) => cornersIn(walls).filter(([a, b]) => !solved(a, b, walls));
 export const wallsOf = (X) => X.state.masonry || [];
 
 export function masonryGroups(X, by = 'all') {
@@ -64,9 +64,8 @@ function tablesOf(X, g) {
 }
 /** Castillos and dalas by type: their number, sides, length, concrete and forms. */
 function concreteOf(list, walls, ft) {
-  const by = new Map(), sum = (k) => [...by.values()].reduce((s, r) => s + r[k], 0), v = (m3) => (ft ? m3 / YD3 : m3).toFixed(3); for (const w of list) { const q = confinedQty(w, walls); for (const r of q.rows) { const had = by.get(r.type); if (had) for (const k of ['n', 'len', 'm3', 'form']) had[k] += r[k]; else by.set(r.type, { ...r, fc: q.fc }); } }
-  const rows = [...by.values()].sort((a, b) => b.type.localeCompare(a.type, 'en', { numeric: true }) * (a.type[0] === b.type[0] ? -1 : 1));   // castillos first
-  return [head(['type', 'n', 'size', 'run', 'm3', 'fc', 'form']).map((h) => (ft ? h.replace('m³', 'yd³') : h)), ...rows.map((r) => [r.type, String(r.n), r.size.map(tenthText).join(' × '), lenText(r.len), v(r.m3), String(r.fc), areaText(r.form)]), [t('rep.total'), '', '', '', v(sum('m3')), '', areaText(sum('form'))]];
+  const Q = confinedSaid(list, walls);
+  return [head(['type', 'n', 'size', 'run', 'm3', 'fc', 'form']).map((h) => (ft ? h.replace('m³', 'yd³') : h)), ...Q.rows.map((r) => [r.type, String(r.n), r.size.map(tenthText).join(' × '), lenText(r.len), r.m3, String(r.fc), r.form]), [t('rep.total'), '', '', '', Q.m3, '', Q.form]];
 }
 export const masonryTables = (X, { by = 'all', dims = null } = {}) => withUnits(dims || dimStyle(), () => masonryGroups(X, by).map((g) => tablesOf(X, g)));
 

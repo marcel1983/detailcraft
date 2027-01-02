@@ -108,6 +108,13 @@ await part('small openings, letters, lines and figures, as on the sheet of a wal
   const fill = Co.confinedFill(ONE, [ONE]), word = t('rc.draw.hole'), named = texts(sheets(ONE, 'A1')[0]).map((i) => i.s).filter((q) => q.startsWith(word)); ok(fill.some((f) => (f.over ?? f.under) === 0), 'a strip by the opening', fill); eq(named, [word + ' 1'], 'which a note names by its number: it has it');
 });
 
+await part('the sheet says what its bars do', () => {
+  const w = wall({ b: [3000, 0], z1: 2400 }), s = allSaid(sheets(w, 'A1')); for (const x of ['0.086', '0.097', '0.183']) ok(s.includes(x), 'concrete that adds up: ' + x); ok(!s.includes('0.184'), 'and not another total');
+  const door = wall({ open: [{ kind: 'door', at: 260, sill: 0, w: 1200, h: 2100 }] }, { foot: { into: 0, hook: 90 } }), thick = wall({}, { k: { ...CONF.k, tie: '#4' } });
+  for (const l of Object.keys(LANGS)) { speak(l); for (const p of ['A1', 'A3', 'A4']) { const list = sheets(door, p), a = allSaid(list).replace(/\s+/g, ' '); for (const q of [t('mas.conf.note.hook-end', { z: lenText(0), x: lenText(260) }), t('mas.conf.note.foot-hook', { into: lenText(0), need: lenText(25) }), t('mas.conf.dwg.foot.none')]) ok(a.includes(q), l + ', ' + p + ': ' + q); ok(!a.includes(t('mas.conf.dwg.foot.hook', { a: 90 })), l + ', ' + p + ': not a hook that is not there'); list.forEach((q, n) => eq(faults(q, p), [], [l, p, n + 1].join(', '))); } } speak('en');
+  ok(allSaid(sheets(thick, 'A1')).replace(/\s+/g, ' ').includes(t('mas.conf.what.tie-fit', { bar: '#4' })), 'ties that come out of a narrow castillo');
+});
+
 await part('words of the checks', async () => {
   const Wo = await load('mas/confined-words.js'), bad = wall({ z1: 3600 }, { k: { ...CONF.k, s: 250 }, fc: 15 }), C = Co.confinedOf(bad, [bad]), of = (id) => Wo.checkText(C.checks.find((c) => c.id === id && c.status === 'not'), [bad]);
   for (const [l, most, least] of [['en', /25 at most/, /20 MPa at least/], ['es-MX', /25 como máximo/, /20 MPa como mínimo/], ['es-ES', /25 como máximo/, /20 MPa como mínimo/]]) { speak(l); ok(most.test(of('slender')), l + ': at most', of('slender')); ok(least.test(of('concrete')), l + ': at least', of('concrete')); } speak('en');

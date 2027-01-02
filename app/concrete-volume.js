@@ -24,7 +24,7 @@ import { pedSeat, concreteOf } from './foot-rec.js';
 import { build2 } from './steelstair/stair-make.js';
 import { decksUnder, slabPieces } from './cover/deck-volume.js';
 import { getProfile } from './profiles.js';
-import { confinedQty } from './mas/confined.js';
+import { confinedSaid } from './mas/confined.js';
 
 const ORDER = ['footing', 'column', 'wall', 'beam', 'slab'], YD3 = 0.764554857984;
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -98,7 +98,7 @@ function leftOut(state, labels, walls = state.masonry) {
   const loose = state.rc?.loose || [], read = (state.rc?.elements || []).filter((e) => e.bars === 'imported'), left = [];
   if (read.length) left.push(t('bar2.vol.left.read', { n: read.length, list: few(read.map((e) => labels.get(e.id))) }));
   if (loose.length) { const hosts = [...new Set(loose.map((b) => b.host?.name || b.host?.guid || '').filter(Boolean))]; left.push(hosts.length ? t('bar2.vol.left.hosts', { n: loose.length, list: few(hosts) }) : t('bar2.vol.left.loose', { n: loose.length })); }
-  const conf = new Map(); for (const w of state.masonry || []) if (w.way === 'confined') { const q = confinedQty(w, walls); conf.set(q.fc, (conf.get(q.fc) || 0) + q.m3); } for (const [fc, m3] of conf) left.push(t('bar2.vol.left.masonry', { v: say(m3), fc }));
+  const conf = new Map(); for (const w of state.masonry || []) if (w.way === 'confined') (conf.get(w.conf.fc) || conf.set(w.conf.fc, []).get(w.conf.fc)).push(w); for (const [fc, l] of conf) left.push(t('bar2.vol.left.masonry', { v: confinedSaid(l, walls).m3 + unit(), fc }));   // the total of their own list
   return left;
 }
 const few = (l) => l.slice(0, 8).join(', ') + (l.length > 8 ? ' …' : '');
@@ -112,7 +112,7 @@ function panFill(state) {
 const inFeet = () => dimStyle().units === 'ftin';
 const own = (v) => (inFeet() ? v / YD3 : v);
 const num = (v) => own(v).toFixed(3);
-const say = (v) => num(v) + (inFeet() ? ' yd³' : ' m³');
+const unit = () => (inFeet() ? ' yd³' : ' m³'), say = (v) => num(v) + unit();
 const head = (keys) => keys.map((k) => { const s = t('bar2.vol.col.' + k); return inFeet() ? s.replace('m³', 'yd³') : s; });
 
 export function volumeTables(v, phases, phaseTitle) {

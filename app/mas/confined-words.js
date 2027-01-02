@@ -13,7 +13,7 @@ import { NTCM } from '../codes/ntcm-2023.js';
 import { codeFor } from '../codes/codes.js';
 import { masName } from './mas-words.js';
 
-const LENGTHS = ['x', 'z', 'h', 'len'], r1 = (v) => String(Math.round(v * 10) / 10 + 0);
+const LENGTHS = ['x', 'z', 'h', 'len', 'into', 'need'], r1 = (v) => String(Math.round(v * 10) / 10 + 0);
 export function valueText(v, unit) {
   if (unit === 'size') return v.map(tenthText).join(' × ') + ' mm';
   if (unit === 'mm') return tenthText(v) + ' mm';
@@ -30,8 +30,8 @@ export function checkText(c, walls = []) {
 }
 const DO = { 'k-wall': 'k-size', 'd-wall': 'd-size', 'steel-k': 'steel', 'steel-d': 'steel', 'tie-k': 'tie', 'tie-d': 'tie', 'tie-end': 'tie', 'tie-lap': 'tie', 'tie-fit': 'fit', 'tie-fit-d': 'fit', 'bar-most': 'bar', 'bar-most-d': 'bar', 'clear-d': 'clear', 'lap-short-d': 'lap-short', 'open-hit': 'open', 'open-jamb': 'open', 'level-room': 'high' };
 /** In the words of these a note already says what to do. */
-const SAID = new Set(['door-dala', 'hand-room', 'level-room', 'lap-half', 'lap-none', 'level-cut']);
-export const checkDo = (c) => (c.status === 'meets' || (c.status === 'note' && SAID.has(c.id)) ? '' : t('mas.conf.do.' + (DO[c.id] || c.id)));
+const SAID = new Set(['door-dala', 'hand-room', 'level-room', 'lap-half', 'lap-none', 'level-cut', 'hook-end', 'foot-hook']);
+export const checkDo = (c) => (c.status === 'meets' || (c.status === 'note' && SAID.has(c.id)) ? '' : t('mas.conf.do.' + (c.id === 'hook-room' && c.vars?.n ? 'hook-open' : DO[c.id] || c.id)));
 export function codeNotes(state) {
   const c = codeFor(state, 'masonry'); return [t('mas.conf.dwg.code', { code: NTCM.name }), ...(c.id === null ? [t('mas.conf.dwg.code.none')] : c.known ? [] : [t('mas.conf.dwg.code.unknown', { name: c.id })]), ...(NTCM.official ? [] : [t('mas.conf.dwg.code.copy')])];
 }
