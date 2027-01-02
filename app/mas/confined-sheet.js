@@ -57,7 +57,7 @@ export function confinedSheets(kit, state, built, w, i = 0) {
 
   // ---- what is said
   const cls = conf.class ? t('mas.conf.dwg.class.' + conf.class) : t('mas.conf.dwg.class.none'), K0 = C.ks[0], fact = (k, v) => t('mas.conf.dwg.' + k, v), codeSaid = codeNotes(J).join(' ');
-  const head = [codeSaid, cls, t('mas.limits')], laps = [...C.ks.flatMap((k) => k.laps.map((q) => q.z1 - q.z0))], lapsD = C.ds.flatMap((d) => d.laps.map((q) => q.x1 - q.x0)), lengths = (q) => [...new Set(q.map(Math.round))].sort((a, b) => a - b).map(lenText).join(', ');
+  const head = [fact('head', { code: NTCM.name, cls, no })], laps = [...C.ks.flatMap((k) => k.laps.map((q) => q.z1 - q.z0))], lapsD = C.ds.flatMap((d) => d.laps.map((q) => q.x1 - q.x0)), lengths = (q) => [...new Set(q.map(Math.round))].sort((a, b) => a - b).map(lenText).join(', ');
   const unsolved = C.crossings.filter((c) => !c.done).map((c) => all.find((x) => x.id === c.with)).filter(Boolean).map((v) => masName(v, all)), notes0 = new Map(C.checks.filter((c) => c.status === 'note').map((c) => [c.id, c]));
   const problems = [...new Set(C.checks.filter((c) => c.status === 'not' || (c.status === 'note' && !OWN.has(c.id))).map((c) => checkText(c, all)))], fills = confinedFill(w, all), fillOf = (k) => [...new Set(fills.filter((f) => f[k] !== undefined).map((f) => f[k]))].sort((a, b) => a - b).map((n) => fact('fill.' + k, { n: n + 1, h: lengths(fills.filter((f) => f[k] === n).map((f) => f.h)) })), onTop = fills.filter((f) => f.over === undefined && f.under === undefined).map((f) => f.h);
   const facts = [
@@ -73,8 +73,8 @@ export function confinedSheets(kit, state, built, w, i = 0) {
   ];   // always in this order
 
   // ---- the scale, and the parts of a wall that is too long for one sheet
-  const over = (list) => Math.max(0, kit.wrapped(list.join(' '), wide - 4, H).length - 3) * 3, textRows = () => [...table(), ...concrete(), ...lines([...facts, ...tags.values(), ...missing()], SIDE)], tall = (rows) => rows.reduce((s, r) => s + r.h, 0);
-  const narrow = small || tall(textRows()) > A.y1 - A.y0 - 8, used = narrow ? over(head) : 0, more = over(head);   // narrow: what is always said stands over the view, for the column has not all of it or is not there
+  const over = (list) => Math.max(0, kit.wrapped(list.join(' '), wide - 4, H).length - 3) * 3, tall = (rows) => rows.reduce((s, r) => s + r.h, 0), room = A.y1 - A.y0 - 8, textRows = () => { const notes = lines([...facts, ...tags.values(), ...missing()], SIDE), l = [3.9, 3.3].map((h) => [...table(h), ...concrete(h), ...notes]); return small || tall(l[0]) <= room || tall(l[1]) > room ? l[0] : l[1]; };   // closer rows only where that saves a sheet
+  const narrow = small || tall(textRows()) > room, used = narrow ? over(head) : 0, more = over(head);   // narrow: the column has not all the notes or is not there, so a line under the title says what is compared and where they are. Each note is on one of the sheets, once and whole
   const reachOf = (n) => [wide - (small ? 0 : SIDE + GAP) - LEFT - RIGHT, A.y1 - A.y0 - used - DIMS - PLAN - thick / n].map((v) => v * n), fits = (n) => { const [x, y] = reachOf(n); return X1 - X0 <= x + 0.01 && high <= y + 0.01; }, plain = (n) => pitch / n >= LOW - 1e-6 && l / n >= SHORT - 1e-6;
   const n = sheetScale('views', SCALES.find((k) => fits(k) && plain(k)) || [50, 25, 20].find(plain) || 20), [rx, ry] = reachOf(n), broad = Math.max(0, ...posts.map((k) => k.x1 - k.x0));
   /** Cut at the last of these places that the room reaches. */
@@ -100,20 +100,21 @@ export function confinedSheets(kit, state, built, w, i = 0) {
 
   // ---- tables and notes, as rows with a height
 
-  function lines(list, room) { return list.flatMap((s) => wrap(kit, s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q, x, y - 2.3, H) }))); }
-  /** keep: the height of what has to stay with it. */
-  function row(cells, o = {}) { return { h: 3.9, keep: o.keep, draw(S, x, y) { for (const [s, at, align = 'left'] of cells) if (s) S.T(s, x + at, y - 2.8, 2.2, { align, bold: !!o.bold }); if (o.line) S.P([[x, y - 3.7], [x + SIDE, y - 3.7]], THIN); } }; }
+  /** Each note is one row: it is never cut between two columns or two sheets. */
+  function lines(list, room) { return list.map((s) => { const l = wrap(kit, s, room, H); return { h: 3 * l.length + 1.2, draw: (S, x, y) => l.forEach((q, k) => S.T(q, x, y - 2.3 - 3 * k, H)) }; }); }
+  /** keep: how many rows have to stay with it, itself too. */
+  function row(cells, o = {}) { const h = o.h || 3.9; return { h, keep: o.keep && o.keep * h, draw(S, x, y) { for (const [s, at, align = 'left'] of cells) if (s) S.T(s, x + at, y - 2.8, 2.2, { align, bold: !!o.bold }); if (o.line) { const z = y - Math.max(h - 0.2, 3.6); S.P([[x, z], [x + SIDE, z]], THIN); } } }; }
   function volume(m3) { return dimStyle().units === 'ftin' ? (m3 / YD3).toFixed(3) : m3.toFixed(3); }
-  function table() {
-    const of = (a, b, c, o) => row([[a, 0], [b, SIDE * 0.42], [c, SIDE, 'right']], o), size = (a, b) => tenthText(a) + ' x ' + tenthText(b), W = w.waste || {}, us = dimStyle().units === 'ftin';
-    return [of(t('mas.dwg.count'), '', '', { bold: true }), of(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
+  function table(high) {
+    const of = (a, b, c, o) => row([[a, 0], [b, SIDE * 0.42], [c, SIDE, 'right']], { ...o, h: high }), size = (a, b) => tenthText(a) + ' x ' + tenthText(b), W = w.waste || {}, us = dimStyle().units === 'ftin';
+    return [of(t('mas.dwg.count'), '', '', { bold: true, keep: 3 }), of(t('mas.dwg.h.piece'), t('mas.dwg.h.size'), t('cdwg.h.n'), { bold: true, line: true }),
       ...(count.whole ? [of(t('mas.dwg.whole'), size(l, h), String(count.whole))] : []), ...(count.half ? [of(t('mas.dwg.half'), size((l - w.head) / 2, h), String(count.half))] : []),
-      ...cutRows.map((q) => of(q.letter + '   ' + t('mas.dwg.cut.one'), size(q.l, q.h), String(q.n))), of(t('rep.total'), '', String(count.pieces), { bold: true, keep: 3.9 * (2 + (W.pieces > 0) + !!w.mortar) }), of(t('mas.dwg.net'), '', areaText(count.m2) + (us ? ' ft²' : ' m²')),
+      ...cutRows.map((q) => of(q.letter + '   ' + t('mas.dwg.cut.one'), size(q.l, q.h), String(q.n))), of(t('rep.total'), '', String(count.pieces), { bold: true, keep: 2 + (W.pieces > 0) + !!w.mortar }), of(t('mas.dwg.net'), '', areaText(count.m2) + (us ? ' ft²' : ' m²')),
       ...(W.pieces > 0 ? [of(t('mas.dwg.waste', { p: W.pieces }), '', String(Math.ceil(count.pieces * (1 + W.pieces / 100) - 1e-9)))] : []), ...(w.mortar ? [of(W.mortar > 0 ? t('mas.dwg.mortar.waste', { p: W.mortar }) : t('mas.dwg.mortar'), '', mortarText(count.m2 * w.mortar / 1000 * (1 + (W.mortar || 0) / 100)))] : []), { h: 3, draw() {} }];
   }
-  function concrete() {
-    const Q = confinedQty(w, all), us = dimStyle().units === 'ftin', of = (a, b, c, d, e, o) => row([[a, 0], [b, 14], [c, 50, 'right'], [d, 70, 'right'], [e, SIDE, 'right']], o);
-    return [of(fact('concrete', { fc: Q.fc }), '', '', '', '', { bold: true }), of(fact('h.type'), fact('h.size'), t('cdwg.h.n'), us ? 'yd³' : 'm³', fact('h.form') + (us ? ' ft²' : ' m²'), { bold: true, line: true }),
+  function concrete(high) {
+    const Q = confinedQty(w, all), us = dimStyle().units === 'ftin', of = (a, b, c, d, e, o) => row([[a, 0], [b, 14], [c, 50, 'right'], [d, 70, 'right'], [e, SIDE, 'right']], { ...o, h: high });
+    return [of(fact('concrete', { fc: Q.fc }), '', '', '', '', { bold: true, keep: 3 }), of(fact('h.type'), fact('h.size'), t('cdwg.h.n'), us ? 'yd³' : 'm³', fact('h.form') + (us ? ' ft²' : ' m²'), { bold: true, line: true }),
       ...Q.rows.map((r) => of(r.type, r.size.map(tenthText).join(' x '), String(r.n), volume(r.m3), areaText(r.form))), of(t('rep.total'), '', '', volume(Q.m3), areaText(Q.form), { bold: true }), { h: 3, draw() {} }];
   }
   /** Rows one under the other. → those that have no room */

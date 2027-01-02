@@ -76,7 +76,7 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   const said = [...new Set([...(sum.cuts.length ? [t('mas.dwg.cut')] : []), ...lay.fill.map((f) => ((f.over ?? f.under) === undefined ? t('mas.dwg.fill', { h: lenText(f.h), n: f.n }) : t('mas.dwg.fill.' + (f.over === undefined ? 'under' : 'over'), { h: lenText(f.h), i: (f.over ?? f.under) + 1 })))])];
 
   // ---- the scale, and the parts of a wall that is too long for one sheet
-  const used = small ? Math.max(0, kit.wrapped(facts.join(' '), wide - 4, H).length - 3) * 3 : 0;   // the notes of a small paper are over the view, in three lines that take nothing from it
+  const short = [t('mas.dwg.nobars'), t('mas.limits')], overOf = (list) => Math.max(0, kit.wrapped(list.join(' '), wide - 4, H).length - 3) * 3, used = small ? overOf(facts) : 0;   // the notes of a small paper are over the view, in three lines that take nothing from it
   const room = (n) => [wide - (small ? 0 : SIDE + GAP) - LEFT - RIGHT, A.y1 - A.y0 - used - DIMS - plans.length * (thick / n + PLAN)];
   const fits = (n) => { const [x, y] = room(n); return L / n <= x + 0.01 && high / n <= y + 0.01; }, plain = (n) => C / n >= LOW - 1e-6 && l / n >= SHORT - 1e-6;
   const n = sheetScale('views', SCALES.find((k) => fits(k) && plain(k)) || PARTS.find(plain) || PARTS.at(-1));
@@ -92,18 +92,18 @@ export function masonrySheets(kit, state, built, w, i = 0) {
     if (!small) { const from = S.items.length, x = A.x1 - SIDE, notes = lines([...facts, ...said, ...[...tags].filter(([o]) => T.tags.has(o)).map(([, s]) => s), ...missing(lost)], SIDE); if (!k && high2(rest) + high2(notes) > A.y1 - 1 - A.y0) { const tight = table(3.3); if (high2(tight) + high2(notes) <= A.y1 - 1 - A.y0) rest = tight; } rest = flow(S, k ? [] : rest, notes, [[x, A.y1 - 1, SIDE, A.y0]], k > 0); S.says('mas.list', k ? [facts] : [facts, rowsSaid()], from); } else T.lost = lost;
     push(S, kit.ratio(n));
   });
-  if (small) rest = [...rest, null, ...lines([...facts, ...said, ...tags.values(), ...missing(tiles.flatMap((T) => T.lost))], SIDE)];
+  if (small) rest = [...rest, null, ...lines([...said, ...tags.values(), ...missing(tiles.flatMap((T) => T.lost))], SIDE)];   // what stands under the title of the first one is not said again
   for (let guard = 0; rest.length && guard < 40; guard++) {
-    const S = start(t('mas.dwg.title.list', { name }), true), from = S.items.length, cols = Math.max(1, Math.floor((wide + GAP) / (SIDE + GAP))); rest = flow(S, rest, [], Array.from({ length: cols }, (_, k) => [A.x0 + k * (SIDE + GAP), A.y1 - 1 - used, SIDE, A.y0]));
+    const S = start(t('mas.dwg.title.list', { name }), true), from = S.items.length, cols = Math.max(1, Math.floor((wide + GAP) / (SIDE + GAP))); rest = flow(S, rest, [], Array.from({ length: cols }, (_, k) => [A.x0 + k * (SIDE + GAP), A.y1 - 1 - overOf(short), SIDE, A.y0]));
     S.says('mas.list', [facts, rowsSaid()], from); push(S, '');
   }
   return out;
 
   function push(S, scale) { const k = out.length; S.toView(null); out.push({ id: 'mas:' + w.id + (k ? ':' + (k + 1) : ''), kind: 'masonry', number: numbered(k), title: t('mas.dwg.title', { name }), subtitle: t('mas.dwg.sub'), scale: scale || t('sheet.field.scales'), S, sortKey: i, masonry: w.id }); }
-  /** A sheet with its heading; over: with the notes that every sheet has under it, for it has no column for them. */
+  /** A sheet with its heading; over: with the notes under it, for it has no column for them: all of them on the first one, on the others only what every sheet says. */
   function start(title, over) {
     const S = kit.sheetBuilder(), y = A.y1 + (over ? 11.5 : 8); kit.frameOfSheet(S); S.T(title, A.x0 + 2, y, 3.5, { bold: true });
-    if (over) kit.wrapped(facts.join(' '), wide - 4, H).forEach((s, k) => S.T(s.trim(), A.x0 + 2, y - 4 - k * 3, H)); return S;
+    if (over) kit.wrapped((out.length ? short : facts).join(' '), wide - 4, H).forEach((s, k) => S.T(s.trim(), A.x0 + 2, y - 4 - k * 3, H)); return S;
   }
   function missing(lost) { return lost.length ? [t('cdwg.no-room', { list: [...new Set(lost)].join('; ') })] : []; }
   function rowsSaid() { return [sum.whole, sum.half, sum.cuts.map((q) => [q.l, q.h, q.n]), Math.round(sum.m2 * 1000), w.waste || null, w.mortar || null]; }
@@ -111,7 +111,8 @@ export function masonrySheets(kit, state, built, w, i = 0) {
   // ---- the count and the notes, as rows with a height
 
   function high2(rows) { return rows.reduce((s, r) => s + (r?.h || 0), 0); }
-  function lines(list, room) { return list.flatMap((s) => wrap(kit, s, room, H).map((q, k, L2) => ({ h: 3 + (k === L2.length - 1 ? 1.2 : 0), draw: (S, x, y) => S.T(q, x, y - 2.3, H) }))); }
+  /** Each note is one row: it is never cut between two columns or two sheets. */
+  function lines(list, room) { return list.map((s) => { const l = wrap(kit, s, room, H); return { h: 3 * l.length + 1.2, draw: (S, x, y) => l.forEach((q, k) => S.T(q, x, y - 2.3 - 3 * k, H)) }; }); }
   /** tall: the height of a row, less where that saves a sheet. The total and what is under it stay together. */
   function table(tall = 3.9) {
     const row = (a, b, c, o = {}) => ({ h: tall, keep: o.keep, draw(S, x, y, room) { [[a, x, 'left'], [b, x + room * 0.42, 'left'], [c, x + room, 'right']].forEach(([s, at, align]) => { if (s) S.T(s, at, y - 2.8, 2.2, { align, bold: !!o.bold }); }); if (o.line) { const at = y - Math.max(tall - 0.2, 3.6); S.P([[x, at], [x + room, at]], THIN); } } });
